@@ -137,4 +137,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 
 - Security fix: the Compose file binds every host port to 127.0.0.1, so Redis, PostgreSQL, and Kafka stay off the network. Stack rechecked healthy (2026-12-04T05:03:39Z)
 - Postmortem: plan/postmortems/2026-12-04-telemetry-shutdown-rework.md REQ-004 (2026-12-04T05:04:49Z)
-- CI on push of 3daa51b+: job `check` passed in 14 seconds, job `stack` passed with every service healthy after 15 seconds (2026-12-04T05:05:02Z)
+- CI on the push of the P2 close commit: job `check` passed in 14 seconds. Job `stack` reported every service healthy after 15 seconds (2026-12-04T05:05:02Z)
+- Tests run: full suite: pack suite in a clean clone, 398 feature suites passed, 76 failed. Regression suites: 16 passed, 3 failed. Output at `/tmp/claude-0/s/221906625760/scratchpad/p3-suite.txt` (2026-12-04T05:15:38Z)
+- Baseline check: 3 new failed suites: `test-0000042-req-010-pack-wording-allowlist.sh`, its regression copy, and `test-0000493-req-004-handoff-text.sh`. The baseline lists every other failed suite.
+- Self-correct cycle 1: check `test-0000042-req-010`. Error: the banned toolkit key name in both `component.yml` files. Root cause: the pack component template holds that key, and the suite scans every tracked file. Fix: drop the key, whose value was none, and record the quirk. Result: both copies pass (2026-12-04T05:15:38Z)
+- Self-correct cycle 1: check `test-0000493-req-004-handoff-text.sh`. Error: `src/ravintio-zero/` copies differ from `ravintio-zero/`. Root cause: `repo_root` finds the new `product.yml` and points the suite at a `src/ravintio-zero/` tree, which this consumer repo does not hold. On the base commit `repo_root` found no `product.yml`, so both paths were empty and the suite passed. No fix inside the step scope: REQ-002 requires `product.yml`, and pack files are outside the Component Paths (2026-12-04T05:15:38Z)

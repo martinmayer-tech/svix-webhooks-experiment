@@ -33,7 +33,6 @@ exceptions:
 stack:
   language: "typescript"
   runtime: "node"
-  framework: "none"
   frontend: "none"
   styling: "none"
   componentLibrary: "none"
