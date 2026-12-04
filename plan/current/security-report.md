@@ -21,7 +21,7 @@ No critical or high finding.
 | S-001 | medium | config | local-stack | `docker-compose.yml` first published Redis with no password, plus PostgreSQL, Kafka, and Svix, on every host interface | Bind each port to `127.0.0.1` | mitigated in P3 (`docker-compose.yml:15`, `:30`, `:40`, `:72`, `:89`) |
 | S-002 | medium | dependency | platform-telemetry | 5 moderate npm advisories (`glob`, `minimatch`, `rimraf`, `gaxios`, `gcp-metadata`) arrive through `@opentelemetry/auto-instrumentations-node` 0.84.1 | Recheck on the next OpenTelemetry release, or narrow the instrumentations | accepted, backlog 0000019 |
 | S-003 | low | config | local-stack | `.env` holds the PostgreSQL password and the Svix JWT secret in plain text | Keep `.env` git-ignored with mode 0600. `ensure-env.ts:37` writes it with `wx` and mode `0o600` | mitigated |
-| S-004 | low | injection | local-stack | `ensure-env.ts` reads `.env.example` from the repo root | The script copies lines as they are, fills only exact `KEY=` lines, and refuses a template over 64 KiB (`ensure-env.ts:33`) | mitigated |
+| S-004 | low | injection | local-stack | `ensure-env.ts` reads `.env.example` from the repo root | The script copies lines as they are, fills only exact `KEY=` lines, and refuses a template over 64 KiB (`ensure-env.ts:34`) | mitigated |
 | S-005 | low | data-exposure | platform-telemetry | `createLogger` sets no redaction, so a later service could log a secret field | Add pino `redact` paths when a service first logs request data | open, for step 2 onward |
 | S-006 | informational | config | platform-telemetry | Spans leave over plain HTTP to the OTLP endpoint | Local stack only. Use TLS for any remote collector | accepted |
 
