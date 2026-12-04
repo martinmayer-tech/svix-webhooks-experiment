@@ -26,8 +26,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-04T04:47:29Z` |
-| End | `pending` |
-| Wall clock | `pending` |
+| End | `2026-12-04T04:50:47Z` |
+| Wall clock | `3` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -56,3 +56,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured.
 - Design confirmation: draft-accepted (initiative)
 - Images: Docker Hub returned 429 for `postgres:16`, `redis:7`, and `svix/svix-server`. The step pulled them from `mirror.gcr.io` and tagged them locally. The stack file still names the Docker Hub images.
+- Product id: `product.yml` written with id `svix-webhooks-experiment` and version `0.0.0`, since no product manifest existed.
+- Complete: P0 (2026-12-04T04:50:47Z)

@@ -1,0 +1,13 @@
+# product.yml: product-level version manifest.
+#
+# versionPolicy explicit: the release step sets `version` directly, and the
+# ship phase validates it.
+
+id: "svix-webhooks-experiment"
+name: "Svix Webhooks Experiment"
+version: "0.0.0"                    # last version tagged
+feature: "0000002-platform-skeleton"
+
+versionPolicy: "explicit"
+
+components: []
