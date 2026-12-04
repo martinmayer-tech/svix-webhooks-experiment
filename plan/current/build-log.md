@@ -136,3 +136,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | Pack suite runs in a clean clone in the background while the checks, verification, and security review run inline. |
 
 - Security fix: the Compose file binds every host port to 127.0.0.1, so Redis, PostgreSQL, and Kafka stay off the network. Stack rechecked healthy (2026-12-04T05:03:39Z)
+- Postmortem: plan/postmortems/2026-12-04-telemetry-shutdown-rework.md REQ-004 (2026-12-04T05:04:49Z)
