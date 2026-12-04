@@ -120,3 +120,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog: filed 0000018 (direct Node types) and 0000019 (OpenTelemetry advisories) as tech debt.
 - Tests run: full suite: 18 passed, 0 failed, with lint and type check at exit 0, in a clean clone (2026-12-04T05:01:13Z)
 - Complete: P2 (2026-12-04T05:01:13Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-04T05:01:24Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | Pack suite runs in a clean clone in the background while the checks, verification, and security review run inline. |
+
