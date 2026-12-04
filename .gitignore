@@ -5,3 +5,11 @@ CLAUDE.md
 # Reply-prefix misses log, written by the check-reply-prefix hook (0000342).
 # Local to each machine and never committed.
 plan/.prefix-misses.log
+
+# Node workspace
+node_modules/
+coverage/
+dist/
+
+# Local stack secrets, written by npm run stack:env
+.env

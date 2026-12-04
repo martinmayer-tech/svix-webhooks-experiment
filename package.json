@@ -1,0 +1,29 @@
+{
+  "name": "svix-webhooks-experiment",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Prototype product API with Kafka events and Svix webhooks.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "src/*"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "stack:env": "tsx src/local-stack/scripts/ensure-env.ts",
+    "stack:up": "npm run stack:env && docker compose up --detach --wait --wait-timeout 120",
+    "stack:down": "docker compose down"
+  },
+  "devDependencies": {
+    "eslint": "10.16.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}
