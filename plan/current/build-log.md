@@ -99,3 +99,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-telemetry (2026-12-04T04:56:35Z)
 - Done: U4-telemetry (content, inline, none, 2026-12-04T04:56:35Z)
 - Tests run: REQ-004: src/platform-telemetry/tests/logger.test.ts, src/platform-telemetry/tests/tracing.test.ts (2026-12-04T04:56:35Z)
+- RED: U3-stack (2026-12-04T04:57:17Z)
+- RED: U2-product (2026-12-04T04:57:17Z)
+- GREEN: U2-product (2026-12-04T04:59:20Z)
+- Done: U2-product (content, inline, none, 2026-12-04T04:59:20Z)
+- GREEN: U3-stack (2026-12-04T04:59:20Z)
+- Done: U3-stack (content, inline, none, 2026-12-04T04:59:20Z)
+- Tests run: REQ-002: src/local-stack/tests/product-manifest.test.ts (2026-12-04T04:59:20Z)
+- Tests run: REQ-003: src/local-stack/tests/ensure-env.test.ts, npm run stack:up healthy in 12 seconds, docker compose up --wait healthy in 12 seconds after a restart (2026-12-04T04:59:20Z)
+- Deviation: `ensure-env` also fills `POSTGRES_PASSWORD`. REQ-003 and the local-stack quirks record it.
+- Audit: npm audit reports 5 moderate advisories in `glob`, `minimatch`, `rimraf`, `gaxios`, and `gcp-metadata`. All arrive through `@opentelemetry/auto-instrumentations-node`. None is high or critical.

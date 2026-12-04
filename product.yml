@@ -10,4 +10,8 @@ feature: "0000002-platform-skeleton"
 
 versionPolicy: "explicit"
 
-components: []
+components:
+  - id: "local-stack"
+    path: "src/local-stack/component.yml"
+  - id: "platform-telemetry"
+    path: "src/platform-telemetry/component.yml"

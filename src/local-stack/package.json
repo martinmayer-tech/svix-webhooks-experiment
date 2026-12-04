@@ -1,0 +1,8 @@
+{
+  "name": "@svix-webhooks-experiment/local-stack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Docker Compose stack and local .env setup for development and CI.",
+  "license": "Apache-2.0"
+}
