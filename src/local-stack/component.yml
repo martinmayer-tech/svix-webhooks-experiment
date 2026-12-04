@@ -1,0 +1,102 @@
+# RAVINTIO Component Manifest
+id: "local-stack"
+name: "Local Stack"
+feature: "0000002-platform-skeleton"
+version: "0.1.0"
+status: "planned"
+type: "component-pack"
+domain: "platform"
+summary: "Runs the third-party services every component needs, for local work and CI."
+systemContext: "Developers and CI start it before tests. It runs PostgreSQL, Redis, Kafka, Svix, and Jaeger in Docker Compose."
+
+purpose:
+  summary: "Runs the third-party services every component needs, for local work and CI."
+  systemContext: "Developers and CI start it before tests. It runs PostgreSQL, Redis, Kafka, Svix, and Jaeger in Docker Compose."
+  type: "component-pack"
+  domain: "platform"
+  responsibilities:
+    - "Define the Compose services with pinned images and health checks"
+    - "Write a local .env with a random Svix JWT secret"
+    - "Create the svix database in PostgreSQL on first start"
+  notResponsibleFor:
+    - "Application schemas, tables, and Kafka topics"
+    - "Production deployment"
+    - "Any secret beyond local development values"
+
+responsibilities:
+  - "Define the Compose services with pinned images and health checks"
+  - "Write a local .env with a random Svix JWT secret"
+
+exceptions:
+  - "Must not create tables in any database"
+
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "postgresql"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+
+contract:
+  apiSpec: "none"
+  inputs:
+    - name: ".env.example"
+      type: "file"
+      description: "Template of the variables the stack reads"
+  outputs:
+    - name: "postgres:5432, redis:6379, kafka:9092, svix:8071, jaeger:16686 and 4318"
+      type: "tcp"
+      description: "Service ports on localhost"
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "0.0.0"
+  migrationPath: "none"
+
+scope:
+  inScope:
+    - "Compose stack, env file, and database init"
+  outOfScope:
+    - "Application data"
+  deferred: []
+
+risk:
+  level: "low"
+  items:
+    - "R-001: image pull rate limits"
+    - "R-002: slow Kafka start"
+
+quality:
+  testCoverage:
+    unit: 0
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks: []
+
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "greenfield"
+  domainKnowledgePath: "plan/current"
+
+metadata:
+  createdAt: "2026-12-04T04:52:41Z"
+  updatedAt: "2026-12-04T04:52:41Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-plan"
+  tool: "claude-code"
+  model: "claude-opus-5-5"

@@ -1,0 +1,103 @@
+# RAVINTIO Component Manifest
+id: "platform-telemetry"
+name: "Platform Telemetry"
+feature: "0000002-platform-skeleton"
+version: "0.1.0"
+status: "planned"
+type: "component-pack"
+domain: "platform"
+summary: "Gives every service one JSON logger and one tracing bootstrap."
+systemContext: "Each Node service imports it at start. It writes logs to stdout and exports spans to Jaeger over OTLP HTTP."
+
+purpose:
+  summary: "Gives every service one JSON logger and one tracing bootstrap."
+  systemContext: "Each Node service imports it at start. It writes logs to stdout and exports spans to Jaeger over OTLP HTTP."
+  type: "component-pack"
+  domain: "platform"
+  responsibilities:
+    - "Create pino loggers with service and version fields"
+    - "Start and stop the OpenTelemetry Node SDK with an OTLP HTTP trace exporter"
+  notResponsibleFor:
+    - "Trace and span ids in log lines (step 7)"
+    - "Metrics export"
+    - "Running a collector or Jaeger"
+
+responsibilities:
+  - "Create pino loggers with service and version fields"
+  - "Start and stop the OpenTelemetry Node SDK with an OTLP HTTP trace exporter"
+
+exceptions:
+  - "Must not hold service business logic"
+
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+
+contract:
+  apiSpec: "none"
+  inputs:
+    - name: "createLogger"
+      type: "library"
+      description: "Options service, version, level, destination"
+    - name: "startTracing"
+      type: "library"
+      description: "Options serviceName, serviceVersion, endpoint"
+  outputs:
+    - name: "OTLP traces"
+      type: "http"
+      description: "Spans to the OTLP HTTP traces endpoint"
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "0.0.0"
+  migrationPath: "none"
+
+scope:
+  inScope:
+    - "Logger factory and tracing bootstrap"
+  outOfScope:
+    - "Log and trace correlation"
+  deferred: []
+
+risk:
+  level: "low"
+  items:
+    - "R-005: shutdown waits on an absent collector"
+
+quality:
+  testCoverage:
+    unit: 0
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks: []
+
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "greenfield"
+  domainKnowledgePath: "plan/current"
+
+metadata:
+  createdAt: "2026-12-04T04:52:41Z"
+  updatedAt: "2026-12-04T04:52:41Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-plan"
+  tool: "claude-code"
+  model: "claude-opus-5-5"
