@@ -137,3 +137,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 
 - Security fix: the Compose file binds every host port to 127.0.0.1, so Redis, PostgreSQL, and Kafka stay off the network. Stack rechecked healthy (2026-12-04T05:03:39Z)
 - Postmortem: plan/postmortems/2026-12-04-telemetry-shutdown-rework.md REQ-004 (2026-12-04T05:04:49Z)
+- CI on push of 3daa51b+: job `check` passed in 14 seconds, job `stack` passed with every service healthy after 15 seconds (2026-12-04T05:05:02Z)
