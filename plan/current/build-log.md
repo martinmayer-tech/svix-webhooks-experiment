@@ -96,3 +96,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-workspace (2026-12-04T04:56:17Z)
 - Done: U1-workspace (content, inline, none, 2026-12-04T04:56:17Z)
 - Tests run: REQ-001: npm run lint, npm run typecheck (2026-12-04T04:56:17Z)
+- GREEN: U4-telemetry (2026-12-04T04:56:35Z)
+- Done: U4-telemetry (content, inline, none, 2026-12-04T04:56:35Z)
+- Tests run: REQ-004: src/platform-telemetry/tests/logger.test.ts, src/platform-telemetry/tests/tracing.test.ts (2026-12-04T04:56:35Z)
