@@ -12,6 +12,8 @@ Last updated: 0000002-platform-skeleton
 
 ## Services
 
+Every host port binds to `127.0.0.1` only.
+
 | Service | Image | Host port | Compose address | Health check |
 |---------|-------|-----------|-----------------|--------------|
 | `postgres` | `postgres:16` | 5432 | `postgres:5432` | `pg_isready` over TCP |
