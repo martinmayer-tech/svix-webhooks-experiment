@@ -64,8 +64,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-04T04:50:59Z` |
-| End | `pending` |
-| Wall clock | `pending` |
+| End | `2026-12-04T04:54:04Z` |
+| Wall clock | `3` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -73,3 +73,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | Standard speed. The artifact set is small, so the agent wrote it inline with no subagent. |
 
+- Consistency check: clean.
+- Human settings check: none.
+- Finding: the existing `ravintio.yml` job `squash-before-main` fails a `feat/` branch that targets `main`. The chart Run model sends this PR to `main`, so that job fails by design. See P4.
+- Complete: P1 (2026-12-04T04:54:04Z)
