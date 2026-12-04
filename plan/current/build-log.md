@@ -58,3 +58,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Images: Docker Hub returned 429 for `postgres:16`, `redis:7`, and `svix/svix-server`. The step pulled them from `mirror.gcr.io` and tagged them locally. The stack file still names the Docker Hub images.
 - Product id: `product.yml` written with id `svix-webhooks-experiment` and version `0.0.0`, since no product manifest existed.
 - Complete: P0 (2026-12-04T04:50:47Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-04T04:50:59Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | Standard speed. The artifact set is small, so the agent wrote it inline with no subagent. |
+
