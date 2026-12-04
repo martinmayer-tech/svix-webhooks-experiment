@@ -109,3 +109,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-003: src/local-stack/tests/ensure-env.test.ts, npm run stack:up healthy in 12 seconds, docker compose up --wait healthy in 12 seconds after a restart (2026-12-04T04:59:20Z)
 - Deviation: `ensure-env` also fills `POSTGRES_PASSWORD`. REQ-003 and the local-stack quirks record it.
 - Audit: npm audit reports 5 moderate advisories in `glob`, `minimatch`, `rimraf`, `gaxios`, and `gcp-metadata`. All arrive through `@opentelemetry/auto-instrumentations-node`. None is high or critical.
+- RED: U5-ci (2026-12-04T04:59:45Z)
+- GREEN: U5-ci (2026-12-04T04:59:45Z)
+- Done: U5-ci (content, inline, none, 2026-12-04T04:59:45Z)
+- Tests run: REQ-005: workflow parse, test-0000394-req-002-pinned-actions.sh floating-ref check passes, other failures inherited. CI runs the jobs at P3 (2026-12-04T04:59:45Z)

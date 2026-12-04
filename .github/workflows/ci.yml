@@ -1,0 +1,87 @@
+name: CI
+
+# Lint, type check, unit tests, and the local stack health check (REQ-005).
+on:
+  pull_request:
+  push:
+    branches: [ main, 'initiative/**', 'feat/**' ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Write .env
+        run: npm run stack:env
+
+      # The 120-second bound applies after the images are present.
+      - name: Pull images
+        run: |
+          for attempt in 1 2 3; do
+            docker compose pull --quiet && exit 0
+            echo "Pull attempt $attempt failed. Retrying."
+            sleep $((attempt * 10))
+          done
+          exit 1
+
+      - name: Start the stack and wait for health
+        run: |
+          start=$(date +%s)
+          docker compose up --detach --wait --wait-timeout 120
+          echo "Every service healthy after $(( $(date +%s) - start )) seconds."
+
+      - name: Show service state
+        if: always()
+        run: docker compose ps
+
+      - name: Show service logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
