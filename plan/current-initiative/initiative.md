@@ -1,7 +1,7 @@
 ---
 title: "Initiative: 0000001 - Webhooks prototype"
 summary: "A prototype product API with REST CRUD, Kafka events, Svix webhooks, a consuming client, tracing, logging, and system API tests."
-status: "proposed"  # proposed | charted | active | delivered | blocked
+status: "active"  # proposed | charted | active | delivered | blocked
 ---
 # Initiative: 0000001 - Webhooks prototype
 
@@ -9,7 +9,7 @@ status: "proposed"  # proposed | charted | active | delivered | blocked
 
 **Branch:** initiative/0000001-webhooks-prototype
 
-**Status:** proposed
+**Status:** active
 
 **Position:** 1
 
