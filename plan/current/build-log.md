@@ -49,3 +49,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Adoption mode: greenfield (signal: no `plan/_archive/`, no `docs/about.md`, no source in `src/`, no overrides).
 - Version: 0.1.0 (step bump minor on no prior version).
 - Track: full. Light track does not apply, because the step adds components.
+- Scope Lock (Happy path): A developer runs `npm ci`, `npm run stack:up`, and `npm test`, and sees a healthy stack and passing tests. [source: draft-accepted (initiative)]
+- Scope Lock (First-run path): With no `.env`, `npm run stack:env` writes one from `.env.example` with a random Svix JWT secret, and Svix migrates its own database. [source: draft-accepted (initiative)]
+- Scope Lock (Error path): A service that fails its health check makes `docker compose up --wait` exit non-zero within 120 seconds and name the service. [source: draft-accepted (initiative)]
+- Scope Lock (Cross-session continuity): Named volumes keep stack data, and a rerun of `stack:env` keeps an existing `.env`. [source: draft-accepted (initiative)]
+- Scope Lock complete. All four scenario paths captured.
+- Design confirmation: draft-accepted (initiative)
+- Images: Docker Hub returned 429 for `postgres:16`, `redis:7`, and `svix/svix-server`. The step pulled them from `mirror.gcr.io` and tagged them locally. The stack file still names the Docker Hub images.
