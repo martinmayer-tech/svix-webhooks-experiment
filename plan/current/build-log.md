@@ -113,3 +113,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5-ci (2026-12-04T04:59:45Z)
 - Done: U5-ci (content, inline, none, 2026-12-04T04:59:45Z)
 - Tests run: REQ-005: workflow parse, test-0000394-req-002-pinned-actions.sh floating-ref check passes, other failures inherited. CI runs the jobs at P3 (2026-12-04T04:59:45Z)
+- RED: U6-docs (2026-12-04T05:00:04Z)
+- GREEN: U6-docs (2026-12-04T05:00:29Z)
+- Done: U6-docs (docs, inline, none, 2026-12-04T05:00:29Z)

@@ -69,7 +69,7 @@ flowchart LR
 | docker-compose.yml, .env.example, src/local-stack/** | new | U3-stack |
 | src/platform-telemetry/** | new | U4-telemetry |
 | .github/workflows/ci.yml | new | U5-ci |
-| docs/architecture-overview.md, README.md | new | U6-docs |
+| docs/architecture-overview.md, docs/component-registry.md, docs/dependency-graph.md, docs/decisions-index.md, README.md | new | U6-docs |
 
 ## Concurrency plan
 
@@ -80,7 +80,7 @@ flowchart LR
 | U3-stack | U1-workspace | docker-compose.yml, .env.example, src/local-stack/** | 2 | none | port:5432, port:9092, port:8071, port:16686 |
 | U4-telemetry | U1-workspace | src/platform-telemetry/** | 2 | none | none |
 | U5-ci | U3-stack, U4-telemetry | .github/workflows/ci.yml | 3 | none | none |
-| U6-docs | U3-stack, U4-telemetry | docs/architecture-overview.md, README.md | 3 | none | none |
+| U6-docs | U3-stack, U4-telemetry | docs/architecture-overview.md, docs/component-registry.md, docs/dependency-graph.md, docs/decisions-index.md, README.md, plan/changelog/ | 3 | none | none |
 
 ## Assumptions
 

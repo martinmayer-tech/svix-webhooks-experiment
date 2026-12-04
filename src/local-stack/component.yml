@@ -3,7 +3,7 @@ id: "local-stack"
 name: "Local Stack"
 feature: "0000002-platform-skeleton"
 version: "0.1.0"
-status: "planned"
+status: "active"
 type: "component-pack"
 domain: "platform"
 summary: "Runs the third-party services every component needs, for local work and CI."
@@ -81,11 +81,11 @@ risk:
 
 quality:
   testCoverage:
-    unit: 0
+    unit: 7
     integration: 0
     e2e: 0
   techDebt: []
-  quirks: []
+  quirks: ["Compose file sits at the repo root", "Init script runs once per data volume", "Env script also fills POSTGRES_PASSWORD"]
 
 pipeline:
   templateVersion: "1.0.0"
@@ -94,9 +94,9 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-04T04:52:41Z"
-  updatedAt: "2026-12-04T04:52:41Z"
+  updatedAt: "2026-12-04T05:00:29Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
-  skill: "ravintio-plan"
+  skill: "ravintio-implement"
   tool: "claude-code"
   model: "claude-opus-5-5"
