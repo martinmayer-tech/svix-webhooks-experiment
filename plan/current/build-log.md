@@ -83,13 +83,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-04T04:54:20Z` |
-| End | `pending` |
-| Wall clock | `pending` |
+| End | `2026-12-04T05:01:13Z` |
+| Wall clock | `7` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `0` (3 plan batches ran in order, inline) |
 | Notes | This session has no subagent tool, so every unit ran inline in the batch order of the Concurrency plan. Departure from the dispatch rule: no test-writer, implementer, refactor, or reviewer subagent ran. |
 - RED: U1-workspace (2026-12-04T04:54:29Z)
 - RED: U4-telemetry (2026-12-04T04:55:27Z)
@@ -116,3 +116,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U6-docs (2026-12-04T05:00:04Z)
 - GREEN: U6-docs (2026-12-04T05:00:29Z)
 - Done: U6-docs (docs, inline, none, 2026-12-04T05:00:29Z)
+- Rework: REQ-004: shutdown rejected with no collector, and a test leaked the global tracer provider (2026-12-04T05:01:13Z)
+- Backlog: filed 0000018 (direct Node types) and 0000019 (OpenTelemetry advisories) as tech debt.
+- Tests run: full suite: 18 passed, 0 failed, with lint and type check at exit 0, in a clean clone (2026-12-04T05:01:13Z)
+- Complete: P2 (2026-12-04T05:01:13Z)
