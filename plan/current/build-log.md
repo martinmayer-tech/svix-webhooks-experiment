@@ -77,3 +77,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Human settings check: none.
 - Finding: the existing `ravintio.yml` job `squash-before-main` fails a `feat/` branch that targets `main`. The chart Run model sends this PR to `main`, so that job fails by design. See P4.
 - Complete: P1 (2026-12-04T04:54:04Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-04T04:54:20Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | This session has no subagent tool, so every unit ran inline in the batch order of the Concurrency plan. Departure from the dispatch rule: no test-writer, implementer, refactor, or reviewer subagent ran. |
+
