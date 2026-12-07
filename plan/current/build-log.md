@@ -153,3 +153,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 34 passed, 0 failed (lint, typecheck, 18 unit, 16 system, clean clone, exit 0) (2026-12-07T22:55:18Z)
 - Batches: 3, per the concurrency plan. U4 and U5 ran inline beside the U2 test-writer. (2026-12-07T22:55:18Z)
 - Complete: P2 (2026-12-07T22:55:18Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-07T22:55:23Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-correct cycle 1: check library audit. Error: ajv used directly is on the TypeScript avoid list. Root cause: the contract schemas are JSON Schema, and zod can't validate them. Fix: an avoid-list exception in src/core-api/docs/quirks.md and an ADR-0006 revision. Result: pass. (2026-12-07T22:55:54Z)
+- Archetype gates: no gates installed (exit 0). (2026-12-07T22:55:54Z)
+- Tests run: P3 full suite in a clean clone: lint, typecheck, 18 unit, 16 system, exit 0. No OS gap line. (2026-12-07T22:55:54Z)

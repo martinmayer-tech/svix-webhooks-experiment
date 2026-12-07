@@ -57,3 +57,7 @@ The design approves `fastify`, `yaml`, `typescript`, `tsx`, `vitest`, `@playwrig
 
 - ADR-0002 - extends
 - ADR-0003 - related-to
+
+## Revision
+
+The P3 library audit found `ajv` used directly on the TypeScript avoid list, which prefers `zod`. The schemas come from the OpenAPI contract as JSON Schema, and `zod` doesn't validate JSON Schema. `src/core-api/docs/quirks.md` records the exception and its re-evaluation trigger.
