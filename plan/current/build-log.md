@@ -108,3 +108,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-workspace (2026-12-07T22:42:15Z)
 - Done: U1-workspace (config, inline, none, 2026-12-07T22:42:15Z)
 - Tests run: U1-workspace: npm run lint, npm ls (exit 0) (2026-12-07T22:42:15Z)
+- In progress: U2-core-api test-writer (2026-12-07T22:42:27Z)
+- In progress: U4-ci inline (2026-12-07T22:42:27Z)
+- In progress: U5-living-docs inline (2026-12-07T22:42:27Z)
