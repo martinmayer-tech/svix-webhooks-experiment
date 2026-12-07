@@ -35,3 +35,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: no suite yet. The repo has no package manifest or tests. product.yml lands after design confirmation, with baselineCommand true until P2 adds the suite. (2026-12-07T22:35:48Z)
