@@ -127,3 +127,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001 to REQ-005: 5 files, 15 passed, typecheck and lint exit 0, commit d906a8c (2026-12-07T22:46:41Z)
 - Rework: REQ-003 (U2-core-api): Ajv coerceTypes applies to bodies too, so a number name becomes a string and passes. Bodies need a strict validator, with coercion for query and params only. (2026-12-07T22:46:41Z)
 - In progress: U2-core-api refactor (2026-12-07T22:46:41Z)
+- Done: U2-core-api refactor (code, primary, high, 2026-12-07T22:48:21Z)
+- Tests run: REQ-003 rework: 5 files, 16 passed, commit 0393605. ajv and ajv-formats moved to core-api runtime dependencies (ADR-0006 updated). (2026-12-07T22:48:21Z)
+- In progress: U2-core-api improve cycle 1 (2026-12-07T22:48:21Z)
