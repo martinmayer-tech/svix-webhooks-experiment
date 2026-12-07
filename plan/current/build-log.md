@@ -181,9 +181,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-07T22:58:30Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-07T22:58:42Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `12` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -191,3 +191,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Self-corrections: 1 in P3 (library audit). P2 reworks: 3. (2026-12-07T22:58:41Z)
+- Complete: P4 (2026-12-07T22:58:42Z)
+- Blocked: build-log-check check 12 fails on the P2 Start. The first P2-path commit is ace5e29, the P1 component manifest. Ship forbids a pack fix in P4, and an earlier Start would be false. Backlog 0000028. (2026-12-07T22:59:15Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `23` |
+| Total wall clock (s) | `1421` |
+| Total agents spawned | `7` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `1` |
+| Primary tier agent calls | `7` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
