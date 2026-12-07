@@ -5,3 +5,6 @@ CLAUDE.md
 # Reply-prefix misses log, written by the check-reply-prefix hook (0000342).
 # Local to each machine and never committed.
 plan/.prefix-misses.log
+plan/.initiative-ack
+plan/.run-speed
+plan/.orchestrator-loaded
