@@ -159,12 +159,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-07T22:55:23Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-07T22:58:23Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `180` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -173,3 +173,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: P3 full suite in a clean clone: lint, typecheck, 18 unit, 16 system, exit 0. No OS gap line. (2026-12-07T22:55:54Z)
 - Docs edit pass: 1 cycle. Changed src/core-api/docs/interface-contract.md (BAD_REQUEST code, details scope), src/core-api/docs/scope.md (list split), docs/architecture-overview.md (goal wording). prose-check exit 0, commit d5890a3. (2026-12-07T22:58:09Z)
 - Deviation: ADR-0002 and the brief named TypeScript 5. ADR-0006 holds TypeScript 6.0.3, so both now name TypeScript 6. (2026-12-07T22:58:09Z)
+- Acceptance: agent accepts. All criteria verified or not-verifiable with a reason. No open critical or high finding. (2026-12-07T22:58:23Z)
+- Complete: P3 (2026-12-07T22:58:23Z)
