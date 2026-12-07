@@ -60,7 +60,7 @@
 ## Dependencies
 - Upstream: none.
 - Downstream: roadmap rows 2 to 8 build on this workspace.
-- Approved dependencies: `fastify`, `yaml`, `typescript`, `tsx`, `vitest`, `@playwright/test@1.63.0`, `eslint`, `typescript-eslint`, `@types/node`.
+- Approved dependencies: `fastify`, `yaml`, `typescript`, `tsx`, `vitest`, `@playwright/test@1.63.0`, `eslint`, `typescript-eslint`, `@types/node`. ADR-0006 adds `ajv`, `ajv-formats`, and `@eslint/js`.
 
 ## Active Skills
 None.
