@@ -1,0 +1,92 @@
+# RAVINTIO Component Manifest
+id: "core-api"
+name: "Core API"
+feature: "0000018-walking-skeleton"
+version: "0.1.0"
+status: "active"
+type: "microservice"
+domain: "catalogue"
+summary: "Serves the partner CRUD API from its OpenAPI contract."
+systemContext: "Partners call core-api to manage catalogue data. Later rows publish each change as an event that becomes a Svix webhook."
+responsibilities:
+  - "Serve products CRUD under /api/v1/products from src/core-api/openapi.yaml"
+  - "Validate every request against the contract"
+  - "Check the x-api-key header on every /api/v1/ route"
+  - "Own the in-memory products store"
+exceptions:
+  - "Must not persist data to any database"
+  - "Must not send webhooks or call Svix"
+purpose:
+  notResponsibleFor:
+    - "Webhook dispatch, which a later dispatcher component owns"
+    - "Partner endpoint registration, which partner-portal owns"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "fastify"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  apiSpec: "src/core-api/openapi.yaml"
+  inputs:
+    - name: "/api/v1/products"
+      type: "http"
+      description: "Products CRUD with offset pagination"
+    - name: "/health"
+      type: "http"
+      description: "Public liveness check"
+    - name: "/openapi.yaml"
+      type: "http"
+      description: "The served contract"
+  outputs:
+    - name: "/api/v1/products"
+      type: "http"
+      description: "Product and product list bodies, and the error envelope"
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: true
+  dataContract: "src/core-api/docs/data-contract.md"
+  tables: []
+  schemaVersion: "0.1.0"
+  migrationPath: "src/core-api/docs/migrations/"
+scope:
+  inScope:
+    - "Products CRUD, pagination, validation, and API key auth"
+  outOfScope:
+    - "Categories, customers, and orders, until roadmap row 2"
+    - "Events, until roadmap row 3"
+  deferred: []
+risk:
+  level: "low"
+  items:
+    - "R-001 contract drift"
+    - "R-003 key timing leak"
+quality:
+  testCoverage:
+    unit: 0
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks: []
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "greenfield"
+  domainKnowledgePath: "plan/_archive/0000018-walking-skeleton"
+metadata:
+  createdAt: "2026-12-07T22:38:58Z"
+  updatedAt: "2026-12-07T22:38:58Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-plan"
+  tool: "claude-code"
+  model: "primary tier"
