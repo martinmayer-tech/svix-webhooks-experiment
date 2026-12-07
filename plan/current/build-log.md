@@ -144,3 +144,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-core-api updatedAt rework (code, inline, none, 2026-12-07T22:51:24Z)
 - Tests run: REQ-001 rework: 5 files, 18 passed (2026-12-07T22:51:24Z)
 - In progress: U3-system-tests (2026-12-07T22:51:31Z)
+- RED: U3-system-tests (2026-12-07T22:53:54Z)
+- Done: U3-system-tests (test, primary, high, 2026-12-07T22:53:54Z)
+- Tests run: REQ-001 to REQ-006 system: 7 spec files, 16 passed, NFR-001 p95 3.28 ms over 200 calls, commit 423dc38. REQ-002 AC-1, REQ-003 AC-3, and REQ-005 AC-2 stay unit-only, as a shared server can't show them. (2026-12-07T22:53:54Z)
