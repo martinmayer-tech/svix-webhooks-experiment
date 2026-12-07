@@ -14,7 +14,7 @@ export interface AppOptions {
 
 const PRODUCTS = '/api/v1/products';
 const PRODUCT = '/api/v1/products/{id}';
-const PRODUCT_ROUTE = '/api/v1/products/:id';
+const PRODUCT_ROUTE = PRODUCT.replace('{id}', ':id');
 const routesByApp = new WeakMap<FastifyInstance, Operation[]>();
 
 interface IdParams {
