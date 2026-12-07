@@ -130,3 +130,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-core-api refactor (code, primary, high, 2026-12-07T22:48:21Z)
 - Tests run: REQ-003 rework: 5 files, 16 passed, commit 0393605. ajv and ajv-formats moved to core-api runtime dependencies (ADR-0006 updated). (2026-12-07T22:48:21Z)
 - In progress: U2-core-api improve cycle 1 (2026-12-07T22:48:21Z)
+- Improve: REQ-001 (U2-core-api) cycle 1: derive PRODUCT_ROUTE from PRODUCT so the route and its schema share one literal. (2026-12-07T22:49:16Z)
+- Rework: REQ-004 (U2-core-api): the auth hook matched the raw URL, so GET /%61pi/v1/products skipped the key check and returned 200. The hook must use the matched route. (2026-12-07T22:49:16Z)
