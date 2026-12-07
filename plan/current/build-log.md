@@ -147,3 +147,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U3-system-tests (2026-12-07T22:53:54Z)
 - Done: U3-system-tests (test, primary, high, 2026-12-07T22:53:54Z)
 - Tests run: REQ-001 to REQ-006 system: 7 spec files, 16 passed, NFR-001 p95 3.28 ms over 200 calls, commit 423dc38. REQ-002 AC-1, REQ-003 AC-3, and REQ-005 AC-2 stay unit-only, as a shared server can't show them. (2026-12-07T22:53:54Z)
+- GREEN: U3-system-tests (2026-12-07T22:54:03Z)
+- Finding: build-log-check flags the P2 Start as later than commit ace5e29, the P1 component manifest. The Start stays true. Backlog 0000028 holds the pack fix. (2026-12-07T22:54:18Z)

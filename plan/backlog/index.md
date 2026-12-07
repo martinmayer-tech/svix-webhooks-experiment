@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "5 backlog entries across 1 themes."
+summary: "6 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -15,3 +15,9 @@ summary: "5 backlog entries across 1 themes."
 | 0000013 | Consumer webhook registration and verified receiver | medium | open | 2026-12-04 |
 | 0000015 | End-to-end tracing and correlated logging | medium | open | 2026-12-04 |
 | 0000017 | System API tests that prove the full flow | medium | open | 2026-12-04 |
+
+## pack
+
+| Id | Entry | Priority | Status | Filed |
+|----|-------|----------|--------|-------|
+| 0000028 | P1 component manifest counts as a P2 artifact | medium | open | 2026-12-07 |
