@@ -12,3 +12,8 @@ plan/.orchestrator-loaded
 # Local development files: dependencies and the generated dev secrets.
 node_modules/
 .env
+
+# Test and build output.
+dist/
+test-results/
+playwright-report/

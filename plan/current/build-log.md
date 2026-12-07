@@ -104,3 +104,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Departure: U2-core-api runs REQ-001 to REQ-005 as one TDD track, not five. All five share one Fastify app, one contract loader, and one store, so separate tracks would edit the same files. Each test names its REQ id. (2026-12-07T22:41:33Z)
 - In progress: U1-workspace inline (2026-12-07T22:41:33Z)
+- RED: U1-workspace (2026-12-07T22:41:34Z)
+- GREEN: U1-workspace (2026-12-07T22:42:15Z)
+- Done: U1-workspace (config, inline, none, 2026-12-07T22:42:15Z)
+- Tests run: U1-workspace: npm run lint, npm ls (exit 0) (2026-12-07T22:42:15Z)
