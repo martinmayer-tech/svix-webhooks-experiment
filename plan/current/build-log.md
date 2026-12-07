@@ -87,3 +87,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: @types/node 22.20.7 held below latest 26.6.11, ADR-0006 (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
 - Consistency check: clean. (2026-12-07T22:41:08Z)
 - Complete: P1 (2026-12-07T22:41:08Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-07T22:41:13Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Departure: U2-core-api runs REQ-001 to REQ-005 as one TDD track, not five. All five share one Fastify app, one contract loader, and one store, so separate tracks would edit the same files. Each test names its REQ id. (2026-12-07T22:41:33Z)
+- In progress: U1-workspace inline (2026-12-07T22:41:33Z)
