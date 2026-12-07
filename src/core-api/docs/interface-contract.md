@@ -12,7 +12,7 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 
 ## Errors
 
-Every error body is `{ "error": { "code", "message", "details" } }`. The codes are `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404), and `INTERNAL_ERROR` (500).
+Every error body is `{ "error": { "code", "message", "details" } }`. `details` appears only when a request breaks the contract. The codes are `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `BAD_REQUEST` (any other 4xx that Fastify raises), and `INTERNAL_ERROR` (500).
 
 The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ERROR`. It does coerce query and path values to the contract types, so `limit=2` reads as the number 2.
 

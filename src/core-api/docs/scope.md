@@ -2,7 +2,10 @@
 
 ## In scope
 
-- Products CRUD, pagination, validation, and API key auth.
+- Products CRUD.
+- Pagination.
+- Request validation.
+- API key auth.
 
 ## Out of scope
 

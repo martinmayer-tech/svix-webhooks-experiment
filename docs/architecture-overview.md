@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The system proves Svix as the way partners register webhook callbacks for API events. Today it holds one service, `core-api`, which serves products CRUD to partners.
+The goal is to prove Svix as the way partners register webhook callbacks for API events. Today the system holds one service, `core-api`, which serves products CRUD to partners.
 
 ## Components
 
