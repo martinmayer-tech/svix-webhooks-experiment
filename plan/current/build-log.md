@@ -98,7 +98,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Wall clock (s) | `845` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `6` |
+| Agents spawned | `7` |
 | MCP calls | `0` |
 | Parallel task batches | `3` |
 | Notes | `none` |
@@ -196,6 +196,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Human decision: no pack fix in this repo. North Star owns the check script. Option A declined. (2026-12-07T23:24:02Z)
 - Waiting: North Star roadmap row 0000068 fixes check 12 upstream. Ship resumes once the fix merges and the pack copy here updates. (2026-12-07T23:32:31Z)
 - Resolved: build-log-check stop (human chose to keep moving, option B). The agent archives by hand, and the build report and PR record the check 12 finding. (2026-12-07T23:37:24Z)
+- Correction: P2 spawned 7 agents, not 6. The P2 block and the Summary totals now read 7 and 8. (2026-12-07T23:37:56Z)
 
 ---
 
@@ -206,10 +207,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Total phases completed | `5` |
 | Total wall clock | `23` |
 | Total wall clock (s) | `1421` |
-| Total agents spawned | `7` |
+| Total agents spawned | `8` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `1` |
-| Primary tier agent calls | `7` |
+| Primary tier agent calls | `8` |
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
