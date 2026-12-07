@@ -194,6 +194,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Complete: P4 (2026-12-07T22:58:42Z)
 - Blocked: build-log-check check 12 fails on the P2 Start. The first P2-path commit is ace5e29, the P1 component manifest. Ship forbids a pack fix in P4, and an earlier Start would be false. Backlog 0000028. (2026-12-07T22:59:15Z)
 - Human decision: no pack fix in this repo. North Star owns the check script. Option A declined. (2026-12-07T23:24:02Z)
+- Waiting: North Star roadmap row 0000068 fixes check 12 upstream. Ship resumes once the fix merges and the pack copy here updates. (2026-12-07T23:32:31Z)
 
 ---
 
