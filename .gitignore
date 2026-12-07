@@ -8,3 +8,7 @@ plan/.prefix-misses.log
 plan/.initiative-ack
 plan/.run-speed
 plan/.orchestrator-loaded
+
+# Local development files: dependencies and the generated dev secrets.
+node_modules/
+.env
