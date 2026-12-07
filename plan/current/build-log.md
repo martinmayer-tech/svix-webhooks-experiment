@@ -63,9 +63,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-07T22:37:22Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-07T22:41:08Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `226` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -85,3 +85,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: typescript 6.0.3 held below latest 7.0.2, ADR-0006 (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
 - Version: @playwright/test 1.63.0 held below latest 1.65.2, ADR-0006 (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
 - Version: @types/node 22.20.7 held below latest 26.6.11, ADR-0006 (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Consistency check: clean. (2026-12-07T22:41:08Z)
+- Complete: P1 (2026-12-07T22:41:08Z)
