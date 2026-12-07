@@ -111,3 +111,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - In progress: U2-core-api test-writer (2026-12-07T22:42:27Z)
 - In progress: U4-ci inline (2026-12-07T22:42:27Z)
 - In progress: U5-living-docs inline (2026-12-07T22:42:27Z)
+- RED: U4-ci (2026-12-07T22:42:46Z)
+- GREEN: U4-ci (2026-12-07T22:43:00Z)
+- Done: U4-ci (config, inline, none, 2026-12-07T22:43:00Z)
