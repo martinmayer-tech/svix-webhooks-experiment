@@ -1,0 +1,14 @@
+doc: docs/dependency-graph.md
+type: reference
+scope: The call edges between components and outside callers.
+out_of_scope:
+  - "Library dependencies belong in each component's docs/dependencies.md."
+sections:
+  - "Graph"
+  - "Edges"
+limits:
+  words: 800
+  list_items: 40
+owner: ravintio-implement
+update_when:
+  - "src/*/docs/dependencies.md"

@@ -17,7 +17,7 @@ As the maintainer, I read one list of the cloud-blocked checks, so that I can ru
 
 ## Functional Requirements
 
-- `docs/mac-run-guide.md` lists each check with its command, its reason, and the feature that added it.
+- `docs/mac-run-guide.md` lists each check with its command, its reason, and the component it covers.
 - `docs/manifest/mac-run-guide.yml` fixes its scope.
 - Each later feature adds its own rows.
 
@@ -26,7 +26,7 @@ As the maintainer, I read one list of the cloud-blocked checks, so that I can ru
 - [ ] AC-1: Guide exists
   - Given the feature has merged
   - When the maintainer opens `docs/mac-run-guide.md`
-  - Then it holds a table with the columns Check, Command, Reason, and Feature, with one row or more
+  - Then it holds a table with the columns Check, Command, Reason, and Component, with one row or more
 
 ## Dependencies
 

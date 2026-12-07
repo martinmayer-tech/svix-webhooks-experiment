@@ -1,0 +1,13 @@
+doc: docs/mac-run-guide.md
+type: how-to
+scope: The checks that the cloud session can't run, with the command for each.
+out_of_scope:
+  - "Why a check exists belongs in the ADR that the Reason column names."
+sections:
+  - "Before you start"
+  - "Checks"
+limits:
+  words: 1500
+  list_items: 40
+owner: ravintio-implement
+update_when: []

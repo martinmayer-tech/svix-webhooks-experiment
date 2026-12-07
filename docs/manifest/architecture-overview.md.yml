@@ -1,0 +1,19 @@
+doc: docs/architecture-overview.md
+type: explanation
+scope: The components of the system, how they talk, and who owns which data.
+out_of_scope:
+  - "Endpoint detail belongs in docs/api-index.md."
+  - "Decision reasons belong in docs/adr/."
+sections:
+  - "System Summary"
+  - "Components"
+  - "Communication Patterns"
+  - "Data Ownership"
+  - "External Dependencies"
+  - "Key Architectural Decisions"
+limits:
+  words: 1200
+  list_items: 30
+owner: ravintio-implement
+update_when:
+  - "src/*/component.yml"

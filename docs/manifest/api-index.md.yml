@@ -1,0 +1,15 @@
+doc: docs/api-index.md
+type: reference
+scope: Every public endpoint of every component, with its auth.
+out_of_scope:
+  - "Request and response schemas belong in each component's openapi.yaml."
+sections:
+  - "Endpoints"
+  - "Versioning Strategy"
+  - "Full Specifications"
+limits:
+  words: 1500
+  list_items: 80
+owner: ravintio-implement
+update_when:
+  - "src/*/openapi.yaml"

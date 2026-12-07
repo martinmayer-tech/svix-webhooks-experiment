@@ -114,3 +114,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4-ci (2026-12-07T22:42:46Z)
 - GREEN: U4-ci (2026-12-07T22:43:00Z)
 - Done: U4-ci (config, inline, none, 2026-12-07T22:43:00Z)
+- RED: U5-living-docs (docs, 2026-12-07T22:43:43Z)
+- GREEN: U5-living-docs (docs, 2026-12-07T22:44:25Z)
+- Done: U5-living-docs (docs, inline, none, 2026-12-07T22:44:25Z)
+- Deviation: REQ-007 names a Component column, not a Feature column. The docs check treats a feature id in a living doc as a history marker. (2026-12-07T22:44:25Z)
