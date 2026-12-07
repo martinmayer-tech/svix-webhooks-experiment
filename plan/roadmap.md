@@ -12,7 +12,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 
 | Order | Feature id | Title | Outcome towards the north star | Status | PR |
 |-------|-----------|-------|-------------------------------|--------|----|
-| 1 | 0000018-walking-skeleton | Walking skeleton with products CRUD | `core-api` serves products CRUD from an OpenAPI contract with in-memory data, system API tests, and CI | planned | - |
+| 1 | 0000018-walking-skeleton | Walking skeleton with products CRUD | `core-api` serves products CRUD from an OpenAPI contract with in-memory data, system API tests, and CI | active | - |
 | 2 | 0000019-core-api-catalogue-and-orders | Categories, customers, and orders | `core-api` becomes the complex CRUD API that partners use | planned | - |
 | 3 | 0000020-eventbridge-api-events | API events on Amazon EventBridge | Each change publishes one of 11 event types, each with its own JSON schema, to EventBridge | planned | - |
 | 4 | 0000021-svix-webhook-dispatch | Svix webhook dispatch from EventBridge | A dispatcher turns EventBridge events into Svix messages, with the 11 event types registered in Svix | planned | - |
@@ -26,3 +26,4 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 One line per change to the table after the first commit: `{ISO-8601 time}: {change} ({reason})`.
 
 - 2026-12-07T22:34:22Z: roadmap written from the north star.
+- 2026-12-07T22:35:01Z: 0000018-walking-skeleton set to active (first planned row).
