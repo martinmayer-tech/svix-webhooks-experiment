@@ -6,3 +6,4 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 
 ## Docs
 
+- `docs/adr/`: one decision record per file.

@@ -1,0 +1,28 @@
+---
+title: "Roadmap"
+north-star: "plan/north-star.md"
+---
+# Roadmap
+
+> The agent writes this file from `plan/north-star.md` and keeps it current. The human may read it, reorder rows, or drop rows at any time. The agent reads it again before each feature pick.
+
+## Features
+
+Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the first `planned` row in order.
+
+| Order | Feature id | Title | Outcome towards the north star | Status | PR |
+|-------|-----------|-------|-------------------------------|--------|----|
+| 1 | 0000018-walking-skeleton | Walking skeleton with products CRUD | `core-api` serves products CRUD from an OpenAPI contract with in-memory data, system API tests, and CI | planned | - |
+| 2 | 0000019-core-api-catalogue-and-orders | Categories, customers, and orders | `core-api` becomes the complex CRUD API that partners use | planned | - |
+| 3 | 0000020-eventbridge-api-events | API events on Amazon EventBridge | Each change publishes one of 11 event types, each with its own JSON schema, to EventBridge | planned | - |
+| 4 | 0000021-svix-webhook-dispatch | Svix webhook dispatch from EventBridge | A dispatcher turns EventBridge events into Svix messages, with the 11 event types registered in Svix | planned | - |
+| 5 | 0000022-partner-portal | Partner portal for endpoint registration | `partner-portal` registers endpoints with None, Bearer, API key, or Basic auth | planned | - |
+| 6 | 0000023-partner-receiver-bff-site | Partner receiver, BFF, and site | `partner-receiver` verifies and stores webhooks, `partner-bff` serves them, and `partner-site` shows them | planned | - |
+| 7 | 0000024-adot-cloudwatch-tracing | Tracing through ADOT to CloudWatch | Six services send OpenTelemetry traces through an ADOT collector to CloudWatch | planned | - |
+| 8 | 0000025-end-to-end-proof | End-to-end proof and Mac run guide | Playwright drives the full flow, and `docs/mac-run-guide.md` lists every check left for the Mac | planned | - |
+
+## Change log
+
+One line per change to the table after the first commit: `{ISO-8601 time}: {change} ({reason})`.
+
+- 2026-12-07T22:34:22Z: roadmap written from the north star.
