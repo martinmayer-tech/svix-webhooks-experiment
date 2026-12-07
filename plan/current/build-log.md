@@ -57,3 +57,31 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Run speed: standard (2026-12-07T22:36:56Z) (2026-12-07T22:37:17Z)
 - Design confirmed: agent (2026-12-07T22:36:56Z) (2026-12-07T22:37:17Z)
 - Complete: P0 (2026-12-07T22:37:17Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-07T22:37:22Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Conditional artifacts: OpenAPI spec, component manifest, and data contract written. Operational model and SLO definitions omitted, as core-api runs as a local process and no deployed service exists. Cost model omitted, as no spend changes. (2026-12-07T22:40:04Z)
+- Version: fastify 5.12.8 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: yaml 2.9.1 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: tsx 4.23.15 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: vitest 5.1.2 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: eslint 10.16.0 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: typescript-eslint 8.75.0 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: @eslint/js 10.0.1 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: ajv 8.20.0 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: ajv-formats 3.0.1 latest at registry.npmjs.org (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: typescript 6.0.3 held below latest 7.0.2, ADR-0006 (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: @playwright/test 1.63.0 held below latest 1.65.2, ADR-0006 (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
+- Version: @types/node 22.20.7 held below latest 26.6.11, ADR-0006 (2026-12-07T22:40:26Z) (2026-12-07T22:40:44Z)
