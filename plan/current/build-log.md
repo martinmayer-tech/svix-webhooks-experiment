@@ -175,3 +175,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: ADR-0002 and the brief named TypeScript 5. ADR-0006 holds TypeScript 6.0.3, so both now name TypeScript 6. (2026-12-07T22:58:09Z)
 - Acceptance: agent accepts. All criteria verified or not-verifiable with a reason. No open critical or high finding. (2026-12-07T22:58:23Z)
 - Complete: P3 (2026-12-07T22:58:23Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-07T22:58:30Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 1 in P3 (library audit). P2 reworks: 3. (2026-12-07T22:58:41Z)
