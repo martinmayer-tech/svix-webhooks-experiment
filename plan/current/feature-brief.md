@@ -53,7 +53,7 @@ Partner developers need a contract-first CRUD API before any webhook can carry i
 
 | Concern | Decision |
 |---------|----------|
-| Language | TypeScript 5 |
+| Language | TypeScript 6 |
 | Runtime | Node 22 |
 | Framework | Fastify 5 |
 | Frontend | none |

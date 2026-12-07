@@ -171,3 +171,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-correct cycle 1: check library audit. Error: ajv used directly is on the TypeScript avoid list. Root cause: the contract schemas are JSON Schema, and zod can't validate them. Fix: an avoid-list exception in src/core-api/docs/quirks.md and an ADR-0006 revision. Result: pass. (2026-12-07T22:55:54Z)
 - Archetype gates: no gates installed (exit 0). (2026-12-07T22:55:54Z)
 - Tests run: P3 full suite in a clean clone: lint, typecheck, 18 unit, 16 system, exit 0. No OS gap line. (2026-12-07T22:55:54Z)
+- Docs edit pass: 1 cycle. Changed src/core-api/docs/interface-contract.md (BAD_REQUEST code, details scope), src/core-api/docs/scope.md (list split), docs/architecture-overview.md (goal wording). prose-check exit 0, commit d5890a3. (2026-12-07T22:58:09Z)
+- Deviation: ADR-0002 and the brief named TypeScript 5. ADR-0006 holds TypeScript 6.0.3, so both now name TypeScript 6. (2026-12-07T22:58:09Z)
