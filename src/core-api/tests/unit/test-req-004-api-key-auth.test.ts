@@ -38,6 +38,16 @@ describe('req-004-api-key-auth: reject calls without a valid API key', () => {
     expect(valid.statusCode).toBe(200);
   });
 
+  it('rejects a percent-encoded /api/v1/ path with no key', async () => {
+    app = await buildApp({ apiKeys: [apiKey] });
+
+    for (const url of ['/%61pi/v1/products', '/api/v1/%70roducts']) {
+      const res = await app.inject({ method: 'GET', url });
+      expect(res.statusCode, url).toBe(401);
+      expect(res.json().error.code, url).toBe('UNAUTHORIZED');
+    }
+  });
+
   it('AC-2: GET /health with no key returns 200 with status ok', async () => {
     app = await buildApp({ apiKeys: [apiKey] });
     const res = await app.inject({ method: 'GET', url: '/health' });

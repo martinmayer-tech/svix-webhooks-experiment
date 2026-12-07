@@ -18,10 +18,24 @@ export function isValidKey(candidate: string | undefined, keys: readonly string[
   return keys.reduce((found, key) => timingSafeEqual(candidateDigest, digest(key)) || found, false);
 }
 
+/** True when the request targets the key-protected API, judged on the matched route. */
+function requiresKey(request: FastifyRequest): boolean {
+  const pattern = request.routeOptions.url;
+  if (pattern !== undefined) {
+    return pattern.startsWith(API_PREFIX);
+  }
+  // No route matched. Decode the path so an unknown /api/v1/ path still gets 401 before 404.
+  const rawPath = request.url.split('?')[0] ?? '';
+  try {
+    return decodeURIComponent(rawPath).startsWith(API_PREFIX);
+  } catch {
+    return false;
+  }
+}
+
 export function createAuthHook(keys: readonly string[]) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    const path = request.url.split('?')[0] ?? '';
-    if (!path.startsWith(API_PREFIX)) {
+    if (!requiresKey(request)) {
       return;
     }
     const header = request.headers['x-api-key'];
