@@ -1,7 +1,7 @@
 ---
 title: "ADR 0003: Contract-first routes from openapi.yaml"
 summary: "core-api loads its request schemas from its OpenAPI file at start-up, and a test checks route parity."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.1.0"
 ---
@@ -20,7 +20,7 @@ The API standard makes the OpenAPI spec the source of truth. Partners build clie
 
 ## Decision
 
-- `src/core-api/openapi.yaml` is the contract. `plan/current/openapi-spec.yaml` is its plan-time copy.
+- `src/core-api/openapi.yaml` is the contract. `plan/_archive/0000018-walking-skeleton-2026-12-07/openapi-spec.yaml` is its plan-time copy.
 - At start-up, `core-api` parses the file. It resolves each `$ref` and sets each route's Fastify `schema` for params, query, and body from the operation.
 - A contract test compares the method and path pairs of the file with the registered routes.
 - The system API tests validate each response body against the contract with Ajv.

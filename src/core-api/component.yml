@@ -85,7 +85,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "greenfield"
-  domainKnowledgePath: "plan/_archive/0000018-walking-skeleton"
+  domainKnowledgePath: "plan/_archive/0000018-walking-skeleton-2026-12-07"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
   updatedAt: "2026-12-07T22:54:43Z"

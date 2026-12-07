@@ -1,7 +1,7 @@
 ---
 title: "ADR 0005: API key auth for core-api"
 summary: "Partners call core-api with an API key in the x-api-key header, checked in constant time."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.1.0"
 ---

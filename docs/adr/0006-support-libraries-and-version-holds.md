@@ -1,7 +1,7 @@
 ---
 title: "ADR 0006: Support libraries and version holds"
 summary: "Adds ajv, ajv-formats, and @eslint/js, and holds TypeScript, Playwright, and Node types below their latest majors."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.1.0"
 ---

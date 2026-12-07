@@ -1,7 +1,7 @@
 ---
 title: "ADR 0002: TypeScript, Fastify, and npm workspaces"
 summary: "All services use TypeScript on Node 22 in one npm workspace, with Vitest and Playwright Test."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.1.0"
 ---

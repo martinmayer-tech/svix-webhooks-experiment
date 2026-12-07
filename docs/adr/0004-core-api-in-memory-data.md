@@ -1,7 +1,7 @@
 ---
 title: "ADR 0004: core-api owns its data in memory"
 summary: "core-api owns the products store and holds it in memory, with no database."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.1.0"
 ---
