@@ -1,3 +1,19 @@
+# Build report - 0000018-walking-skeleton
+
+**Run speed:** standard
+
+## Phases
+
+| Phase | Agents | Model tier | Wall clock (min) | Wall clock (s) | Parallel batches |
+|-------|--------|------------|------------------|----------------|------------------|
+| P0 Discovery | 0 | primary | 2 | 136 | 0 |
+| P1 Plan | 0 | primary | 3 | 226 | 0 |
+| P2 Implement | 7 | primary | 14 | 845 | 3 |
+| P3 Validate and Accept | 1 | primary | 3 | 180 | 0 |
+| P4 Ship | 0 | primary | 0 | 12 | 0 |
+
+- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
+
 ## Parallelism
 
 - P2 ran 3 batches from the concurrency plan. U4 and U5 ran inline beside the U2 test-writer.
@@ -28,3 +44,26 @@ Inherited failures: none.
 ## Known check findings
 
 - `build-log-check.mjs` check 12: `P2: Start 2026-12-07T22:41:13Z is later than the first artifact commit at 2026-12-07T22:40:04Z`. The commit is `ace5e29`, the P1 component manifest.
+
+## Workflow governance
+
+| Metric | Value | Threshold | Result |
+|--------|-------|-----------|--------|
+| Rework loops per requirement (highest) | 1 (REQ-001) | 2 | ok |
+| `Blocked:` stops | 1 | 1 | ok |
+| Mid-pipeline design changes | 0 | 1 | ok |
+| Human corrections at gates | 0 | 2 | ok |
+| Longest CI run (seconds) | not measured | 420 | ok |
+
+Breaches: 0. The gate reports and does not block. Counts come from marker lines only.
+
+## Dispatch by class and tier
+
+| Class | Tier | Units | Rework |
+|-------|------|-------|--------|
+| code | inline | 1 | 0 |
+| code | primary | 4 | 0 |
+| config | inline | 2 | 0 |
+| docs | inline | 1 | 0 |
+| test | primary | 2 | 0 |
+| unclassified | unclassified | 0 | 3 |
