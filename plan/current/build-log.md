@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-07T22:35:01Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-07T22:37:17Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `136` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -53,3 +53,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): an invalid body gets 400 VALIDATION_ERROR with field details. An unknown id gets 404 NOT_FOUND. A missing key gets 401 UNAUTHORIZED. [source: agent] (2026-12-07T22:36:26Z)
 - Scope Lock (cross-session continuity): a restart clears the in-memory store by design. The north star allows fake data, so no state needs recovery. [source: agent] (2026-12-07T22:36:26Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-07T22:36:26Z)
+- Version: 0.1.0, the greenfield baseline. Minor bump. (2026-12-07T22:37:17Z)
+- Run speed: standard (2026-12-07T22:36:56Z) (2026-12-07T22:37:17Z)
+- Design confirmed: agent (2026-12-07T22:36:56Z) (2026-12-07T22:37:17Z)
+- Complete: P0 (2026-12-07T22:37:17Z)
