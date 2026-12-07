@@ -143,3 +143,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-core-api updatedAt rework (2026-12-07T22:51:24Z)
 - Done: U2-core-api updatedAt rework (code, inline, none, 2026-12-07T22:51:24Z)
 - Tests run: REQ-001 rework: 5 files, 18 passed (2026-12-07T22:51:24Z)
+- In progress: U3-system-tests (2026-12-07T22:51:31Z)
