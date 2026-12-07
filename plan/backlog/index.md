@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "6 backlog entries across 2 themes."
+summary: "7 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -21,3 +21,9 @@ summary: "6 backlog entries across 2 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000028 | P1 component manifest counts as a P2 artifact | medium | open | 2026-12-07 |
+
+## security
+
+| Id | Entry | Priority | Status | Filed |
+|----|-------|----------|--------|-------|
+| 0000029 | Rate limit core-api | low | open | 2026-12-07 |
