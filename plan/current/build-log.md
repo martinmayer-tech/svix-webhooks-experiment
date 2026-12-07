@@ -118,3 +118,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5-living-docs (docs, 2026-12-07T22:44:25Z)
 - Done: U5-living-docs (docs, inline, none, 2026-12-07T22:44:25Z)
 - Deviation: REQ-007 names a Component column, not a Feature column. The docs check treats a feature id in a living doc as a history marker. (2026-12-07T22:44:25Z)
+- RED: U2-core-api (2026-12-07T22:44:39Z)
+- Done: U2-core-api test-writer (test, primary, high, 2026-12-07T22:44:39Z)
+- Tests run: REQ-001 to REQ-005: src/core-api/tests/unit/test-req-001 to 005 (RED at import, exit 1), commit d61c2f0 (2026-12-07T22:44:39Z)
+- In progress: U2-core-api implementer (2026-12-07T22:44:39Z)
