@@ -93,14 +93,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-07T22:41:13Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-07T22:55:18Z` |
+| Wall clock | `14` |
+| Wall clock (s) | `845` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `6` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - Departure: U2-core-api runs REQ-001 to REQ-005 as one TDD track, not five. All five share one Fastify app, one contract loader, and one store, so separate tracks would edit the same files. Each test names its REQ id. (2026-12-07T22:41:33Z)
 - In progress: U1-workspace inline (2026-12-07T22:41:33Z)
@@ -149,3 +149,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001 to REQ-006 system: 7 spec files, 16 passed, NFR-001 p95 3.28 ms over 200 calls, commit 423dc38. REQ-002 AC-1, REQ-003 AC-3, and REQ-005 AC-2 stay unit-only, as a shared server can't show them. (2026-12-07T22:53:54Z)
 - GREEN: U3-system-tests (2026-12-07T22:54:03Z)
 - Finding: build-log-check flags the P2 Start as later than commit ace5e29, the P1 component manifest. The Start stays true. Backlog 0000028 holds the pack fix. (2026-12-07T22:54:18Z)
+- Docs check: ship ok against origin/main. (2026-12-07T22:55:18Z)
+- Tests run: full suite: 34 passed, 0 failed (lint, typecheck, 18 unit, 16 system, clean clone, exit 0) (2026-12-07T22:55:18Z)
+- Batches: 3, per the concurrency plan. U4 and U5 ran inline beside the U2 test-writer. (2026-12-07T22:55:18Z)
+- Complete: P2 (2026-12-07T22:55:18Z)
