@@ -139,3 +139,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-core-api improve cycle 2 (code, primary, high, 2026-12-07T22:51:10Z)
 - Rework: REQ-001 (U2-core-api): updatedAt can equal the previous value when a PATCH lands in the same millisecond. The unit test hid it with a sleep. (2026-12-07T22:51:10Z)
 - In progress: U2-core-api updatedAt rework inline (2026-12-07T22:51:10Z)
+- RED: U2-core-api updatedAt rework (2026-12-07T22:51:14Z)
+- GREEN: U2-core-api updatedAt rework (2026-12-07T22:51:24Z)
+- Done: U2-core-api updatedAt rework (code, inline, none, 2026-12-07T22:51:24Z)
+- Tests run: REQ-001 rework: 5 files, 18 passed (2026-12-07T22:51:24Z)

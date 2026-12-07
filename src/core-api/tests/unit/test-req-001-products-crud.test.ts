@@ -3,6 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
+import { createInMemoryStore } from '../../src/store.js';
 
 describe('req-001-products-crud: create, read, update, and delete one product', () => {
   const apiKey = randomUUID();
@@ -86,5 +87,16 @@ describe('req-001-products-crud: create, read, update, and delete one product', 
     });
     expect(fetched.statusCode).toBe(404);
     expect(fetched.json().error.code).toBe('NOT_FOUND');
+  });
+
+  it('AC-2: each update sets a strictly later updatedAt, even within one millisecond', () => {
+    const store = createInMemoryStore();
+    const product = store.create({ name: 'Kettle', price: { amount: 2999, currency: 'GBP' } });
+    let previous = product.updatedAt;
+    for (let i = 0; i < 50; i += 1) {
+      const updated = store.update(product.id, { name: `Kettle ${i}` });
+      expect(Date.parse(updated?.updatedAt ?? '')).toBeGreaterThan(Date.parse(previous));
+      previous = updated?.updatedAt ?? '';
+    }
   });
 });

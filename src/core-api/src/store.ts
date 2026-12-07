@@ -43,6 +43,11 @@ function byCreatedAtThenId(a: Product, b: Product): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+/** The current time, or one millisecond after `previous` when the clock has not moved past it. */
+function laterThan(previous: string): string {
+  return new Date(Math.max(Date.now(), Date.parse(previous) + 1)).toISOString();
+}
+
 export function createInMemoryStore(): ProductStore {
   const products = new Map<string, Product>();
 
@@ -63,7 +68,7 @@ export function createInMemoryStore(): ProductStore {
       if (!current) {
         return undefined;
       }
-      const updated: Product = { ...current, ...changes, updatedAt: new Date().toISOString() };
+      const updated: Product = { ...current, ...changes, updatedAt: laterThan(current.updatedAt) };
       products.set(id, updated);
       return updated;
     },
