@@ -47,6 +47,25 @@ describe('req-003-validation-errors: reject a bad request with one error envelop
     expect(res.json().error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('rejects a body whose types need coercion', async () => {
+    app = await buildApp({ apiKeys: [apiKey] });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/products',
+      headers,
+      payload: { name: 123, price: { amount: '5', currency: 'GBP' } },
+    });
+    expect(res.statusCode).toBe(400);
+    const { error } = res.json();
+    expect(error.code).toBe('VALIDATION_ERROR');
+    expect(error.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'name' }),
+        expect.objectContaining({ field: 'price.amount' }),
+      ]),
+    );
+  });
+
   it('AC-3: a throwing store returns 500 INTERNAL_ERROR with no stack trace or internal detail', async () => {
     const secret = `db-password-${randomUUID()}`;
     const faultyStore: ProductStore = {

@@ -4,6 +4,7 @@ import { createAuthHook } from './auth.js';
 import { CONTRACT_PATH, loadContract, routeSchema, type Operation } from './contract.js';
 import { errorEnvelope, toErrorResponse } from './errors.js';
 import { createInMemoryStore, type ProductCreate, type ProductStore, type ProductUpdate } from './store.js';
+import { contractValidator } from './validator.js';
 
 export interface AppOptions {
   apiKeys: readonly string[];
@@ -34,17 +35,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const contract = loadContract();
   const schemaFor = (method: string, path: string) => routeSchema(contract, method, path);
 
-  const app = Fastify({
-    logger: options.logger ?? false,
-    ajv: {
-      customOptions: {
-        coerceTypes: 'array',
-        useDefaults: true,
-        removeAdditional: false,
-        allErrors: true,
-      },
-    },
-  });
+  const app = Fastify({ logger: options.logger ?? false });
+  app.setValidatorCompiler(contractValidator);
 
   const routes: Operation[] = [];
   routesByApp.set(app, routes);

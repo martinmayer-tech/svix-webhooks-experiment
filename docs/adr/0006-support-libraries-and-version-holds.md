@@ -20,7 +20,7 @@ The design approves `fastify`, `yaml`, `typescript`, `tsx`, `vitest`, `@playwrig
 
 ## Decision
 
-- Add `ajv` 8.20.0 and `ajv-formats` 3.0.1 as dev dependencies, for response validation in tests.
+- Add `ajv` 8.20.0 and `ajv-formats` 3.0.1 as dependencies of `core-api`. The system API tests use them to validate responses. The `core-api` request validator uses them at runtime, so the validator checks bodies with no type coercion (see REQ-003).
 - Add `@eslint/js` 10.0.1 for the recommended rule set.
 - Hold `typescript` at 6.0.3. `typescript-eslint` 8.75.0 needs a version below 6.1.0, and TypeScript 7.0.2 is the latest.
 - Hold `@playwright/test` at 1.63.0. The session's browser build matches 1.63.0, and 1.65.2 is the latest.
@@ -39,12 +39,13 @@ The design approves `fastify`, `yaml`, `typescript`, `tsx`, `vitest`, `@playwrig
 
 | Component | Impact |
 |-----------|--------|
-| core-api | Dev dependencies only |
+| core-api | Runtime dependencies `ajv` and `ajv-formats` |
 
 ## Consequences
 
 **Positive:**
 - Response validation catches contract drift.
+- A body of the wrong type fails validation instead of passing as a coerced value.
 
 **Negative:**
 - Three packages sit below their latest major until the holds lift.
