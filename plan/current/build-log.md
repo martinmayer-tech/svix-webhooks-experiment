@@ -122,3 +122,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-core-api test-writer (test, primary, high, 2026-12-07T22:44:39Z)
 - Tests run: REQ-001 to REQ-005: src/core-api/tests/unit/test-req-001 to 005 (RED at import, exit 1), commit d61c2f0 (2026-12-07T22:44:39Z)
 - In progress: U2-core-api implementer (2026-12-07T22:44:39Z)
+- GREEN: U2-core-api (2026-12-07T22:46:41Z)
+- Done: U2-core-api implementer (code, primary, high, 2026-12-07T22:46:41Z)
+- Tests run: REQ-001 to REQ-005: 5 files, 15 passed, typecheck and lint exit 0, commit d906a8c (2026-12-07T22:46:41Z)
+- Rework: REQ-003 (U2-core-api): Ajv coerceTypes applies to bodies too, so a number name becomes a string and passes. Bodies need a strict validator, with coercion for query and params only. (2026-12-07T22:46:41Z)
+- In progress: U2-core-api refactor (2026-12-07T22:46:41Z)
