@@ -72,21 +72,25 @@ risk:
     - "R-001 contract drift"
     - "R-003 key timing leak"
 quality:
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 0
+    unit: 18
     integration: 0
-    e2e: 0
-  techDebt: []
-  quirks: []
+    e2e: 16
+  techDebt:
+    - "No line coverage tool"
+  quirks:
+    - "typescript, @playwright/test, and @types/node sit below their latest major (ADR-0006, docs/quirks.md)"
+    - "Request bodies skip Ajv type coercion. Query and path values keep it (src/validator.ts)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "greenfield"
   domainKnowledgePath: "plan/_archive/0000018-walking-skeleton"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-07T22:38:58Z"
+  updatedAt: "2026-12-07T22:54:43Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
-  skill: "ravintio-plan"
+  skill: "ravintio-implement"
   tool: "claude-code"
   model: "primary tier"

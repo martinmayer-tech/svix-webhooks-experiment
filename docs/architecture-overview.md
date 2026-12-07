@@ -31,6 +31,7 @@ flowchart LR
 |-----------|------|----------------------|
 | fastify | npm | core-api |
 | yaml | npm | core-api |
+| ajv and ajv-formats | npm | core-api |
 
 ## Key Architectural Decisions
 
