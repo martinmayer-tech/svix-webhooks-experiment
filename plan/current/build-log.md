@@ -132,3 +132,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - In progress: U2-core-api improve cycle 1 (2026-12-07T22:48:21Z)
 - Improve: REQ-001 (U2-core-api) cycle 1: derive PRODUCT_ROUTE from PRODUCT so the route and its schema share one literal. (2026-12-07T22:49:16Z)
 - Rework: REQ-004 (U2-core-api): the auth hook matched the raw URL, so GET /%61pi/v1/products skipped the key check and returned 200. The hook must use the matched route. (2026-12-07T22:49:16Z)
+- Tests run: REQ-004 rework and improve cycle 1: 5 files, 17 passed, commits 0b42070 and 0027e0d (2026-12-07T22:50:14Z)
+- Done: U2-core-api improve cycle 1 (code, primary, high, 2026-12-07T22:50:14Z)
+- In progress: U2-core-api improve cycle 2 (2026-12-07T22:50:14Z)
