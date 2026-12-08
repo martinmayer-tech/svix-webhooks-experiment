@@ -24,7 +24,7 @@ As the platform, I send each event to an EventBridge bus and retry a failure, so
   4. Make one write of each kind, then read the log group.
   5. Delete the rule, the target, the log group, and the bus.
 - The section names the IAM actions the Mac profile needs: `events:PutEvents` for the run, and the create and delete actions for the set-up.
-- The section states the expected result: 11 events, one per type, each with `source` `core-api`.
+- The section states the expected result: 12 events across the 11 types, each with `source` `core-api`. `customer.created` appears twice, because the customer with an order cannot be deleted.
 - The guide names no account id, key, or secret.
 
 ## Acceptance Criteria
