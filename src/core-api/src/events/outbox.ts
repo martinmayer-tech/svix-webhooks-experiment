@@ -27,7 +27,8 @@ export type Outbox = EventSink & {
   size(): number;
 };
 
-interface Pending {
+/** An event in the outbox and the number of `PutEvents` calls that carried it. */
+interface QueuedEvent {
   event: ApiEvent;
   tries: number;
 }
@@ -37,6 +38,29 @@ const unrefSleep = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms).unref();
   });
+
+/**
+ * Races `work` against an unref'd timer. If the timer fires first, the race settles with `onExpiry`.
+ * It always clears the timer.
+ */
+async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const expiry = new Promise<T>((resolve, reject) => {
+    timer = setTimeout(() => {
+      try {
+        resolve(onExpiry());
+      } catch (error) {
+        reject(error);
+      }
+    }, ms);
+    timer.unref();
+  });
+  try {
+    return await Promise.race([work, expiry]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * The in-memory outbox and its drainer. A route enqueues and returns at once.
@@ -52,14 +76,14 @@ export function createOutbox(options: OutboxOptions): Outbox {
   const closeTimeoutMs = options.closeTimeoutMs ?? 2000;
   const sleep = options.sleep ?? unrefSleep;
 
-  const queue: Pending[] = [];
+  const queue: QueuedEvent[] = [];
   let draining: Promise<void> | undefined;
   let scheduled: NodeJS.Immediate | undefined;
   let inFlight: AbortController | undefined;
   let closing = false;
   let stopped = false;
 
-  const toEntry = ({ event }: Pending): PutEventsEntry => ({
+  const toEntry = ({ event }: QueuedEvent): PutEventsEntry => ({
     Source: 'core-api',
     DetailType: event.type,
     Detail: JSON.stringify(event),
@@ -67,60 +91,64 @@ export function createOutbox(options: OutboxOptions): Outbox {
   });
 
   /** One `PutEvents` call. A call that runs past `callTimeoutMs` is aborted and counts as thrown. */
-  async function call(entries: PutEventsEntry[]): Promise<PutEventsResult> {
+  async function putEvents(entries: PutEventsEntry[]): Promise<PutEventsResult> {
     const controller = new AbortController();
     inFlight = controller;
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        controller.abort();
-        reject(new Error(`PutEvents timed out after ${callTimeoutMs} ms`));
-      }, callTimeoutMs);
-      timer.unref();
-    });
     try {
-      return await Promise.race([client.putEvents(entries, { abortSignal: controller.signal }), timeout]);
+      const call = client.putEvents(entries, { abortSignal: controller.signal });
+      return await withDeadline(call, callTimeoutMs, () => {
+        controller.abort();
+        throw new Error(`PutEvents timed out after ${callTimeoutMs} ms`);
+      });
     } finally {
-      clearTimeout(timer);
       inFlight = undefined;
     }
   }
 
-  /** Sends one batch and returns the events that failed. */
-  async function send(batch: Pending[]): Promise<Pending[]> {
+  /** Sends one batch and returns the events that failed. A thrown call fails the whole batch. */
+  async function sendBatch(batch: QueuedEvent[]): Promise<QueuedEvent[]> {
     let result: PutEventsResult;
     try {
-      result = await call(batch.map(toEntry));
+      result = await putEvents(batch.map(toEntry));
     } catch {
       return batch;
     }
-    return batch.filter((_pending, index) => Boolean(result.Entries?.[index]?.ErrorCode));
+    return batch.filter((_queued, index) => Boolean(result.Entries?.[index]?.ErrorCode));
   }
 
+  /** Logs and drops each failed event that has used its last try. Returns the events left to retry. */
+  function dropSpent(failed: QueuedEvent[]): QueuedEvent[] {
+    return failed.filter((queued) => {
+      if (queued.tries < maxTries) {
+        return true;
+      }
+      const { id: eventId, type: eventType } = queued.event;
+      log.error({ eventId, eventType }, `event dropped after ${maxTries} tries`);
+      return false;
+    });
+  }
+
+  /** The backoff before the next try. It starts at `baseDelayMs` and doubles with each try. */
+  function backoffMs(retry: QueuedEvent[]): number {
+    const tries = Math.max(...retry.map((queued) => queued.tries));
+    return baseDelayMs * 2 ** (tries - 1);
+  }
+
+  /** The drainer. It sends the outbox head in batches until the outbox is empty or closed. */
   async function drain(): Promise<void> {
     while (queue.length > 0 && !stopped) {
       const batch = queue.splice(0, batchSize);
-      for (const pending of batch) {
-        pending.tries += 1;
+      for (const queued of batch) {
+        queued.tries += 1;
       }
-      const failed = await send(batch);
+      const failed = await sendBatch(batch);
       log.info({ sent: batch.length - failed.length, failed: failed.length }, 'event batch sent');
 
-      const retry: Pending[] = [];
-      for (const pending of failed) {
-        if (pending.tries >= maxTries) {
-          log.error(
-            { eventId: pending.event.id, eventType: pending.event.type },
-            `event dropped after ${maxTries} tries`,
-          );
-        } else {
-          retry.push(pending);
-        }
-      }
+      const retry = dropSpent(failed);
       if (retry.length > 0) {
+        // Failed events go back to the head, so write order holds.
         queue.unshift(...retry);
-        const tries = Math.max(...retry.map((pending) => pending.tries));
-        await sleep(baseDelayMs * 2 ** (tries - 1));
+        await sleep(backoffMs(retry));
       }
     }
   }
@@ -195,13 +223,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
         return;
       }
       closing = true;
-      let timer: NodeJS.Timeout | undefined;
-      const limit = new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, closeTimeoutMs);
-        timer.unref();
-      });
-      await Promise.race([flush(), limit]);
-      clearTimeout(timer);
+      await withDeadline(flush(), closeTimeoutMs, () => undefined);
       stopped = true;
       if (scheduled) {
         clearImmediate(scheduled);
