@@ -25,7 +25,11 @@ The north star asks for a complex CRUD API that partners use. This slice also de
 
 ## Validation results
 
-- Pending P3.
+- Clean clone of `HEAD`: lint, type check, 41 unit tests, and 35 system tests pass.
+- P3 verified 11 criteria against the running service. 1 is `not-verifiable` with a reason.
+- Order create p95: 1.79 ms over 200 calls.
+- Security: no open critical or high finding. The medium finding, no rate limit, stays in backlog 0000029.
+- P2 and P3 found three gaps that predate or sit beside this feature. Backlog 0000031, 0000032, and 0000033 hold them.
 
 ## Skipped phases
 
