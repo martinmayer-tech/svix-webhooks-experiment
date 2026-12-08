@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T00:15:48Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-08T00:18:14Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `146` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -61,3 +61,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): a restart clears every store by design, per ADR-0004. No state needs recovery. [source: agent] (2026-12-08T00:17:26Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-08T00:17:26Z)
 - Design confirmed: agent (2026-12-08T00:18:10Z) (2026-12-08T00:18:10Z)
+- Complete: P0 (2026-12-08T00:18:14Z)
