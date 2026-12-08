@@ -104,3 +104,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-api-events test-writer (test, primary, high, 2026-12-08T20:48:50Z)
 - Tests run: REQ-001: test-req-001-event-schemas.test.ts exits 1 (RED) on the missing src/index.js, commit d1006e5 (2026-12-08T20:48:50Z)
 - In progress: U1-api-events implementer (2026-12-08T20:48:50Z)
+- GREEN: U1-api-events (2026-12-08T20:50:43Z)
+- Done: U1-api-events implementer (code, primary, high, 2026-12-08T20:50:43Z)
+- Tests run: REQ-001: test-req-001-event-schemas.test.ts, 3 passed, typecheck and lint exit 0, commit b404873 (2026-12-08T20:50:43Z)
+- In progress: U1-api-events refactor (2026-12-08T20:50:44Z)
