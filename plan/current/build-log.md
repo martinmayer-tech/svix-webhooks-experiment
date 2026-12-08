@@ -149,12 +149,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T21:08:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-08T21:12:41Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `249` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -164,3 +164,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - In progress: P3 docs edit pass (2026-12-08T21:09:22Z)
 - Verify: 14 criteria verified and 1 not-verifiable (REQ-006 AC-1 needs AWS). 2 probe cycles fixed the script, not the code (2026-12-08T21:11:51Z)
 - Security: 0 critical, 0 high, 1 medium, 4 low. Reports committed in 5d5eae0 and b8e8e77 (2026-12-08T21:11:51Z)
+- Docs edit pass: 22 docs, 3 cycles, prose-check exit 0, commits b2f9bca and 0bcb1f6 (2026-12-08T21:12:41Z)
+- Accepted: every criterion passes or is not-verifiable with a reason. No critical or high finding is open (2026-12-08T21:12:41Z)
+- Complete: P3 (2026-12-08T21:12:41Z)
