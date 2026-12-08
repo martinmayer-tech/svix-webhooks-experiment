@@ -23,6 +23,7 @@ The north star names Amazon EventBridge in place of Kafka. CI and this session h
 - `core-api` adds `@aws-sdk/client-eventbridge` 3.1187.0, the latest stable release at registry.npmjs.org on 2026-12-08. P0 named 3.1186.0, and a newer release landed since.
 - `EVENTS_PUBLISHER` selects the sink: `none` (default) or `eventbridge`.
 - `eventbridge` needs `EVENT_BUS_NAME` and `AWS_REGION`. `EVENTBRIDGE_ENDPOINT` overrides the SDK endpoint.
+- The client sets `maxAttempts: 1`. ADR-0010 gives every retry to the drainer.
 - Credentials come from the SDK default chain. The repo and CI hold none. The system tests pass the dummy pair `test` and `test` to the server process.
 - A bad setting stops the start with exit code 1 and a message that names the variable.
 - A test-only fake in `tests/system/` speaks the `AWSEvents.PutEvents` JSON 1.1 protocol. The Mac run guide checks a real bus.
@@ -32,7 +33,7 @@ The north star names Amazon EventBridge in place of Kafka. CI and this session h
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Sign and send `PutEvents` with `fetch` | No new dependency | Hand-written SigV4 signing is hard to get right | The official SDK owns signing and retries |
+| Sign and send `PutEvents` with `fetch` | No new dependency | Hand-written SigV4 signing is hard to get right | The official SDK owns signing |
 | LocalStack in CI | Closer to AWS | Needs Docker, which this session lacks, and a large image in CI | A small fake plus the Mac check covers the gap |
 | `aws-sdk` v2 | Familiar | End of support | Not a maintained release |
 | AWS CDK for the bus | Repeatable infrastructure | A new tool chain and an AWS account in CI | Row 8 can add it if the proof needs it |
