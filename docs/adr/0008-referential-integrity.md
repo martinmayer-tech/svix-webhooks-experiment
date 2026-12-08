@@ -26,6 +26,7 @@ Products point at categories, and orders point at customers and products. The st
 - Deleting a product never fails for orders, because order lines hold a snapshot (ADR-0007).
 - A second category with the same `slug`, or a second customer with the same `email`, returns 409 `CONFLICT`. The email check ignores case.
 - The service checks before it writes, so a refused request changes nothing.
+- The data shape change is additive: three new maps and an optional product `categoryId`. The agent applies it as migration M-002, per `src/core-api/docs/migrations/proposed-catalogue-and-orders.md`.
 
 ## Alternatives Considered
 

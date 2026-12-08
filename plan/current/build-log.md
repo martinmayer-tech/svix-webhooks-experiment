@@ -62,3 +62,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured. (2026-12-08T00:17:26Z)
 - Design confirmed: agent (2026-12-08T00:18:10Z) (2026-12-08T00:18:10Z)
 - Complete: P0 (2026-12-08T00:18:14Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-08T00:18:21Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Version: no new or changed dependency in this run. (2026-12-08T00:22:06Z)
+- Consistency check: clean. (2026-12-08T00:22:06Z)
+- Order: the agent commits the src/ manifest and data contract last in P1, then opens P2 at once. The repo's check 12 copy predates the upstream fix for backlog 0000028. (2026-12-08T00:22:06Z)
