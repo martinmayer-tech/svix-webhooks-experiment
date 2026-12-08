@@ -80,3 +80,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Supervise: the human asked for the latest North Star. Setup --update copied pack 77ab464 in commit 1806eef, and doctor found no problems. Backlog 0000028 closes, as upstream 87526af fixes check 12. pack-tests still fails on the same 4 tests. (2026-12-08T05:50:12Z)
