@@ -1,0 +1,13 @@
+doc: docs/component-registry.md
+type: reference
+scope: One row per component in src/, with links to its docs.
+out_of_scope:
+  - "How components talk belongs in docs/architecture-overview.md."
+sections:
+  - "Components"
+limits:
+  words: 800
+  list_items: 40
+owner: ravintio-implement
+update_when:
+  - "src/*/component.yml"

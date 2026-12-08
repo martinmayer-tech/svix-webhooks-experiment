@@ -1,0 +1,11 @@
+# product.yml: product-level version manifest.
+id: "svix-webhooks-experiment"
+name: "Svix Partner Webhooks Proof"
+version: "0.1.0"
+feature: "0000018-walking-skeleton"
+versionPolicy: "max-component-version"
+releaseSize: "medium"
+baselineCommand: "npm ci && npm run lint && npm run typecheck && npm test && npm run test:system"
+components:
+  - id: "core-api"
+    path: "src/core-api/component.yml"
