@@ -16,7 +16,8 @@ import { contractValidator } from './validator.js';
 
 export interface AppOptions {
   apiKeys: readonly string[];
-  logger?: boolean;
+  /** `true` logs to stdout. A `stream` sends the log lines there, as tests do. */
+  logger?: boolean | { stream: NodeJS.WritableStream };
   store?: ProductStore;
   categories?: CategoryStore;
   customers?: CustomerStore;

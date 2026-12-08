@@ -117,3 +117,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-system-tests (test, cheaper, low, 2026-12-08T00:34:12Z)
 - Tests run: REQ-001 to REQ-008 system: 8 new spec files, 19 new tests, 35 passed in total, commit 04fbae7. REQ-008 p95 is 2.25 ms over 200 order creates. REQ-001 AC-2 stays unit-only. The products pagination spec covers the shared page logic. (2026-12-08T00:34:12Z)
 - GREEN: U2-system-tests (2026-12-08T00:34:15Z)
+- RED: U7-log-privacy (2026-12-08T00:34:28Z)
+- GREEN: U7-log-privacy (2026-12-08T00:34:44Z)
+- Done: U7-log-privacy (code, inline, none, 2026-12-08T00:34:44Z)
+- Tests run: NFR-003: test-nfr-003-log-privacy.test.ts, RED on the typecheck, then 14 unit files and 41 passed. AppOptions.logger now takes a stream. (2026-12-08T00:34:44Z)
