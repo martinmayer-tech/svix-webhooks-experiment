@@ -96,3 +96,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1-core-api (2026-12-08T00:24:28Z)
+- Done: U1-core-api test-writer (test, cheaper, low, 2026-12-08T00:24:28Z)
+- Tests run: REQ-001 to REQ-008: 8 new unit files, 22 tests, each file exits 1 (RED), commit 13ff288 (2026-12-08T00:24:28Z)
