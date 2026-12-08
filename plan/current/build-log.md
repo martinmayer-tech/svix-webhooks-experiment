@@ -58,3 +58,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (nfr): Q: measurable target / A: a write still returns in under 100 ms at p95 with the publisher on. Events reach the fake bus within 2 s at p95 over 100 writes. (2026-12-08T05:48:09Z)
 - P0 exchange (security): Q: credentials and data class / A: the SDK default credential chain reads AWS credentials on the Mac only. The repo holds none. Customer events carry fake names and emails, class confidential, and logs hold no event body. (2026-12-08T05:48:09Z)
 - P0 exchange (risks): Q: main risks / A: a process exit loses queued events (medium, medium). The fake drifts from the real PutEvents protocol (medium, medium). The Mac check against a real bus covers the second. (2026-12-08T05:48:09Z)
+- Scope Lock (happy path): a partner places an order. core-api returns 201. An order.created event then reaches the EventBridge bus, and its Detail passes its schema. [source: agent] (2026-12-08T05:48:19Z)
+- Scope Lock (first-run path): with EVENTS_PUBLISHER unset, core-api starts as before and publishes nothing. With eventbridge set, an empty outbox sends nothing until the first write. [source: agent] (2026-12-08T05:48:19Z)
+- Scope Lock (error path): EventBridge rejects or times out. The API response still returns, and the outbox retries the failed entries with backoff. [source: agent] (2026-12-08T05:48:19Z)
+- Scope Lock (cross-session continuity): a restart loses queued events and all store data, per ADR-0004. The risk register records the event loss. [source: agent] (2026-12-08T05:48:19Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-08T05:48:19Z)
