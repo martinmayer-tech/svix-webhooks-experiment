@@ -63,3 +63,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): EventBridge rejects or times out. The API response still returns, and the outbox retries the failed entries with backoff. [source: agent] (2026-12-08T05:48:19Z)
 - Scope Lock (cross-session continuity): a restart loses queued events and all store data, per ADR-0004. The risk register records the event loss. [source: agent] (2026-12-08T05:48:19Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-08T05:48:19Z)
+- Design confirmed: agent (2026-12-08T05:49:04Z) (2026-12-08T05:49:04Z)
