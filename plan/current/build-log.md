@@ -102,3 +102,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-core-api (2026-12-08T00:27:30Z)
 - Done: U1-core-api implementer (code, cheaper, low, 2026-12-08T00:27:30Z)
 - Tests run: REQ-001 to REQ-008: 13 unit files, 40 passed, typecheck and lint exit 0, commit 22fe322 (2026-12-08T00:27:30Z)
+- Done: U1-core-api refactor (code, cheaper, low, 2026-12-08T00:29:39Z)
+- Tests run: REQ-001 to REQ-008 refactor: 13 unit files, 40 passed, 16 system passed, typecheck and lint exit 0, commit fb9f2a2 (2026-12-08T00:29:39Z)
