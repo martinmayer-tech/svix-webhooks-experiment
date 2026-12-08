@@ -162,3 +162,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: clean clone: lint, typecheck, 54 unit, and 38 system passed, exit 0. Baseline check: no new suite (2026-12-08T21:09:22Z)
 - Archetype gates: no gates installed, exit 0. npm audit: 0 vulnerabilities (2026-12-08T21:09:22Z)
 - In progress: P3 docs edit pass (2026-12-08T21:09:22Z)
+- Verify: 14 criteria verified and 1 not-verifiable (REQ-006 AC-1 needs AWS). 2 probe cycles fixed the script, not the code (2026-12-08T21:11:51Z)
+- Security: 0 critical, 0 high, 1 medium, 4 low. Reports committed in 5d5eae0 and b8e8e77 (2026-12-08T21:11:51Z)
