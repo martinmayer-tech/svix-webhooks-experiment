@@ -14,10 +14,14 @@
 | [ADR-0006](adr/0006-support-libraries-and-version-holds.md) | Support libraries and version holds | accepted |
 | [ADR-0007](adr/0007-order-model.md) | Orders snapshot prices and follow a status machine | accepted |
 | [ADR-0008](adr/0008-referential-integrity.md) | core-api checks references and refuses orphaning deletes | accepted |
+| [ADR-0009](adr/0009-api-events-package.md) | Event schemas live in a shared api-events package | proposed |
+| [ADR-0010](adr/0010-event-outbox.md) | core-api owns an in-memory outbox with at-least-once delivery | proposed |
+| [ADR-0011](adr/0011-eventbridge-client-and-settings.md) | Publish with the AWS SDK EventBridge client behind a settings switch | proposed |
 
 ## Status key
 
 | Status | Meaning |
 |--------|---------|
+| proposed | The decision awaits acceptance |
 | accepted | The decision stands |
 | superseded | A later ADR replaces it |
