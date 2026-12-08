@@ -130,3 +130,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3-system-tests (test, primary, high, 2026-12-08T21:04:32Z)
 - Tests run: REQ-005: 38 system passed. Create p95 2.50 ms, write-to-arrival p95 3.00 ms, commit feeab6e (2026-12-08T21:04:32Z)
 - In progress: REQ-001 to REQ-004 improve refactor (2026-12-08T21:04:32Z)
+- Rework: REQ-003 (U2-core-api-events): close() let Node exit before the final drain, as the close timer was unref'd (2026-12-08T21:06:39Z)
+- Improve: REQ-001 to REQ-004: cycle 1: one kick() drives the drainer: replaced the three-part scheduler: suite pass (2026-12-08T21:06:39Z)
+- Done: REQ-001 to REQ-004 improve refactor (code, primary, high, 2026-12-08T21:06:39Z)
+- Tests run: REQ-003 improve: 51 unit and 38 system passed, commits e15e5b7 and f2c7411 (2026-12-08T21:06:39Z)
