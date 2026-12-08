@@ -1,11 +1,16 @@
 // REGRESSION-CANDIDATE: covers outbox batching, retry backoff, and log privacy, tagged for human review
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import type { ApiEvent } from '@svix-webhooks-experiment/api-events';
 import type { PutEventsClient, PutEventsEntry, PutEventsResult } from '../../src/events/client.js';
 import { createOutbox, type EventLog } from '../../src/events/outbox.js';
 
 const busName = 'core-api-test-bus';
+const runFile = promisify(execFile);
+const outboxUrl = new URL('../../src/events/outbox.ts', import.meta.url).href;
 
 type Respond = (entries: PutEventsEntry[], call: number) => PutEventsResult;
 
@@ -174,4 +179,32 @@ describe('req-003-eventbridge-publisher: the outbox drains to EventBridge in bat
     }
     await outbox.close();
   });
+
+  it('REQ-003 close behaviour: during an outage, close() holds the process until it logs the events left', async () => {
+    // A child process, because only a real event loop shows whether a timer keeps Node alive.
+    const script = `
+      const { createOutbox } = await import(${JSON.stringify(outboxUrl)});
+      const line = (level) => (fields, message) => console.log(JSON.stringify({ level, ...fields, message }));
+      const outbox = createOutbox({
+        client: { async putEvents() { throw new Error('service unavailable'); } },
+        busName: ${JSON.stringify(busName)},
+        log: { info: line('info'), error: line('error') },
+        closeTimeoutMs: 300,
+      });
+      outbox.enqueue(${JSON.stringify(deletedEvent(0))});
+      setTimeout(() => {
+        void outbox.close().then(() => console.log(JSON.stringify({ message: 'close finished' })));
+      }, 100);
+    `;
+    const { stdout } = await runFile(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
+      cwd: fileURLToPath(new URL('../..', import.meta.url)),
+    });
+
+    const lines = stdout
+      .trim()
+      .split('\n')
+      .map((text) => JSON.parse(text) as { level?: string; dropped?: number; message: string });
+    expect(lines.at(-1)?.message).toBe('close finished');
+    expect(lines).toContainEqual({ level: 'error', dropped: 1, message: 'event outbox closed with events left' });
+  }, 15_000);
 });

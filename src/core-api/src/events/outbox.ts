@@ -40,10 +40,10 @@ const unrefSleep = (ms: number) =>
   });
 
 /**
- * Races `work` against an unref'd timer. If the timer fires first, the race settles with `onExpiry`.
- * It always clears the timer.
+ * Races `work` against a timer. If the timer fires first, the race settles with `onExpiry`.
+ * It always clears the timer. An unref'd timer lets Node exit before the race settles.
  */
-async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T): Promise<T> {
+async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T, unref = true): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const expiry = new Promise<T>((resolve, reject) => {
     timer = setTimeout(() => {
@@ -53,7 +53,9 @@ async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T):
         reject(error);
       }
     }, ms);
-    timer.unref();
+    if (unref) {
+      timer.unref();
+    }
   });
   try {
     return await Promise.race([work, expiry]);
@@ -223,7 +225,8 @@ export function createOutbox(options: OutboxOptions): Outbox {
         return;
       }
       closing = true;
-      await withDeadline(flush(), closeTimeoutMs, () => undefined);
+      // A ref'd deadline holds the process until the final drain ends. `closeTimeoutMs` caps the wait.
+      await withDeadline(flush(), closeTimeoutMs, () => undefined, false);
       stopped = true;
       if (scheduled) {
         clearImmediate(scheduled);
