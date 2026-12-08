@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The goal is to prove Svix as the way partners register webhook callbacks for API events. Today the system holds one service, `core-api`, which serves products CRUD to partners.
+The goal is to prove Svix as the way partners register webhook callbacks for API events. Today the system holds one service, `core-api`, which serves CRUD for products, categories, customers, and orders to partners.
 
 ## Components
 
@@ -24,6 +24,9 @@ flowchart LR
 | Data Store | Owner | Consumers |
 |------------|-------|-----------|
 | In-memory products store | core-api | none |
+| In-memory categories store | core-api | none |
+| In-memory customers store | core-api | none |
+| In-memory orders store | core-api | none |
 
 ## External Dependencies
 
@@ -39,3 +42,5 @@ flowchart LR
 - ADR-0003: `core-api` takes its request schemas from `openapi.yaml`.
 - ADR-0004: `core-api` holds its data in memory, with no database.
 - ADR-0005: partners call `core-api` with an API key.
+- ADR-0007: an order copies each product price and moves through a fixed status machine.
+- ADR-0008: `core-api` refuses a missing reference and a delete that orphans data.
