@@ -115,3 +115,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-core-api-events test-writer (test, primary, high, 2026-12-08T20:54:45Z)
 - Tests run: REQ-002 to REQ-004: 3 new unit files exit 1 (RED). REQ-002 has 0 events, and REQ-003 and REQ-004 miss their modules, commit fc45d63 (2026-12-08T20:54:45Z)
 - In progress: U2-core-api-events implementer (2026-12-08T20:54:45Z)
+- GREEN: U2-core-api-events (2026-12-08T20:57:57Z)
+- Done: U2-core-api-events implementer (code, primary, high, 2026-12-08T20:57:57Z)
+- Tests run: REQ-002 to REQ-004: 50 unit and 35 system passed. Typecheck and lint exit 0, commits f43c4fd and 74008de (2026-12-08T20:58:00Z)
+- In progress: U2-core-api-events refactor (2026-12-08T20:58:00Z)
