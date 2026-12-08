@@ -131,12 +131,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T00:35:55Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-08T00:37:58Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `123` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -145,3 +145,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: P3 full suite in a clean clone: lint, typecheck, 41 unit, 35 system, exit 0. No OS gap line. Baseline failures: none, so no new or inherited suite. (2026-12-08T00:37:04Z)
 - Verify cycle 1: the probe sent a JSON content type with an empty DELETE body, and Fastify returned 400. Product DELETE on origin/main does the same. The probe now omits the header, and every criterion passes. Backlog 0000033 holds the behaviour. (2026-12-08T00:37:04Z)
 - Docs edit pass: 5 changes in 4 files over 1 cycle, prose-check exit 0, commit a8016b7. (2026-12-08T00:37:04Z)
+- Accepted: 11 criteria verified, 1 not-verifiable with a reason, no open critical or high finding. (2026-12-08T00:37:58Z)
+- Complete: P3 (2026-12-08T00:37:58Z)
