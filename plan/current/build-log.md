@@ -90,14 +90,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T20:47:20Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-08T21:08:30Z` |
+| Wall clock | `21` |
+| Wall clock (s) | `1270` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `9` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - In progress: U1-api-events test-writer (2026-12-08T20:47:36Z)
 - RED: U1-api-events (2026-12-08T20:48:50Z)
@@ -141,3 +141,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the Mac check needs 12 events, as a customer with an order cannot be deleted. REQ-006 now says so (2026-12-08T21:07:59Z)
 - Deviation: the api-events manifest uses type library, which the template enum lacks. Backlog 0000037 holds the durable outbox gap (2026-12-08T21:07:59Z)
 - Batches: 3. U1 alone, then U2 alone, then U3, U4, and the improve review (2026-12-08T21:07:59Z)
+- Tests run: full suite: 92 passed, 0 failed (lint, typecheck, 54 unit, 38 system, exit 0) (2026-12-08T21:08:30Z)
+- Complete: P2 (2026-12-08T21:08:30Z)
