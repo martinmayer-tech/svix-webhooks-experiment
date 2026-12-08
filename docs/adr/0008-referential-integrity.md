@@ -1,7 +1,7 @@
 ---
 title: "ADR 0008: core-api checks references and refuses orphaning deletes"
 summary: "A missing reference returns 422, and a delete that would orphan data returns 409."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.2.0"
 ---

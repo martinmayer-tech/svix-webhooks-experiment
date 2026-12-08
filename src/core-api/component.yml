@@ -112,7 +112,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/current"
+  domainKnowledgePath: "plan/_archive/0000019-core-api-catalogue-and-orders-2026-12-08"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
   updatedAt: "2026-12-08T00:34:58Z"

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0007: orders snapshot prices and follow a status machine"
 summary: "An order copies each product's name and price, moves through fixed statuses, and has no delete."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.2.0"
 ---

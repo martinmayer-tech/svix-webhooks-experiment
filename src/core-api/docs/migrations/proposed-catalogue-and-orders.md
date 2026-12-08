@@ -1,7 +1,7 @@
 ---
 title: "Migration proposal: catalogue and orders"
 summary: "Add the categories, customers, and orders maps, and an optional product categoryId."
-status: "proposed"
+status: "applied"
 version: "0.2.0"
 ---
 # Migration proposal: catalogue and orders

@@ -98,4 +98,4 @@ version: "0.2.0"
 | ID | Version | Description | Status | Destructive |
 |----|---------|------------|--------|------------|
 | M-001 | 0.1.0 | Initial in-memory shape | applied | no |
-| M-002 | 0.2.0 | Add categories, customers, and orders, and an optional product `categoryId` | proposed | no |
+| M-002 | 0.2.0 | Add categories, customers, and orders, and an optional product `categoryId` | applied | no |
