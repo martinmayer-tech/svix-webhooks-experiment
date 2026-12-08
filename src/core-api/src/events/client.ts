@@ -31,6 +31,8 @@ export interface EventBridgeClientSettings {
 export function createEventBridgeClient(settings: EventBridgeClientSettings): PutEventsClient {
   const client = new EventBridgeClient({
     region: settings.region,
+    // ADR-0010 gives retries to the drainer, so the SDK makes one attempt per call.
+    maxAttempts: 1,
     ...(settings.endpoint ? { endpoint: settings.endpoint } : {}),
   });
   return {
