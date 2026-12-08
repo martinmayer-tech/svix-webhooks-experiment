@@ -21,3 +21,7 @@ The TypeScript library standard lists `ajv` used directly as "avoid", and prefer
 ## Id case
 
 The contract's `format: uuid` accepts an uppercase UUID. The stores compare ids by case, and `core-api` returns lowercase ids. A path with the uppercase form of a stored id gets 404. A request body with that form gets 422 `REFERENCE_NOT_FOUND`. Backlog 0000031 holds the fix.
+
+## Empty JSON body
+
+A call with `content-type: application/json` and an empty body gets 400 `VALIDATION_ERROR`. Fastify's JSON parser rejects the empty body. Send no content type on a `DELETE`. Backlog 0000033 holds the fix.

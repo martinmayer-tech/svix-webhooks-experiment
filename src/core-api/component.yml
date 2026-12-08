@@ -108,6 +108,7 @@ quality:
     - "typescript, @playwright/test, and @types/node sit below their latest major (ADR-0006, docs/quirks.md)"
     - "Request bodies skip Ajv type coercion. Query and path values keep it (src/validator.ts)"
     - "Id lookups compare by case, so an uppercase UUID finds no record (docs/quirks.md)"
+    - "An empty body with a JSON content type returns 400 (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"

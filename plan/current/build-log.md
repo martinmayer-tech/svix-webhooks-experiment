@@ -140,3 +140,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Library audit: no new library. ajv keeps its recorded avoid-list exception (src/core-api/docs/quirks.md). (2026-12-08T00:37:04Z)
+- Archetype gates: none installed, exit 0. (2026-12-08T00:37:04Z)
+- Tests run: P3 full suite in a clean clone: lint, typecheck, 41 unit, 35 system, exit 0. No OS gap line. Baseline failures: none, so no new or inherited suite. (2026-12-08T00:37:04Z)
+- Verify cycle 1: the probe sent a JSON content type with an empty DELETE body, and Fastify returned 400. Product DELETE on origin/main does the same. The probe now omits the header, and every criterion passes. Backlog 0000033 holds the behaviour. (2026-12-08T00:37:04Z)
+- Docs edit pass: 5 changes in 4 files over 1 cycle, prose-check exit 0, commit a8016b7. (2026-12-08T00:37:04Z)
