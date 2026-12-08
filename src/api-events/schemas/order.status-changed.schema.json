@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://svix-webhooks-experiment.local/events/order.status-changed.schema.json",
+  "title": "An order changed status",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "occurredAt",
+    "data"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "order.status-changed"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "order",
+        "previousStatus",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "$ref": "#/$defs/Order"
+        },
+        "previousStatus": {
+          "$ref": "#/$defs/OrderStatus"
+        },
+        "status": {
+          "$ref": "#/$defs/OrderStatus"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Money": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The amount in minor units, such as pence."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "OrderStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "paid",
+        "shipped",
+        "delivered",
+        "cancelled"
+      ]
+    },
+    "OrderLine": {
+      "type": "object",
+      "required": [
+        "productId",
+        "name",
+        "quantity",
+        "unitPrice",
+        "lineTotal"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "productId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unitPrice": {
+          "$ref": "#/$defs/Money"
+        },
+        "lineTotal": {
+          "$ref": "#/$defs/Money"
+        }
+      }
+    },
+    "Order": {
+      "type": "object",
+      "required": [
+        "id",
+        "customerId",
+        "status",
+        "lines",
+        "total",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "customerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "$ref": "#/$defs/OrderStatus"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OrderLine"
+          }
+        },
+        "total": {
+          "$ref": "#/$defs/Money"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
