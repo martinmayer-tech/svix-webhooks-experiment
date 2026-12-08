@@ -100,3 +100,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - In progress: U1-api-events test-writer (2026-12-08T20:47:36Z)
+- RED: U1-api-events (2026-12-08T20:48:50Z)
+- Done: U1-api-events test-writer (test, primary, high, 2026-12-08T20:48:50Z)
+- Tests run: REQ-001: test-req-001-event-schemas.test.ts exits 1 (RED) on the missing src/index.js, commit d1006e5 (2026-12-08T20:48:50Z)
+- In progress: U1-api-events implementer (2026-12-08T20:48:50Z)
