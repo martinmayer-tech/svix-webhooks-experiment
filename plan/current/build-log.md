@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T05:47:08Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-08T05:49:04Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `116` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -64,3 +64,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): a restart loses queued events and all store data, per ADR-0004. The risk register records the event loss. [source: agent] (2026-12-08T05:48:19Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-08T05:48:19Z)
 - Design confirmed: agent (2026-12-08T05:49:04Z) (2026-12-08T05:49:04Z)
+- Complete: P0 (2026-12-08T05:49:04Z)
