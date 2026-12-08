@@ -111,3 +111,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-api-events refactor (code, primary, medium, 2026-12-08T20:51:27Z)
 - Tests run: REQ-001 refactor: 3 passed, typecheck and lint exit 0. The refactor found 0 schema mismatches against openapi.yaml and changed no file (2026-12-08T20:51:27Z)
 - In progress: U2-core-api-events test-writer (2026-12-08T20:51:27Z)
+- RED: U2-core-api-events (2026-12-08T20:54:45Z)
+- Done: U2-core-api-events test-writer (test, primary, high, 2026-12-08T20:54:45Z)
+- Tests run: REQ-002 to REQ-004: 3 new unit files exit 1 (RED). REQ-002 has 0 events, and REQ-003 and REQ-004 miss their modules, commit fc45d63 (2026-12-08T20:54:45Z)
+- In progress: U2-core-api-events implementer (2026-12-08T20:54:45Z)
