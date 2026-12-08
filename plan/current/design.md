@@ -28,7 +28,7 @@
 - Cost boundary: one `PutEvents` call per batch of up to 10 events.
 
 ## Engineering Layer
-- Stack: no change from ADR-0002 and ADR-0006, plus `@aws-sdk/client-eventbridge` 3.1186.0.
+- Stack: no change from ADR-0002 and ADR-0006, plus `@aws-sdk/client-eventbridge` 3.1187.0.
 - Components:
   - `api-events` at `src/api-events/`: a library with 11 JSON Schemas, TypeScript types, `EVENT_TYPES`, and `validateEvent`.
   - `core-api`: emits one event per write into an outbox. A drainer publishes the outbox to EventBridge.
