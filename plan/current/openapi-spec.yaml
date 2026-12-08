@@ -141,7 +141,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /api/v1/categories:
     get:
-      operationId: listCategorys
+      operationId: listCategories
       tags: [categories]
       parameters:
         - $ref: '#/components/parameters/Limit'
@@ -780,8 +780,8 @@ components:
         lineTotal:
           $ref: '#/components/schemas/Money'
     OrderStatus:
-          type: string
-          enum: [pending, paid, shipped, delivered, cancelled]
+      type: string
+      enum: [pending, paid, shipped, delivered, cancelled]
     OrderStatusChange:
       type: object
       required: [status]

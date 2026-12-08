@@ -104,3 +104,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001 to REQ-008: 13 unit files, 40 passed, typecheck and lint exit 0, commit 22fe322 (2026-12-08T00:27:30Z)
 - Done: U1-core-api refactor (code, cheaper, low, 2026-12-08T00:29:39Z)
 - Tests run: REQ-001 to REQ-008 refactor: 13 unit files, 40 passed, 16 system passed, typecheck and lint exit 0, commit fb9f2a2 (2026-12-08T00:29:39Z)
+- RED: U6-contract-tidy (2026-12-08T00:30:58Z)
+- GREEN: U6-contract-tidy (2026-12-08T00:31:01Z)
+- Done: U6-contract-tidy (content, inline, none, 2026-12-08T00:31:01Z)
+- Improve: REQ-001 to REQ-008: cycle 1: no change worth making. The reviewer probed 30 cases and confirmed none as a defect. (2026-12-08T00:31:07Z)
+- Tests run: U6-contract-tidy: 13 unit files, 40 passed. The operationId listCategorys became listCategories, and the OrderStatus indent now matches its siblings. (2026-12-08T00:31:07Z)
