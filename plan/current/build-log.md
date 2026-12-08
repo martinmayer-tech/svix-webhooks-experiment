@@ -113,3 +113,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-living-docs (2026-12-08T00:32:24Z)
 - Done: U3-living-docs (docs, inline, none, 2026-12-08T00:32:24Z)
 - Tests run: U3-living-docs: docs-check ship ok, commit 77711bc (2026-12-08T00:32:24Z)
+- RED: U2-system-tests (2026-12-08T00:34:12Z)
+- Done: U2-system-tests (test, cheaper, low, 2026-12-08T00:34:12Z)
+- Tests run: REQ-001 to REQ-008 system: 8 new spec files, 19 new tests, 35 passed in total, commit 04fbae7. REQ-008 p95 is 2.25 ms over 200 order creates. REQ-001 AC-2 stays unit-only. The products pagination spec covers the shared page logic. (2026-12-08T00:34:12Z)
+- GREEN: U2-system-tests (2026-12-08T00:34:15Z)
