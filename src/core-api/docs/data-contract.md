@@ -105,7 +105,7 @@ version: "0.3.0"
 - An entry also leaves the queue when its fifth try fails. The drainer logs its `id` and `type` at error level.
 
 **Relationships:**
-- One entry for each successful write. The entry keeps the resource state from that write. A later update makes a new object, so the entry keeps the old state.
+- One entry for each successful write. A later update makes a new resource object, so the entry keeps the state from its own write.
 
 **Classification:** confidential for `customer.*` events. The test data uses fake names and emails. The logs never hold an event body.
 

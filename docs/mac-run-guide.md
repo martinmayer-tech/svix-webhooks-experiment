@@ -72,7 +72,7 @@ The profile needs these actions.
 
 ### Run
 
-1. In a first terminal, start `core-api` with the publisher on. The log shows `event publisher ready` with the bus and region.
+1. In the first terminal, start `core-api` with the publisher on. The log shows `event publisher ready` with the bus and region.
 
    ```sh
    CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment AWS_REGION={region} npm start --workspace @svix-webhooks-experiment/core-api
