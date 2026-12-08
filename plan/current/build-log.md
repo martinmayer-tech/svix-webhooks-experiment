@@ -84,3 +84,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: @aws-sdk/client-eventbridge 3.1187.0 latest at registry.npmjs.org (2026-12-08T20:47:15Z). P0 named 3.1186.0. ADR-0011 and design.md now hold 3.1187.0. (2026-12-08T20:47:15Z)
 - Consistency check: clean (2026-12-08T20:47:15Z) (2026-12-08T20:47:15Z)
 - Complete: P1 (2026-12-08T20:47:15Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-08T20:47:20Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- In progress: U1-api-events test-writer (2026-12-08T20:47:36Z)
