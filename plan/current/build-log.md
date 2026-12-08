@@ -81,3 +81,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Consistency check: clean. (2026-12-08T00:22:06Z)
 - Order: the agent commits the src/ manifest and data contract last in P1, then opens P2 at once. The repo's check 12 copy predates the upstream fix for backlog 0000028. (2026-12-08T00:22:06Z)
 - Complete: P1 (2026-12-08T00:22:11Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-08T00:22:12Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
