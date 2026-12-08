@@ -109,3 +109,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U6-contract-tidy (content, inline, none, 2026-12-08T00:31:01Z)
 - Improve: REQ-001 to REQ-008: cycle 1: no change worth making. The reviewer probed 30 cases and confirmed none as a defect. (2026-12-08T00:31:07Z)
 - Tests run: U6-contract-tidy: 13 unit files, 40 passed. The operationId listCategorys became listCategories, and the OrderStatus indent now matches its siblings. (2026-12-08T00:31:07Z)
+- RED: U3-living-docs (2026-12-08T00:31:38Z)
+- GREEN: U3-living-docs (2026-12-08T00:32:24Z)
+- Done: U3-living-docs (docs, inline, none, 2026-12-08T00:32:24Z)
+- Tests run: U3-living-docs: docs-check ship ok, commit 77711bc (2026-12-08T00:32:24Z)
