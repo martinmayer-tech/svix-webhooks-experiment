@@ -11,22 +11,27 @@ export interface Product {
   description?: string;
   sku?: string;
   price: Money;
+  categoryId?: string;
   createdAt: string;
   updatedAt: string;
 }
 
 export type ProductCreate = Omit<Product, 'id' | 'createdAt' | 'updatedAt'>;
-export type ProductUpdate = Partial<ProductCreate>;
+/** A `categoryId` of null removes the link to the category. */
+export type ProductUpdate = Partial<Omit<ProductCreate, 'categoryId'>> & { categoryId?: string | null };
 
 export interface ListOptions {
   limit: number;
   offset: number;
+  categoryId?: string;
 }
 
-export interface ProductPage {
-  items: Product[];
+export interface Page<T> {
+  items: T[];
   total: number;
 }
+
+export type ProductPage = Page<Product>;
 
 export interface ProductStore {
   create(input: ProductCreate): Product;
@@ -36,7 +41,8 @@ export interface ProductStore {
   delete(id: string): boolean;
 }
 
-function byCreatedAtThenId(a: Product, b: Product): number {
+/** Orders records by creation time, then by id. */
+export function byCreatedAtThenId(a: { id: string; createdAt: string }, b: { id: string; createdAt: string }): number {
   if (a.createdAt !== b.createdAt) {
     return a.createdAt < b.createdAt ? -1 : 1;
   }
@@ -44,7 +50,7 @@ function byCreatedAtThenId(a: Product, b: Product): number {
 }
 
 /** The current time, or one millisecond after `previous` when the clock has not moved past it. */
-function laterThan(previous: string): string {
+export function laterThan(previous: string): string {
   return new Date(Math.max(Date.now(), Date.parse(previous) + 1)).toISOString();
 }
 
@@ -59,16 +65,24 @@ export function createInMemoryStore(): ProductStore {
       return product;
     },
     get: (id) => products.get(id),
-    list({ limit, offset }) {
-      const sorted = [...products.values()].sort(byCreatedAtThenId);
-      return { items: sorted.slice(offset, offset + limit), total: sorted.length };
+    list({ limit, offset, categoryId }) {
+      const matching = [...products.values()]
+        .filter((product) => categoryId === undefined || product.categoryId === categoryId)
+        .sort(byCreatedAtThenId);
+      return { items: matching.slice(offset, offset + limit), total: matching.length };
     },
     update(id, changes) {
       const current = products.get(id);
       if (!current) {
         return undefined;
       }
-      const updated: Product = { ...current, ...changes, updatedAt: laterThan(current.updatedAt) };
+      const { categoryId, ...fields } = changes;
+      const updated: Product = { ...current, ...fields, updatedAt: laterThan(current.updatedAt) };
+      if (categoryId === null) {
+        delete updated.categoryId;
+      } else if (categoryId !== undefined) {
+        updated.categoryId = categoryId;
+      }
       products.set(id, updated);
       return updated;
     },
