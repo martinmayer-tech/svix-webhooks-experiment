@@ -4,7 +4,7 @@ summary: "Add the categories, customers, and orders maps, and an optional produc
 status: "proposed"
 version: "0.2.0"
 ---
-# Migration proposal - catalogue and orders
+# Migration proposal: catalogue and orders
 
 **Component:** core-api
 **Migration:** M-002

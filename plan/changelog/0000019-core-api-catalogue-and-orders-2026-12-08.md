@@ -16,7 +16,7 @@
 
 ## Why
 
-The north star asks for a complex CRUD API that partners use. This slice also fixes the 11 writes that roadmap row 3 turns into event types.
+The north star asks for a complex CRUD API that partners use. This slice also defines the 11 writes that roadmap row 3 turns into event types.
 
 ## Deviations
 

@@ -15,9 +15,9 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 
 ## Errors
 
-Every error body is `{ "error": { "code", "message", "details" } }`. `details` appears only when a request breaks the contract. `details` also names the field of a missing reference. The codes are:
+Every error body is `{ "error": { "code", "message", "details" } }`. `details` appears when a request breaks the contract or names a missing reference. Each entry names the field at fault. The codes are:
 
-- `VALIDATION_ERROR` (400), and (422) for an order total above `Number.MAX_SAFE_INTEGER`.
+- `VALIDATION_ERROR` (400), or 422 for an order total above `Number.MAX_SAFE_INTEGER`.
 - `UNAUTHORIZED` (401).
 - `NOT_FOUND` (404).
 - `CONFLICT` (409): a duplicate slug or email, or a delete that orphans data (ADR-0008).
