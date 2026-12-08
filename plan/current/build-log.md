@@ -125,3 +125,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - In progress: U3-system-tests (2026-12-08T21:00:16Z)
 - In progress: U4-living-docs (2026-12-08T21:00:16Z)
 - In progress: REQ-001 to REQ-004 improve cycle 1 (2026-12-08T21:00:16Z)
+- RED: U3-system-tests (2026-12-08T21:04:31Z)
+- GREEN: U3-system-tests (2026-12-08T21:04:32Z)
+- Done: U3-system-tests (test, primary, high, 2026-12-08T21:04:32Z)
+- Tests run: REQ-005: 38 system passed. Create p95 2.50 ms, write-to-arrival p95 3.00 ms, commit feeab6e (2026-12-08T21:04:32Z)
+- In progress: REQ-001 to REQ-004 improve refactor (2026-12-08T21:04:32Z)
