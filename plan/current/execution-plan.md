@@ -121,6 +121,8 @@ flowchart LR
 | U1-core-api | none | src/core-api/openapi.yaml, src/core-api/src/, src/core-api/tests/unit/ | 1 | Every other unit needs the new routes and stores | none |
 | U2-system-tests | U1-core-api | src/core-api/tests/system/ | 2 | none | port:3000 |
 | U3-living-docs | U1-core-api | src/core-api/component.yml, src/core-api/docs/, docs/api-index.md, docs/architecture-overview.md, docs/decisions-index.md, docs/component-registry.md, product.yml | 2 | none | none |
+| U6-contract-tidy | U1-core-api | src/core-api/openapi.yaml, plan/current/openapi-spec.yaml | 2 | none | none |
+| U7-log-privacy | U2-system-tests | src/core-api/src/app.ts, src/core-api/tests/unit/test-nfr-003-log-privacy.test.ts | 3 | It edits app.ts, which the U2 system run serves | none |
 
 ## Assumptions
 

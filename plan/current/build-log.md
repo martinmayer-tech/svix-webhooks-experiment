@@ -121,3 +121,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U7-log-privacy (2026-12-08T00:34:44Z)
 - Done: U7-log-privacy (code, inline, none, 2026-12-08T00:34:44Z)
 - Tests run: NFR-003: test-nfr-003-log-privacy.test.ts, RED on the typecheck, then 14 unit files and 41 passed. AppOptions.logger now takes a stream. (2026-12-08T00:34:44Z)
+- Departure: the agent added inline units U6-contract-tidy and U7-log-privacy. The review found the contract typo, and NFR-003 had no test. The execution plan lists both. (2026-12-08T00:35:10Z)
+- Batches: 3. U1 alone, then U2, U3, and U6, then U7. (2026-12-08T00:35:10Z)
