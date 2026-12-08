@@ -80,7 +80,6 @@ export function createOutbox(options: OutboxOptions): Outbox {
 
   const queue: QueuedEvent[] = [];
   let draining: Promise<void> | undefined;
-  let scheduled: NodeJS.Immediate | undefined;
   let inFlight: AbortController | undefined;
   let closing = false;
   let stopped = false;
@@ -155,43 +154,28 @@ export function createOutbox(options: OutboxOptions): Outbox {
     }
   }
 
-  function startDrain(): void {
-    if (scheduled) {
-      clearImmediate(scheduled);
-      scheduled = undefined;
-    }
+  /** Starts the drainer unless it runs. The first await defers it a turn, so synchronous enqueues share batches. */
+  function kick(): void {
     if (draining || stopped) {
       return;
     }
-    draining = drain()
+    draining = new Promise<void>((resolve) => setImmediate(resolve))
+      .then(drain)
       .catch((error: unknown) => {
         log.error({ err: error instanceof Error ? error.message : String(error) }, 'event drainer failed');
       })
       .finally(() => {
         draining = undefined;
-        if (queue.length > 0 && !stopped) {
-          schedule();
+        if (queue.length > 0) {
+          kick();
         }
       });
   }
 
-  // Synchronous enqueues before the next macrotask share one drain, and so share batches.
-  function schedule(): void {
-    if (!draining && !scheduled && !stopped) {
-      scheduled = setImmediate(startDrain);
-    }
-  }
-
+  /** Resolves when the outbox is empty and no call is in flight. */
   async function flush(): Promise<void> {
-    for (;;) {
-      if (draining) {
-        await draining;
-        continue;
-      }
-      if (queue.length === 0 || stopped) {
-        return;
-      }
-      startDrain();
+    while (draining) {
+      await draining;
     }
   }
 
@@ -211,7 +195,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
         }
       }
       queue.push({ event, tries: 0 });
-      schedule();
+      kick();
     },
 
     flush,
@@ -228,10 +212,6 @@ export function createOutbox(options: OutboxOptions): Outbox {
       // A ref'd deadline holds the process until the final drain ends. `closeTimeoutMs` caps the wait.
       await withDeadline(flush(), closeTimeoutMs, () => undefined, false);
       stopped = true;
-      if (scheduled) {
-        clearImmediate(scheduled);
-        scheduled = undefined;
-      }
       inFlight?.abort();
       if (queue.length > 0) {
         log.error({ dropped: queue.length }, 'event outbox closed with events left');
