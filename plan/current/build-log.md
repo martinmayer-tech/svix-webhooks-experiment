@@ -68,9 +68,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T00:18:21Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-08T00:22:11Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `230` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -80,3 +80,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: no new or changed dependency in this run. (2026-12-08T00:22:06Z)
 - Consistency check: clean. (2026-12-08T00:22:06Z)
 - Order: the agent commits the src/ manifest and data contract last in P1, then opens P2 at once. The repo's check 12 copy predates the upstream fix for backlog 0000028. (2026-12-08T00:22:06Z)
+- Complete: P1 (2026-12-08T00:22:11Z)
