@@ -25,6 +25,8 @@ As the platform, I send each event to an EventBridge bus and retry a failure, so
 - After the fifth failed try, the drainer logs the event `id` and `type` at error level and drops the event.
 - Each batch logs one line at info level with the counts sent and failed. No log line holds a `Detail` body.
 - `app.close()` drains the outbox once more before it returns, with a 2 s limit.
+- Each `PutEvents` call has a 5 s timeout.
+- The outbox holds at most 10,000 events. A full outbox drops the oldest event and logs its `id` and `type` at error level.
 
 ## Acceptance Criteria
 
