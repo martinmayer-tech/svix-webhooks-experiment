@@ -25,6 +25,8 @@ The `pack-tests` job in `.github/workflows/ravintio.yml` runs `node --test ravin
 
 The human accepted the red check to merge PR 3.
 
+On 2026-12-08, at PR 4, the human gave a standing approval. The agent merges a feature PR while `pack-tests` fails only on these 4 tests. Any other failing test stops the merge. The approval ends when North Star fixes the job and the human updates the pack.
+
 ## Suggested Action
 
 North Star skips repo-state self-tests in a host repo, or runs `pack-tests` only in the pack repo. This repo tidies the two leftover Zero files.
