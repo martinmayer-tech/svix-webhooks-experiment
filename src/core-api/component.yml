@@ -1,13 +1,13 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000019-core-api-catalogue-and-orders"
-version: "0.2.0"
+feature: "0000020-eventbridge-api-events"
+version: "0.3.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
 summary: "Serves the partner CRUD API from its OpenAPI contract."
-systemContext: "Partners call core-api to manage catalogue data. Later rows publish each change as an event that becomes a Svix webhook."
+systemContext: "Partners call core-api to manage catalogue data. Each successful write becomes an event on an Amazon EventBridge bus. A later row turns those events into Svix webhooks."
 responsibilities:
   - "Serve products, categories, customers, and orders under /api/v1 from src/core-api/openapi.yaml"
   - "Enforce the order status machine (ADR-0007)"
@@ -15,15 +15,20 @@ responsibilities:
   - "Validate every request against the contract"
   - "Check the x-api-key header on every /api/v1/ route"
   - "Own the in-memory products, categories, customers, and orders stores"
+  - "Emit one event per successful write, and none for a refused write (ADR-0010)"
+  - "Own the in-memory outbox and the drainer that sends it to EventBridge in batches of 10, with retry and backoff (ADR-0010)"
+  - "Read the EVENTS_PUBLISHER, EVENT_BUS_NAME, AWS_REGION, and EVENTBRIDGE_ENDPOINT settings, and stop the start on a bad value (ADR-0011)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not send webhooks or call Svix"
+  - "Must not await EventBridge inside a request"
 purpose:
   notResponsibleFor:
     - "Webhook dispatch, which a later dispatcher component owns"
     - "Partner endpoint registration, which partner-portal owns"
-    - "Publishing events, which roadmap row 3 adds"
     - "Payments and stock levels"
+    - "The event schemas, which api-events owns"
+    - "EventBridge rules, targets, and the schema registry"
 stack:
   language: "typescript"
   runtime: "node"
@@ -35,7 +40,7 @@ stack:
   orm: "none"
   testing: "vitest"
   iac: "none"
-  cloud: "none"
+  cloud: "aws"
   compute: "none"
   ci: "github-actions"
 contract:
@@ -72,50 +77,93 @@ contract:
     - name: "/api/v1/orders"
       type: "http"
       description: "Order and order list bodies"
+    - name: "product.created, product.updated"
+      type: "event"
+      description: "EventBridge PutEvents entry with Source core-api. data is the product"
+    - name: "product.deleted"
+      type: "event"
+      description: "EventBridge PutEvents entry. data is { id }"
+    - name: "category.created, category.updated"
+      type: "event"
+      description: "EventBridge PutEvents entry. data is the category"
+    - name: "category.deleted"
+      type: "event"
+      description: "EventBridge PutEvents entry. data is { id }"
+    - name: "customer.created, customer.updated"
+      type: "event"
+      description: "EventBridge PutEvents entry. data is the customer"
+    - name: "customer.deleted"
+      type: "event"
+      description: "EventBridge PutEvents entry. data is { id }"
+    - name: "order.created"
+      type: "event"
+      description: "EventBridge PutEvents entry. data is the order"
+    - name: "order.status-changed"
+      type: "event"
+      description: "EventBridge PutEvents entry. data is { order, previousStatus, status }"
   consumedBy: []
-  consumes: []
+  consumes:
+    - "api-events"
   breakingChangePolicy: "requires-adr"
 data:
   ownsData: true
   dataContract: "src/core-api/docs/data-contract.md"
-  tables: []
-  schemaVersion: "0.2.0"
+  # In-memory structures, not database tables (ADR-0004, ADR-0010).
+  tables:
+    - "products (in-memory map)"
+    - "categories (in-memory map)"
+    - "customers (in-memory map)"
+    - "orders (in-memory map)"
+    - "outbox (in-memory queue)"
+  schemaVersion: "0.3.0"
   migrationPath: "src/core-api/docs/migrations/"
 scope:
   inScope:
     - "Products, categories, customers, and orders, with pagination, validation, and API key auth"
     - "Referential checks and the order status machine"
+    - "One event per successful write, the in-memory outbox, the drainer, and the four publisher settings"
   outOfScope:
-    - "Events, until roadmap row 3"
+    - "Svix and the dispatcher, which roadmap row 4 adds"
+    - "A durable outbox that survives a restart"
+    - "EventBridge rules, targets, the schema registry, and infrastructure as code for the bus"
     - "Payments, stock levels, and nested categories"
   deferred: []
 risk:
-  level: "low"
+  level: "medium"
   items:
-    - "R-001 contract drift"
-    - "R-003 key timing leak"
+    - "0000019 R-001 contract drift"
+    - "0000019 R-003 key timing leak"
     - "Order total overflow"
     - "Customer email in logs"
+    - "0000020 R-001 a process exit or crash loses the events in the outbox"
+    - "0000020 R-002 the local fake drifts from the real PutEvents protocol"
+    - "0000020 R-003 an event body reaches the logs"
+    - "0000020 R-004 an event schema drifts from openapi.yaml"
+    - "0000020 R-005 an AWS credential lands in the repo or the test config"
+    - "0000020 R-006 the SDK refuses to run in CI without credentials or a region"
+    - "0000020 R-007 a hung EventBridge call stalls the drainer and the outbox grows"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 41
+    unit: 50
     integration: 0
-    e2e: 35
+    e2e: 38
   techDebt:
     - "No line coverage tool"
   quirks:
     - "typescript, @playwright/test, and @types/node sit below their latest major (ADR-0006, docs/quirks.md)"
     - "Request bodies skip Ajv type coercion. Query and path values keep it (src/validator.ts)"
+    - "Delivery is at least once. A consumer can see one event twice and drops a repeat by Detail.id (docs/quirks.md)"
+    - "The EventBridge client sets maxAttempts to 1, so the drainer owns every retry (docs/quirks.md)"
     - "Id lookups compare by case, so an uppercase UUID finds no record (docs/quirks.md)"
     - "An empty body with a JSON content type returns 400 (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000019-core-api-catalogue-and-orders-2026-12-08"
+  domainKnowledgePath: "plan/_archive/0000020-eventbridge-api-events-2026-12-08"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-08T00:34:58Z"
+  updatedAt: "2026-12-08T21:03:18Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
