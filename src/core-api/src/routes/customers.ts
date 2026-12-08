@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { CustomerCreate, CustomerStore, CustomerUpdate } from '../customers.js';
+import { newEvent, type EventSink } from '../events/sink.js';
 import type { OrderStore } from '../orders.js';
 import { conflict, notFound, pageBody, toRoute, type IdParams, type PageQuery, type SchemaFor } from './common.js';
 
@@ -9,6 +10,7 @@ const CUSTOMER = '/api/v1/customers/{id}';
 export interface CustomerRouteDeps {
   customers: CustomerStore;
   orders: OrderStore;
+  events: EventSink;
   schemaFor: SchemaFor;
 }
 
@@ -17,7 +19,7 @@ const emailTaken = () => conflict('A customer with this email already exists.');
 /** Registers the customer routes. A customer with orders cannot be deleted. */
 export function registerCustomerRoutes(
   app: FastifyInstance,
-  { customers, orders, schemaFor }: CustomerRouteDeps,
+  { customers, orders, events, schemaFor }: CustomerRouteDeps,
 ): void {
   app.get<{ Querystring: PageQuery }>(CUSTOMERS, { schema: schemaFor('GET', CUSTOMERS) }, (request) => {
     const query = request.query;
@@ -28,7 +30,9 @@ export function registerCustomerRoutes(
     if (customers.byEmail(request.body.email)) {
       return reply.code(409).send(emailTaken());
     }
-    return reply.code(201).send(customers.create(request.body));
+    const customer = customers.create(request.body);
+    events.enqueue(newEvent('customer.created', customer));
+    return reply.code(201).send(customer);
   });
 
   app.get<{ Params: IdParams }>(toRoute(CUSTOMER), { schema: schemaFor('GET', CUSTOMER) }, (request, reply) => {
@@ -52,7 +56,11 @@ export function registerCustomerRoutes(
         }
       }
       const customer = customers.update(id, request.body);
-      return customer ?? reply.code(404).send(notFound('customer'));
+      if (!customer) {
+        return reply.code(404).send(notFound('customer'));
+      }
+      events.enqueue(newEvent('customer.updated', customer));
+      return customer;
     },
   );
 
@@ -68,6 +76,7 @@ export function registerCustomerRoutes(
         return reply.code(409).send(conflict('The customer still has orders.'));
       }
       customers.delete(id);
+      events.enqueue(newEvent('customer.deleted', { id }));
       return reply.code(204).send();
     },
   );

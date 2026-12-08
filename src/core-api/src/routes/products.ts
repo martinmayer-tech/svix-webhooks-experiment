@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { CategoryStore } from '../categories.js';
+import { newEvent, type EventSink } from '../events/sink.js';
 import type { ProductCreate, ProductStore, ProductUpdate } from '../store.js';
 import { missingReference, notFound, pageBody, toRoute, type IdParams, type PageQuery, type SchemaFor } from './common.js';
 
@@ -13,6 +14,7 @@ interface ProductQuery extends PageQuery {
 export interface ProductRouteDeps {
   products: ProductStore;
   categories: CategoryStore;
+  events: EventSink;
   schemaFor: SchemaFor;
 }
 
@@ -22,7 +24,7 @@ const missingCategory = () =>
 /** Registers the product routes. A product may only link to a category that exists. */
 export function registerProductRoutes(
   app: FastifyInstance,
-  { products, categories, schemaFor }: ProductRouteDeps,
+  { products, categories, events, schemaFor }: ProductRouteDeps,
 ): void {
   app.get<{ Querystring: ProductQuery }>(PRODUCTS, { schema: schemaFor('GET', PRODUCTS) }, (request) => {
     const query = request.query;
@@ -34,7 +36,9 @@ export function registerProductRoutes(
     if (categoryId !== undefined && !categories.get(categoryId)) {
       return reply.code(422).send(missingCategory());
     }
-    return reply.code(201).send(products.create(request.body));
+    const product = products.create(request.body);
+    events.enqueue(newEvent('product.created', product));
+    return reply.code(201).send(product);
   });
 
   app.get<{ Params: IdParams }>(toRoute(PRODUCT), { schema: schemaFor('GET', PRODUCT) }, (request, reply) => {
@@ -55,16 +59,24 @@ export function registerProductRoutes(
         return reply.code(422).send(missingCategory());
       }
       const product = products.update(id, request.body);
-      return product ?? reply.code(404).send(notFound('product'));
+      if (!product) {
+        return reply.code(404).send(notFound('product'));
+      }
+      events.enqueue(newEvent('product.updated', product));
+      return product;
     },
   );
 
   app.delete<{ Params: IdParams }>(
     toRoute(PRODUCT),
     { schema: schemaFor('DELETE', PRODUCT) },
-    (request, reply) =>
-      products.delete(request.params.id)
-        ? reply.code(204).send()
-        : reply.code(404).send(notFound('product')),
+    (request, reply) => {
+      const { id } = request.params;
+      if (!products.delete(id)) {
+        return reply.code(404).send(notFound('product'));
+      }
+      events.enqueue(newEvent('product.deleted', { id }));
+      return reply.code(204).send();
+    },
   );
 }

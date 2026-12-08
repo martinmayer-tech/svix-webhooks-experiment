@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { CustomerStore } from '../customers.js';
 import { errorEnvelope, type ErrorDetail } from '../errors.js';
+import { newEvent, type EventSink } from '../events/sink.js';
 import { canMove, type OrderLine, type OrderStatus, type OrderStore } from '../orders.js';
 import type { Product, ProductStore } from '../store.js';
 import {
@@ -40,6 +41,7 @@ export interface OrderRouteDeps {
   orders: OrderStore;
   customers: CustomerStore;
   products: ProductStore;
+  events: EventSink;
   schemaFor: SchemaFor;
 }
 
@@ -60,7 +62,7 @@ function snapshotLines(priced: PricedLine[]): OrderLine[] {
 /** Registers the order routes. An order copies prices, so later product edits leave it unchanged. */
 export function registerOrderRoutes(
   app: FastifyInstance,
-  { orders, customers, products, schemaFor }: OrderRouteDeps,
+  { orders, customers, products, events, schemaFor }: OrderRouteDeps,
 ): void {
   app.get<{ Querystring: OrderQuery }>(ORDERS, { schema: schemaFor('GET', ORDERS) }, (request) => {
     const query = request.query;
@@ -105,13 +107,13 @@ export function registerOrderRoutes(
       return reply.code(422).send(errorEnvelope('VALIDATION_ERROR', 'The order total is too large.'));
     }
 
-    return reply.code(201).send(
-      orders.create({
-        customerId,
-        lines: orderLines,
-        total: { amount, currency: first.product.price.currency },
-      }),
-    );
+    const order = orders.create({
+      customerId,
+      lines: orderLines,
+      total: { amount, currency: first.product.price.currency },
+    });
+    events.enqueue(newEvent('order.created', order));
+    return reply.code(201).send(order);
   });
 
   app.get<{ Params: IdParams }>(toRoute(ORDER), { schema: schemaFor('GET', ORDER) }, (request, reply) => {
@@ -139,8 +141,13 @@ export function registerOrderRoutes(
             ),
           );
       }
+      const previousStatus = order.status;
       const updated = orders.setStatus(id, status);
-      return updated ?? reply.code(404).send(notFound('order'));
+      if (!updated) {
+        return reply.code(404).send(notFound('order'));
+      }
+      events.enqueue(newEvent('order.status-changed', { order: updated, previousStatus, status }));
+      return updated;
     },
   );
 }

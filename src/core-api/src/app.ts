@@ -5,6 +5,8 @@ import { createInMemoryCategoryStore, type CategoryStore } from './categories.js
 import { CONTRACT_PATH, loadContract, routeSchema, type Operation } from './contract.js';
 import { createInMemoryCustomerStore, type CustomerStore } from './customers.js';
 import { errorEnvelope, toErrorResponse } from './errors.js';
+import { createEventSink, type PublisherSettings } from './events/settings.js';
+import { createNoopSink, type EventSink } from './events/sink.js';
 import { createInMemoryOrderStore, type OrderStore } from './orders.js';
 import { createInMemoryStore, type ProductStore } from './store.js';
 import type { SchemaFor } from './routes/common.js';
@@ -22,6 +24,10 @@ export interface AppOptions {
   categories?: CategoryStore;
   customers?: CustomerStore;
   orders?: OrderStore;
+  /** The event sink the write routes enqueue to. It wins over `publisher`. */
+  events?: EventSink;
+  /** Builds the event sink with Fastify's logger when `events` is absent. Default: the no-op sink. */
+  publisher?: PublisherSettings;
 }
 
 const routesByApp = new WeakMap<FastifyInstance, Operation[]>();
@@ -45,6 +51,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   const app = Fastify({ logger: options.logger ?? false });
   app.setValidatorCompiler(contractValidator);
+  const events =
+    options.events ?? (options.publisher ? createEventSink(options.publisher, app.log) : createNoopSink());
+  app.addHook('onClose', async () => {
+    await events.close();
+  });
 
   const routes: Operation[] = [];
   routesByApp.set(app, routes);
@@ -72,10 +83,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const contractText = readFileSync(CONTRACT_PATH, 'utf8');
   app.get('/openapi.yaml', (_request, reply) => reply.type('application/yaml').send(contractText));
 
-  registerProductRoutes(app, { products, categories, schemaFor });
-  registerCategoryRoutes(app, { categories, products, schemaFor });
-  registerCustomerRoutes(app, { customers, orders, schemaFor });
-  registerOrderRoutes(app, { orders, customers, products, schemaFor });
+  registerProductRoutes(app, { products, categories, events, schemaFor });
+  registerCategoryRoutes(app, { categories, products, events, schemaFor });
+  registerCustomerRoutes(app, { customers, orders, events, schemaFor });
+  registerOrderRoutes(app, { orders, customers, products, events, schemaFor });
 
   await app.ready();
   return app;
