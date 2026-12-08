@@ -108,3 +108,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-api-events implementer (code, primary, high, 2026-12-08T20:50:43Z)
 - Tests run: REQ-001: test-req-001-event-schemas.test.ts, 3 passed, typecheck and lint exit 0, commit b404873 (2026-12-08T20:50:43Z)
 - In progress: U1-api-events refactor (2026-12-08T20:50:44Z)
+- Done: U1-api-events refactor (code, primary, medium, 2026-12-08T20:51:27Z)
+- Tests run: REQ-001 refactor: 3 passed, typecheck and lint exit 0. The refactor found 0 schema mismatches against openapi.yaml and changed no file (2026-12-08T20:51:27Z)
+- In progress: U2-core-api-events test-writer (2026-12-08T20:51:27Z)
