@@ -1,0 +1,57 @@
+# api-events: interface contract
+
+The contract is the JSON Schema files in `../schemas/` and the exports of `../src/index.ts` (ADR-0009). The library has no HTTP interface.
+
+## Event envelope
+
+Every event `Detail` holds these fields. Both the envelope and `data` set `additionalProperties: false`.
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `id` | UUID string | A new value for each event. Consumers drop a repeat by `id` |
+| `type` | string | The event type. Each schema fixes it with `const` |
+| `occurredAt` | date-time string | The time of the write |
+| `data` | object | The payload of the type |
+
+`core-api` sends each event to EventBridge with `Source` `core-api` and `DetailType` equal to `type`.
+
+## Event types
+
+| Event type | `data` |
+|------------|--------|
+| `product.created` | The product |
+| `product.updated` | The product |
+| `product.deleted` | `{ id }` |
+| `category.created` | The category |
+| `category.updated` | The category |
+| `category.deleted` | `{ id }` |
+| `customer.created` | The customer |
+| `customer.updated` | The customer |
+| `customer.deleted` | `{ id }` |
+| `order.created` | The order |
+| `order.status-changed` | `{ order, previousStatus, status }` |
+
+A resource in `data` has the shape that `src/core-api/openapi.yaml` gives it.
+
+## Exports
+
+| Export | Meaning |
+|--------|---------|
+| `EVENT_TYPES` | The 11 types as a read-only tuple, in roadmap order |
+| `EventType` | The union of the 11 type strings |
+| `ApiEvent` | The union of the 11 event types |
+| One interface per event | For example `OrderCreatedEvent` |
+| `Product`, `Category`, `Customer`, `Order`, `OrderLine`, `Money`, `OrderStatus` | The resource shapes |
+| `DeletedData`, `OrderStatusChangedData` | The `data` shapes of the delete and status events |
+| `validateEvent(detail)` | Returns `{ valid: true }` or `{ valid: false, errors }` |
+| `loadSchema(type)` | Reads the schema for one type from `SCHEMAS_DIR` |
+| `SCHEMAS_DIR` | The absolute path of the `schemas/` folder |
+
+## Validation
+
+`validateEvent` takes a value of any shape.
+
+- A value that isn't an object returns `/ must be an object`.
+- An unknown `type` returns an error that lists the 11 types.
+- An extra field returns an error that names the field path and the property.
+- Each schema compiles on first use and stays in a cache.
