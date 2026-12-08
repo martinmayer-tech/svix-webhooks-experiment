@@ -1,0 +1,60 @@
+import { createEventBridgeClient, type EventBridgeClientSettings, type PutEventsClient } from './client.js';
+import { createOutbox, type EventLog } from './outbox.js';
+import { createNoopSink, type EventSink } from './sink.js';
+
+export type PublisherSettings =
+  | { publisher: 'none' }
+  | { publisher: 'eventbridge'; busName: string; region: string; endpoint?: string };
+
+type Env = Record<string, string | undefined>;
+
+function required(env: Env, name: string): string {
+  const value = env[name];
+  if (value === undefined || value === '') {
+    throw new Error(`${name} is not set. EVENTS_PUBLISHER=eventbridge needs it.`);
+  }
+  return value;
+}
+
+/**
+ * Reads the publisher settings. With `EVENTS_PUBLISHER` unset or empty the publisher is `none`,
+ * and no other variable is read. A bad value throws an error that names the variable.
+ */
+export function loadPublisherSettings(env: Env): PublisherSettings {
+  const publisher = env['EVENTS_PUBLISHER'];
+  if (publisher === undefined || publisher === '' || publisher === 'none') {
+    return { publisher: 'none' };
+  }
+  if (publisher !== 'eventbridge') {
+    throw new Error(`EVENTS_PUBLISHER must be none or eventbridge, not "${publisher}".`);
+  }
+  const busName = required(env, 'EVENT_BUS_NAME');
+  const region = required(env, 'AWS_REGION');
+  const endpoint = env['EVENTBRIDGE_ENDPOINT'];
+  if (endpoint === undefined || endpoint === '') {
+    return { publisher, busName, region };
+  }
+  let protocol: string | undefined;
+  try {
+    protocol = new URL(endpoint).protocol;
+  } catch {
+    protocol = undefined;
+  }
+  if (protocol !== 'http:' && protocol !== 'https:') {
+    throw new Error('EVENTBRIDGE_ENDPOINT must be an http or https URL.');
+  }
+  return { publisher, busName, region, endpoint };
+}
+
+/** Builds the event sink the publisher selects. `none` builds no AWS client. */
+export function createEventSink(
+  settings: PublisherSettings,
+  log: EventLog,
+  clientFactory: (settings: EventBridgeClientSettings) => PutEventsClient = createEventBridgeClient,
+): EventSink {
+  if (settings.publisher === 'none') {
+    return createNoopSink();
+  }
+  const client = clientFactory(settings);
+  return createOutbox({ client, busName: settings.busName, log });
+}
