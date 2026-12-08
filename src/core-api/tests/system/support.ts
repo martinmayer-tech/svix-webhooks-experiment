@@ -8,6 +8,7 @@ export interface Product {
   description?: string;
   sku?: string;
   price: { amount: number; currency: string };
+  categoryId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -65,4 +66,106 @@ export async function createProduct(
   });
   expect(response.status()).toBe(201);
   return (await expectContract('POST', '/api/v1/products', response)) as Product;
+}
+
+export interface Money {
+  amount: number;
+  currency: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrderLine {
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPrice: Money;
+  lineTotal: Money;
+}
+
+export interface Order {
+  id: string;
+  customerId: string;
+  status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
+  lines: OrderLine[];
+  total: Money;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ErrorBody {
+  error: { code: string; message: string; details?: { field: string; message: string }[] };
+}
+
+/** A valid category body whose slug no other test uses. Slugs are lowercase, so no uppercase. */
+export function newCategoryBody(label = 'category'): Record<string, unknown> {
+  return {
+    name: `${label} ${randomUUID()}`,
+    slug: `${label}-${randomUUID()}`,
+    description: 'A system test category.',
+  };
+}
+
+/** A valid customer body whose email no other test uses. */
+export function newCustomerBody(label = 'customer'): Record<string, unknown> {
+  return {
+    name: `${label} ${randomUUID()}`,
+    email: `${label}-${randomUUID()}@example.com`,
+  };
+}
+
+/** Create a category through the API and return it. */
+export async function createCategory(
+  request: APIRequestContext,
+  overrides: Record<string, unknown> = {},
+): Promise<Category> {
+  const response = await request.post('/api/v1/categories', {
+    headers: authHeaders(),
+    data: { ...newCategoryBody(), ...overrides },
+  });
+  expect(response.status()).toBe(201);
+  return (await expectContract('POST', '/api/v1/categories', response)) as Category;
+}
+
+/** Create a customer through the API and return it. */
+export async function createCustomer(
+  request: APIRequestContext,
+  overrides: Record<string, unknown> = {},
+): Promise<Customer> {
+  const response = await request.post('/api/v1/customers', {
+    headers: authHeaders(),
+    data: { ...newCustomerBody(), ...overrides },
+  });
+  expect(response.status()).toBe(201);
+  return (await expectContract('POST', '/api/v1/customers', response)) as Customer;
+}
+
+/** Place an order through the API, expect 201, and return the order. */
+export async function createOrder(
+  request: APIRequestContext,
+  customerId: string,
+  lines: { productId: string; quantity: number }[],
+): Promise<Order> {
+  const response = await request.post('/api/v1/orders', {
+    headers: authHeaders(),
+    data: { customerId, lines },
+  });
+  expect(response.status()).toBe(201);
+  return (await expectContract('POST', '/api/v1/orders', response)) as Order;
 }
