@@ -28,7 +28,7 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | Requirement | Unit tests (Vitest) | System API tests (Playwright) |
 |-------------|---------------------|-------------------------------|
 | REQ-002 event emission | 3 | Covered by the REQ-005 tests |
-| REQ-003 EventBridge publisher | 3 | Covered by the REQ-005 tests |
+| REQ-003 EventBridge publisher | 4 | Covered by the REQ-005 tests |
 | REQ-004 publisher settings | 3 | none |
 | REQ-005 system event flow | none | 2 |
 | NFR-001 and NFR-002 order latency and event delay | none | 1 |
@@ -39,7 +39,7 @@ REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 i
 
 - A grep for `it(` and `test(` at the start of a line, after any indent, counted each test. The files are `tests/unit/*.test.ts` and `tests/system/*.spec.ts`.
 - `describe` blocks, helper files, and skipped tests add nothing. The suites hold no `it.each` and no `test.each`.
-- `core-api` holds 50 unit tests and 38 system tests. `api-events` holds 3 more unit tests.
+- `core-api` holds 51 unit tests and 38 system tests. `api-events` holds 3 more unit tests.
 
 ## Commands
 
