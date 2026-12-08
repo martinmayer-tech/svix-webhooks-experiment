@@ -58,10 +58,10 @@ test("req-001-local-copy: P0 gate names .claude/, P2 copies pack edits, P3 diffs
   const para = rule.slice(0, rule.indexOf("\n\n", rule.indexOf("-->")));
   assert.match(para, /`\.claude\/`/);
   assert.doesNotMatch(para, /The two trees hold the same files/);
-  const impl = readFileSync(join(PACK, "skills/ravintio-implement/SKILL.md"), "utf8");
+  const impl = readFileSync(join(PACK, "skills/ravintio-implement/references/implement-pack-edits.md"), "utf8");
   assert.match(impl, /<!-- rule: implement-local-copy -->/);
   assert.match(impl, /same path under `\.claude\/`/);
-  const p3 = readFileSync(join(PACK, "skills/ravintio-validate-and-accept/SKILL.md"), "utf8");
+  const p3 = readFileSync(join(PACK, "skills/ravintio-validate-and-accept/references/validate-pack-edits.md"), "utf8");
   assert.match(p3, /<!-- rule: p3-local-copy-diff -->/);
   assert.match(p3, /diff -rq ravintio-north-star\/skills \.claude\/skills/);
 });

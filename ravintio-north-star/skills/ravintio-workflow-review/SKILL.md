@@ -5,7 +5,7 @@ description: Reviews one or more archived runs against the pack rules, files one
 
 # RAVINTIO - workflow review
 
-Run this skill when the human asks for a review of the workflow against one or more runs. It runs outside a feature, so it writes no `plan/current/` artifact and needs no design.
+Run this skill when the human asks for a review of the workflow against one or more runs. It writes no `plan/current/` artifact and needs no design.
 
 <!-- rule: wr-prefix --> **Prefix.** Begin every reply with `Supervise:`, in the form `hh:mm Supervise: {Status}: {one-liner}`.
 
@@ -35,7 +35,7 @@ Run this skill when the human asks for a review of the workflow against one or m
 
 1. **Phase order.** Each phase block opens after the last one closes, and P0 to P4 each have a block or a `Skipped:` line.
 2. **Markers.** Each unit has `RED`, `GREEN`, and `Done` lines in that order, with no batch of three at one time.
-3. **Times.** Run `node ravintio-north-star/scripts/build-log-check.mjs` on each archived log, and count each finding. On a merged log it skips checks 10 and 13 (ADR-0032). Each `Wall clock` and `Wall clock (s)` matches its `Start` and `End`. A 0-second phase that did real work is a finding. An older log with minutes only reads 0 for a short phase, so check its `Start` and `End`.
+3. **Times.** Run `node ravintio-north-star/scripts/build-log-check.mjs` on each archived log, and count each finding. On a merged log it skips checks 10 and 13. Each `Wall clock` and `Wall clock (s)` matches its `Start` and `End`. A 0-second phase that did real work is a finding. An older log with minutes only reads 0 for a short phase, so check its `Start` and `End`.
 4. **Hook blocks.** Each block names a rule. A block that a pack rule told the agent to cause is a pack gap, not an agent slip.
 5. **Manual steps.** A step the agent did by hand, where a pack script or rule should do it, is a finding.
 6. **Departures.** Each deviation in the changelog and each skipped rule is a finding, with its cause.

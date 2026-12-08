@@ -206,3 +206,60 @@ test("req-001-token-meter: --transcripts with no value exits 2", (t) => {
   const r = meter(p.dir, [p.log, "--transcripts"]);
   assertRefusal(r);
 });
+
+// The until-flag log: one phase ends at 10:00, and a response lands at 10:05, five minutes after that End.
+const UNTIL_LOG = buildLog([
+  ["P0: Discovery", "2026-12-06T09:00:00Z", "2026-12-06T09:30:00Z"],
+  ["P4: Ship", "2026-12-06T09:30:00Z", "2026-12-06T10:00:00Z"],
+]);
+
+const UNTIL_TRANSCRIPTS = {
+  "s1.jsonl": [reply("msg_post", "2026-12-06T10:05:00.000Z", { input: 7 })],
+};
+
+test("req-001-until-flag: AC-1 a response after the latest End and before --until counts under a post-merge row", (t) => {
+  const p = project(t, { log: UNTIL_LOG, transcripts: UNTIL_TRANSCRIPTS });
+  const r = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--until", "2026-12-06T10:10:00Z", "--json"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /SECRET-MARKER/);
+  const out = JSON.parse(r.stdout);
+  const row = out.phases.find((phase) => phase.phase === "post-merge");
+  assert.ok(row, r.stdout);
+  assert.equal(row.responses, 1);
+  assert.equal(row.uncached, 7);
+  assert.deepEqual(out.total, { uncached: 7, cacheRead: 0, cacheWrite: 0, total: 7, responses: 1 });
+});
+
+test("req-001-until-flag: AC-2 without --until a response after the latest End is skipped and has no post-merge row", (t) => {
+  const p = project(t, { log: UNTIL_LOG, transcripts: UNTIL_TRANSCRIPTS });
+  const r = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--json"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /SECRET-MARKER/);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.phases.find((phase) => phase.phase === "post-merge"), undefined, r.stdout);
+  assert.deepEqual(out.total, { uncached: 0, cacheRead: 0, cacheWrite: 0, total: 0, responses: 0 });
+});
+
+test("req-001-until-flag: AC-3 --until with no value exits 2 with one stderr line and no stdout", (t) => {
+  const p = project(t, { log: UNTIL_LOG, transcripts: UNTIL_TRANSCRIPTS });
+  const r = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--until"]);
+  assertRefusal(r);
+});
+
+test("req-001-until-flag: AC-3 --until before the latest End, or a value that is not a time, exits 2 with no stdout", (t) => {
+  const p = project(t, { log: UNTIL_LOG, transcripts: UNTIL_TRANSCRIPTS });
+  const early = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--until", "2026-12-06T09:55:00Z"]);
+  assertRefusal(early);
+  const notTime = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--until", "notatime"]);
+  assertRefusal(notTime);
+});
+
+test("req-001-until-flag: without --until a response at the latest End stays under between phases", (t) => {
+  const transcripts = { "s1.jsonl": [reply("msg_edge", "2026-12-06T10:00:00.000Z", { input: 3 })] };
+  const p = project(t, { log: UNTIL_LOG, transcripts });
+  const r = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--json"]);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.phases.find((phase) => phase.phase === "post-merge"), undefined, r.stdout);
+  assert.equal(out.phases.find((phase) => phase.phase === "between phases")?.responses, 1, r.stdout);
+});

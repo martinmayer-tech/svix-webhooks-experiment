@@ -36,12 +36,12 @@ const SEARCH = ["grep -rn", "'gh api.*pulls'", "skills/", "#", "mer" + "ge-guard
 test("req-002-merge-guard-reads: the block message names the Grep tool and a read on its own", () => {
   const r = runHook("hooks/enforcement/merge-guard.mjs", { tool_name: "Bash", tool_input: { command: SEARCH } });
   assert.equal(r.status, 2);
-  assert.match(r.stdout, /To search text, use the Grep tool\./);
+  assert.match(r.stdout, /To search text, use the Grep tool, or a read whose text names no merge command\./);
   assert.match(r.stdout, /Run each read on its own, apart from any log write\./);
 });
 
 test("req-002-merge-guard-reads: the hook standard names the same route", () => {
   const r = rule(read("standards/hook-enforcement.md"), "ob-hook-merge-guard");
-  assert.match(r, /To search text, use the Grep tool\./);
+  assert.match(r, /To search text, use the Grep tool, or a read whose text names no merge command\./);
   assert.match(r, /Run each read on its own, apart from any log write\./);
 });

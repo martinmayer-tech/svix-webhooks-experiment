@@ -146,3 +146,15 @@ test("req-003-init-folder: init creates a missing log folder", (t) => {
   assert.equal(r.status, 0, r.stderr);
   assert.match(readFileSync(log, "utf8"), /^# Build Log - 0000999-demo$/m);
 });
+
+test("req-001-line-check: a 30-word line breaks sentence-length, exits 2, and leaves the log byte-identical", (t) => {
+  const log = join(tempDir(t), "build-log.md");
+  assert.equal(phase(log, ["init", "0000999-demo"], "2026-12-06T05:00:00Z").status, 0);
+  assert.equal(phase(log, ["open", "0", "--skills", "x"], "2026-12-06T05:00:01Z").status, 0);
+  const before = readFileSync(log, "utf8");
+  const longLine = `${Array(30).fill("plain").join(" ")}.`;
+  const r = phase(log, ["line", longLine], "2026-12-06T05:00:09Z");
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /sentence-length/);
+  assert.equal(readFileSync(log, "utf8"), before);
+});

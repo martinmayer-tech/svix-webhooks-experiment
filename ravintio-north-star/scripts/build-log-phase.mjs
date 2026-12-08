@@ -24,6 +24,7 @@
 
 import { readFileSync, writeFileSync, lstatSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { checkText } from '../hooks/enforcement/prose-rules.mjs';
 
 const NAMES = ['Discovery', 'Plan', 'Implement', 'Validate and Accept', 'Ship'];
 const COMMANDS = {
@@ -210,10 +211,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
   const textLine = positional.join(' ').trim();
   if (!textLine) refuse('line needs text');
   if (/[\r\n]/.test(textLine)) refuse('the text holds a line break');
+  const logLine = `- ${textLine} (${time})`;
+  // Checks the line against the prose rules before it is written (0000060 ADR-0050).
+  const breaches = checkText(logLine);
+  if (breaches.length) refuse(breaches.map((b) => `${b.rule}: ${b.detail}`).join(' / '));
   const text = read();
   if (!blocks(text).length) refuse('the log has no phase block');
-  write(append(text, [`- ${textLine} (${time})`]));
-  process.stdout.write(`- ${textLine} (${time})\n`);
+  write(append(text, [logLine]));
+  process.stdout.write(`${logLine}\n`);
 } else if (command === 'summary') {
   const corrections = whole('self-corrections');
   if (corrections === undefined) refuse('summary needs --self-corrections');

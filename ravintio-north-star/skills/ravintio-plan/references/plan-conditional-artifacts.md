@@ -12,3 +12,5 @@
 | Cost model | `plan/current/cost-model.md` | New or materially changed compute, storage, or third-party spend |
 | Component manifest | `src/{component-id}/component.yml` | One per component. Populate purpose, scope, risk, and contract from the requirements set. Never modify the pre-seeded `stack` section. `purpose.notResponsibleFor` is mandatory. Leave `contract.consumedBy` empty |
 | Data contract | `src/{component-id}/docs/data-contract.md` | One per data-owning component |
+
+- The OpenAPI spec covers every endpoint implied by the requirements. No more, no less. Use OpenAPI 3.1 with JSON Schema bodies. Produce it early, since everything downstream implements against it.

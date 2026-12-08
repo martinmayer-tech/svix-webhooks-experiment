@@ -50,7 +50,7 @@ Perform in order, before the self-check begins:
 
 13. <!-- rule: p0-start-version-bump --> **Set the version bump**. A feature run defaults to a minor bump (x.Y.0). A breaking change is major. **Never downgrade**: the version is never lower than the last known one. Record the version in `design.md` and the build log.
 
-15. <!-- rule: p0-start-strict-ack --> **Strict-mode ack**: if `plan/.orchestrator-strict` exists, write `plan/.orchestrator-ack` and include it in the discovery commit. The file holds the `session_id` from the hook banner, or the current UTC timestamp if none is in context. This silences the strict-mode banner for the session.
+15. <!-- rule: p0-start-strict-ack --> **Strict-mode ack**: `run-start.mjs` writes the session id to `plan/.orchestrator-ack` from `CLAUDE_CODE_SESSION_ID` (ADR-0049). If the strict-mode banner still fires, write the `session_id` from the banner to the ack. Commit it with the next P0 artifact.
 
 16. <!-- rule: p0-start-skills-inbox --> **Check the skills inbox**: process any `SKILL.md` in `ravintio-north-star/skills-inbox/` per Capability Skills below. Repeat this check at every phase transition.
 

@@ -37,15 +37,12 @@ test("req-006-continuous-loop: skill and report template exist", () => {
   assert.ok(existsSync(join(PACK, "templates/north-star-report.template.md")));
 });
 
-test("req-001-deleted-branch-reset: Step 5 waits for the close run, then pushes by the remote state", () => {
+test("req-001-deleted-branch-reset: Step 5 waits for the close run, then resets the branch", () => {
   const t = readFileSync(join(PACK, "skills/ravintio-north-star/SKILL.md"), "utf8");
   const step5 = t.slice(t.indexOf("### Step 5"), t.indexOf("### Step 6"));
-  const wait = step5.indexOf("close run");
-  const lease = step5.indexOf("--force-with-lease");
-  assert.ok(wait > 0 && lease > wait, "the wait on the close run comes before any push");
-  assert.match(step5, /git ls-remote --heads origin \{branch\}/);
-  assert.match(step5, /git push -u origin \{branch\}/);
-  assert.match(step5, /git checkout -B \{branch\} origin\/main/);
+  const wait = step5.indexOf("ci-wait.mjs close");
+  const reset = step5.indexOf("branch-reset.mjs");
+  assert.ok(wait > 0 && reset > wait, "the wait on the close run comes before the reset");
 });
 
 test("req-001-deleted-branch-reset: ADR-0008 has a revision for the deleted branch", () => {

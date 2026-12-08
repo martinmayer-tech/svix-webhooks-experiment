@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { writeFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { runScript, tempDir } from "./helpers.mjs";
 
 const LOG = `# Build Log
@@ -35,7 +35,7 @@ function repoWithEarlyCommit(t, path) {
   writeFileSync(join(dir, "plan", "current", "build-log.md"), LOG);
   git(["add", "plan"], "2026-01-01T09:00:00Z");
   git(["commit", "-q", "-m", "log"], "2026-01-01T09:00:00Z");
-  mkdirSync(join(dir, "src"), { recursive: true });
+  mkdirSync(dirname(join(dir, path)), { recursive: true });
   writeFileSync(join(dir, path), "x\n");
   git(["add", path], "2026-01-01T10:00:00Z");
   git(["commit", "-q", "-m", "early"], "2026-01-01T10:00:00Z");
@@ -52,6 +52,18 @@ test("req-009-pack-tests: an early code commit still fails check 10", (t) => {
   const log = repoWithEarlyCommit(t, "src/app.js");
   const r = runScript("scripts/build-log-check.mjs", [log]);
   assert.match(r.stdout + r.stderr, /P2: Start .* is later than the first artifact commit/);
+});
+
+test("req-001-p2-paths: src/demo/component.yml committed early gives no P2 start finding", (t) => {
+  const log = repoWithEarlyCommit(t, "src/demo/component.yml");
+  const r = runScript("scripts/build-log-check.mjs", [log]);
+  assert.doesNotMatch(r.stdout + r.stderr, /P2: Start .* is later than the first artifact commit/);
+});
+
+test("req-001-p2-paths: src/demo/docs/data-contract.md committed early gives no P2 start finding", (t) => {
+  const log = repoWithEarlyCommit(t, "src/demo/docs/data-contract.md");
+  const r = runScript("scripts/build-log-check.mjs", [log]);
+  assert.doesNotMatch(r.stdout + r.stderr, /P2: Start .* is later than the first artifact commit/);
 });
 
 test("req-009-pack-tests: a reopen that moves the log back keeps its first commit", (t) => {
