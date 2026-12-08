@@ -71,9 +71,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T05:49:07Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-08T20:47:15Z` |
+| Wall clock | `898` |
+| Wall clock (s) | `53888` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -81,3 +81,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Supervise: the human asked for the latest North Star. Setup --update copied pack 77ab464 in commit 1806eef, and doctor found no problems. Backlog 0000028 closes, as upstream 87526af fixes check 12. pack-tests still fails on the same 4 tests. (2026-12-08T05:50:12Z)
+- Version: @aws-sdk/client-eventbridge 3.1187.0 latest at registry.npmjs.org (2026-12-08T20:47:15Z). P0 named 3.1186.0. ADR-0011 and design.md now hold 3.1187.0. (2026-12-08T20:47:15Z)
+- Consistency check: clean (2026-12-08T20:47:15Z) (2026-12-08T20:47:15Z)
+- Complete: P1 (2026-12-08T20:47:15Z)
