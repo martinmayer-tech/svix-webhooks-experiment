@@ -55,3 +55,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (nfr): Q: measurable target / A: p95 under 100 ms for a 3-item POST /api/v1/orders. A system test sends 200 sequential local requests. (2026-12-08T00:17:17Z)
 - P0 exchange (security): Q: auth and data class / A: the API key from ADR-0005 covers every new route. Customers hold fake names and emails. The agent classes them confidential, and logs never hold request bodies. (2026-12-08T00:17:17Z)
 - P0 exchange (risks): Q: main risks / A: the contract grows past 1000 lines and drifts from the routes (low, high). An order total overflows a safe integer (low, medium). The contract test and a total cap cover both. (2026-12-08T00:17:17Z)
+- Scope Lock (happy path): a partner creates a category, a product in it, and a customer. It then places an order and moves it from pending to delivered. [source: agent] (2026-12-08T00:17:26Z)
+- Scope Lock (first-run path): the service starts with empty stores. Each list returns an empty data array with total 0. [source: agent] (2026-12-08T00:17:26Z)
+- Scope Lock (error path): an order that names a missing product returns 422 REFERENCE_NOT_FOUND, and the agent stores nothing. [source: agent] (2026-12-08T00:17:26Z)
+- Scope Lock (cross-session continuity): a restart clears every store by design, per ADR-0004. No state needs recovery. [source: agent] (2026-12-08T00:17:26Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-08T00:17:26Z)
