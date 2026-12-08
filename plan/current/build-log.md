@@ -158,3 +158,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Library audit: ajv direct is on the avoid list. api-events follows the core-api exception in ADR-0006 and its quirks.md (2026-12-08T21:09:22Z)
+- Tests run: clean clone: lint, typecheck, 54 unit, and 38 system passed, exit 0. Baseline check: no new suite (2026-12-08T21:09:22Z)
+- Archetype gates: no gates installed, exit 0. npm audit: 0 vulnerabilities (2026-12-08T21:09:22Z)
+- In progress: P3 docs edit pass (2026-12-08T21:09:22Z)
