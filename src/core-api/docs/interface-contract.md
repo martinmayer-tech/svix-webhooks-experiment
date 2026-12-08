@@ -35,7 +35,7 @@ Delivery rules:
 
 - A route enqueues the event after the store write and before the response. It never waits for the bus.
 - The drainer sends up to 10 events per `PutEvents` call, in write order, with a 5 s call timeout.
-- A thrown call retries the whole batch. A failed entry retries alone.
+- A thrown call retries the whole batch. If only some entries fail, only those entries retry.
 - Backoff starts at 200 ms and doubles. An event gets at most 5 tries. After the last try the drainer logs the event `id` and `type` at error level and drops the event.
 - The outbox holds at most 10,000 events. A full outbox drops the oldest.
 - `app.close()` drains once more, with a 2 s limit.
@@ -70,7 +70,13 @@ The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ER
 | `AWS_REGION` | with `eventbridge` | The AWS region of the bus. |
 | `EVENTBRIDGE_ENDPOINT` | no | An `http` or `https` URL that replaces the SDK endpoint. The tests point it at the local fake. |
 
-A bad publisher setting stops the start with exit code 1 and one line that names the variable. The bad values are an unknown `EVENTS_PUBLISHER`, a missing `EVENT_BUS_NAME` or `AWS_REGION`, and an `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL. The start log names the publisher and, for `eventbridge`, the bus and region.
+A bad publisher setting stops the start with exit code 1 and one line that names the variable. These values are bad:
+
+- An unknown `EVENTS_PUBLISHER`.
+- A missing `EVENT_BUS_NAME` or `AWS_REGION`.
+- An `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL.
+
+The start log names the publisher. For `eventbridge`, it also names the bus and region.
 
 AWS credentials come from the SDK default chain. `core-api` has no credential setting.
 

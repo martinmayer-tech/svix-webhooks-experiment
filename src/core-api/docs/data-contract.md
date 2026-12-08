@@ -93,7 +93,7 @@ version: "0.3.0"
 | event.id | UUID v4 string | no | `crypto.randomUUID()` | unique, the consumer's idempotency key |
 | event.type | string | no | none | one of the 11 `EVENT_TYPES` of `api-events` |
 | event.occurredAt | ISO-8601 string | no | the time of the write | set once |
-| event.data | object | no | the resource as the write returned it | passes `validateEvent` |
+| event.data | object | no | none | passes `validateEvent` for the event type |
 | tries | integer | no | 0 | 0 to 5. The drainer adds 1 for each `PutEvents` call that carries the event |
 
 **Indexes:**
@@ -101,12 +101,13 @@ version: "0.3.0"
 
 **Limits:**
 - At most 10,000 entries. A full outbox drops the oldest entry and logs its `id` and `type` at error level.
-- An entry leaves the queue when `PutEvents` accepts it or when its fifth try fails. The drainer then logs the `id` and `type` at error level.
+- An entry leaves the queue when `PutEvents` accepts it.
+- An entry also leaves the queue when its fifth try fails. The drainer logs its `id` and `type` at error level.
 
 **Relationships:**
-- One entry for each successful write. An entry holds the resource as the write returned it. A later update makes a new object, so the entry keeps the old state.
+- One entry for each successful write. The entry keeps the resource state from that write. A later update makes a new object, so the entry keeps the old state.
 
-**Classification:** confidential for `customer.*` events. The names and emails are fake, and the logs never hold an event body.
+**Classification:** confidential for `customer.*` events. The test data uses fake names and emails. The logs never hold an event body.
 
 ## Invariants
 

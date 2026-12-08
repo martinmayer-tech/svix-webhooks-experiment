@@ -28,7 +28,7 @@ A call with `content-type: application/json` and an empty body gets 400 `VALIDAT
 
 ## At-least-once event delivery
 
-The drainer sends each event at least once (ADR-0010). A consumer can see one event twice. This happens when `PutEvents` accepts an entry but the response fails, or when a retry follows a thrown call that reached the bus. Every event carries a new UUID in `Detail.id`. A consumer drops a repeat by that `id`. Roadmap row 4 must do this.
+The drainer sends each event at least once (ADR-0010). A consumer can see one event twice. This happens when `PutEvents` accepts an entry but the response fails, or when a retry follows a thrown call that reached the bus. Every event carries a new UUID in `Detail.id`. A consumer drops a repeat by that `id`. The dispatcher in roadmap row 4 must drop repeats this way.
 
 ## The SDK makes one attempt
 
@@ -36,4 +36,4 @@ The drainer sends each event at least once (ADR-0010). A consumer can see one ev
 
 ## Events lost on a crash
 
-The outbox is in memory. A crash or a kill signal loses the queued events (ADR-0010). `app.close()` drains once with a 2 s limit, so a clean stop loses nothing in a short queue. Backlog 0000037 holds the durable outbox.
+The outbox is in memory. A crash or a `SIGKILL` loses the queued events (ADR-0010). `SIGINT` and `SIGTERM` start a clean stop instead. `app.close()` drains once with a 2 s limit, so a clean stop loses nothing in a short queue. Backlog 0000037 holds the durable outbox.

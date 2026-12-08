@@ -37,9 +37,9 @@ A resource in `data` has the shape that `src/core-api/openapi.yaml` gives it.
 
 | Export | Meaning |
 |--------|---------|
-| `EVENT_TYPES` | The 11 types as a read-only tuple, in roadmap order |
+| `EVENT_TYPES` | The 11 type strings as a read-only tuple, in the order of the event types table |
 | `EventType` | The union of the 11 type strings |
-| `ApiEvent` | The union of the 11 event types |
+| `ApiEvent` | The union of the 11 event interfaces |
 | One interface per event | For example `OrderCreatedEvent` |
 | `Product`, `Category`, `Customer`, `Order`, `OrderLine`, `Money`, `OrderStatus` | The resource shapes |
 | `DeletedData`, `OrderStatusChangedData` | The `data` shapes of the delete and status events |

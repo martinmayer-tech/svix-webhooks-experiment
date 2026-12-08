@@ -6,7 +6,7 @@ The TypeScript types in `src/types.ts` and the JSON Schemas in `schemas/` descri
 
 ## Avoid-list exception: `ajv`
 
-The TypeScript library standard lists `ajv` used directly as "avoid". The library follows the exception that `core-api` records in `src/core-api/docs/quirks.md` (ADR-0006).
+The TypeScript library standard puts direct use of `ajv` on its avoid list. The library follows the exception that `core-api` records in `src/core-api/docs/quirks.md` (ADR-0006).
 
 - **Library and version:** `ajv` 8.20.0 with `ajv-formats` 3.0.1.
 - **Why no alternative exists:** the schemas are JSON Schema documents that other components read. `zod` doesn't validate a JSON Schema document.

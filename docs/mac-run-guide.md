@@ -16,7 +16,15 @@
 
 ## EventBridge bus check
 
-This check proves that `core-api` delivers its events to a real Amazon EventBridge bus. The local fake in the system tests can't prove that. You need AWS CLI v2, Node 22, and a profile for a test AWS account. Set `AWS_PROFILE` to that profile in your shell. The guide holds no account id, key, or secret. Replace each `{region}`, `{account-id}`, and `{api-key}` placeholder with your own value. Choose any `{api-key}` for the local run.
+This check proves that `core-api` delivers its events to a real Amazon EventBridge bus. The local fake in the system tests can't prove that.
+
+The check needs these:
+
+- AWS CLI v2.
+- Node 22.
+- A profile for a test AWS account. Set `AWS_PROFILE` to that profile in your shell.
+
+The guide holds no account id, key, or secret. Replace each placeholder in braces, such as `{region}`, with your own value. Choose any `{api-key}` for the local run.
 
 ### IAM actions
 
@@ -70,7 +78,7 @@ The profile needs these actions.
    CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment AWS_REGION={region} npm start --workspace @svix-webhooks-experiment/core-api
    ```
 
-2. In a second terminal, define three helpers.
+2. In a second terminal, define four shell helpers.
 
    ```sh
    BASE=http://127.0.0.1:3000/api/v1
@@ -98,19 +106,20 @@ The profile needs these actions.
    del categories/$CAT
    ```
 
-4. Wait 10 seconds. Then press Ctrl+C in the first terminal. The stop drains the outbox once.
+4. Wait 10 seconds. Then press Ctrl+C in the first terminal. Before it exits, `core-api` drains the outbox one last time.
 
 ### Check
 
-1. Read the log group. Events can take up to a minute to appear, so repeat the command if the count is short.
+1. In the second terminal, set the region and read the log group. Events can take up to a minute to appear. If the count is short, repeat the command.
 
    ```sh
+   export AWS_REGION={region}
    aws logs filter-log-events --log-group-name /aws/events/svix-webhooks-experiment --query 'events[].message' --output json | node -e 'const m=JSON.parse(require("fs").readFileSync(0,"utf8")).map(JSON.parse);console.log(m.length);for(const e of m)console.log(e.source,e["detail-type"])'
    ```
 
 2. Compare the output with the expected result.
 
-The check passes when the output shows 12 events, and each has `source` `core-api`. The `detail-type` values hold each of the 11 event types once, and `customer.created` twice. The second `customer.created` comes from the customer that the run deletes. If an event is missing, look in the `core-api` terminal for an `event dropped after 5 tries` line. It names the event id and type.
+The check passes when the first line shows 12, and each event has `source` `core-api`. The `detail-type` values cover all 11 event types. Each type appears once, except `customer.created`, which appears twice. The second `customer.created` comes from the customer that the run deletes. If an event is missing, look in the `core-api` terminal for an `event dropped after 5 tries` line. It names the event id and type.
 
 ### Clean up
 

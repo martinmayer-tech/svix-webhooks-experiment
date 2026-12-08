@@ -8,7 +8,7 @@
 - Referential checks and the order status machine.
 - API key auth.
 - One event per successful write, the in-memory outbox, the drainer, and the publisher settings.
-- A test-only fake EventBridge endpoint for the system tests.
+- A fake EventBridge endpoint for the system tests.
 
 ## Out of scope
 

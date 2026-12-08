@@ -9,7 +9,7 @@
 
 ## Components
 
-`api-events` calls no other component. `core-api` imports it. Later rows import it for the schemas and types.
+`api-events` calls no other component. `core-api` imports it. Components from later roadmap rows can import it for the schemas and types.
 
 ## Contract sources
 

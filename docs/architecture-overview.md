@@ -22,7 +22,7 @@ flowchart LR
     C -->|PutEvents, 10 per call| E[Amazon EventBridge bus]
 ```
 
-`core-api` enqueues each event without waiting and returns the response. A drainer sends batches to the bus and retries a failure. Delivery is at least once, so a consumer drops a repeat by `Detail.id`. With the default publisher `none`, `core-api` discards every event and calls no AWS service.
+`core-api` puts each event in an in-memory outbox and returns the response without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, so a consumer drops a repeat by `Detail.id`. With the default publisher `none`, `core-api` discards every event and calls no AWS service.
 
 ## Data Ownership
 

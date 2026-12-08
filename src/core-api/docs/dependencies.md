@@ -21,4 +21,4 @@ The app builds an SDK client only when `EVENTS_PUBLISHER` is `eventbridge`. It r
 
 | Service | Use |
 |---------|-----|
-| Amazon EventBridge | `core-api` sends events to the bus named by `EVENT_BUS_NAME`. The tests and CI use a local fake. Only the Mac reaches a real bus |
+| Amazon EventBridge | `core-api` sends events to the bus named by `EVENT_BUS_NAME`. The tests and CI use a local fake. Only the manual check in `docs/mac-run-guide.md` reaches a real bus |
