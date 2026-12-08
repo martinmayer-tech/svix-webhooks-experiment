@@ -25,3 +25,15 @@ The contract's `format: uuid` accepts an uppercase UUID. The stores compare ids 
 ## Empty JSON body
 
 A call with `content-type: application/json` and an empty body gets 400 `VALIDATION_ERROR`. Fastify's JSON parser rejects the empty body. Send no content type on a `DELETE`. Backlog 0000033 holds the fix.
+
+## At-least-once event delivery
+
+The drainer sends each event at least once (ADR-0010). A consumer can see one event twice. This happens when `PutEvents` accepts an entry but the response fails, or when a retry follows a thrown call that reached the bus. Every event carries a new UUID in `Detail.id`. A consumer drops a repeat by that `id`. Roadmap row 4 must do this.
+
+## The SDK makes one attempt
+
+`src/events/client.ts` sets `maxAttempts: 1` on the EventBridge client (ADR-0011). The SDK default of 3 attempts would stack on the drainer retries. The drainer owns every retry, with backoff from 200 ms and a 5 s timeout for each call. A change to the retry count belongs in the drainer.
+
+## Events lost on a crash
+
+The outbox is in memory. A crash or a kill signal loses the queued events (ADR-0010). `app.close()` drains once with a 2 s limit, so a clean stop loses nothing in a short queue. Backlog 0000037 holds the durable outbox.

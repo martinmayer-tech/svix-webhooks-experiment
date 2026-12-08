@@ -2,6 +2,8 @@
 
 The repo has no line coverage tool. This file counts tests per requirement.
 
+## Feature 0000019: catalogue and orders
+
 | Requirement | Unit tests (Vitest) | System API tests (Playwright) |
 |-------------|---------------------|-------------------------------|
 | REQ-001 products CRUD | 4 | 4 |
@@ -21,10 +23,28 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | Order create latency | 1 | 1 |
 | No customer data in the logs | 1 | none |
 
+## Feature 0000020: EventBridge events
+
+| Requirement | Unit tests (Vitest) | System API tests (Playwright) |
+|-------------|---------------------|-------------------------------|
+| REQ-002 event emission | 3 | Covered by the REQ-005 tests |
+| REQ-003 EventBridge publisher | 3 | Covered by the REQ-005 tests |
+| REQ-004 publisher settings | 3 | none |
+| REQ-005 system event flow | none | 2 |
+| NFR-001 and NFR-002 order latency and event delay | none | 1 |
+
+REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 is a doc check in `docs/mac-run-guide.md` that no test covers.
+
+## How to count
+
+- A grep for `it(` and `test(` at the start of a line, after any indent, counted each test. The files are `tests/unit/*.test.ts` and `tests/system/*.spec.ts`.
+- `describe` blocks, helper files, and skipped tests add nothing. The suites hold no `it.each` and no `test.each`.
+- `core-api` holds 50 unit tests and 38 system tests. `api-events` holds 3 more unit tests.
+
 ## Commands
 
 - Unit tests: `npm test` at the repo root.
-- System API tests: `npm run test:system` at the repo root. Playwright starts the server with a new key for each run.
+- System API tests: `npm run test:system` at the repo root. Playwright starts the fake EventBridge and the server with a new key for each run.
 
 ## Criteria that only unit tests cover
 
@@ -34,3 +54,5 @@ The repo has no line coverage tool. This file counts tests per requirement.
 - Category list paging: the products pagination spec covers the shared page logic.
 - Contract parity for the new routes: HTTP can't list the registered routes.
 - Log privacy: the system tests can't read the server's log stream.
+- REQ-003 retry, backoff, and drop: the system tests can't script a failing bus. The unit tests drive a fake client and a recording sleep.
+- REQ-004 start-up settings: the unit tests call `loadPublisherSettings` and the app builder with no process exit.

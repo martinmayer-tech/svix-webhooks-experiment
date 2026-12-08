@@ -1,6 +1,6 @@
 # core-api: purpose
 
-`core-api` serves the partner CRUD API. Partners call it to manage catalogue data with an API key.
+`core-api` serves the partner CRUD API. Partners call it to manage catalogue data with an API key. Each successful write also becomes an event on an Amazon EventBridge bus.
 
 ## Responsible for
 
@@ -10,9 +10,14 @@
 - Request validation against `../openapi.yaml`.
 - The API key check on every `/api/v1/` route.
 - The in-memory products, categories, customers, and orders stores.
+- One event per successful write, built to the schemas in `api-events` (ADR-0009).
+- The in-memory outbox and the drainer that sends events to EventBridge with retry (ADR-0010).
+- The four publisher settings and the check at start (ADR-0011).
 
 ## Not responsible for
 
 - Webhook dispatch. A later dispatcher component owns it.
+- The event schemas. `api-events` owns them.
+- EventBridge rules, targets, and the schema registry.
 - Partner endpoint registration. `partner-portal` owns it.
 - Any database. ADR-0004 keeps data in memory.
