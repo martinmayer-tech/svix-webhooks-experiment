@@ -17,3 +17,11 @@ The TypeScript library standard lists `ajv` used directly as "avoid", and prefer
 - **Library and version:** `ajv` 8.20.0 with `ajv-formats` 3.0.1.
 - **Why no alternative exists:** the schemas come from `openapi.yaml`, which holds JSON Schema (ADR-0003). `zod` builds schemas in TypeScript and doesn't validate a JSON Schema document. Fastify validates with `ajv` already. `src/validator.ts` only needs a second `ajv` instance, so that bodies skip type coercion.
 - **What triggers a re-evaluation:** a Fastify release that sets coercion per request part, or a move away from a contract-first schema source.
+
+## Id case
+
+The contract's `format: uuid` accepts an uppercase UUID. The stores compare ids by case, and `core-api` returns lowercase ids. A path with the uppercase form of a stored id gets 404. A request body with that form gets 422 `REFERENCE_NOT_FOUND`. Backlog 0000031 holds the fix.
+
+## Empty JSON body
+
+A call with `content-type: application/json` and an empty body gets 400 `VALIDATION_ERROR`. Fastify's JSON parser rejects the empty body. Send no content type on a `DELETE`. Backlog 0000033 holds the fix.

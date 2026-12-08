@@ -2,15 +2,15 @@
 title: "Data Contract: Core API"
 summary: "The shape of the data that core-api owns and holds in memory."
 status: "active"
-version: "0.1.0"
+version: "0.2.0"
 ---
 # Data Contract - Core API
 
 **Skill:** [implement](../../../.claude/skills/ravintio-implement/SKILL.md)
 **Component:** core-api
-**Feature:** 0000018-walking-skeleton
+**Feature:** 0000019-core-api-catalogue-and-orders
 **Owner:** core-api
-**Schema Version:** 0.1.0
+**Schema Version:** 0.2.0
 
 > This file defines the data that `core-api` owns. The store is an in-memory `Map` per resource (ADR-0004). It holds no tables.
 
@@ -26,6 +26,7 @@ version: "0.1.0"
 | sku | string | yes | none | `^[A-Z0-9-]{1,40}$` |
 | price.amount | integer | no | none | 0 or more, minor units |
 | price.currency | string | no | none | `^[A-Z]{3}$` |
+| categoryId | UUID v4 string | yes | none | names a stored category (ADR-0008) |
 | createdAt | ISO-8601 string | no | the time of create | set once |
 | updatedAt | ISO-8601 string | no | the time of create | set on each update |
 
@@ -33,15 +34,68 @@ version: "0.1.0"
 - The map key `id`. The list sorts by `createdAt`, then `id`.
 
 **Relationships:**
-- None in this slice.
+- `categoryId` points at one category, or at none.
+
+### categories (in-memory map)
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| id | UUID v4 string | no | `crypto.randomUUID()` | PK, map key |
+| name | string | no | none | 1 to 200 characters |
+| slug | string | no | none | `^[a-z0-9]+(-[a-z0-9]+)*$`, up to 80 characters, unique |
+| description | string | yes | none | up to 2000 characters |
+| createdAt | ISO-8601 string | no | the time of create | set once |
+| updatedAt | ISO-8601 string | no | the time of create | set on each update |
+
+**Relationships:**
+- One category has many products. A delete with products returns 409 (ADR-0008).
+
+### customers (in-memory map)
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| id | UUID v4 string | no | `crypto.randomUUID()` | PK, map key |
+| name | string | no | none | 1 to 200 characters |
+| email | string | no | none | email format, up to 254 characters, unique ignoring case |
+| phone | string | yes | none | E.164, `^\+[1-9][0-9]{6,14}$` |
+| createdAt | ISO-8601 string | no | the time of create | set once |
+| updatedAt | ISO-8601 string | no | the time of create | set on each update |
+
+**Relationships:**
+- One customer has many orders. A delete with orders returns 409 (ADR-0008).
+
+**Classification:** confidential. The names and emails are fake, and the logs never hold them.
+
+### orders (in-memory map)
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| id | UUID v4 string | no | `crypto.randomUUID()` | PK, map key |
+| customerId | UUID v4 string | no | none | names a stored customer |
+| status | string | no | `pending` | moves by the ADR-0007 table |
+| lines | array | no | none | 1 to 100 lines |
+| lines[].productId | UUID v4 string | no | none | named a stored product at create |
+| lines[].name | string | no | the product name at create | snapshot |
+| lines[].quantity | integer | no | none | 1 to 1000 |
+| lines[].unitPrice | Money | no | the product price at create | snapshot |
+| lines[].lineTotal | Money | no | `unitPrice.amount` times `quantity` | derived |
+| total | Money | no | the sum of `lineTotal` | one currency, up to `Number.MAX_SAFE_INTEGER` |
+| createdAt | ISO-8601 string | no | the time of create | set once |
+| updatedAt | ISO-8601 string | no | the time of create | set on each update |
+
+**Relationships:**
+- Each order belongs to one customer. Lines copy product data, so a product delete leaves orders intact.
 
 ## Invariants
 
 - `updatedAt` is never earlier than `createdAt`.
 - Only `core-api` writes this data.
+- Every stored `categoryId` and `customerId` names a stored record.
+- An order's `total` equals the sum of its line totals.
 
 ## Migration History
 
 | ID | Version | Description | Status | Destructive |
 |----|---------|------------|--------|------------|
 | M-001 | 0.1.0 | Initial in-memory shape | applied | no |
+| M-002 | 0.2.0 | Add categories, customers, and orders, and an optional product `categoryId` | applied | no |

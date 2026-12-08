@@ -12,6 +12,8 @@
 | [ADR-0004](adr/0004-core-api-in-memory-data.md) | core-api owns its data in memory | accepted |
 | [ADR-0005](adr/0005-api-key-auth.md) | API key auth for core-api | accepted |
 | [ADR-0006](adr/0006-support-libraries-and-version-holds.md) | Support libraries and version holds | accepted |
+| [ADR-0007](adr/0007-order-model.md) | Orders snapshot prices and follow a status machine | accepted |
+| [ADR-0008](adr/0008-referential-integrity.md) | core-api checks references and refuses orphaning deletes | accepted |
 
 ## Status key
 

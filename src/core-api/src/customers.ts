@@ -1,0 +1,56 @@
+import { randomUUID } from 'node:crypto';
+import { byCreatedAtThenId, laterThan, type ListOptions, type Page } from './store.js';
+
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CustomerCreate = Omit<Customer, 'id' | 'createdAt' | 'updatedAt'>;
+export type CustomerUpdate = Partial<CustomerCreate>;
+
+export interface CustomerStore {
+  create(input: CustomerCreate): Customer;
+  get(id: string): Customer | undefined;
+  /** Finds the customer whose email matches, ignoring case. */
+  byEmail(email: string): Customer | undefined;
+  list(options: ListOptions): Page<Customer>;
+  update(id: string, changes: CustomerUpdate): Customer | undefined;
+  delete(id: string): boolean;
+}
+
+export function createInMemoryCustomerStore(): CustomerStore {
+  const customers = new Map<string, Customer>();
+
+  return {
+    create(input) {
+      const now = new Date().toISOString();
+      const customer: Customer = { ...input, id: randomUUID(), createdAt: now, updatedAt: now };
+      customers.set(customer.id, customer);
+      return customer;
+    },
+    get: (id) => customers.get(id),
+    byEmail(email) {
+      const wanted = email.toLowerCase();
+      return [...customers.values()].find((customer) => customer.email.toLowerCase() === wanted);
+    },
+    list({ limit, offset }) {
+      const sorted = [...customers.values()].sort(byCreatedAtThenId);
+      return { items: sorted.slice(offset, offset + limit), total: sorted.length };
+    },
+    update(id, changes) {
+      const current = customers.get(id);
+      if (!current) {
+        return undefined;
+      }
+      const updated: Customer = { ...current, ...changes, updatedAt: laterThan(current.updatedAt) };
+      customers.set(id, updated);
+      return updated;
+    },
+    delete: (id) => customers.delete(id),
+  };
+}

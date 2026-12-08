@@ -1,25 +1,30 @@
 import { readFileSync } from 'node:fs';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { createAuthHook } from './auth.js';
+import { createInMemoryCategoryStore, type CategoryStore } from './categories.js';
 import { CONTRACT_PATH, loadContract, routeSchema, type Operation } from './contract.js';
+import { createInMemoryCustomerStore, type CustomerStore } from './customers.js';
 import { errorEnvelope, toErrorResponse } from './errors.js';
-import { createInMemoryStore, type ProductCreate, type ProductStore, type ProductUpdate } from './store.js';
+import { createInMemoryOrderStore, type OrderStore } from './orders.js';
+import { createInMemoryStore, type ProductStore } from './store.js';
+import type { SchemaFor } from './routes/common.js';
+import { registerCategoryRoutes } from './routes/categories.js';
+import { registerCustomerRoutes } from './routes/customers.js';
+import { registerOrderRoutes } from './routes/orders.js';
+import { registerProductRoutes } from './routes/products.js';
 import { contractValidator } from './validator.js';
 
 export interface AppOptions {
   apiKeys: readonly string[];
-  logger?: boolean;
+  /** `true` logs to stdout. A `stream` sends the log lines there, as tests do. */
+  logger?: boolean | { stream: NodeJS.WritableStream };
   store?: ProductStore;
+  categories?: CategoryStore;
+  customers?: CustomerStore;
+  orders?: OrderStore;
 }
 
-const PRODUCTS = '/api/v1/products';
-const PRODUCT = '/api/v1/products/{id}';
-const PRODUCT_ROUTE = PRODUCT.replace('{id}', ':id');
 const routesByApp = new WeakMap<FastifyInstance, Operation[]>();
-
-interface IdParams {
-  id: string;
-}
 
 /** The registered routes in OpenAPI path form, without the HEAD routes Fastify adds. */
 export function routeList(app: FastifyInstance): Operation[] {
@@ -31,9 +36,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   if (apiKeys.length === 0) {
     throw new Error('No API key is configured. Set CORE_API_KEYS to one or more keys.');
   }
-  const store = options.store ?? createInMemoryStore();
+  const products = options.store ?? createInMemoryStore();
+  const categories = options.categories ?? createInMemoryCategoryStore();
+  const customers = options.customers ?? createInMemoryCustomerStore();
+  const orders = options.orders ?? createInMemoryOrderStore();
   const contract = loadContract();
-  const schemaFor = (method: string, path: string) => routeSchema(contract, method, path);
+  const schemaFor: SchemaFor = (method, path) => routeSchema(contract, method, path);
 
   const app = Fastify({ logger: options.logger ?? false });
   app.setValidatorCompiler(contractValidator);
@@ -59,60 +67,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     reply.code(404).send(errorEnvelope('NOT_FOUND', 'No such route.')),
   );
 
-  const notFound = () => errorEnvelope('NOT_FOUND', 'No such product.');
-
   app.get('/health', () => ({ status: 'ok' }));
 
   const contractText = readFileSync(CONTRACT_PATH, 'utf8');
   app.get('/openapi.yaml', (_request, reply) => reply.type('application/yaml').send(contractText));
 
-  app.get<{ Querystring: { limit: number; offset: number } }>(
-    PRODUCTS,
-    { schema: schemaFor('GET', PRODUCTS) },
-    (request) => {
-      const { limit, offset } = request.query;
-      const { items, total } = store.list({ limit, offset });
-      return {
-        data: items,
-        pagination: {
-          total,
-          limit,
-          offset,
-          ...(offset + limit < total ? { next: offset + limit } : {}),
-          ...(offset > 0 ? { previous: Math.max(0, offset - limit) } : {}),
-        },
-      };
-    },
-  );
-
-  app.post<{ Body: ProductCreate }>(
-    PRODUCTS,
-    { schema: schemaFor('POST', PRODUCTS) },
-    (request, reply) => reply.code(201).send(store.create(request.body)),
-  );
-
-  app.get<{ Params: IdParams }>(PRODUCT_ROUTE, { schema: schemaFor('GET', PRODUCT) }, (request, reply) => {
-    const product = store.get(request.params.id);
-    return product ?? reply.code(404).send(notFound());
-  });
-
-  app.patch<{ Params: IdParams; Body: ProductUpdate }>(
-    PRODUCT_ROUTE,
-    { schema: schemaFor('PATCH', PRODUCT) },
-    (request, reply) => {
-      const product = store.update(request.params.id, request.body);
-      return product ?? reply.code(404).send(notFound());
-    },
-  );
-
-  app.delete<{ Params: IdParams }>(
-    PRODUCT_ROUTE,
-    { schema: schemaFor('DELETE', PRODUCT) },
-    (request, reply) =>
-      store.delete(request.params.id)
-        ? reply.code(204).send()
-        : reply.code(404).send(notFound()),
-  );
+  registerProductRoutes(app, { products, categories, schemaFor });
+  registerCategoryRoutes(app, { categories, products, schemaFor });
+  registerCustomerRoutes(app, { customers, orders, schemaFor });
+  registerOrderRoutes(app, { orders, customers, products, schemaFor });
 
   await app.ready();
   return app;

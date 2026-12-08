@@ -181,9 +181,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-07T22:58:30Z` |
-| End | `2026-12-07T22:58:42Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `12` |
+| End | `2026-12-08T00:14:43Z` |
+| Wall clock | `76` |
+| Wall clock (s) | `4573` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -198,6 +198,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Resolved: build-log-check stop (human chose to keep moving, option B). The agent archives by hand, and the build report and PR record the check 12 finding. (2026-12-07T23:37:24Z)
 - Correction: P2 spawned 7 agents, not 6. The P2 block and the Summary totals now read 7 and 8. (2026-12-07T23:37:56Z)
 
+- P4 closed: 2026-12-08T00:14:43Z
 ---
 
 ## Summary
@@ -205,8 +206,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `23` |
-| Total wall clock (s) | `1421` |
+| Total wall clock | `99` |
+| Total wall clock (s) | `5982` |
 | Total agents spawned | `8` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `1` |
@@ -214,3 +215,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
+- CI duration: 24s (run 47946353300, 2026-12-08T00:15:24Z)
+- Merged: PR #3 (2026-12-08T00:14:43Z)
