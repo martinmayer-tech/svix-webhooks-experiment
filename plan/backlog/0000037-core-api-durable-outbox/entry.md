@@ -8,7 +8,7 @@ theme: "quality"
 # Backlog Entry: 0000037 - A durable event outbox that survives a restart
 
 **Source feature:** 0000020-eventbridge-api-events
-**Source phase:** P4
+**Source phase:** P2
 **Deferral source:** deliberate scope decision
 **Date filed:** 2026-12-08
 

@@ -167,3 +167,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 22 docs, 3 cycles, prose-check exit 0, commits b2f9bca and 0bcb1f6 (2026-12-08T21:12:41Z)
 - Accepted: every criterion passes or is not-verifiable with a reason. No critical or high finding is open (2026-12-08T21:12:41Z)
 - Complete: P3 (2026-12-08T21:12:41Z)
+- Done: P3 docs edit pass (content, primary, high, 2026-12-08T21:12:47Z)
+- Deviation: build-log-check flags the P2 start against pack commit 1806eef, which is not P2 work. Backlog 0000038 files the gap (2026-12-08T21:13:07Z)
