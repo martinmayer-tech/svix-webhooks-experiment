@@ -169,3 +169,38 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Complete: P3 (2026-12-08T21:12:41Z)
 - Done: P3 docs edit pass (content, primary, high, 2026-12-08T21:12:47Z)
 - Deviation: build-log-check flags the P2 start against pack commit 1806eef, which is not P2 work. Backlog 0000038 files the gap (2026-12-08T21:13:07Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-08T21:13:16Z` |
+| End | `2026-12-08T21:13:32Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `16` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3. One P2 rework on REQ-003 and two P3 verify script cycles (2026-12-08T21:13:32Z)
+- Complete: P4 (2026-12-08T21:13:32Z)
+- Blocked: build-log-check fails check 10 on P2 Start. Pack commit 1806eef counts as P2 work. Every fix needs a pack edit, a false time, or a history rewrite (2026-12-08T21:13:46Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `926` |
+| Total wall clock (s) | `55584` |
+| Total agents spawned | `10` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `1` |
+| Primary tier agent calls | `10` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |
