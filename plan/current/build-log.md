@@ -87,14 +87,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T00:22:12Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-08T00:35:50Z` |
+| Wall clock | `13` |
+| Wall clock (s) | `818` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
-| Agents spawned | `0` |
+| Agents spawned | `5` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - RED: U1-core-api (2026-12-08T00:24:28Z)
 - Done: U1-core-api test-writer (test, cheaper, low, 2026-12-08T00:24:28Z)
@@ -123,3 +123,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: NFR-003: test-nfr-003-log-privacy.test.ts, RED on the typecheck, then 14 unit files and 41 passed. AppOptions.logger now takes a stream. (2026-12-08T00:34:44Z)
 - Departure: the agent added inline units U6-contract-tidy and U7-log-privacy. The review found the contract typo, and NFR-003 had no test. The execution plan lists both. (2026-12-08T00:35:10Z)
 - Batches: 3. U1 alone, then U2, U3, and U6, then U7. (2026-12-08T00:35:10Z)
+- Tests run: full suite: 76 passed, 0 failed (lint, typecheck, 41 unit, 35 system, clean clone, exit 0) (2026-12-08T00:35:50Z)
+- Complete: P2 (2026-12-08T00:35:50Z)
