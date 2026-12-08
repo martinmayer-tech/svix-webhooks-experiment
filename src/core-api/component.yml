@@ -1,18 +1,20 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000018-walking-skeleton"
-version: "0.1.0"
+feature: "0000019-core-api-catalogue-and-orders"
+version: "0.2.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
 summary: "Serves the partner CRUD API from its OpenAPI contract."
 systemContext: "Partners call core-api to manage catalogue data. Later rows publish each change as an event that becomes a Svix webhook."
 responsibilities:
-  - "Serve products CRUD under /api/v1/products from src/core-api/openapi.yaml"
+  - "Serve products, categories, customers, and orders under /api/v1 from src/core-api/openapi.yaml"
+  - "Enforce the order status machine (ADR-0007)"
+  - "Refuse missing references and orphaning deletes (ADR-0008)"
   - "Validate every request against the contract"
   - "Check the x-api-key header on every /api/v1/ route"
-  - "Own the in-memory products store"
+  - "Own the in-memory products, categories, customers, and orders stores"
 exceptions:
   - "Must not persist data to any database"
   - "Must not send webhooks or call Svix"
@@ -20,6 +22,8 @@ purpose:
   notResponsibleFor:
     - "Webhook dispatch, which a later dispatcher component owns"
     - "Partner endpoint registration, which partner-portal owns"
+    - "Publishing events, which roadmap row 3 adds"
+    - "Payments and stock levels"
 stack:
   language: "typescript"
   runtime: "node"
@@ -40,6 +44,15 @@ contract:
     - name: "/api/v1/products"
       type: "http"
       description: "Products CRUD with offset pagination"
+    - name: "/api/v1/categories"
+      type: "http"
+      description: "Categories CRUD with offset pagination"
+    - name: "/api/v1/customers"
+      type: "http"
+      description: "Customers CRUD with offset pagination"
+    - name: "/api/v1/orders"
+      type: "http"
+      description: "Order create, read, list, and status change"
     - name: "/health"
       type: "http"
       description: "Public liveness check"
@@ -50,6 +63,15 @@ contract:
     - name: "/api/v1/products"
       type: "http"
       description: "Product and product list bodies, and the error envelope"
+    - name: "/api/v1/categories"
+      type: "http"
+      description: "Category and category list bodies"
+    - name: "/api/v1/customers"
+      type: "http"
+      description: "Customer and customer list bodies"
+    - name: "/api/v1/orders"
+      type: "http"
+      description: "Order and order list bodies"
   consumedBy: []
   consumes: []
   breakingChangePolicy: "requires-adr"
@@ -57,20 +79,23 @@ data:
   ownsData: true
   dataContract: "src/core-api/docs/data-contract.md"
   tables: []
-  schemaVersion: "0.1.0"
+  schemaVersion: "0.2.0"
   migrationPath: "src/core-api/docs/migrations/"
 scope:
   inScope:
-    - "Products CRUD, pagination, validation, and API key auth"
+    - "Products, categories, customers, and orders, with pagination, validation, and API key auth"
+    - "Referential checks and the order status machine"
   outOfScope:
-    - "Categories, customers, and orders, until roadmap row 2"
     - "Events, until roadmap row 3"
+    - "Payments, stock levels, and nested categories"
   deferred: []
 risk:
   level: "low"
   items:
     - "R-001 contract drift"
     - "R-003 key timing leak"
+    - "Order total overflow"
+    - "Customer email in logs"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
@@ -84,13 +109,13 @@ quality:
     - "Request bodies skip Ajv type coercion. Query and path values keep it (src/validator.ts)"
 pipeline:
   templateVersion: "1.0.0"
-  featureMode: "greenfield"
-  domainKnowledgePath: "plan/_archive/0000018-walking-skeleton-2026-12-07"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/current"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-07T22:54:43Z"
+  updatedAt: "2026-12-08T00:22:11Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
-  skill: "ravintio-implement"
+  skill: "ravintio-plan"
   tool: "claude-code"
   model: "primary tier"
