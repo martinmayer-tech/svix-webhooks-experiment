@@ -25,6 +25,7 @@ The north star asks for API events on Amazon EventBridge that become partner web
 - The Mac check expects 12 events across the 11 types, because a customer with an order cannot be deleted. REQ-006 records it.
 - `@aws-sdk/client-eventbridge` moved from 3.1186.0 in P0 to 3.1187.0, the latest release at P1.
 - The `api-events` manifest uses type `library`, which the template enum lacks.
+- `build-log-check` check 10 counts the human's pack update commit as P2 work. The human chose to ship with the finding. A scratch copy of `run-archive.mjs` without that refusal archived the run. Backlog 0000038 holds the fix.
 
 ## Validation results
 
