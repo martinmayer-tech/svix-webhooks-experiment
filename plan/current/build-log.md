@@ -35,3 +35,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean clone run started, output at the session scratchpad baseline-0000021.log (2026-12-09T03:30:51Z)
+- Flag: the session environment holds AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. The agent read only the names and uses neither (2026-12-09T03:31:28Z)
+- Baseline: clean clone passed lint, typecheck, 54 unit, and 38 system tests. No failures (2026-12-09T03:31:32Z)
