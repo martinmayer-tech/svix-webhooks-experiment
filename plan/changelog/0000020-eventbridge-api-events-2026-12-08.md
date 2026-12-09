@@ -2,7 +2,7 @@
 
 **Feature:** API events on Amazon EventBridge
 **Version:** 0.3.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#5](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/5). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
