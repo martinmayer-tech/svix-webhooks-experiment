@@ -187,6 +187,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-corrections: 3. One P2 rework on REQ-003 and two P3 verify script cycles (2026-12-08T21:13:32Z)
 - Complete: P4 (2026-12-08T21:13:32Z)
 - Blocked: build-log-check fails check 10 on P2 Start. Pack commit 1806eef counts as P2 work. Every fix needs a pack edit, a false time, or a history rewrite (2026-12-08T21:13:46Z)
+- Resolved: the human chose option 2. Ship goes on, and the log keeps the check 10 finding as a known false positive. Backlog 0000038 holds the fix (2026-12-09T01:46:23Z)
 
 ---
 
