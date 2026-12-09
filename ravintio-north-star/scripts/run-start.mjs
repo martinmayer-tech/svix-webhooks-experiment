@@ -9,7 +9,7 @@
 //   3. Reads "speed" from plan/north-star.md. A missing or unknown value counts as standard.
 //   4. Runs build-log-phase.mjs init and open 0, so the P0 block opens before the baseline.
 //   5. Sets the row to "active" and appends a change-log line.
-//   6. Writes plan/.orchestrator-active, plan/.orchestrator-ack, and plan/.run-speed.
+//   6. Writes plan/.orchestrator-active, plan/.orchestrator-ack (the session id, or the time), and plan/.run-speed.
 //   7. Prints the baseline command from baseline-command.mjs and the paths to commit.
 //
 // The script never runs a git write. RAVINTIO_MARK_CLOCK replaces the clock for tests.
@@ -111,7 +111,9 @@ if (!text.endsWith('\n')) text += '\n';
 text += `- ${time}: ${fid} set to active (first planned row).\n`;
 writeFileSync(ROADMAP, text);
 writeFileSync('plan/.orchestrator-active', `${fid}\n`);
-writeFileSync('plan/.orchestrator-ack', `${time}\n`);
+// ADR-0049: the session id silences the strict-mode banner. Any other value falls back to the time.
+const sessionId = process.env.CLAUDE_CODE_SESSION_ID ?? '';
+writeFileSync('plan/.orchestrator-ack', `${/^[A-Za-z0-9-]{1,80}$/.test(sessionId) ? sessionId : time}\n`);
 writeFileSync('plan/.run-speed', `${speed}\n`);
 
 console.log(`run-start: ${fid} active at ${time}, speed ${speed}. P0 block open.`);

@@ -5,12 +5,12 @@ description: Canonical loop mechanics for every pipeline loop: state file conven
 
 # RAVINTIO - loop-runner
 
-> You define how every loop in the pipeline behaves. Loops iterate. You make sure they iterate *boundedly*, *observably*, and *recoverably*. Any phase agent that runs a loop loads this skill for the mechanics and defines only its own rubric and pass condition.
+> Any phase agent that runs a loop loads this skill for the mechanics and defines only its own rubric and pass condition.
 
 ## Hard Limits
 
 1. **Every loop has an armed stop rule before its first iteration.** No cap, no loop.
-2. **Agents write `plan/current/.ratchet-approve` only on explicit human instruction, never on their own initiative.** The human must state the path, the reason, and the go-ahead in the same turn. The line format is `path | reason | timestamp` with the human's exact reason text transcribed verbatim. A reason containing a `|` character invalidates the line (strict 3-field parse, fails closed). Commit the write immediately, in its own dedicated commit, before any further work proceeds. The hook's same-uncommitted-changeset backstop blocks the guarded edit if you skip this step. Writing the marker without that explicit in-the-moment instruction is a violation, not a workaround.
+2. **Agents write `plan/current/.ratchet-approve` only on explicit human instruction, never on their own initiative.** The human must state the path, the reason, and the go-ahead in the same turn. The line format is `path | reason | timestamp` with the human's exact reason text transcribed verbatim. A reason containing a `|` character invalidates the line (strict 3-field parse, fails closed). Commit the write immediately, in its own dedicated commit, before any further work proceeds.
 3. <!-- rule: oa-runner-budget --> **Budget counters are never reset by an agent.** They live in the loop-state file, are git-tracked, and survive interrupt/resume.
 4. **Run-log records are append-only.** Never rewrite a prior iteration's record.
 
@@ -22,11 +22,11 @@ description: Canonical loop mechanics for every pipeline loop: state file conven
 - `report-only` → run the loop, write findings/verdicts, block nothing, mutate nothing.
 - `on` → verdicts gate progression per the owning skill's rules.
 
-The pipeline never creates `ravintio-overrides/loop-toggles.yml`. Enabling a loop is always a deliberate human act.
+The pipeline never creates or edits `ravintio-overrides/loop-toggles.yml`.
 
 ## Loop State (per instance)
 
-Create `plan/current/loop-state-{loop-id}.md` from `ravintio-north-star/templates/loop-state.template.md` when the loop arms. Update and **commit after every iteration**: the state file is how an interrupted session resumes mid-loop (the `{phase-prefix}: Resuming` convention), and how budget counters survive resume.
+Create `plan/current/loop-state-{loop-id}.md` from `ravintio-north-star/templates/loop-state.template.md` when the loop arms. Update and **commit after every iteration**.
 
 While any loop-state file has `status: active`, the `ratchet-check.mjs` hook guards `plan/current/` artifact writes. Set `status: done` or `status: escalated` when the loop exits. Never leave a dead loop armed.
 
@@ -52,8 +52,6 @@ Armed on every loop, checked at every DECIDE:
 | Pass | The owning skill's pass condition is met | `done`: set state, disarm |
 | Iteration cap | iteration == cap (default **3**, the validate-and-accept CI loop uses **5**, a skill may declare its own) | `escalate` |
 | no-progress | The same gap/finding survives **2 consecutive iterations** without measurable change | `escalate`: do not spend the remaining cap restating the problem |
-
-Orchestrator control flow reads the state file and enforces caps and budgets. This text does not.
 
 ## Escalation Format
 

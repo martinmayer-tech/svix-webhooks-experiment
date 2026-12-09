@@ -2,7 +2,7 @@
 
 **Feature:** Categories, customers, and orders
 **Version:** 0.2.0
-**PR:** pending
+**PR:** [#4](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/4)
 
 ## What changed
 

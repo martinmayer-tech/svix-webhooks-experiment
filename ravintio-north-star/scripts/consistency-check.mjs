@@ -40,7 +40,8 @@
  *      Bash 4 or later feature needs a line that starts "Oldest shell:".
  *  10. Living docs unit (feature 0000384, ADR-002) — a Concurrency plan holds
  *      a unit that writes a path under docs/. A missing execution-plan.md, or
- *      one with no Concurrency plan table, skips the check.
+ *      one with no Concurrency plan table, skips the check. A unit named living
+ *      docs whose Writes cell reads none also passes (ADR-0053).
  *  11. ADR decider (ADR-0005): each docs/adr ADR that the run references,
  *      and each proposed one, holds a "**Decided by:** agent | human" line.
  *
@@ -202,6 +203,7 @@ if (planText !== null) {
         name: cells[idx[0]] ?? "",
         deps: list(cells[idx[1]] ?? ""),
         writes: list(cells[idx[2]] ?? ""),
+        writesRaw: (cells[idx[2]] ?? "").replace(/`/g, "").trim(),
         batchRaw: (cells[idx[3]] ?? "").replace(/`/g, "").trim(),
         reason: (cells[idx[4]] ?? "").replace(/`/g, "").trim(),
         resources: resCol === -1 ? [] : list(cells[resCol] ?? ""),
@@ -213,8 +215,11 @@ if (planText !== null) {
       findings.push("execution-plan.md: Concurrency plan table has no unit row");
     }
   }
-  // 10: living docs unit (feature 0000384)
-  if (idx !== null && !units.some((u) => u.writes.some((w) => /^(\.\/)?docs\//.test(w)))) {
+  // 10: living docs unit (feature 0000384). A living docs unit that writes none passes (ADR-0053).
+  const isDocsUnit = (u) =>
+    u.writes.some((w) => /^(\.\/)?docs\//.test(w)) ||
+    (/living docs/i.test(u.name) && u.writesRaw.toLowerCase() === "none");
+  if (idx !== null && !units.some(isDocsUnit)) {
     findings.push("execution-plan.md: Concurrency plan has no living docs unit that writes a path under docs/");
   }
   for (const u of units) {

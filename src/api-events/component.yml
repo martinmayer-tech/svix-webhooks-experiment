@@ -1,0 +1,110 @@
+# RAVINTIO Component Manifest
+id: "api-events"
+name: "API Events"
+feature: "0000020-eventbridge-api-events"
+version: "0.1.0"
+status: "active"
+type: "library"
+domain: "catalogue"
+summary: "Defines the 11 API event types as JSON Schemas, TypeScript types, and a validator."
+systemContext: "core-api imports the types to build each event. Later rows import the schemas to register Svix event types and to parse payloads."
+responsibilities:
+  - "Hold one JSON Schema (draft 2020-12) per event type under src/api-events/schemas/"
+  - "Export EVENT_TYPES, one TypeScript type per event, and the ApiEvent union"
+  - "Export validateEvent, which checks an event Detail against the schema for its type"
+  - "Keep the event shapes in step with the response shapes in src/core-api/openapi.yaml"
+exceptions:
+  - "Must not hold data or run a service"
+  - "Must not call AWS or any other network service"
+purpose:
+  notResponsibleFor:
+    - "Building or sending events, which core-api owns"
+    - "Webhook dispatch and Svix event type registration, which a later dispatcher component owns"
+    - "The EventBridge schema registry"
+    - "Any data store"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  # The library has no HTTP API. Its contract is the schemas folder.
+  apiSpec: "none"
+  inputs:
+    - name: "validateEvent"
+      type: "event"
+      description: "An event Detail of unknown shape, checked against the schema for its type"
+  outputs:
+    - name: "product.created, product.updated"
+      type: "event"
+      description: "data is the product"
+    - name: "product.deleted"
+      type: "event"
+      description: "data is { id }"
+    - name: "category.created, category.updated"
+      type: "event"
+      description: "data is the category"
+    - name: "category.deleted"
+      type: "event"
+      description: "data is { id }"
+    - name: "customer.created, customer.updated"
+      type: "event"
+      description: "data is the customer"
+    - name: "customer.deleted"
+      type: "event"
+      description: "data is { id }"
+    - name: "order.created"
+      type: "event"
+      description: "data is the order"
+    - name: "order.status-changed"
+      type: "event"
+      description: "data is { order, previousStatus, status }"
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: false
+scope:
+  inScope:
+    - "The 11 event schemas, their TypeScript types, EVENT_TYPES, and validateEvent"
+  outOfScope:
+    - "Building and sending events"
+    - "Svix and the dispatcher, which roadmap row 4 adds"
+    - "The EventBridge schema registry"
+  deferred: []
+risk:
+  level: "low"
+  items:
+    - "R-004 schema drift from openapi.yaml"
+quality:
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
+  testCoverage:
+    unit: 3
+    integration: 0
+    e2e: 0
+  techDebt:
+    - "No line coverage tool"
+  quirks:
+    - "The TypeScript types are hand-written beside the JSON Schemas, so a shape change needs two edits (docs/quirks.md)"
+    - "ajv is used directly under the ADR-0006 exception that core-api records (docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/_archive/0000020-eventbridge-api-events-2026-12-08"
+metadata:
+  createdAt: "2026-12-08T21:02:00Z"
+  updatedAt: "2026-12-08T21:02:00Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

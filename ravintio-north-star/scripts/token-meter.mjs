@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Reports a run's input tokens per build-log phase (0000043 ADR-0036).
 //
-// Usage: node token-meter.mjs <build-log> [--transcripts <dir>] [--json]
+// Usage: node token-meter.mjs <build-log> [--transcripts <dir>] [--until <time>] [--json]
 //
 // The script reads the Pipeline start and each phase Start and End from the build log.
 // An End of "pending" reads as now. The run window runs from the Pipeline start to the
-// latest End. It reads every *.jsonl file in the transcript folder and in each
-// {session}/subagents/ folder. It counts each assistant response once by message id and
-// skips responses outside the window. A response inside the window but outside every
-// phase block counts under "between phases".
+// latest End. --until moves the window end to that time (ADR-0056). It reads every *.jsonl
+// file in the transcript folder and in each {session}/subagents/ folder. It counts each
+// assistant response once by message id and skips responses outside the window. A response
+// inside the window but outside every phase block counts under "between phases". A response
+// after the latest End counts under "post-merge".
 //
 // Without --transcripts, the default folder is ~/.claude/projects/{slug}. The slug is the
 // working directory with each "/" and "." replaced by "-".
@@ -21,7 +22,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const USAGE = 'usage: token-meter.mjs <build-log> [--transcripts <dir>] [--json]';
+const USAGE = 'usage: token-meter.mjs <build-log> [--transcripts <dir>] [--until <time>] [--json]';
 
 function refuse(message) {
   process.stderr.write(`token-meter: ${message}\n`);
@@ -37,7 +38,15 @@ function parseArgs(args) {
     folder = args[flag + 1];
     if (!folder || folder.startsWith('--')) refuse('--transcripts needs a folder');
   }
-  return { log, folder, json: args.includes('--json') };
+  let until;
+  const untilFlag = args.indexOf('--until');
+  if (untilFlag > 0) {
+    const value = args[untilFlag + 1];
+    if (!value || value.startsWith('--')) refuse('--until needs a time');
+    until = Date.parse(value);
+    if (Number.isNaN(until)) refuse('--until is not a time');
+  }
+  return { log, folder, json: args.includes('--json'), until };
 }
 
 function readText(path) {
@@ -114,9 +123,10 @@ function* assistantResponses(files) {
 
 const zero = () => ({ uncached: 0, cacheRead: 0, cacheWrite: 0, total: 0, responses: 0 });
 
-function tally(files, phases, pipelineStart, windowEnd) {
+function tally(files, phases, pipelineStart, windowEnd, latestEnd) {
   const rows = phases.map((p) => ({ phase: p.phase, ...zero() }));
   const between = { phase: 'between phases', ...zero() };
+  const postMerge = { phase: 'post-merge', ...zero() };
   const seen = new Set();
   for (const entry of assistantResponses(files)) {
     const usage = entry?.type === 'assistant' ? entry.message?.usage : undefined;
@@ -126,13 +136,16 @@ function tally(files, phases, pipelineStart, windowEnd) {
     if (Number.isNaN(at) || at < pipelineStart || at > windowEnd) continue;
     seen.add(id);
     const index = phases.findIndex((p) => at >= p.from && at < p.to);
-    const row = index >= 0 ? rows[index] : between;
+    let row = between;
+    if (index >= 0) row = rows[index];
+    else if (at > latestEnd) row = postMerge;
     row.uncached += usage.input_tokens || 0;
     row.cacheRead += usage.cache_read_input_tokens || 0;
     row.cacheWrite += usage.cache_creation_input_tokens || 0;
     row.responses += 1;
   }
   if (between.responses > 0) rows.push(between);
+  if (postMerge.responses > 0) rows.push(postMerge);
   const total = zero();
   for (const row of rows) {
     row.total = row.uncached + row.cacheRead + row.cacheWrite;
@@ -151,11 +164,13 @@ function renderTable({ rows, total }) {
   ].join('\n');
 }
 
-const { log, folder, json } = parseArgs(process.argv.slice(2));
+const { log, folder, json, until } = parseArgs(process.argv.slice(2));
 const text = readText(log);
 const pipelineStart = parsePipelineStart(text);
 const phases = parsePhases(text, Date.now());
-const windowEnd = Math.max(pipelineStart, ...phases.map((p) => p.to));
-const result = tally(listTranscripts(folder), phases, pipelineStart, windowEnd);
+const latestEnd = Math.max(pipelineStart, ...phases.map((p) => p.to));
+if (until !== undefined && until < latestEnd) refuse('--until is before the latest End');
+const windowEnd = until ?? latestEnd;
+const result = tally(listTranscripts(folder), phases, pipelineStart, windowEnd, latestEnd);
 
 process.stdout.write(json ? `${JSON.stringify({ phases: result.rows, total: result.total })}\n` : `${renderTable(result)}\n`);

@@ -49,7 +49,7 @@ function block(reason) {
     " To write a file that names a merge command, use the Write tool." +
     " To raise a PR, write the request file with the Write tool, then run" +
     " `gh api repos/{owner}/{repo}/pulls --input {file}` on its own." +
-    " To search text, use the Grep tool." +
+    " To search text, use the Grep tool, or a read whose text names no merge command." +
     " Run each read on its own, apart from any log write." +
     " See ravintio-north-star/standards/hook-enforcement.md.\n";
   // Claude Code shows the agent stderr on exit 2. Stdout keeps the tests' view.

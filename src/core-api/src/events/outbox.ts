@@ -1,0 +1,221 @@
+import type { ApiEvent } from '@svix-webhooks-experiment/api-events';
+import type { PutEventsClient, PutEventsEntry, PutEventsResult } from './client.js';
+import type { EventSink } from './sink.js';
+
+/** The two log levels the drainer uses. Fastify's `app.log` meets it. */
+export interface EventLog {
+  info(fields: object, message: string): void;
+  error(fields: object, message: string): void;
+}
+
+export interface OutboxOptions {
+  client: PutEventsClient;
+  busName: string;
+  log: EventLog;
+  batchSize?: number;
+  maxTries?: number;
+  baseDelayMs?: number;
+  callTimeoutMs?: number;
+  capacity?: number;
+  closeTimeoutMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export type Outbox = EventSink & {
+  /** Resolves when the outbox is empty and no call is in flight. */
+  flush(): Promise<void>;
+  size(): number;
+};
+
+/** An event in the outbox and the number of `PutEvents` calls that carried it. */
+interface QueuedEvent {
+  event: ApiEvent;
+  tries: number;
+}
+
+// An unref'd timer never keeps the process alive on its own.
+const unrefSleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms).unref();
+  });
+
+/**
+ * Races `work` against a timer. If the timer fires first, the race settles with `onExpiry`.
+ * It always clears the timer. An unref'd timer lets Node exit before the race settles.
+ */
+async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T, unref = true): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const expiry = new Promise<T>((resolve, reject) => {
+    timer = setTimeout(() => {
+      try {
+        resolve(onExpiry());
+      } catch (error) {
+        reject(error);
+      }
+    }, ms);
+    if (unref) {
+      timer.unref();
+    }
+  });
+  try {
+    return await Promise.race([work, expiry]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * The in-memory outbox and its drainer. A route enqueues and returns at once.
+ * The drainer sends batches to EventBridge in write order and retries a failure with backoff.
+ */
+export function createOutbox(options: OutboxOptions): Outbox {
+  const { client, busName, log } = options;
+  const batchSize = options.batchSize ?? 10;
+  const maxTries = options.maxTries ?? 5;
+  const baseDelayMs = options.baseDelayMs ?? 200;
+  const callTimeoutMs = options.callTimeoutMs ?? 5000;
+  const capacity = options.capacity ?? 10_000;
+  const closeTimeoutMs = options.closeTimeoutMs ?? 2000;
+  const sleep = options.sleep ?? unrefSleep;
+
+  const queue: QueuedEvent[] = [];
+  let draining: Promise<void> | undefined;
+  let inFlight: AbortController | undefined;
+  let closing = false;
+  let stopped = false;
+
+  const toEntry = ({ event }: QueuedEvent): PutEventsEntry => ({
+    Source: 'core-api',
+    DetailType: event.type,
+    Detail: JSON.stringify(event),
+    EventBusName: busName,
+  });
+
+  /** One `PutEvents` call. A call that runs past `callTimeoutMs` is aborted and counts as thrown. */
+  async function putEvents(entries: PutEventsEntry[]): Promise<PutEventsResult> {
+    const controller = new AbortController();
+    inFlight = controller;
+    try {
+      const call = client.putEvents(entries, { abortSignal: controller.signal });
+      return await withDeadline(call, callTimeoutMs, () => {
+        controller.abort();
+        throw new Error(`PutEvents timed out after ${callTimeoutMs} ms`);
+      });
+    } finally {
+      inFlight = undefined;
+    }
+  }
+
+  /** Sends one batch and returns the events that failed. A thrown call fails the whole batch. */
+  async function sendBatch(batch: QueuedEvent[]): Promise<QueuedEvent[]> {
+    let result: PutEventsResult;
+    try {
+      result = await putEvents(batch.map(toEntry));
+    } catch {
+      return batch;
+    }
+    return batch.filter((_queued, index) => Boolean(result.Entries?.[index]?.ErrorCode));
+  }
+
+  /** Logs and drops each failed event that has used its last try. Returns the events left to retry. */
+  function dropSpent(failed: QueuedEvent[]): QueuedEvent[] {
+    return failed.filter((queued) => {
+      if (queued.tries < maxTries) {
+        return true;
+      }
+      const { id: eventId, type: eventType } = queued.event;
+      log.error({ eventId, eventType }, `event dropped after ${maxTries} tries`);
+      return false;
+    });
+  }
+
+  /** The backoff before the next try. It starts at `baseDelayMs` and doubles with each try. */
+  function backoffMs(retry: QueuedEvent[]): number {
+    const tries = Math.max(...retry.map((queued) => queued.tries));
+    return baseDelayMs * 2 ** (tries - 1);
+  }
+
+  /** The drainer. It sends the outbox head in batches until the outbox is empty or closed. */
+  async function drain(): Promise<void> {
+    while (queue.length > 0 && !stopped) {
+      const batch = queue.splice(0, batchSize);
+      for (const queued of batch) {
+        queued.tries += 1;
+      }
+      const failed = await sendBatch(batch);
+      log.info({ sent: batch.length - failed.length, failed: failed.length }, 'event batch sent');
+
+      const retry = dropSpent(failed);
+      if (retry.length > 0) {
+        // Failed events go back to the head, so write order holds.
+        queue.unshift(...retry);
+        await sleep(backoffMs(retry));
+      }
+    }
+  }
+
+  /** Starts the drainer unless it runs. The first await defers it a turn, so synchronous enqueues share batches. */
+  function kick(): void {
+    if (draining || stopped) {
+      return;
+    }
+    draining = new Promise<void>((resolve) => setImmediate(resolve))
+      .then(drain)
+      .catch((error: unknown) => {
+        log.error({ err: error instanceof Error ? error.message : String(error) }, 'event drainer failed');
+      })
+      .finally(() => {
+        draining = undefined;
+        if (queue.length > 0) {
+          kick();
+        }
+      });
+  }
+
+  /** Resolves when the outbox is empty and no call is in flight. */
+  async function flush(): Promise<void> {
+    while (draining) {
+      await draining;
+    }
+  }
+
+  return {
+    enqueue(event) {
+      if (stopped) {
+        log.error({ eventId: event.id, eventType: event.type }, 'event outbox closed, event dropped');
+        return;
+      }
+      if (queue.length >= capacity) {
+        const oldest = queue.shift();
+        if (oldest) {
+          log.error(
+            { eventId: oldest.event.id, eventType: oldest.event.type },
+            'event outbox full, oldest event dropped',
+          );
+        }
+      }
+      queue.push({ event, tries: 0 });
+      kick();
+    },
+
+    flush,
+
+    size() {
+      return queue.length;
+    },
+
+    async close() {
+      if (closing) {
+        return;
+      }
+      closing = true;
+      // A ref'd deadline holds the process until the final drain ends. `closeTimeoutMs` caps the wait.
+      await withDeadline(flush(), closeTimeoutMs, () => undefined, false);
+      stopped = true;
+      inFlight?.abort();
+      if (queue.length > 0) {
+        log.error({ dropped: queue.length }, 'event outbox closed with events left');
+      }
+    },
+  };
+}

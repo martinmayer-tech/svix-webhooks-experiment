@@ -263,15 +263,19 @@ const merged = /^\s*[-*]\s*Merged:\s*PR #\d+ \(/m.test(text);
 
 // Check 10: a phase Start is not later than the first commit of its artifacts (0000576).
 // The first artifact commit is the oldest commit after the one that added the log
-// that touches the phase's artifact paths, on the first-parent line without merges. P2 counts any path outside plan/ and docs/.
+// that touches the phase's artifact paths, on the first-parent line without merges.
+// P2 counts any path outside plan/ and docs/, except the paths listed below.
 // A phase with no such commit, a skipped phase, and a log outside git are skipped.
-// P0 writes product.yml, so the P2 paths leave it out. The log lookup follows
+// P0 writes product.yml, so the P2 paths leave it out. P1 writes each component
+// manifest and data contract, so the P2 paths leave out src/*/component.yml and
+// src/*/docs/ too (0000068 ADR-0052). The log lookup follows
 // renames, so an archive and reopen keep the log's first commit.
 {
   const PHASE_PATHS = {
     1: ["requirements", "scope.md", "execution-plan.md", "risk-register.md", "story-map.md", "domain-glossary.md"]
       .map((p) => `:(top)plan/current/${p}`),
-    2: [":(top)", ":(top,exclude)plan", ":(top,exclude)docs", ":(top,exclude)product.yml"],
+    2: [":(top)", ":(top,exclude)plan", ":(top,exclude)docs", ":(top,exclude)product.yml",
+      ":(top,exclude,glob)src/*/component.yml", ":(top,exclude,glob)src/*/docs/**"],
     3: ["verification-report.md", "security-report.md", "acceptance-evidence.md"].map((p) => `:(top)plan/current/${p}`),
     4: [":(top)plan/current/build-report.md"],
   };

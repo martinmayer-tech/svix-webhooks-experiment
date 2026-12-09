@@ -2,17 +2,17 @@
 title: "Data Contract: Core API"
 summary: "The shape of the data that core-api owns and holds in memory."
 status: "active"
-version: "0.2.0"
+version: "0.3.0"
 ---
 # Data Contract - Core API
 
 **Skill:** [implement](../../../.claude/skills/ravintio-implement/SKILL.md)
 **Component:** core-api
-**Feature:** 0000019-core-api-catalogue-and-orders
+**Feature:** 0000020-eventbridge-api-events
 **Owner:** core-api
-**Schema Version:** 0.2.0
+**Schema Version:** 0.3.0
 
-> This file defines the data that `core-api` owns. The store is an in-memory `Map` per resource (ADR-0004). It holds no tables.
+> This file defines the data that `core-api` owns. Each store is an in-memory `Map` per resource (ADR-0004). The outbox is an in-memory queue (ADR-0010). The component holds no tables.
 
 ## Tables
 
@@ -86,12 +86,37 @@ version: "0.2.0"
 **Relationships:**
 - Each order belongs to one customer. Lines copy product data, so a product delete leaves orders intact.
 
+### outbox (in-memory queue)
+
+| Field | Type | Nullable | Default | Constraints |
+|-------|------|----------|---------|------------|
+| event.id | UUID v4 string | no | `crypto.randomUUID()` | unique, the consumer's idempotency key |
+| event.type | string | no | none | one of the 11 `EVENT_TYPES` of `api-events` |
+| event.occurredAt | ISO-8601 string | no | the time of the write | set once |
+| event.data | object | no | none | passes `validateEvent` for the event type |
+| tries | integer | no | 0 | 0 to 5. The drainer adds 1 for each `PutEvents` call that carries the event |
+
+**Indexes:**
+- None. The queue keeps write order. The drainer takes the first 10 entries.
+
+**Limits:**
+- At most 10,000 entries. A full outbox drops the oldest entry and logs its `id` and `type` at error level.
+- An entry leaves the queue when `PutEvents` accepts it.
+- An entry also leaves the queue when its fifth try fails. The drainer logs its `id` and `type` at error level.
+
+**Relationships:**
+- One entry for each successful write. A later update makes a new resource object, so the entry keeps the state from its own write.
+
+**Classification:** confidential for `customer.*` events. The test data uses fake names and emails. The logs never hold an event body.
+
 ## Invariants
 
 - `updatedAt` is never earlier than `createdAt`.
-- Only `core-api` writes this data.
+- Only `core-api` writes this data. `api-events` owns the event shapes and holds no data.
 - Every stored `categoryId` and `customerId` names a stored record.
 - An order's `total` equals the sum of its line totals.
+- The outbox keeps write order, and a retry puts failed events back at the head.
+- A refused write adds no outbox entry.
 
 ## Migration History
 
@@ -99,3 +124,4 @@ version: "0.2.0"
 |----|---------|------------|--------|------------|
 | M-001 | 0.1.0 | Initial in-memory shape | applied | no |
 | M-002 | 0.2.0 | Add categories, customers, and orders, and an optional product `categoryId` | applied | no |
+| M-003 | 0.3.0 | Add the in-memory outbox | applied | no |

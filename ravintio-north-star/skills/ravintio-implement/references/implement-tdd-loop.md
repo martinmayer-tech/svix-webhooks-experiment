@@ -33,3 +33,6 @@ Every requirement must have a mapped test whose name includes the requirement ID
 ## Improvement loop
 
 <!-- rule: piv-implement-improvement-loop --> After refactor confirms affected-tests GREEN, run up to 2 cycles per requirement, as `## Improvement loop` in `ravintio-north-star/standards/agent-dispatch-standards.md` describes. Each cycle dispatches a fresh-context reviewer, then ravintio-refactor in improvement mode with its finding, and appends an `Improve:` marker. The loop stops early on `no change worth making`.
+
+<!-- rule: implement-non-inline-subagents -->
+- **A unit that is not inline still runs the test-writer, implementer, and refactor subagents.** The loop in `references/implement-tdd-loop.md` applies to it unchanged.

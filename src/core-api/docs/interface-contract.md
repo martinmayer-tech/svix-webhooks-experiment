@@ -13,6 +13,35 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 | `/api/v1/customers` and `/api/v1/customers/{id}` | HTTP | `x-api-key` |
 | `/api/v1/orders`, `/api/v1/orders/{id}`, and `/api/v1/orders/{id}/status` | HTTP | `x-api-key` |
 
+## Outputs: events
+
+Each successful write enqueues one event. A refused write enqueues none. The drainer sends each event to EventBridge with `Source` `core-api`, `DetailType` equal to the event type, and `EventBusName` from `EVENT_BUS_NAME`. The event `Detail` follows the schema in `api-events` (ADR-0009, ADR-0010).
+
+| Event type | Emitted by | `data` |
+|------------|-----------|--------|
+| `product.created` | `POST /api/v1/products` | The product |
+| `product.updated` | `PATCH /api/v1/products/{id}` | The product |
+| `product.deleted` | `DELETE /api/v1/products/{id}` | `{ id }` |
+| `category.created` | `POST /api/v1/categories` | The category |
+| `category.updated` | `PATCH /api/v1/categories/{id}` | The category |
+| `category.deleted` | `DELETE /api/v1/categories/{id}` | `{ id }` |
+| `customer.created` | `POST /api/v1/customers` | The customer |
+| `customer.updated` | `PATCH /api/v1/customers/{id}` | The customer |
+| `customer.deleted` | `DELETE /api/v1/customers/{id}` | `{ id }` |
+| `order.created` | `POST /api/v1/orders` | The order |
+| `order.status-changed` | `PATCH /api/v1/orders/{id}/status` | `{ order, previousStatus, status }` |
+
+Delivery rules:
+
+- A route enqueues the event after the store write and before the response. It never waits for the bus.
+- The drainer sends up to 10 events per `PutEvents` call, in write order, with a 5 s call timeout.
+- A thrown call retries the whole batch. If only some entries fail, only those entries retry.
+- Backoff starts at 200 ms and doubles. An event gets at most 5 tries. After the last try the drainer logs the event `id` and `type` at error level and drops the event.
+- The outbox holds at most 10,000 events. A full outbox drops the oldest.
+- `app.close()` drains once more, with a 2 s limit.
+- Delivery is at least once. A consumer drops a repeat by `Detail.id`.
+- The log holds one line for each batch with the count sent and failed. It never holds an event body.
+
 ## Errors
 
 Every error body is `{ "error": { "code", "message", "details" } }`. `details` appears when a request breaks the contract or names a missing reference. Each entry names the field at fault. The codes are:
@@ -36,3 +65,21 @@ The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ER
 | `CORE_API_KEYS` | yes | Comma-separated API keys. Start-up fails without one. |
 | `PORT` | no | Listen port. The default is 3000. |
 | `HOST` | no | Listen address. The default is `127.0.0.1`. |
+| `EVENTS_PUBLISHER` | no | `none` or `eventbridge`. The default is `none`, which discards every event and builds no AWS client. |
+| `EVENT_BUS_NAME` | with `eventbridge` | The EventBridge bus that receives the events. |
+| `AWS_REGION` | with `eventbridge` | The AWS region of the bus. |
+| `EVENTBRIDGE_ENDPOINT` | no | An `http` or `https` URL that replaces the SDK endpoint. The tests point it at the local fake. |
+
+A bad publisher setting stops the start with exit code 1 and one line that names the variable. These values are bad:
+
+- An unknown `EVENTS_PUBLISHER`.
+- A missing `EVENT_BUS_NAME` or `AWS_REGION`.
+- An `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL.
+
+The start log names the publisher. For `eventbridge`, it also names the bus and region.
+
+AWS credentials come from the SDK default chain. `core-api` has no credential setting.
+
+## Required IAM action
+
+With `eventbridge`, the identity that runs `core-api` needs `events:PutEvents` on the bus.

@@ -37,3 +37,4 @@ URI versioning with the `/api/v1/` prefix.
 | Component | OpenAPI Spec |
 |-----------|-------------|
 | core-api | `src/core-api/openapi.yaml` |
+| api-events | `src/api-events/schemas/`, one JSON Schema per event type. The library has no HTTP endpoint |

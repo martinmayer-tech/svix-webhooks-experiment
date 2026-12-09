@@ -169,3 +169,98 @@ export async function createOrder(
   expect(response.status()).toBe(201);
   return (await expectContract('POST', '/api/v1/orders', response)) as Order;
 }
+
+/** One `PutEvents` entry as the fake EventBridge recorded it. */
+export interface FakeEntry {
+  EventId: string;
+  Source: string;
+  DetailType: string;
+  Detail: string;
+  EventBusName: string;
+  /** Milliseconds since the Unix epoch, taken in the fake process. */
+  receivedAt: number;
+}
+
+/** The parsed `Detail` of an entry. `data` differs by event type. */
+export interface FakeDetail {
+  id: string;
+  type: string;
+  occurredAt: string;
+  data: Record<string, unknown>;
+}
+
+/** The fake EventBridge base URL that playwright.config.ts set for this run. */
+export function fakeBusUrl(): string {
+  const url = process.env['FAKE_EVENTBRIDGE_URL'];
+  if (!url) {
+    throw new Error('FAKE_EVENTBRIDGE_URL is not set. Run the tests through playwright.config.ts.');
+  }
+  return url;
+}
+
+/** The bus name that playwright.config.ts gave core-api. */
+export function testBusName(): string {
+  const name = process.env['EVENT_BUS_NAME_UNDER_TEST'];
+  if (!name) {
+    throw new Error('EVENT_BUS_NAME_UNDER_TEST is not set. Run the tests through playwright.config.ts.');
+  }
+  return name;
+}
+
+/** Every entry the fake holds, in arrival order. */
+export async function fakeEvents(request: APIRequestContext): Promise<FakeEntry[]> {
+  const response = await request.get(`${fakeBusUrl()}/_events`);
+  expect(response.status()).toBe(200);
+  return (await response.json()) as FakeEntry[];
+}
+
+/** Empty the fake's record of entries. */
+export async function clearFakeEvents(request: APIRequestContext): Promise<void> {
+  const response = await request.delete(`${fakeBusUrl()}/_events`);
+  expect(response.status()).toBe(204);
+}
+
+/** Make the next `count` `PutEvents` calls to the fake fail with HTTP 500. */
+export async function failNextCalls(request: APIRequestContext, count: number): Promise<void> {
+  const response = await request.post(`${fakeBusUrl()}/_fail?count=${count}`);
+  expect(response.status()).toBe(200);
+}
+
+export function parseDetail(entry: FakeEntry): FakeDetail {
+  return JSON.parse(entry.Detail) as FakeDetail;
+}
+
+/**
+ * The id of the resource an event is about. A status change carries the order under `data.order`.
+ * The other events carry the id at `data.id`.
+ */
+export function resourceId(detail: FakeDetail): string | undefined {
+  const order = detail.data['order'] as { id?: unknown } | undefined;
+  const id = order?.id ?? detail.data['id'];
+  return typeof id === 'string' ? id : undefined;
+}
+
+/**
+ * Calls `read` until `done` accepts its value or `timeoutMs` passes, and returns the last value.
+ * The caller asserts on the value, so a timeout fails with a useful message.
+ */
+export async function pollUntil<T>(
+  read: () => Promise<T>,
+  done: (value: T) => boolean,
+  timeoutMs: number,
+  intervalMs = 25,
+): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  let value = await read();
+  while (!done(value) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    value = await read();
+  }
+  return value;
+}
+
+/** The 95th percentile of `samples` by the nearest-rank method. */
+export function p95(samples: number[]): number {
+  const sorted = [...samples].sort((a, b) => a - b);
+  return sorted[Math.ceil(0.95 * sorted.length) - 1] ?? Number.POSITIVE_INFINITY;
+}

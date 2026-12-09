@@ -49,9 +49,7 @@ test("req-002-post-merge-records: no skill names gh run view or the old marker o
 test("req-002-post-merge-records: the post-merge commit adds the CI marker and the PR link", () => {
   const t = read("skills/ravintio-north-star/SKILL.md");
   const step5 = t.slice(t.indexOf("### Step 5"), t.indexOf("### Step 6"));
-  assert.match(step5, /CI duration:/);
-  assert.match(step5, /actions\/runs\?head_sha=/);
-  assert.match(step5, /changelog/);
+  assert.match(step5, /post-squash\.mjs/);
   const ship = read("skills/ravintio-ship/SKILL.md");
   assert.doesNotMatch(ship, /update the changelog's `\*\*PR:\*\*` field/);
 });

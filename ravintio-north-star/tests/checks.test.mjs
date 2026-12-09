@@ -148,3 +148,45 @@ test("req-006-continuous-loop: an achieved north star reports no next feature", 
   assert.match(out, /north star achieved/);
   assert.doesNotMatch(out, /0000003-send/);
 });
+
+// ---- req-001-none-docs-unit: check 10 accepts a none living docs unit -----
+
+function concurrencyPlan(t, row) {
+  const dir = tempDir(t);
+  const cur = join(dir, "plan", "current");
+  mkdirSync(cur, { recursive: true });
+  writeFileSync(
+    join(cur, "execution-plan.md"),
+    [
+      "# Execution plan",
+      "",
+      "## Concurrency plan",
+      "",
+      "| Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |",
+      "| --- | --- | --- | --- | --- | --- |",
+      row,
+      "",
+    ].join("\n"),
+  );
+  return cur;
+}
+
+const NO_DOCS_UNIT = /Concurrency plan has no living docs unit/;
+
+test("req-001-none-docs-unit: check 10 passes a living docs unit that writes none", (t) => {
+  const cur = concurrencyPlan(t, "| U1 (living docs) | none | none | 1 | The only unit | none |");
+  const r = runScript("scripts/consistency-check.mjs", [cur]);
+  assert.doesNotMatch(r.stdout, NO_DOCS_UNIT);
+});
+
+test("req-001-none-docs-unit: check 10 passes a living docs unit whose Writes cell is backticked none", (t) => {
+  const cur = concurrencyPlan(t, "| U1 (living docs) | none | `none` | 1 | The only unit | none |");
+  const r = runScript("scripts/consistency-check.mjs", [cur]);
+  assert.doesNotMatch(r.stdout, NO_DOCS_UNIT);
+});
+
+test("req-001-none-docs-unit: check 10 still flags a plan with no docs unit and no docs write", (t) => {
+  const cur = concurrencyPlan(t, "| U1 | none | `src/app.js` | 1 | The only unit | none |");
+  const r = runScript("scripts/consistency-check.mjs", [cur]);
+  assert.match(r.stdout, NO_DOCS_UNIT);
+});

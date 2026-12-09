@@ -6,6 +6,12 @@ out_of_scope:
 sections:
   - "Before you start"
   - "Checks"
+  - "EventBridge bus check"
+  - "IAM actions"
+  - "Set up"
+  - "Run"
+  - "Check"
+  - "Clean up"
 limits:
   words: 1500
   list_items: 40

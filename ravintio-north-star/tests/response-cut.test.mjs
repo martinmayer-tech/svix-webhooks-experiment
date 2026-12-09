@@ -55,3 +55,21 @@ test("req-001-response-cut: the baseline command prints TAP that record reads", 
   assert.equal(r.status, 0, r.stderr);
   assert.match(readFileSync(join(dir, "plan", "current", "baseline-failures.md"), "utf8"), /None\./);
 });
+
+test("req-001-inline-small-pass: a small docs edit pass runs inline (ADR-0054)", () => {
+  const t = readFileSync(join(PACK, "skills/ravintio-validate-and-accept/SKILL.md"), "utf8");
+  const pass = t.slice(t.indexOf("## Docs edit pass"), t.indexOf("## Security review"));
+  assert.match(pass, /git diff --numstat origin\/\{base\}/, "the pass counts added lines");
+  assert.match(pass, /Under 30, run the pass inline/, "a small pass runs inline");
+  assert.match(pass, /Otherwise dispatch a fresh-context subagent/, "a large pass keeps the subagent");
+});
+
+test("req-001-detach-before-merge: Step 5 detaches HEAD before the squash (ADR-0055)", () => {
+  const t = readFileSync(join(PACK, "skills/ravintio-north-star/SKILL.md"), "utf8");
+  const step5 = t.slice(t.indexOf("### Step 5"), t.indexOf("### Step 6"));
+  const item4 = step5.slice(step5.indexOf("\n4. "), step5.indexOf("\n5. "));
+  const detach = item4.indexOf("`git checkout -q --detach`");
+  assert.ok(detach >= 0, "item 4 detaches HEAD");
+  assert.ok(detach < item4.indexOf("--squash"), "the detach comes before the squash command");
+  assert.match(item4, /no pipe/, "the squash command still runs with no pipe");
+});

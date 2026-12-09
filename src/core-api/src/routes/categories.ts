@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { CategoryCreate, CategoryStore, CategoryUpdate } from '../categories.js';
+import { newEvent, type EventSink } from '../events/sink.js';
 import type { ProductStore } from '../store.js';
 import { conflict, notFound, pageBody, toRoute, type IdParams, type PageQuery, type SchemaFor } from './common.js';
 
@@ -9,6 +10,7 @@ const CATEGORY = '/api/v1/categories/{id}';
 export interface CategoryRouteDeps {
   categories: CategoryStore;
   products: ProductStore;
+  events: EventSink;
   schemaFor: SchemaFor;
 }
 
@@ -17,7 +19,7 @@ const slugTaken = () => conflict('A category with this slug already exists.');
 /** Registers the category routes. A category with products cannot be deleted. */
 export function registerCategoryRoutes(
   app: FastifyInstance,
-  { categories, products, schemaFor }: CategoryRouteDeps,
+  { categories, products, events, schemaFor }: CategoryRouteDeps,
 ): void {
   app.get<{ Querystring: PageQuery }>(CATEGORIES, { schema: schemaFor('GET', CATEGORIES) }, (request) => {
     const query = request.query;
@@ -28,7 +30,9 @@ export function registerCategoryRoutes(
     if (categories.bySlug(request.body.slug)) {
       return reply.code(409).send(slugTaken());
     }
-    return reply.code(201).send(categories.create(request.body));
+    const category = categories.create(request.body);
+    events.enqueue(newEvent('category.created', category));
+    return reply.code(201).send(category);
   });
 
   app.get<{ Params: IdParams }>(toRoute(CATEGORY), { schema: schemaFor('GET', CATEGORY) }, (request, reply) => {
@@ -52,7 +56,11 @@ export function registerCategoryRoutes(
         }
       }
       const category = categories.update(id, request.body);
-      return category ?? reply.code(404).send(notFound('category'));
+      if (!category) {
+        return reply.code(404).send(notFound('category'));
+      }
+      events.enqueue(newEvent('category.updated', category));
+      return category;
     },
   );
 
@@ -68,6 +76,7 @@ export function registerCategoryRoutes(
         return reply.code(409).send(conflict('The category still has products.'));
       }
       categories.delete(id);
+      events.enqueue(newEvent('category.deleted', { id }));
       return reply.code(204).send();
     },
   );

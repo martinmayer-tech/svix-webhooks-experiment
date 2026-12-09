@@ -5,7 +5,7 @@ description: Produces the plan-phase artifact set (requirements, ADRs, scope, ri
 
 # RAVINTIO - plan
 
-> You produce the full requirements-and-decisions artifact set for a feature. No human gate closes the phase. You work from a confirmed design and feature brief. You derive requirements. You never invent them. Every choice you make gets an ADR.
+> You produce the requirements and decisions for one feature from its confirmed design and brief.
 
 <!-- rule: orc-prefix-p1 --> **Prefix.** Begin every reply with `P1 Plan:`, in the form `{prefix} {Status}: {one-liner}`, as in `P1 Plan: Starting: {one-liner}`.
 
@@ -32,8 +32,6 @@ description: Produces the plan-phase artifact set (requirements, ADRs, scope, ri
 - Confirmed design at `plan/current/design.md`
 - Feature brief at `plan/current/feature-brief.md`
 - Existing domain knowledge at `plan/` (if retrofit or change)
-
-If the adoption mode is retrofit, work from the retrofit scan recorded in `plan/current/discovery.md`. The execution plan must describe the system as it exists and what is changing, not the change in isolation.
 
 ## Artifacts
 
@@ -76,6 +74,9 @@ Read this file before you act on its topic.
 | the design holds a trigger for an OpenAPI spec, operational model, SLO, cost model, component manifest, or data contract | `references/plan-conditional-artifacts.md` |
 | A requirement judges another component by its exit code or another pass signal | `references/plan-pass-signal-paths.md` |
 | Dispatching a subagent, the `fast` speed, or a waved design | `references/plan-dispatch-and-waves.md` |
+| Before you write an ADR | `references/plan-adr-rules.md` |
+| When the run adds, changes, or audits a dependency | `references/plan-dependency-checks.md` |
+| When the adoption mode is retrofit | `references/plan-retrofit.md` |
 
 ## Test impact scan
 
@@ -85,7 +86,7 @@ Read this file before you act on its topic.
 
 ## Branch-point reread
 
-Run this step after the Test impact scan and before you write the execution plan. Parallel steps change shared files within minutes, so a file you read early can be stale.
+Run this step after the Test impact scan and before you write the execution plan.
 
 <!-- rule: plan-branch-point-reread -->
 List every file a unit edits. Run `git fetch origin`, then read each file from the tip of the PR base branch with `git show origin/{base}:{path}`. Write a row for each file in the `## Branch-point reads` table of the execution plan. Name the last commit that changed it, from `git log -1 --format=%h origin/{base} -- {path}`. Write `new` for a file the unit creates.
@@ -100,43 +101,19 @@ List every file a unit edits. Run `git fetch origin`, then read each file from t
 - One file per story at `plan/current/requirements/{req-id}-{slug}.md`, from `ravintio-north-star/templates/requirement.template.md`. No monolithic list in the execution plan.
 - <!-- rule: piv-plan-ac-format --> Write each acceptance criterion as a checkbox line `- [ ] AC-{n}: {short name}` with indented `Given`, `When`, and `Then` bullets. `And` and `But` continue the step above. The limit of three criteria counts checkbox lines, not steps.
 - Non-functional requirements state specific, measurable targets. No vague qualifiers. If the design defers an NFR, note it in scope and do not fabricate a target.
-- The OpenAPI spec covers every endpoint implied by the requirements. No more, no less. Use OpenAPI 3.1 with JSON Schema bodies. Produce it early, since everything downstream implements against it.
 - Never invent domain language without a record. If a concept has no clear name, pick one, add it to the glossary, and note the choice in the feature ADR. In a retrofit, include terms the codebase already uses.
 - Every risk has a category (technical, operational, security, compliance), a likelihood, and an impact. No generic risks.
 - Deferred scope items note what they block until they resolve.
 - You may document assumptions for genuinely minor gaps. Record each in the risk register at likelihood medium. Do not assume away material ambiguity. Report it back instead.
 
-## ADR rules
-
-A decision needs an ADR when it meets any of these criteria:
-
-- **Costly to reverse** - database engine, ORM, auth strategy.
-- **Crosses components** - sync vs async communication, shared types, event schema.
-- **Constrains future work** - deployment topology, provider lock-in, data partitioning.
-- **Deviates from the declared stack** - any library or compute model not in the design. A library or service that is not on the approved list needs its own ADR. The agent adds it to the `Approved dependencies` field of `design.md`. A library that breaks a north-star limit takes the north-star conflict stop.
-- **Security trade-off** - session storage, token expiry, CORS configuration.
-- **Data ownership assignment** - every data ownership mapping gets an ADR.
-
-No ADR for decisions already mandated by the requirements, direct consequences of the stack declaration, or single-component implementation details. Write one ADR recording the stack choice itself, referencing the design.
-
-- Follow `ravintio-north-star/templates/adr.template.md`. Be specific. Vague ADRs are useless.
-- <!-- rule: shp-plan-adr-reserve --> Reserve each number with `node ravintio-north-star/scripts/reserve-id.mjs --file docs/adr/.next-id`. Commit the counter on its own, before the ADR.
-- <!-- rule: shp-plan-adr-write --> Write the ADR to `docs/adr/{NNNN}-{slug}.md` with status `proposed`. Ship sets it to `accepted`. Name its component in the `Component` field.
-- <!-- rule: shp-plan-oldest-shell --> If an ADR picks a shell feature, add a line `Oldest shell: {shell and version}` and check that the feature exists there. Check 9 enforces it.
-- Consequences include at least one positive and one negative.
-- <!-- rule: shp-plan-adr-superseded --> If a decision supersedes a prior ADR, the new ADR names the one it replaces. Add a `## Revision` section to the prior one that says `Superseded by {number}`. Never edit its original text. Nobody deletes an ADR.
-
 ## Phase end
 
-The plan phase ends with no human gate. Before it ends:
+Before the phase ends:
 
 1. <!-- rule: oa-plan-consistency-check --> Run `node ravintio-north-star/scripts/consistency-check.mjs` over the artifact set.
-2. Fix what it flags and re-run until clean. This mechanical check is mandatory.
-<!-- rule: plan-audit-refresh -->
-3. If a requirement targets advisories or dependency versions, re-run the dependency audit before P1 ends. Use the repo's own audit command from the stack declaration. Log `Audit: re-run at P1 ({result})` in the build log. If the fix needs a library outside the `Approved dependencies` list, record it in an ADR and add it to the list.
-4. <!-- rule: plan-latest-version --> For each new or changed dependency, confirm from its registry that the version is the latest stable release. Log `Version: {name} {version} latest at {registry} ({time})` in the build log. `ravintio-north-star/standards/library-standards/_version-policy.md` holds the rule.
-
-5. <!-- rule: plan-adr-decider --> Check that every ADR of the run holds `**Decided by:** agent`. The consistency check enforces it.
+2. Fix what it flags and re-run until clean.
+3. If the run touches a dependency, follow `references/plan-dependency-checks.md`.
+4. <!-- rule: plan-adr-decider --> Check that every ADR of the run holds `**Decided by:** agent`. The consistency check enforces it.
 
 Then append `Complete: P1 ({time})` to the build log and go on to P2.
 
@@ -146,7 +123,7 @@ Then append `Complete: P1 ({time})` to the build log and go on to P2.
 
 - <!-- rule: orc-plan-batch-independent --> Place two units with no dependency and no shared write target in one batch.
 - <!-- rule: shp-plan-shared-resources --> Fill the `Shared resources` column with build output, ports, and lock files. Two units in one batch may not share one.
-- <!-- rule: shp-plan-living-docs-unit --> Add a living docs unit that writes the files under `docs/` that the run changes. Check 10 requires it.
+- <!-- rule: shp-plan-living-docs-unit --> Add a living docs unit that writes the `docs/` files the run changes, or `none`. Check 10 requires it.
 - <!-- rule: orc-plan-sequential-reason --> Give a `Sequential reason` for each unit that runs alone in its batch.
 - Name only units from earlier batches in `Depends on`.
 

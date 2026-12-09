@@ -6,4 +6,5 @@
 
 | Component | Manifest | Purpose doc | Owns data |
 |-----------|----------|-------------|-----------|
-| core-api | [component.yml](../src/core-api/component.yml) | [purpose.md](../src/core-api/docs/purpose.md) | yes: products, categories, customers, and orders |
+| core-api | [component.yml](../src/core-api/component.yml) | [purpose.md](../src/core-api/docs/purpose.md) | yes: products, categories, customers, orders, and the event outbox |
+| api-events | [component.yml](../src/api-events/component.yml) | [purpose.md](../src/api-events/docs/purpose.md) | no |

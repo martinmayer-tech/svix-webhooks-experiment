@@ -13,8 +13,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | Order | Feature id | Title | Outcome towards the north star | Status | PR |
 |-------|-----------|-------|-------------------------------|--------|----|
 | 1 | 0000018-walking-skeleton | Walking skeleton with products CRUD | `core-api` serves products CRUD from an OpenAPI contract with in-memory data, system API tests, and CI | shipped | [#3](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/3) |
-| 2 | 0000019-core-api-catalogue-and-orders | Categories, customers, and orders | `core-api` becomes the complex CRUD API that partners use | active | - |
-| 3 | 0000020-eventbridge-api-events | API events on Amazon EventBridge | Each change publishes one of 11 event types, each with its own JSON schema, to EventBridge | planned | - |
+| 2 | 0000019-core-api-catalogue-and-orders | Categories, customers, and orders | `core-api` becomes the complex CRUD API that partners use | shipped | [#4](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/4) |
+| 3 | 0000020-eventbridge-api-events | API events on Amazon EventBridge | Each change publishes one of 11 event types, each with its own JSON schema, to EventBridge | active | - |
 | 4 | 0000021-svix-webhook-dispatch | Svix webhook dispatch from EventBridge | A dispatcher turns EventBridge events into Svix messages, with the 11 event types registered in Svix | planned | - |
 | 5 | 0000022-partner-portal | Partner portal for endpoint registration | `partner-portal` registers endpoints with None, Bearer, API key, or Basic auth | planned | - |
 | 6 | 0000023-partner-receiver-bff-site | Partner receiver, BFF, and site | `partner-receiver` verifies and stores webhooks, `partner-bff` serves them, and `partner-site` shows them | planned | - |
@@ -29,3 +29,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-07T22:35:01Z: 0000018-walking-skeleton set to active (first planned row).
 - 2026-12-08T00:15:24Z: 0000018-walking-skeleton set to shipped (PR 3 squashed into main).
 - 2026-12-08T00:15:48Z: 0000019-core-api-catalogue-and-orders set to active (first planned row).
+- 2026-12-08T05:46:54Z: 0000019-core-api-catalogue-and-orders set to shipped (PR 4 squashed into main).
+- 2026-12-08T05:47:08Z: 0000020-eventbridge-api-events set to active (first planned row).
