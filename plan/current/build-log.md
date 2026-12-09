@@ -38,3 +38,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: clean clone run started, output at the session scratchpad baseline-0000021.log (2026-12-09T03:30:51Z)
 - Flag: the session environment holds AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. The agent read only the names and uses neither (2026-12-09T03:31:28Z)
 - Baseline: clean clone passed lint, typecheck, 54 unit, and 38 system tests. No failures (2026-12-09T03:31:32Z)
+- Backlog 0000009: pull in. It serves this row, with EventBridge in place of Kafka (2026-12-09T03:31:51Z)
+- Backlog 0000011, 0000013, 0000015, 0000017: leave. Rows 6 to 8 serve them (2026-12-09T03:31:51Z)
+- Backlog 0000029, 0000031 to 0000033, 0000037: leave. Each is a core-api gap outside this row (2026-12-09T03:31:51Z)
+- Backlog 0000030, 0000038: leave. North Star owns both pack fixes (2026-12-09T03:31:51Z)
