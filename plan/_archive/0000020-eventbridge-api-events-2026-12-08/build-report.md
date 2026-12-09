@@ -1,3 +1,19 @@
+# Build report - 0000020-eventbridge-api-events
+
+**Run speed:** standard
+
+## Phases
+
+| Phase | Agents | Model tier | Wall clock (min) | Wall clock (s) | Parallel batches |
+|-------|--------|------------|------------------|----------------|------------------|
+| P0 Discovery | 0 | primary | 1 | 116 | 0 |
+| P1 Plan | 0 | primary | 898 | 53888 | 0 |
+| P2 Implement | 9 | primary | 21 | 1270 | 3 |
+| P3 Validate and Accept | 1 | primary | 4 | 249 | 0 |
+| P4 Ship | 0 | primary | 0 | 16 | 0 |
+
+- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
+
 ## Phase notes
 
 - The P1 time spans the gap between two sessions. P1 opened at 05:49 UTC, and the next session resumed it at 20:43 UTC.
@@ -37,3 +53,25 @@ Inherited failures: none.
 
 - `build-log-check` check 10 reports that the P2 start is later than commit 1806eef. That commit is the human's out-of-phase pack update. The human accepted the finding. Backlog 0000038 tracks it.
 - `pack-tests` fails in this repo on 4 pack self-tests, as on PR 3 and PR 4. Backlog 0000030 tracks it, and North Star owns the fix.
+
+## Workflow governance
+
+| Metric | Value | Threshold | Result |
+|--------|-------|-----------|--------|
+| Rework loops per requirement (highest) | 1 (REQ-003) | 2 | ok |
+| `Blocked:` stops | 1 | 1 | ok |
+| Mid-pipeline design changes | 0 | 1 | ok |
+| Human corrections at gates | 0 | 2 | ok |
+| Longest CI run (seconds) | not measured | 420 | ok |
+
+Breaches: 0. The gate reports and does not block. Counts come from marker lines only.
+
+## Dispatch by class and tier
+
+| Class | Tier | Units | Rework |
+|-------|------|-------|--------|
+| code | primary | 5 | 0 |
+| content | primary | 1 | 0 |
+| docs | cheaper | 1 | 0 |
+| test | primary | 3 | 0 |
+| unclassified | unclassified | 0 | 1 |
