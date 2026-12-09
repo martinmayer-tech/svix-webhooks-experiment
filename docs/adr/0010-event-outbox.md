@@ -1,7 +1,7 @@
 ---
 title: "ADR 0010: core-api owns an in-memory outbox with at-least-once delivery"
 summary: "A write enqueues its event without waiting, and a drainer sends batches to EventBridge with bounded retries."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.3.0"
 ---

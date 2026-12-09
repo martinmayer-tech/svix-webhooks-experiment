@@ -1,7 +1,7 @@
 ---
 title: "ADR 0011: publish with the AWS SDK EventBridge client behind a settings switch"
 summary: "core-api uses @aws-sdk/client-eventbridge 3.1187.0, off by default, and tests point it at a local fake."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.3.0"
 ---

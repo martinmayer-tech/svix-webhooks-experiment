@@ -1,7 +1,7 @@
 ---
 title: "ADR 0009: event schemas live in a shared api-events package"
 summary: "A new src/api-events library owns the 11 JSON Schemas, their TypeScript types, and the validator for every consumer."
-status: "proposed"
+status: "accepted"
 component: "api-events"
 version: "0.3.0"
 ---
