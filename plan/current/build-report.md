@@ -1,19 +1,6 @@
-# Build report - 0000020-eventbridge-api-events
-
-**Run speed:** standard
-
-## Phases
-
-| Phase | Agents | Model tier | Wall clock (s) | Parallel batches |
-|-------|--------|------------|----------------|------------------|
-| P0 Discovery | 0 | primary | 116 | 0 |
-| P1 Plan | 0 | primary | 53888 | 0 |
-| P2 Implement | 9 | primary | 1270 | 3 |
-| P3 Validate and Accept | 1 | primary | 249 | 0 |
-| P4 Ship | 0 | primary | 16 | 0 |
+## Phase notes
 
 - The P1 time spans the gap between two sessions. P1 opened at 05:49 UTC, and the next session resumed it at 20:43 UTC.
-- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
 - The P2 block counts 9 agents. The improvement reviewer ran as a tenth dispatch with no `Done:` line of its own.
 
 ## Parallelism
