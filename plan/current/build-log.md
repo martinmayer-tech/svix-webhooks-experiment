@@ -159,3 +159,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog: 0000040 filed. The security review left S-001, S-002, S-004, S-005, and S-007 open for production (2026-12-12T14:59:47Z)
 - Done: P3 docs edit pass cycle 1 (content, primary, high, 2026-12-12T15:00:21Z). The pass made 9 edits in 6 files. prose-check exit 0 on 20 files (2026-12-12T15:00:21Z)
 - Complete: P3 (2026-12-12T15:00:51Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:00:58Z` |
+| End | `2026-12-12T15:01:21Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `23` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 2 (P3: the missing REQ-407 test, and the Mac guide that failed when run) (2026-12-12T15:01:21Z)
+- Complete: P4 (2026-12-12T15:01:21Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `685` |
+| Total wall clock (s) | `41149` |
+| Total agents spawned | `8` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `2` |
+| Primary tier agent calls | `8` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
