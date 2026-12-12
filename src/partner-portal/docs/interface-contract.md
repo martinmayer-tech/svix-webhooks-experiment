@@ -56,10 +56,10 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and 
 ## Validation
 
 - `url` is absolute and holds at most 2048 characters. It uses `https`, or `http` when `PORTAL_ALLOW_HTTP` is `true`. A URL with a user name or password gets 400 that names `url`.
-- `eventTypes` is optional, holds 1 to 11 unique names, and each name is one of the 11 event types.
+- `eventTypes` is optional. It holds 1 to 11 unique names, each one of the 11 event types.
 - A secret value holds 1 to 512 visible ASCII characters with no space.
 - `username` holds 1 to 128 visible ASCII characters with no colon.
-- `headerName` holds letters, digits, and hyphens, 1 to 64 characters, and starts with a letter.
+- `headerName` holds 1 to 64 characters. It starts with a letter and holds only letters, digits, and hyphens.
 - A reserved `headerName` gets 400. The reserved names are `Authorization`, `Content-Type`, `Content-Length`, `Host`, `User-Agent`, `Connection`, `Keep-Alive`, `Proxy-Authorization`, `TE`, `Trailer`, `Transfer-Encoding`, and `Upgrade`. Any name with a `svix-`, `x-svix-`, `webhook-`, or `x-amz-` prefix also gets 400.
 - A partner name holds 1 to 100 characters. An id in a path must look like `app_` or `ep_` followed by letters or digits.
 

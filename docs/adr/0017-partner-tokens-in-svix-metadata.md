@@ -20,7 +20,7 @@ The north star asks for a portal where partners register endpoints. Partners nee
 
 ## Decision
 
-- An operator token from `PORTAL_OPERATOR_TOKEN`, 32 or more characters, guards the partner routes for operators.
+- An operator token guards the partner routes for operators. It comes from `PORTAL_OPERATOR_TOKEN` and holds 32 or more characters.
 - Each partner gets a token `pp.{applicationId}.{secret}`, with 32 random bytes of secret in base64url.
 - Svix application metadata `tokenSha256` holds the SHA-256 hex of the full token. Metadata `kind` `partner` marks portal applications.
 - The portal reads the application by the id in the token, hashes the token, and compares digests with `timingSafeEqual`.

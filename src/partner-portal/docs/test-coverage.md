@@ -21,8 +21,8 @@ The registration test makes 20 registrations in turn against the local Svix serv
 
 ## Commands
 
-- Unit tests: `npm test` at the repo root, or see [README.md](README.md).
-- System tests: see [README.md](README.md). They need a real Svix server with a loopback allowlist.
+- Unit tests: `npm test` at the repo root, or see [Run the unit tests](README.md#run-the-unit-tests).
+- System tests: see [Run the system tests](README.md#run-the-system-tests). They need a real Svix server with a loopback allowlist.
 
 ## Criteria that other components cover
 

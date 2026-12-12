@@ -55,4 +55,4 @@ npm run test:system -w @svix-webhooks-experiment/partner-portal
 
 ## Run the check on the Mac
 
-The Mac run guide holds the steps. See [Partner portal check](../../../docs/mac-run-guide.md#partner-portal-check).
+For the steps, see [Partner portal check in the Mac run guide](../../../docs/mac-run-guide.md#partner-portal-check).

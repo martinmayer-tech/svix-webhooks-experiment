@@ -48,7 +48,7 @@ Secrets live only in the Svix endpoint headers. They never appear in metadata, a
 - The portal returns no token hash, token, or auth secret in any response after creation.
 - Every request reads and writes only inside the application that the verified token names.
 - Endpoint metadata holds no secret.
-- An endpoint with auth headers delivers only after its headers land.
+- An endpoint with auth headers delivers only after Svix stores its headers.
 - `webhook-dispatcher` lists application ids and creates messages. It never writes an application.
 
 ## Migration History

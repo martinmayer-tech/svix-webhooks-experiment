@@ -7,9 +7,9 @@
 - Creating and listing partner applications in Svix, and issuing or reissuing a one-time partner token (ADR-0017).
 - Checking each partner token in constant time, and keeping each partner inside their own application.
 - Creating, listing, reading, deleting, and changing the auth of endpoints. The four auth options are None, Bearer, API key, and Basic (ADR-0018).
-- Keeping an endpoint disabled until its auth headers land.
+- Keeping an endpoint disabled until Svix stores its auth headers.
 - Returning the Svix signing secret of an endpoint, and the 11 event type names.
-- Serving the portal page with a strict content security policy, the contract, and `GET /health`.
+- Serving the portal page, the contract, and `GET /health`. The page sends a strict content security policy.
 - Reading the settings, and stopping the start on a bad value.
 
 ## Not responsible for
