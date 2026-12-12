@@ -93,3 +93,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-portal-scaffold (content, inline, none, 2026-12-12T09:36:40Z)
 - Tests run: U1-portal-scaffold: test-u1-scaffold.test.ts 1 passed, typecheck and lint exit 0 (2026-12-12T09:36:40Z) (2026-12-12T09:36:40Z)
 - In progress: U2-portal-core test-writer (2026-12-12T09:37:40Z) (2026-12-12T09:37:40Z)
+- RED: U2-portal-core (2026-12-12T09:42:19Z)
+- Done: U2-portal-core test-writer (test, cheaper, high, 2026-12-12T09:42:19Z)
+- Tests run: REQ-401 to REQ-404: 4 new unit files, 143 cases, exit 1 (RED) on the missing modules (2026-12-12T09:42:19Z)
+- In progress: U2-portal-core implementer (2026-12-12T09:42:19Z)
