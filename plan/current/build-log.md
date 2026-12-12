@@ -50,5 +50,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (version): Q: which version? / A: 0.5.0, a minor bump from 0.4.0. The new component starts at 0.5.0 under max-component-version. (2026-12-12T09:31:04Z)
 - Scope Lock (happy path): a partner registers a Bearer endpoint, and the next core-api event arrives there with that header [source: agent] (2026-12-12T09:31:12Z)
 - Scope Lock (first-run path): with no partner yet, the operator list is empty and the portal page asks for a token [source: agent] (2026-12-12T09:31:12Z)
+- Scope Lock (error path): a wrong token gets 401, a bad body gets 400, and a Svix outage gets 502 [source: agent] (2026-12-12T09:31:16Z)
 - Scope Lock (cross-session continuity): Svix holds every partner and endpoint, so a portal restart loses nothing [source: agent] (2026-12-12T09:31:12Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T09:31:12Z)
