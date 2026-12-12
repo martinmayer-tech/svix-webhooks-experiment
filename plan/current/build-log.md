@@ -53,3 +53,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): a wrong token gets 401, a bad body gets 400, and a Svix outage gets 502 [source: agent] (2026-12-12T09:31:16Z)
 - Scope Lock (cross-session continuity): Svix holds every partner and endpoint, so a portal restart loses nothing [source: agent] (2026-12-12T09:31:12Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T09:31:12Z)
+- Design confirmed: agent (2026-12-12T09:32:29Z) (2026-12-12T09:32:29Z)
