@@ -232,7 +232,6 @@ describe('req-302-sqs-consumer: the consumer dispatches valid events and deletes
     const sleep = async (ms: number): Promise<void> => {
       waits.push(ms);
     };
-    let consumer: Consumer | undefined;
     let stopped: Promise<void> | undefined;
     let calls = 0;
     const queue: QueueApi = {
@@ -240,14 +239,15 @@ describe('req-302-sqs-consumer: the consumer dispatches valid events and deletes
         calls += 1;
         if (calls === 1) throw new Error('ReceiveMessage failed');
         // Request the stop from inside the second poll: the loop ends after this batch.
-        stopped = consumer?.stop();
+        stopped = consumer.stop();
         return [];
       },
       async delete() {
         throw new Error('delete should not be called');
       },
     };
-    consumer = createConsumer({ queue, sender, logger, waitSeconds: 20, sleep });
+    // The queue reads `consumer` only after start(), so the later const is in scope by then.
+    const consumer: Consumer = createConsumer({ queue, sender, logger, waitSeconds: 20, sleep });
 
     consumer.start();
     await vi.waitFor(() => {

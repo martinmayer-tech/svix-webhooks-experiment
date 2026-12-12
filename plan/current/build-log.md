@@ -111,3 +111,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-301 to REQ-304: 4 new unit files, 31 cases, exit 1 (RED) on the missing modules (2026-12-12T03:17:54Z)
 - Rework: REQ-302 (U2-dispatcher-core): the start and stop test stopped the loop before its second poll. The second poll now requests the stop (2026-12-12T03:17:54Z)
 - In progress: U2-dispatcher-core implementer (2026-12-12T03:17:54Z)
+- GREEN: U2-dispatcher-core (2026-12-12T03:20:14Z)
+- Done: U2-dispatcher-core implementer (code, haiku, high, 2026-12-12T03:20:14Z)
+- Tests run: REQ-301 to REQ-304: 5 unit files, 31 passed. Typecheck and lint exit 0 (2026-12-12T03:20:14Z)
+- Rework: REQ-302 (U2-dispatcher-core): prefer-const failed on the start and stop test. The consumer is now a const (2026-12-12T03:20:14Z)
+- Deviation: svix 2.11.2 has no eventType.update, so the registry update calls eventType.upsert. The request timeout option is requestTimeout (2026-12-12T03:20:14Z)
