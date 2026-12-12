@@ -68,9 +68,9 @@ function parseEvent(body: string): EventDetail | undefined {
   return detail as unknown as EventDetail;
 }
 
-interface Entry {
+interface ValidEntry {
   message: QueueMessage;
-  event: EventDetail | undefined;
+  event: EventDetail;
 }
 
 export function createConsumer(options: ConsumerOptions): Consumer {
@@ -80,36 +80,14 @@ export function createConsumer(options: ConsumerOptions): Consumer {
   let loop: Promise<void> | undefined;
 
   // The log lines carry ids, types, and counts only. A payload, detail, or data field never reaches the logger.
-  function logInvalid(entries: Entry[]): void {
-    for (const entry of entries) {
-      if (entry.event === undefined) {
-        logger.error({ messageId: entry.message.messageId }, 'event rejected: body failed validation');
-      }
-    }
-  }
 
-  async function dispatch(entries: Entry[]): Promise<BatchCounts> {
-    const events = entries.flatMap((entry) => (entry.event ? [entry.event] : []));
-    const results = events.length > 0 ? await sender.sendBatch(events) : [];
-    const counts: BatchCounts = { ...emptyCounts(), received: entries.length };
-    let next = 0;
-    for (const entry of entries) {
-      if (entry.event === undefined) {
-        counts.invalid += 1;
-        await queue.delete(entry.message.receiptHandle);
-        continue;
-      }
-      const outcome: SendOutcome = results[next]?.outcome ?? 'failed';
-      next += 1;
-      if (outcome === 'failed') {
-        counts.failed += 1;
-        logger.error({ id: entry.event.id, type: entry.event.type }, 'dispatch failed, message kept for retry');
-        continue;
-      }
-      counts[outcome] += 1;
-      await queue.delete(entry.message.receiptHandle);
+  // One failed delete must not stop the rest of the batch. SQS returns that message, and Svix refuses the repeat with 409.
+  async function deleteMessage(message: QueueMessage): Promise<void> {
+    try {
+      await queue.delete(message.receiptHandle);
+    } catch (error) {
+      logger.error({ messageId: message.messageId, error: (error as Error).message }, 'delete failed, SQS will return the message');
     }
-    return counts;
   }
 
   async function runOnce(): Promise<BatchCounts> {
@@ -117,13 +95,32 @@ export function createConsumer(options: ConsumerOptions): Consumer {
     if (messages.length === 0) {
       return emptyCounts();
     }
-    const entries = messages.map((message) => ({ message, event: parseEvent(message.body) }));
-    logInvalid(entries);
-    const counts = await dispatch(entries);
-    logger.info(
-      { received: counts.received, sent: counts.sent, skipped: counts.skipped, failed: counts.failed, invalid: counts.invalid },
-      'dispatch batch',
-    );
+    const counts: BatchCounts = { ...emptyCounts(), received: messages.length };
+    const valid: ValidEntry[] = [];
+    for (const message of messages) {
+      const event = parseEvent(message.body);
+      if (event === undefined) {
+        counts.invalid += 1;
+        logger.error({ messageId: message.messageId }, 'event rejected: body failed validation');
+        await deleteMessage(message);
+      } else {
+        valid.push({ message, event });
+      }
+    }
+    if (valid.length > 0) {
+      // The sender returns one result per event, in input order.
+      const results = await sender.sendBatch(valid.map((entry) => entry.event));
+      for (const [index, { message, event }] of valid.entries()) {
+        const outcome: SendOutcome = results[index]?.outcome ?? 'failed';
+        counts[outcome] += 1;
+        if (outcome === 'failed') {
+          logger.error({ id: event.id, type: event.type }, 'dispatch failed, message kept for retry');
+        } else {
+          await deleteMessage(message);
+        }
+      }
+    }
+    logger.info({ ...counts }, 'dispatch batch');
     return counts;
   }
 

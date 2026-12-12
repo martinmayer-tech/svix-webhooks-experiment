@@ -120,3 +120,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-dispatcher-core refactor (code, haiku, medium, 2026-12-12T03:21:28Z)
 - Tests run: REQ-301 to REQ-304 refactor: 31 passed. Typecheck and lint exit 0. One wholeNumber parser, one emptyCounts helper, and the start error prints only the Svix URL origin (2026-12-12T03:21:28Z)
 - In progress: REQ-301 to REQ-304 improve cycle 1 (2026-12-12T03:21:32Z)
+- Rework: REQ-302 (U2-dispatcher-core): a failed delete stopped the rest of the batch and its count line. Each delete now logs its own failure. A new unit test covers it (2026-12-12T03:22:36Z)
+- Improve: REQ-301 to REQ-304: cycle 1: one partition pass replaces the invalid-log pass and the result cursor: suite pass (2026-12-12T03:22:36Z)
+- Done: REQ-301 to REQ-304 improve cycle 1 (code, primary, high, 2026-12-12T03:22:36Z)
+- Tests run: REQ-302 improve: 32 unit passed, typecheck and lint exit 0 (2026-12-12T03:22:36Z)

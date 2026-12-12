@@ -169,6 +169,33 @@ describe('req-302-sqs-consumer: the consumer dispatches valid events and deletes
     expect(serialised).not.toContain('Ada Lovelace');
   });
 
+  it('req-302-sqs-consumer: a failed delete logs the message id and the batch still deletes the rest', async () => {
+    const messages = EVENT_IDS.map((id, i) =>
+      message(`msg-${i + 1}`, `rh-${i + 1}`, eventBridgeBody(categoryCreated(id))),
+    );
+    const deleted: string[] = [];
+    const queue: QueueApi = {
+      async receive() {
+        return messages;
+      },
+      async delete(receiptHandle) {
+        if (receiptHandle === 'rh-1') throw new Error('throttled');
+        deleted.push(receiptHandle);
+      },
+    };
+    const { sender } = fakeSender();
+    const { logger, entries } = fakeLogger();
+    const consumer = createConsumer({ queue, sender, logger, waitSeconds: 20 });
+
+    const counts = await consumer.runOnce();
+
+    expect(deleted).toEqual(['rh-2', 'rh-3']);
+    expect(counts).toEqual({ received: 3, sent: 3, skipped: 0, failed: 0, invalid: 0 });
+    const errors = entries.filter((entry) => entry.level === 'error');
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.obj).toMatchObject({ messageId: 'msg-1' });
+  });
+
   it('req-302-sqs-consumer: ReceiveMessage asks for 10 messages with the configured wait', async () => {
     const { queue, received } = fakeQueue([]);
     const { sender } = fakeSender();
