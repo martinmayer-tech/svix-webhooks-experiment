@@ -101,6 +101,7 @@
 - src/README.md
 - docs/
 - .github/workflows/
+- src/webhook-dispatcher/deploy/compose.yaml
 - product.yml
 - package.json
 - package-lock.json

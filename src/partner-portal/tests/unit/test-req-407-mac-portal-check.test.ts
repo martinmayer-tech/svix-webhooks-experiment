@@ -63,9 +63,26 @@ describe('req-407-mac-portal-check: AC-1 guide section', () => {
 });
 
 describe('req-407-mac-portal-check: AC-2 delivery check', () => {
-  it('names the loopback allowlist and the expected Authorization header', () => {
-    const section = portalSection();
-    expect(section).toContain(`SVIX_WHITELIST_SUBNETS='["127.0.0.1/32"]'`);
-    expect(parts(section).get('Check') ?? '').toContain('`Authorization: Bearer check-bearer-secret`');
+  it('allows only the host address and registers the receiver through host.docker.internal', () => {
+    const map = parts(portalSection());
+    const setUp = map.get('Set up') ?? '';
+    expect(setUp).toContain('getent ahostsv4 host.docker.internal');
+    expect(setUp).toContain('export SVIX_WHITELIST_SUBNETS="[\\"$DOCKER_HOST_IP/32\\"]"');
+    expect(setUp).not.toContain('127.0.0.1/32');
+    expect(map.get('Run') ?? '').toContain('URL: `http://host.docker.internal:4000/`');
+  });
+
+  it('exports each token in the run terminal before a command uses it', () => {
+    const blocks = (parts(portalSection()).get('Run') ?? '').match(/```sh\n[\s\S]*?```/g) ?? [];
+    const run = blocks.join('\n');
+    for (const name of ['PORTAL_OPERATOR_TOKEN', 'SVIX_AUTH_TOKEN']) {
+      const exported = run.indexOf(`export ${name}=`);
+      expect(exported, name).toBeGreaterThanOrEqual(0);
+      expect(run.indexOf(`$${name}`), name).toBeGreaterThan(exported);
+    }
+  });
+
+  it('names the expected Authorization header at the receiver', () => {
+    expect(parts(portalSection()).get('Check') ?? '').toContain('`Authorization: Bearer check-bearer-secret`');
   });
 });

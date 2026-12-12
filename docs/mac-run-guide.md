@@ -275,48 +275,56 @@ The check needs these:
 
 - Docker with the Compose plugin.
 - Node 22, `curl`, and `openssl`.
-- Four terminals at the repo root.
+- Three terminals at the repo root.
 
 The check needs no AWS account. Each step names its command and its expected output. No step writes a token to a file in the repo. Choose any `{db-password}` and `{jwt-secret}` for the local run.
 
+Svix runs in a container, so its loopback is not the Mac loopback. Svix reaches the receiver on the Mac through the name `host.docker.internal`.
+
 ### Set up
 
-1. In the first terminal, start Svix and PostgreSQL. `SVIX_WHITELIST_SUBNETS` lets Svix deliver to loopback. It is **test-only**. Never set it in production, because it allows server-side request forgery to loopback.
+1. In the first terminal, find the address that `host.docker.internal` resolves to inside a container. Expected output: one IPv4 address, such as `192.168.65.254` on Docker Desktop.
+
+   ```sh
+   export DOCKER_HOST_IP=$(docker run --rm --add-host=host.docker.internal:host-gateway postgres:16 getent ahostsv4 host.docker.internal | awk 'NR==1{print $1}')
+   echo $DOCKER_HOST_IP
+   ```
+
+2. Start Svix and PostgreSQL. `SVIX_WHITELIST_SUBNETS` lets Svix deliver to the host address. It is **test-only**. Never set it in production, because it allows server-side request forgery to that address. Expected output: the `postgres` and `svix` containers show `Started` or `Healthy`.
 
    ```sh
    export SVIX_DB_PASSWORD={db-password}
    export SVIX_JWT_SECRET={jwt-secret}
-   export SVIX_WHITELIST_SUBNETS='["127.0.0.1/32"]'
+   export SVIX_WHITELIST_SUBNETS="[\"$DOCKER_HOST_IP/32\"]"
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml up -d
    ```
 
-   Expected output: the `postgres` and `svix` containers show `Started` or `Healthy`.
-
-2. Make a Svix token and an operator token in the shell. The command prints nothing.
+3. Make a Svix token and an operator token in the shell. The command prints nothing.
 
    ```sh
    export SVIX_AUTH_TOKEN=$(docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T svix svix-server jwt generate | tr -d '\r' | sed 's/^Token (Bearer): //')
    export PORTAL_OPERATOR_TOKEN=$(openssl rand -base64 32)
    ```
 
-3. Start the portal. `PORTAL_ALLOW_HTTP=true` lets the portal register an `http` receiver URL. Expected output: a log line with `Server listening` and port 3200.
+4. Start the portal. `PORTAL_ALLOW_HTTP=true` lets the portal register an `http` receiver URL. Expected output: a log line with `Server listening` and port 3200.
 
    ```sh
    PORTAL_ALLOW_HTTP=true SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
    ```
 
-4. In the second terminal, start a receiver. It prints the `Authorization` header of each call. Expected output: `receiver ready` at once.
+5. In the second terminal, start a receiver. It prints the `Authorization` header of each call. It listens on all interfaces, so Docker Engine on Linux can reach it too. Stop it when the check ends. Expected output: `receiver ready` at once.
 
    ```sh
-   node -e 'require("http").createServer((q,s)=>{console.log("Authorization:",q.headers.authorization);s.end("ok")}).listen(4000,"127.0.0.1",()=>console.log("receiver ready"))'
+   node -e 'require("http").createServer((q,s)=>{console.log("Authorization:",q.headers.authorization);s.end("ok")}).listen(4000,"0.0.0.0",()=>console.log("receiver ready"))'
    ```
 
 ### Run
 
-1. In the third terminal, export the operator token again. Copy it from the first terminal with `echo $PORTAL_OPERATOR_TOKEN`. Then create a partner. Expected output: JSON with `id`, `name`, `createdAt`, and `token`. The `token` starts with `pp.`.
+1. In the third terminal, export both tokens again. Print each one in the first terminal with `echo $PORTAL_OPERATOR_TOKEN` and `echo $SVIX_AUTH_TOKEN`. Then create a partner. Expected output: JSON with `id`, `name`, `createdAt`, and `token`. The `token` starts with `pp.`.
 
    ```sh
    export PORTAL_OPERATOR_TOKEN={operator-token}
+   export SVIX_AUTH_TOKEN={svix-token}
    curl -sS -X POST http://127.0.0.1:3200/v1/partners -H "Authorization: Bearer $PORTAL_OPERATOR_TOKEN" -H 'content-type: application/json' -d '{"name":"Check partner"}'
    ```
 
@@ -326,7 +334,7 @@ The check needs no AWS account. Each step names its command and its expected out
 
 4. Register a Bearer endpoint in the form.
 
-   - URL: `http://127.0.0.1:4000/`
+   - URL: `http://host.docker.internal:4000/`
    - Auth type: `bearer`
    - Token: `check-bearer-secret`
 
@@ -346,10 +354,10 @@ The check needs no AWS account. Each step names its command and its expected out
 
 The check passes when the receiver prints `Authorization: Bearer check-bearer-secret`. Svix also sends `svix-id`, `svix-timestamp`, and `svix-signature` headers.
 
-If the receiver prints nothing, the Svix container can't reach the Mac loopback. Docker Desktop runs Svix in a virtual machine. Find the address of the host, add it to the allowlist as a `/32`, and register the endpoint again with `http://host.docker.internal:4000/`. Bind the receiver to `0.0.0.0`.
+If the receiver prints nothing, read the Svix log. A `Connect` error means Svix can't reach the receiver. A blocked-address error means `DOCKER_HOST_IP` is missing from the allowlist. Repeat set-up step 2 with the address from set-up step 1.
 
 ```sh
-docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T postgres getent hosts host.docker.internal
+docker compose -f src/webhook-dispatcher/deploy/compose.yaml logs svix --tail 20
 ```
 
 ### Clean up
@@ -363,5 +371,5 @@ docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T postgres ge
 2. Unset the shell variables.
 
    ```sh
-   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD
+   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
    ```

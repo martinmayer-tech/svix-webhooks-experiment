@@ -151,3 +151,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Tests run: clean clone full suite: lint, typecheck, 250 unit, 47 system passed, exit 0, against Svix server v1.105.0 with a loopback allowlist. No OS gap line. Baseline check: no new failure (2026-12-12T14:53:51Z) (2026-12-12T14:53:51Z)
 - Rework: REQ-407 (U5-living-docs): the semantic check found no test for AC-1 or AC-2. A guide test now covers both and fails 2 of 6 on a mutated guide (2026-12-12T14:53:51Z) (2026-12-12T14:53:51Z)
+- Rework: REQ-407 (U5-living-docs): run as written, the guide failed twice. The run terminal lacked SVIX_AUTH_TOKEN, so the message send got 401. Svix in Compose has its own loopback, so delivery to 127.0.0.1:4000 failed with Connect. The guide now exports both tokens and delivers through host.docker.internal (2026-12-12T14:58:26Z)
+- Deviation: src/webhook-dispatcher/deploy/compose.yaml gains extra_hosts host.docker.internal:host-gateway for Docker Engine. The path joins the design Component Paths (2026-12-12T14:58:26Z)
