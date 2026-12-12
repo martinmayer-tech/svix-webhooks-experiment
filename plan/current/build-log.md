@@ -112,3 +112,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-portal-core refactor (code, primary, medium, 2026-12-12T09:48:25Z)
 - Tests run: REQ-401 to REQ-405 refactor: 152 passed. Typecheck and lint exit 0. Endpoints with auth start disabled until the headers land. A stray prettier run changed whitespace only (2026-12-12T09:48:25Z)
 - Rework: REQ-405 (U2-portal-core): the page script tag gained defer, so the REQ-401 page assertion now expects it (2026-12-12T09:48:25Z)
+- In progress: U4-system-tests (2026-12-12T09:48:36Z)
+- RED: U4-system-tests (2026-12-12T09:49:14Z)
+- GREEN: U4-system-tests (2026-12-12T09:49:34Z)
+- Done: U4-system-tests (test, primary, high, 2026-12-12T09:49:34Z)
+- Tests run: REQ-405 and REQ-406: 6 system passed against Svix server v1.105.0 with a loopback allowlist. Registration p95 11 ms. Without the allowlist AC-1 fails on its 20 s wait, so the test detects a blocked delivery (2026-12-12T09:49:34Z)

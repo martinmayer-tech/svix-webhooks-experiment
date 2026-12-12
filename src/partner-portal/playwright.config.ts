@@ -1,0 +1,60 @@
+import { createHmac, randomBytes } from 'node:crypto';
+import { defineConfig, devices } from '@playwright/test';
+
+// The portal tests need a real Svix server (ADR-0015) that may deliver to loopback (ADR-0019).
+// Locally, start Svix server v1.105.0 with SVIX_WHITELIST_SUBNETS='["127.0.0.1/32"]' and export these two variables.
+const svixServerUrl = process.env['SVIX_SERVER_URL'];
+const jwtSecret = process.env['SVIX_JWT_SECRET'];
+if (!svixServerUrl || !jwtSecret) {
+  throw new Error(
+    'SVIX_SERVER_URL and SVIX_JWT_SECRET must be set for the partner-portal system tests. See src/partner-portal/docs/README.md.',
+  );
+}
+
+const portalPort = Number(process.env['PORTAL_TEST_PORT'] ?? 3200);
+const portalURL = `http://127.0.0.1:${portalPort}`;
+
+function base64url(value: string | Buffer): string {
+  return Buffer.from(value).toString('base64url');
+}
+
+/** Signs an HS256 token the way `svix-server jwt generate` does, for the server's default organisation. */
+function svixToken(secret: string): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const claims = base64url(
+    JSON.stringify({ iat: now, nbf: now, exp: now + 3600, iss: 'svix-server', sub: 'org_23rb8YdGqMT0qIzpgGwdXfHirMu' }),
+  );
+  const signature = base64url(createHmac('sha256', secret).update(`${header}.${claims}`).digest());
+  return `${header}.${claims}.${signature}`;
+}
+
+// Playwright loads this file again in each worker. `??=` keeps one token of each kind per run.
+process.env['PORTAL_TEST_SVIX_TOKEN'] ??= svixToken(jwtSecret);
+process.env['PORTAL_TEST_OPERATOR_TOKEN'] ??= randomBytes(32).toString('base64url');
+process.env['PORTAL_TEST_URL'] = portalURL;
+
+export default defineConfig({
+  testDir: './tests/system',
+  testMatch: '**/*.spec.ts',
+  workers: 1,
+  retries: 0,
+  timeout: 60_000,
+  reporter: 'list',
+  use: { ...devices['Desktop Chrome'], baseURL: portalURL, trace: 'off' },
+  webServer: [
+    {
+      command: 'npx tsx src/server.ts',
+      url: `${portalURL}/health`,
+      reuseExistingServer: false,
+      env: {
+        SVIX_SERVER_URL: svixServerUrl,
+        SVIX_AUTH_TOKEN: process.env['PORTAL_TEST_SVIX_TOKEN'],
+        PORTAL_OPERATOR_TOKEN: process.env['PORTAL_TEST_OPERATOR_TOKEN'],
+        PORTAL_ALLOW_HTTP: 'true',
+        PORT: String(portalPort),
+        HOST: '127.0.0.1',
+      },
+    },
+  ],
+});
