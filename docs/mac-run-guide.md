@@ -197,13 +197,13 @@ The profile needs these actions, on top of the ones for the bus check.
 
 ### Run
 
-1. In the second terminal, start Svix and PostgreSQL. Then make a token.
+1. In the second terminal, start Svix and PostgreSQL. Then make a token. The command prints a `Token (Bearer):` label, and `sed` drops it.
 
    ```sh
    export SVIX_DB_PASSWORD={db-password}
    export SVIX_JWT_SECRET={jwt-secret}
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml up -d
-   export SVIX_AUTH_TOKEN=$(docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T svix svix-server jwt generate | tr -d '\r')
+   export SVIX_AUTH_TOKEN=$(docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T svix svix-server jwt generate | tr -d '\r' | sed 's/^Token (Bearer): //')
    ```
 
 2. In the first terminal, start `core-api` with the publisher on. The log shows `event publisher ready`.
