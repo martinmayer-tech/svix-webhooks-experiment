@@ -149,12 +149,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:28:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T03:31:48Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `213` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -167,3 +167,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Security: 0 critical, 0 high, 1 medium fixed (S-001 Compose port on loopback), 7 low (2026-12-12T03:31:28Z)
 - Docs edit pass: cycle 1: 10 fixes in 9 files, prose-check exit 0, docs-check ship ok (2026-12-12T03:31:44Z)
 - Done: P3 docs edit pass cycle 1 (docs, primary, high, 2026-12-12T03:31:44Z)
+- Complete: P3 (2026-12-12T03:31:48Z)
