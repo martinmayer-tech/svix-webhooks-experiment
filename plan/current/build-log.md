@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T03:30:38Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T03:10:19Z` |
+| Wall clock | `4299` |
+| Wall clock (s) | `257981` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -63,3 +63,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): Svix is down. The message stays on the queue and returns after the visibility timeout. The redrive policy moves it to the dead-letter queue after 5 receives. [source: agent] (2026-12-12T03:09:46Z)
 - Scope Lock (cross-session continuity): SQS and Svix hold all state. A restart resumes from the queue, and a repeat send gets 409 and counts as sent. [source: agent] (2026-12-12T03:09:46Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T03:09:46Z)
+- Design confirmed: agent (2026-12-12T03:10:19Z)
+- Complete: P0 (2026-12-12T03:10:19Z)
