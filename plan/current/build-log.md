@@ -65,3 +65,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T03:09:46Z)
 - Design confirmed: agent (2026-12-12T03:10:19Z)
 - Complete: P0 (2026-12-12T03:10:19Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T03:10:28Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Version: svix 2.11.2 latest at registry.npmjs.org (2026-12-12T03:12:55Z) (2026-12-12T03:12:55Z)
+- Version: @aws-sdk/client-sqs 3.1189.0 latest at registry.npmjs.org (2026-12-12T03:12:55Z) (2026-12-12T03:12:55Z)
+- Version: svix/svix-server v1.105.0 latest semver tag at registry-1.docker.io (2026-12-12T03:12:55Z) (2026-12-12T03:12:55Z)
+- Probe: Svix server v1.105.0 returns 409 for a repeat eventId and for an existing event type (2026-12-12T03:12:55Z) (2026-12-12T03:12:55Z)
