@@ -157,3 +157,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: clean clone full suite after the REQ-407 rework: lint, typecheck, 258 unit, 47 system passed, exit 0. Registration p95 14 ms. Baseline check: no new failure (2026-12-12T14:59:30Z)
 - Skipped: build (the stack runs TypeScript through tsx and declares no build script. Typecheck covers compilation) (2026-12-12T14:59:30Z)
 - Backlog: 0000040 filed. The security review left S-001, S-002, S-004, S-005, and S-007 open for production (2026-12-12T14:59:47Z)
+- Done: P3 docs edit pass cycle 1 (content, primary, high, 2026-12-12T15:00:21Z). The pass made 9 edits in 6 files. prose-check exit 0 on 20 files (2026-12-12T15:00:21Z)
