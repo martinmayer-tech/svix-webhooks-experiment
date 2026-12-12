@@ -124,3 +124,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Improve: REQ-301 to REQ-304: cycle 1: one partition pass replaces the invalid-log pass and the result cursor: suite pass (2026-12-12T03:22:36Z)
 - Done: REQ-301 to REQ-304 improve cycle 1 (code, primary, high, 2026-12-12T03:22:36Z)
 - Tests run: REQ-302 improve: 32 unit passed, typecheck and lint exit 0 (2026-12-12T03:22:36Z)
+- In progress: U3-system-tests (2026-12-12T03:23:04Z)
