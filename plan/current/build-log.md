@@ -92,14 +92,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:14:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T03:28:11Z` |
+| Wall clock | `13` |
+| Wall clock (s) | `819` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
-| Agents spawned | `0` |
+| Agents spawned | `7` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - RED: U1-dispatcher-scaffold (2026-12-12T03:14:54Z)
 - GREEN: U1-dispatcher-scaffold (2026-12-12T03:15:03Z)
@@ -141,3 +141,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: U4-living-docs: docs-check ship ok. The Mac guide is 1360 words, under its 1500 limit (2026-12-12T03:27:27Z)
 - Deviation: docs-check flags a version in docs/architecture-overview.md as a history marker, so the overview names no Svix version. ADR-0015 holds it (2026-12-12T03:27:27Z)
 - Batches: 3. U1 alone, then U2 alone, then U3, U4, and the improve reviews (2026-12-12T03:27:27Z)
+- Tests run: full suite: 128 passed, 0 failed (lint, typecheck, 87 unit, 41 system, exit 0). Create p95 2.32 ms, dispatch delay p95 766 ms (2026-12-12T03:28:11Z)
+- Complete: P2 (2026-12-12T03:28:11Z)
