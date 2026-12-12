@@ -13,7 +13,7 @@ npm test --workspace @svix-webhooks-experiment/webhook-dispatcher
 
 ## Run the system tests
 
-The system tests need Svix server v1.105.0 with PostgreSQL 16. The test run starts a fake for SQS and EventBridge, `core-api`, and the dispatcher itself.
+The system tests need Svix server v1.105.0 with PostgreSQL 16. The test run starts `core-api`, the dispatcher, and a fake that speaks SQS and EventBridge.
 
 1. Choose a database password and a JWT secret. Export them in your shell.
 

@@ -8,11 +8,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-301 event type registry | 5 | Covered by the REQ-305 tests |
 | REQ-302 SQS consumer | 9 | Covered by the REQ-305 tests |
 | REQ-303 Svix sender | 8 | Covered by the REQ-305 tests |
-| REQ-304 settings and health | 7 | Covered by the REQ-305 tests |
+| REQ-304 settings and health | 10 | Covered by the REQ-305 tests |
 | REQ-305 system dispatch flow | none | 3 |
 | NFR-001 dispatch delay | none | Covered by the REQ-305 tests |
 
-The total is 33 unit tests in 5 files and 3 system tests in 1 file. The Vitest run gave the unit count, because some tests come from tables. A grep for `it(` finds 30. The component has no integration tests.
+The total is 33 unit tests in 5 files and 3 system tests in 1 file. The REQ-304 file builds 4 tests in a loop, one per required variable. A grep for `it(` finds 30 for that reason. The component has no integration tests.
 
 ## Commands
 

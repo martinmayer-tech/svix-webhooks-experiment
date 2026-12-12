@@ -8,7 +8,7 @@
 - Long-polling the dispatch queue and checking each EventBridge event against `api-events` (ADR-0013).
 - Creating one Svix message per event in every application, with `eventId` set to `detail.id`.
 - Deleting a queue message only after every send succeeds.
-- Reading the SQS and Svix settings, and stopping the start on a bad value (ADR-0015).
+- Reading the SQS and Svix settings, and stopping the start on a bad value (ADR-0013, ADR-0015).
 - Serving `GET /health`.
 
 ## Not responsible for

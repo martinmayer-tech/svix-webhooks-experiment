@@ -40,9 +40,11 @@ Each message sets these fields.
 ## Delivery rules
 
 - A 2xx or a 409 from Svix counts as sent.
-- Any other failure keeps the queue message. SQS returns it after the visibility timeout.
-- The sender stops at the first failed application for an event.
-- A batch with no application counts each event as skipped. The dispatcher deletes it.
+- The sender keeps at most 8 Svix calls in flight for each batch.
+- An event counts as failed if any application fails. The other applications still get it.
+- If the application list fails, every event in the batch counts as failed.
+- A failed event keeps its queue message. SQS returns it after the visibility timeout.
+- If Svix holds no application, each event counts as skipped. The dispatcher deletes its message.
 - The dispatcher logs one line per batch with the counts received, sent, skipped, failed, and invalid.
 - If event type registration fails 5 times, the start stops with exit code 1.
 

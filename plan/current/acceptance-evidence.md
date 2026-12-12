@@ -60,4 +60,6 @@ No report named a missing program. The session has no Docker daemon, so the agen
 
 ## Docs edit pass
 
-Pending.
+- Changed docs: 14 user-facing files under `docs/` and `src/webhook-dispatcher/docs/`.
+- Cycles: 1. The pass made 10 fixes in 9 files. The largest fixed a stale claim about the sender, and a missing `sqs:GetQueueUrl` action in the Mac guide.
+- Final `prose-check.mjs` exit code: 0. `docs-check` ship: ok.

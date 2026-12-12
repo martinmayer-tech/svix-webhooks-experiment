@@ -10,7 +10,7 @@ The `svix` 2.11.2 SDK has `eventType.upsert` but no `eventType.update`. The regi
 
 ## The timeout option is `requestTimeout`
 
-The `Svix` client takes `requestTimeout` in milliseconds. The dispatcher sets 5000. The SDK default is 15 s, which would stall the poll loop on a hung Svix server.
+The `Svix` client takes `requestTimeout` in milliseconds. The dispatcher sets 5000. With the SDK default of 15 s, a Svix server that doesn't respond would stall the poll loop.
 
 ## The fake AWS server skips signature checks
 

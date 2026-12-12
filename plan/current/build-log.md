@@ -165,3 +165,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Archetype gates: none installed (2026-12-12T03:31:28Z)
 - Verify: 8 of 9 brief criteria verified by running Svix, the fake, core-api, and the dispatcher. AC-8 is not-verifiable without AWS and Docker (2026-12-12T03:31:28Z)
 - Security: 0 critical, 0 high, 1 medium fixed (S-001 Compose port on loopback), 7 low (2026-12-12T03:31:28Z)
+- Docs edit pass: cycle 1: 10 fixes in 9 files, prose-check exit 0, docs-check ship ok (2026-12-12T03:31:44Z)
+- Done: P3 docs edit pass cycle 1 (docs, primary, high, 2026-12-12T03:31:44Z)

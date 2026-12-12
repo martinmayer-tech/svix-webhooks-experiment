@@ -152,14 +152,14 @@ The profile needs these actions, on top of the ones for the bus check.
 
 | Stage | Actions |
 |-------|---------|
-| Set-up | `sqs:CreateQueue`, `sqs:GetQueueAttributes`, `sqs:SetQueueAttributes`, `events:PutRule`, `events:PutTargets` |
+| Set-up | `sqs:CreateQueue`, `sqs:GetQueueUrl`, `sqs:GetQueueAttributes`, `sqs:SetQueueAttributes`, `events:PutRule`, `events:PutTargets` |
 | Run | `sqs:ReceiveMessage`, `sqs:DeleteMessage` |
 | Check | `sqs:GetQueueAttributes` |
 | Clean-up | `events:RemoveTargets`, `events:DeleteRule`, `sqs:DeleteQueue` |
 
 ### Set up
 
-1. Create the bus again, then the dead-letter queue. Read its ARN.
+1. Open two terminals at the repo root. In the second, create the bus again, then the dead-letter queue. Read its ARN.
 
    ```sh
    export AWS_REGION={region}
