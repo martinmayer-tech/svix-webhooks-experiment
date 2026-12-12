@@ -36,3 +36,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T03:06:28Z: improvement rows follow row 8, each naming the metric it moves (the human's new goal, ADR-0012).
 - 2026-12-12T03:35:12Z: 0000021-svix-webhook-dispatch set to shipped (PR 6 squashed into main).
 - 2026-12-12T03:35:32Z: 0000022-partner-portal set to active (first planned row).
+- 2026-12-12T09:30:00Z: five test-and-fix rows follow row 8, before any improvement row (the human's goal to test everything, ADR-0016).

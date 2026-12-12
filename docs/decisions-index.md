@@ -21,6 +21,7 @@
 | [ADR-0013](adr/0013-sqs-dispatch-queue.md) | Carry events from EventBridge to the dispatcher through an SQS queue | accepted |
 | [ADR-0014](adr/0014-svix-tenancy-and-idempotency.md) | One Svix application per partner, with fan-out and eventId idempotency | accepted |
 | [ADR-0015](adr/0015-svix-sdk-and-server.md) | Use the svix SDK 2.11.2 against Svix server v1.105.0 on PostgreSQL 16 | accepted |
+| [ADR-0016](adr/0016-test-rounds.md) | Run five test-and-fix rounds after roadmap row 8 | accepted |
 
 ## Status key
 
