@@ -119,3 +119,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-405 and REQ-406: 6 system passed against Svix server v1.105.0 with a loopback allowlist. Registration p95 11 ms. Without the allowlist AC-1 fails on its 20 s wait, so the test detects a blocked delivery (2026-12-12T09:49:34Z)
 - In progress: REQ-401 to REQ-404 improve cycle 1 (2026-12-12T09:49:42Z)
 - In progress: U5-living-docs (2026-12-12T09:49:42Z)
+- Rework: REQ-404 (U2-portal-core): a URL with a user name or password passed the check, so the password showed in every endpoint view. Such a URL now gets 400 naming url (2026-12-12T09:51:26Z)
+- Improve: REQ-401 to REQ-404: cycle 1: reject URL credentials: suite pass (2026-12-12T09:51:26Z)
+- Done: REQ-401 to REQ-404 improve cycle 1 (code, primary, high, 2026-12-12T09:51:26Z)

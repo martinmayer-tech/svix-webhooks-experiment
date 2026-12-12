@@ -75,7 +75,7 @@
 
 - Svix endpoint metadata holds `authType`, `headerName`, and `username`. It never holds a secret.
 - Validation:
-  - `url`: absolute, at most 2048 characters. `https` always. `http` only when `PORTAL_ALLOW_HTTP` is `true`.
+  - `url`: absolute, at most 2048 characters, with no user name or password. `https` always. `http` only when `PORTAL_ALLOW_HTTP` is `true`.
   - `eventTypes`: optional, unique, each one of the 11 types.
   - Secret values: 1 to 512 visible ASCII characters with no spaces.
   - `username`: 1 to 128 visible ASCII characters, no colon.

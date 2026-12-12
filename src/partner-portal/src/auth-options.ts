@@ -158,12 +158,18 @@ function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): strin
     });
     return undefined;
   }
-  let protocol: string | undefined;
+  let parsed: URL | undefined;
   try {
-    protocol = new URL(raw).protocol;
+    parsed = new URL(raw);
   } catch {
-    protocol = undefined;
+    parsed = undefined;
   }
+  // Credentials belong in `auth`. A user name or password in the URL would show in every reply.
+  if (parsed !== undefined && (parsed.username !== '' || parsed.password !== '')) {
+    issues.push({ field: 'url', message: 'must not hold a user name or password; use auth' });
+    return undefined;
+  }
+  const protocol = parsed?.protocol;
   if (protocol === 'https:' || (allowHttp && protocol === 'http:')) return raw;
   issues.push({
     field: 'url',

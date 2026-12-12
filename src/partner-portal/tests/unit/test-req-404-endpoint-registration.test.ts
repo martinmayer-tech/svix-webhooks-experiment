@@ -271,6 +271,18 @@ describe('req-404-endpoint-registration: input rules', () => {
     expect(body.error.details?.some((detail) => detail.field.includes('url'))).toBe(true);
   });
 
+  it('req-404-endpoint-registration: a URL with a user name or password gets 400 naming url and creates nothing', async () => {
+    for (const url of ['https://u1:p1@hooks.example.com/in', 'https://u1@hooks.example.com/in']) {
+      const res = await register({ url, auth: { type: 'none' } });
+
+      expect(res.statusCode).toBe(400);
+      const body = res.json() as ErrorBody;
+      expect(body.error.details?.some((detail) => detail.field === 'url')).toBe(true);
+      expect(res.body).not.toContain('p1');
+    }
+    expect(await svix.listEndpoints(partner.id)).toEqual([]);
+  });
+
   it('req-404-endpoint-registration: a missing url gets 400 naming url', async () => {
     const res = await register({ auth: { type: 'none' } });
 
