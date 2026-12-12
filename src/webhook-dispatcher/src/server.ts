@@ -20,7 +20,7 @@ async function main(): Promise<void> {
   try {
     await registerEventTypes(svix.eventTypes);
   } catch (error) {
-    console.error(`Event type registration failed against ${settings.svixServerUrl}: ${(error as Error).message}`);
+    console.error(`Event type registration failed against ${new URL(settings.svixServerUrl).origin}: ${(error as Error).message}`);
     process.exit(1);
   }
 

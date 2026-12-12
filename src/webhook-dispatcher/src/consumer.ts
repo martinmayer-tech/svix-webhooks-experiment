@@ -42,6 +42,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function emptyCounts(): BatchCounts {
+  return { received: 0, sent: 0, skipped: 0, failed: 0, invalid: 0 };
+}
+
 function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -87,7 +91,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
   async function dispatch(entries: Entry[]): Promise<BatchCounts> {
     const events = entries.flatMap((entry) => (entry.event ? [entry.event] : []));
     const results = events.length > 0 ? await sender.sendBatch(events) : [];
-    const counts: BatchCounts = { received: entries.length, sent: 0, skipped: 0, failed: 0, invalid: 0 };
+    const counts: BatchCounts = { ...emptyCounts(), received: entries.length };
     let next = 0;
     for (const entry of entries) {
       if (entry.event === undefined) {
@@ -111,7 +115,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
   async function runOnce(): Promise<BatchCounts> {
     const messages = await queue.receive(BATCH_SIZE, waitSeconds);
     if (messages.length === 0) {
-      return { received: 0, sent: 0, skipped: 0, failed: 0, invalid: 0 };
+      return emptyCounts();
     }
     const entries = messages.map((message) => ({ message, event: parseEvent(message.body) }));
     logInvalid(entries);

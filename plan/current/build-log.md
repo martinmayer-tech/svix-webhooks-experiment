@@ -117,3 +117,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-302 (U2-dispatcher-core): prefer-const failed on the start and stop test. The consumer is now a const (2026-12-12T03:20:14Z)
 - Deviation: svix 2.11.2 has no eventType.update, so the registry update calls eventType.upsert. The request timeout option is requestTimeout (2026-12-12T03:20:14Z)
 - In progress: U2-dispatcher-core refactor (2026-12-12T03:20:14Z)
+- Done: U2-dispatcher-core refactor (code, haiku, medium, 2026-12-12T03:21:28Z)
+- Tests run: REQ-301 to REQ-304 refactor: 31 passed. Typecheck and lint exit 0. One wholeNumber parser, one emptyCounts helper, and the start error prints only the Svix URL origin (2026-12-12T03:21:28Z)

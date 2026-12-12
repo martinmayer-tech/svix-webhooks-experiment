@@ -14,11 +14,11 @@ export function createQueueApi(settings: QueueApiSettings): QueueApi {
     maxAttempts: 3,
     ...(settings.endpoint === undefined ? {} : { endpoint: settings.endpoint }),
   });
-  const QueueUrl = settings.queueUrl;
+  const queueUrl = settings.queueUrl;
   return {
     async receive(maxMessages, waitSeconds) {
       const output = await client.send(
-        new ReceiveMessageCommand({ QueueUrl, MaxNumberOfMessages: maxMessages, WaitTimeSeconds: waitSeconds }),
+        new ReceiveMessageCommand({ QueueUrl: queueUrl, MaxNumberOfMessages: maxMessages, WaitTimeSeconds: waitSeconds }),
       );
       const messages: QueueMessage[] = [];
       for (const message of output.Messages ?? []) {
@@ -29,7 +29,7 @@ export function createQueueApi(settings: QueueApiSettings): QueueApi {
       return messages;
     },
     async delete(receiptHandle) {
-      await client.send(new DeleteMessageCommand({ QueueUrl, ReceiptHandle: receiptHandle }));
+      await client.send(new DeleteMessageCommand({ QueueUrl: queueUrl, ReceiptHandle: receiptHandle }));
     },
   };
 }

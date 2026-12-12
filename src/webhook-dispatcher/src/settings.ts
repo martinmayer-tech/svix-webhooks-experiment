@@ -41,20 +41,12 @@ function httpUrl(name: string, value: string): string {
   return value;
 }
 
-function waitSeconds(raw: string | undefined): number {
-  if (raw === undefined) return MAX_WAIT_SECONDS;
+/** Parses an optional whole-number setting. An unset value takes the default. Out-of-range input throws. */
+function wholeNumber(name: string, raw: string | undefined, min: number, max: number, fallback: number): number {
+  if (raw === undefined) return fallback;
   const value = Number(raw);
-  if (!/^\d+$/.test(raw) || value > MAX_WAIT_SECONDS) {
-    throw new Error(`SQS_WAIT_SECONDS must be a whole number from 0 to ${MAX_WAIT_SECONDS}.`);
-  }
-  return value;
-}
-
-function port(raw: string | undefined): number {
-  if (raw === undefined) return 3100;
-  const value = Number(raw);
-  if (!/^\d+$/.test(raw) || value < 1 || value > 65535) {
-    throw new Error('PORT must be a whole number from 1 to 65535.');
+  if (!/^\d+$/.test(raw) || value < min || value > max) {
+    throw new Error(`${name} must be a whole number from ${min} to ${max}.`);
   }
   return value;
 }
@@ -69,10 +61,10 @@ export function loadDispatcherSettings(env: NodeJS.ProcessEnv): DispatcherSettin
     queueUrl: required(env, 'SQS_QUEUE_URL'),
     region: required(env, 'AWS_REGION'),
     ...(sqsEndpoint === undefined ? {} : { sqsEndpoint: httpUrl('SQS_ENDPOINT', sqsEndpoint) }),
-    waitSeconds: waitSeconds(read(env, 'SQS_WAIT_SECONDS')),
+    waitSeconds: wholeNumber('SQS_WAIT_SECONDS', read(env, 'SQS_WAIT_SECONDS'), 0, MAX_WAIT_SECONDS, MAX_WAIT_SECONDS),
     svixServerUrl: httpUrl('SVIX_SERVER_URL', required(env, 'SVIX_SERVER_URL')),
     svixAuthToken: required(env, 'SVIX_AUTH_TOKEN'),
-    port: port(read(env, 'PORT')),
+    port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3100),
     host: read(env, 'HOST') ?? '127.0.0.1',
   };
 }
