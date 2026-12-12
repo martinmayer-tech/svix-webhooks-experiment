@@ -1,7 +1,7 @@
 ---
 title: "ADR 0019: run Svix on the CI host network with a loopback allowlist"
 summary: "CI runs the Svix server with docker run on the host network and SVIX_WHITELIST_SUBNETS set to loopback, so tests can receive deliveries."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.5.0"
 ---

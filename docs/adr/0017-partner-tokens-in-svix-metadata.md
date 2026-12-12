@@ -1,7 +1,7 @@
 ---
 title: "ADR 0017: partner tokens hashed in Svix application metadata"
 summary: "An operator token onboards partners. Each partner gets a one-time token whose SHA-256 hash lives in its Svix application metadata. The portal owns partner applications."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.5.0"
 ---

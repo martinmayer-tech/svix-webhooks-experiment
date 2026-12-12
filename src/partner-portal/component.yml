@@ -111,7 +111,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/current"
+  domainKnowledgePath: "plan/_archive/0000022-partner-portal-2026-12-12"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
   updatedAt: "2026-12-12T09:50:00Z"

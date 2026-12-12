@@ -1,7 +1,7 @@
 ---
 title: "ADR 0018: endpoint auth as Svix endpoint headers"
 summary: "Each endpoint auth option becomes a Svix endpoint header set after the create. The portal never returns a stored secret."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.5.0"
 ---
