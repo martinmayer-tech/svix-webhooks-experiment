@@ -119,3 +119,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - In progress: U2-dispatcher-core refactor (2026-12-12T03:20:14Z)
 - Done: U2-dispatcher-core refactor (code, haiku, medium, 2026-12-12T03:21:28Z)
 - Tests run: REQ-301 to REQ-304 refactor: 31 passed. Typecheck and lint exit 0. One wholeNumber parser, one emptyCounts helper, and the start error prints only the Svix URL origin (2026-12-12T03:21:28Z)
+- In progress: REQ-301 to REQ-304 improve cycle 1 (2026-12-12T03:21:32Z)
