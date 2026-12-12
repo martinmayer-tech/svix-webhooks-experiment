@@ -1,11 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Partner portal</title>
+  <script src="/app.js" defer></script>
 </head>
 <body>
-  <script src="/app.js"></script>
+  <main>
+    <h1>Partner portal</h1>
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <section id="sign-in">
+      <h2>Sign in</h2>
+      <form id="token-form">
+        <label for="token">Partner token</label>
+        <input id="token" name="token" type="password" autocomplete="off" required>
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <section id="workspace" hidden>
+      <h2>Your endpoints</h2>
+      <ul id="endpoints"></ul>
+
+      <h2>Register an endpoint</h2>
+      <form id="register-form">
+        <p>
+          <label for="url">Endpoint URL</label>
+          <input id="url" name="url" type="url" required>
+        </p>
+        <p>
+          <label for="description">Description</label>
+          <input id="description" name="description" maxlength="200">
+        </p>
+        <fieldset>
+          <legend>Event types (none ticked means all)</legend>
+          <div id="event-types"></div>
+        </fieldset>
+        <p>
+          <label for="auth-type">Auth</label>
+          <select id="auth-type" name="authType">
+            <option value="none">None</option>
+            <option value="bearer">Bearer token</option>
+            <option value="apiKey">API key</option>
+            <option value="basic">Basic</option>
+          </select>
+        </p>
+        <p data-auth="bearer" hidden>
+          <label for="bearer-token">Bearer token</label>
+          <input id="bearer-token" name="bearerToken" type="password" autocomplete="off">
+        </p>
+        <p data-auth="apiKey" hidden>
+          <label for="header-name">Header name</label>
+          <input id="header-name" name="headerName" value="X-API-Key">
+          <label for="api-key">API key</label>
+          <input id="api-key" name="apiKey" type="password" autocomplete="off">
+        </p>
+        <p data-auth="basic" hidden>
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="off">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="off">
+        </p>
+        <button type="submit">Register</button>
+      </form>
+    </section>
+  </main>
 </body>
 </html>
