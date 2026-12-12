@@ -153,3 +153,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-407 (U5-living-docs): the semantic check found no test for AC-1 or AC-2. A guide test now covers both and fails 2 of 6 on a mutated guide (2026-12-12T14:53:51Z) (2026-12-12T14:53:51Z)
 - Rework: REQ-407 (U5-living-docs): run as written, the guide failed twice. The run terminal lacked SVIX_AUTH_TOKEN, so the message send got 401. Svix in Compose has its own loopback, so delivery to 127.0.0.1:4000 failed with Connect. The guide now exports both tokens and delivers through host.docker.internal (2026-12-12T14:58:26Z)
 - Deviation: src/webhook-dispatcher/deploy/compose.yaml gains extra_hosts host.docker.internal:host-gateway for Docker Engine. The path joins the design Component Paths (2026-12-12T14:58:26Z)
+- In progress: P3 docs edit pass cycle 1 (2026-12-12T14:58:58Z)
+- Tests run: clean clone full suite after the REQ-407 rework: lint, typecheck, 258 unit, 47 system passed, exit 0. Registration p95 14 ms. Baseline check: no new failure (2026-12-12T14:59:30Z)
+- Skipped: build (the stack runs TypeScript through tsx and declares no build script. Typecheck covers compilation) (2026-12-12T14:59:30Z)
+- Backlog: 0000040 filed. The security review left S-001, S-002, S-004, S-005, and S-007 open for production (2026-12-12T14:59:47Z)
