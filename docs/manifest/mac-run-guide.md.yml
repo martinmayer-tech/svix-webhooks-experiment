@@ -12,6 +12,12 @@ sections:
   - "Run"
   - "Check"
   - "Clean up"
+  - "Svix dispatch check"
+  - "IAM actions"
+  - "Set up"
+  - "Run"
+  - "Check"
+  - "Clean up"
 limits:
   words: 1500
   list_items: 40

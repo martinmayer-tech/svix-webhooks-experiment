@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds one service and one library. The service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events.
+The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds two services and one library. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application.
 
 ## Components
 
@@ -12,6 +12,7 @@ The goal is to prove Svix as the way partners register webhook callbacks for API
 |-----------|------|---------|--------|
 | core-api | microservice | Serves the partner CRUD API from its OpenAPI contract, and publishes one event per write | active |
 | api-events | library | Defines the 11 event types as JSON Schemas, types, and a validator | active |
+| webhook-dispatcher | microservice | Reads core-api events from an SQS queue and creates Svix messages. Serves `GET /health` | active |
 
 ## Communication Patterns
 
@@ -20,9 +21,17 @@ flowchart LR
     P[Partner client] -->|REST, x-api-key| C[core-api]
     C -->|imports types and schemas| A[api-events]
     C -->|PutEvents, 10 per call| E[Amazon EventBridge bus]
+    E -->|rule: source core-api| Q[(SQS dispatch queue)]
+    Q -->|5 failed receives| DLQ[(Dead-letter queue)]
+    Q -->|ReceiveMessage, long poll| D[webhook-dispatcher]
+    D -->|imports schemas and validateEvent| A
+    D -->|event types and messages| S[Svix server]
+    S --> PG[(Svix PostgreSQL)]
 ```
 
 `core-api` puts each event in an in-memory outbox and returns the response without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, so a consumer drops a repeat by `Detail.id`. With the default publisher `none`, `core-api` discards every event and calls no AWS service.
+
+An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It lists every Svix application and creates one message per event in each, with at most 8 calls in flight. It deletes a body that fails the check at once. It deletes a valid event's message only after every send returns 2xx or 409. A failed send leaves the message for SQS to return. A redrive policy moves it to a dead-letter queue after 5 failed receives. At start, the dispatcher creates or updates the 11 event types in Svix.
 
 ## Data Ownership
 
@@ -33,6 +42,8 @@ flowchart LR
 | In-memory customers store | core-api | none |
 | In-memory orders store | core-api | none |
 | In-memory event outbox | core-api | none |
+| Svix applications, event types, and messages, in Svix PostgreSQL | Svix server | webhook-dispatcher, through the Svix API only |
+| SQS dispatch queue | Amazon SQS | webhook-dispatcher |
 
 ## External Dependencies
 
@@ -42,7 +53,11 @@ flowchart LR
 | yaml | npm | core-api |
 | ajv and ajv-formats | npm | core-api, api-events |
 | @aws-sdk/client-eventbridge | npm | core-api |
+| @aws-sdk/client-sqs | npm | webhook-dispatcher |
+| svix | npm | webhook-dispatcher |
 | Amazon EventBridge | AWS service | core-api |
+| Amazon SQS | AWS service | webhook-dispatcher |
+| Svix server and PostgreSQL | container | webhook-dispatcher |
 
 ## Key Architectural Decisions
 
@@ -55,3 +70,6 @@ flowchart LR
 - ADR-0009: the `api-events` library owns the 11 event schemas, their types, and the validator.
 - ADR-0010: `core-api` queues events in memory and delivers them at least once.
 - ADR-0011: `core-api` publishes through the AWS SDK EventBridge client behind a settings switch.
+- ADR-0013: an EventBridge rule feeds an SQS queue with a dead-letter queue, and the dispatcher long-polls it.
+- ADR-0014: one Svix application per partner, with fan-out to every application and `eventId` set to `Detail.id`.
+- ADR-0015: the dispatcher uses the `svix` SDK against the pinned open-source Svix server on PostgreSQL 16.

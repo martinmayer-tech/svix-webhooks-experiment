@@ -8,6 +8,7 @@
 |--------|------|-----------|-------------|------|
 | GET | /health | core-api | Liveness check | none |
 | GET | /openapi.yaml | core-api | The served contract | none |
+| GET | /health | webhook-dispatcher | Liveness check. Returns `{ "status": "ok" }` on port 3100 | none |
 | GET | /api/v1/products | core-api | List a page of products, with an optional `categoryId` filter | api-key |
 | POST | /api/v1/products | core-api | Create a product | api-key |
 | GET | /api/v1/products/{id} | core-api | Read a product | api-key |
@@ -37,4 +38,5 @@ URI versioning with the `/api/v1/` prefix.
 | Component | OpenAPI Spec |
 |-----------|-------------|
 | core-api | `src/core-api/openapi.yaml` |
+| webhook-dispatcher | `src/webhook-dispatcher/docs/interface-contract.md`. The component serves `/health` only and has no OpenAPI file |
 | api-events | `src/api-events/schemas/`, one JSON Schema per event type. The library has no HTTP endpoint |

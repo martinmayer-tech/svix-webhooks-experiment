@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "12 backlog entries across 4 themes."
+summary: "11 backlog entries across 4 themes."
 ---
 # Backlog index
 
@@ -10,7 +10,6 @@ summary: "12 backlog entries across 4 themes."
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000009 | Webhook subscriptions and dispatch through Svix | medium | open | 2026-12-04 |
 | 0000011 | Consumer client that calls the REST API | medium | open | 2026-12-04 |
 | 0000013 | Consumer webhook registration and verified receiver | medium | open | 2026-12-04 |
 | 0000015 | End-to-end tracing and correlated logging | medium | open | 2026-12-04 |

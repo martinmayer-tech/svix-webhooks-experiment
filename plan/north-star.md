@@ -20,6 +20,8 @@ Prove Svix as a solution for working with partners to register their webhook cal
 | One observability system that works with OpenTelemetry | AWS Distro for OpenTelemetry (ADOT) collector exporting to Amazon CloudWatch, with traces from six services |
 | An event bus that carries the API events that become webhooks | Amazon EventBridge, in place of Kafka |
 
+Continually improve the solution. Measure as you go. (The human, 2026-12-12.)
+
 ## Limits
 
 - No databases besides the one Svix needs. Data can be faked or held in memory.

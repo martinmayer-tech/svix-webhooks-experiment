@@ -17,6 +17,10 @@
 | [ADR-0009](adr/0009-api-events-package.md) | Event schemas live in a shared api-events package | accepted |
 | [ADR-0010](adr/0010-event-outbox.md) | core-api owns an in-memory outbox with at-least-once delivery | accepted |
 | [ADR-0011](adr/0011-eventbridge-client-and-settings.md) | Publish with the AWS SDK EventBridge client behind a settings switch | accepted |
+| [ADR-0012](adr/0012-improve-and-measure.md) | Measure every feature on one scoreboard and add improvement rows | accepted |
+| [ADR-0013](adr/0013-sqs-dispatch-queue.md) | Carry events from EventBridge to the dispatcher through an SQS queue | accepted |
+| [ADR-0014](adr/0014-svix-tenancy-and-idempotency.md) | One Svix application per partner, with fan-out and eventId idempotency | accepted |
+| [ADR-0015](adr/0015-svix-sdk-and-server.md) | Use the svix SDK 2.11.2 against Svix server v1.105.0 on PostgreSQL 16 | accepted |
 
 ## Status key
 

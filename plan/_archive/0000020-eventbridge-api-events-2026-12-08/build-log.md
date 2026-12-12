@@ -175,9 +175,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-08T21:13:16Z` |
-| End | `2026-12-08T21:13:32Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `16` |
+| End | `2026-12-09T03:30:06Z` |
+| Wall clock | `376` |
+| Wall clock (s) | `22610` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -189,6 +189,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Blocked: build-log-check fails check 10 on P2 Start. Pack commit 1806eef counts as P2 work. Every fix needs a pack edit, a false time, or a history rewrite (2026-12-08T21:13:46Z)
 - Resolved: the human chose option 2. Ship goes on, and the log keeps the check 10 finding as a known false positive. Backlog 0000038 holds the fix (2026-12-09T01:46:23Z)
 
+- P4 closed: 2026-12-09T03:30:06Z
 ---
 
 ## Summary
@@ -196,8 +197,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `926` |
-| Total wall clock (s) | `55584` |
+| Total wall clock | `1302` |
+| Total wall clock (s) | `78178` |
 | Total agents spawned | `10` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `1` |
@@ -205,3 +206,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `3` |
 | Phases skipped | `none` |
+- CI duration: 42s (run 48207863840, 2026-12-09T03:30:24Z)
+- Merged: PR #5 (2026-12-09T03:30:06Z)

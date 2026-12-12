@@ -8,3 +8,4 @@
 |-----------|----------|-------------|-----------|
 | core-api | [component.yml](../src/core-api/component.yml) | [purpose.md](../src/core-api/docs/purpose.md) | yes: products, categories, customers, orders, and the event outbox |
 | api-events | [component.yml](../src/api-events/component.yml) | [purpose.md](../src/api-events/docs/purpose.md) | no |
+| webhook-dispatcher | [component.yml](../src/webhook-dispatcher/component.yml) | [purpose.md](../src/webhook-dispatcher/docs/purpose.md) | no. Svix owns the applications, event types, and messages |

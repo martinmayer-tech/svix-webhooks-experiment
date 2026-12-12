@@ -13,6 +13,7 @@
 |-------|---------|--------|-----------|
 | Full suite on macOS | `npm run lint && npm run typecheck && npm test && npm run test:system` | CI and the cloud session run Linux only | all |
 | EventBridge bus check | Follow the steps in [EventBridge bus check](#eventbridge-bus-check) | CI and the cloud session have no AWS account (ADR-0011) | core-api |
+| Svix dispatch check | Follow the steps in [Svix dispatch check](#svix-dispatch-check) | CI and the cloud session have no AWS account and no Docker daemon (ADR-0013, ADR-0015) | webhook-dispatcher |
 
 ## EventBridge bus check
 
@@ -131,4 +132,136 @@ The check passes when the first line shows 12, and each event has `source` `core
    aws logs delete-log-group --log-group-name /aws/events/svix-webhooks-experiment
    aws logs delete-resource-policy --policy-name svix-webhooks-experiment-events
    aws events delete-event-bus --name svix-webhooks-experiment
+   ```
+
+## Svix dispatch check
+
+This check proves that an EventBridge rule fills a real SQS queue, and that the dispatcher turns one `core-api` event into one Svix message. The fake in the system tests can't prove that.
+
+The check needs these:
+
+- Everything the EventBridge bus check needs, and the bus from that check.
+- Docker with the Compose plugin.
+- `curl`.
+
+Do the EventBridge bus check clean-up before you start. This check reuses the bus name `svix-webhooks-experiment`. Choose any `{db-password}` and `{jwt-secret}` for the local run.
+
+### IAM actions
+
+The profile needs these actions, on top of the ones for the bus check.
+
+| Stage | Actions |
+|-------|---------|
+| Set-up | `sqs:CreateQueue`, `sqs:GetQueueUrl`, `sqs:GetQueueAttributes`, `sqs:SetQueueAttributes`, `events:PutRule`, `events:PutTargets` |
+| Run | `sqs:ReceiveMessage`, `sqs:DeleteMessage` |
+| Check | `sqs:GetQueueAttributes` |
+| Clean-up | `events:RemoveTargets`, `events:DeleteRule`, `sqs:DeleteQueue` |
+
+### Set up
+
+1. Open two terminals at the repo root. In the second, create the bus again, then the dead-letter queue. Read its ARN.
+
+   ```sh
+   export AWS_REGION={region}
+   aws events create-event-bus --name svix-webhooks-experiment
+   aws sqs create-queue --queue-name svix-dispatch-dlq
+   DLQ_URL=$(aws sqs get-queue-url --queue-name svix-dispatch-dlq --query QueueUrl --output text)
+   DLQ_ARN=$(aws sqs get-queue-attributes --queue-url "$DLQ_URL" --attribute-names QueueArn --query Attributes.QueueArn --output text)
+   ```
+
+2. Create the dispatch queue with a redrive policy. A message moves to the dead-letter queue after 5 failed receives.
+
+   ```sh
+   aws sqs create-queue --queue-name svix-dispatch --attributes "{\"RedrivePolicy\":\"{\\\"deadLetterTargetArn\\\":\\\"$DLQ_ARN\\\",\\\"maxReceiveCount\\\":\\\"5\\\"}\"}"
+   QUEUE_URL=$(aws sqs get-queue-url --queue-name svix-dispatch --query QueueUrl --output text)
+   QUEUE_ARN=$(aws sqs get-queue-attributes --queue-url "$QUEUE_URL" --attribute-names QueueArn --query Attributes.QueueArn --output text)
+   ```
+
+3. Create the rule that matches every event from `core-api`.
+
+   ```sh
+   aws events put-rule --name core-api-dispatch --event-bus-name svix-webhooks-experiment --event-pattern '{"source":["core-api"]}'
+   ```
+
+4. Let the rule send to the queue. The policy limits the sender to this rule.
+
+   ```sh
+   aws sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes "{\"Policy\":\"{\\\"Version\\\":\\\"2012-10-17\\\",\\\"Statement\\\":[{\\\"Effect\\\":\\\"Allow\\\",\\\"Principal\\\":{\\\"Service\\\":\\\"events.amazonaws.com\\\"},\\\"Action\\\":\\\"sqs:SendMessage\\\",\\\"Resource\\\":\\\"$QUEUE_ARN\\\",\\\"Condition\\\":{\\\"ArnEquals\\\":{\\\"aws:SourceArn\\\":\\\"arn:aws:events:{region}:{account-id}:rule/svix-webhooks-experiment/core-api-dispatch\\\"}}}]}\"}"
+   ```
+
+5. Send the matches to the queue.
+
+   ```sh
+   aws events put-targets --rule core-api-dispatch --event-bus-name svix-webhooks-experiment --targets "Id=dispatch-queue,Arn=$QUEUE_ARN"
+   ```
+
+### Run
+
+1. In the second terminal, start Svix and PostgreSQL. Then make a token. The command prints a `Token (Bearer):` label, and `sed` drops it.
+
+   ```sh
+   export SVIX_DB_PASSWORD={db-password}
+   export SVIX_JWT_SECRET={jwt-secret}
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml up -d
+   export SVIX_AUTH_TOKEN=$(docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T svix svix-server jwt generate | tr -d '\r' | sed 's/^Token (Bearer): //')
+   ```
+
+2. In the first terminal, start `core-api` with the publisher on. The log shows `event publisher ready`.
+
+   ```sh
+   CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment AWS_REGION={region} npm start --workspace @svix-webhooks-experiment/core-api
+   ```
+
+3. In a third terminal, export `QUEUE_URL` and `SVIX_AUTH_TOKEN` with the values from the second terminal. Then start the dispatcher. The log shows `Server listening`.
+
+   ```sh
+   SQS_QUEUE_URL=$QUEUE_URL AWS_REGION={region} SVIX_SERVER_URL=http://127.0.0.1:8071 SVIX_AUTH_TOKEN=$SVIX_AUTH_TOKEN npm start --workspace @svix-webhooks-experiment/webhook-dispatcher
+   ```
+
+4. In the second terminal, create one Svix application.
+
+   ```sh
+   curl -sS -X POST http://127.0.0.1:8071/api/v1/app/ -H "Authorization: Bearer $SVIX_AUTH_TOKEN" -H 'content-type: application/json' -d '{"name":"Check partner","uid":"check-partner"}'
+   ```
+
+5. Make one product write.
+
+   ```sh
+   curl -sS -X POST http://127.0.0.1:3000/api/v1/products -H 'x-api-key: {api-key}' -H 'content-type: application/json' -d '{"name":"Check product","price":{"amount":1000,"currency":"GBP"}}'
+   ```
+
+6. Wait 30 seconds. Then press Ctrl+C in the `core-api` terminal. It drains the outbox one last time.
+
+### Check
+
+1. List the messages of the application.
+
+   ```sh
+   curl -sS http://127.0.0.1:8071/api/v1/app/check-partner/msg/ -H "Authorization: Bearer $SVIX_AUTH_TOKEN"
+   ```
+
+2. Check the dead-letter queue depth.
+
+   ```sh
+   aws sqs get-queue-attributes --queue-url "$DLQ_URL" --attribute-names ApproximateNumberOfMessages --query Attributes.ApproximateNumberOfMessages --output text
+   ```
+
+The check passes when the list holds one message with `eventType` `product.created`. Its `eventId` equals `payload.id`. The dead-letter queue depth is 0. If the list is empty, look in the dispatcher terminal for a `dispatch batch` line. Its counts show whether the event arrived.
+
+### Clean up
+
+1. Stop the dispatcher with Ctrl+C. Then remove the target, the rule, both queues, and the bus.
+
+   ```sh
+   aws events remove-targets --rule core-api-dispatch --event-bus-name svix-webhooks-experiment --ids dispatch-queue
+   aws events delete-rule --name core-api-dispatch --event-bus-name svix-webhooks-experiment
+   aws sqs delete-queue --queue-url "$QUEUE_URL"
+   aws sqs delete-queue --queue-url "$DLQ_URL"
+   aws events delete-event-bus --name svix-webhooks-experiment
+   ```
+
+2. Stop the containers and delete the database volume.
+
+   ```sh
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
    ```

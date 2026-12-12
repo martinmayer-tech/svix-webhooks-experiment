@@ -1,0 +1,113 @@
+# RAVINTIO Component Manifest
+id: "webhook-dispatcher"
+name: "Webhook Dispatcher"
+feature: "0000021-svix-webhook-dispatch"
+version: "0.4.0"
+status: "active"
+type: "microservice"
+domain: "webhooks"
+summary: "Moves core-api events from an SQS queue behind EventBridge into Svix."
+systemContext: "An EventBridge rule sends each core-api event to an SQS queue. The dispatcher reads the queue and creates one Svix message per event in every partner application. Svix then delivers the webhooks."
+responsibilities:
+  - "Create or update the 11 event types in Svix at start, each with its JSON Schema (ADR-0014)"
+  - "Long-poll the dispatch queue and validate each EventBridge event against api-events (ADR-0013)"
+  - "Send each event to every Svix application, with eventId set to Detail.id, and count 409 as sent (ADR-0014)"
+  - "Delete a queue message only after every send succeeds"
+  - "Read the SQS and Svix settings, and stop the start on a bad value (ADR-0015)"
+  - "Serve GET /health"
+exceptions:
+  - "Must not persist data to any database"
+  - "Must not write to Svix PostgreSQL except through the Svix API"
+  - "Must not log a payload or the Svix token"
+purpose:
+  notResponsibleFor:
+    - "Creating partner applications and endpoints, which partner-portal owns"
+    - "Publishing events, which core-api owns"
+    - "The event schemas, which api-events owns"
+    - "Webhook delivery and retries to partner endpoints, which Svix server owns"
+    - "Creating the SQS queue and the EventBridge rule"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "fastify"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "aws"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  apiSpec: "none"
+  inputs:
+    - name: "SQS dispatch queue"
+      type: "event"
+      description: "EventBridge events with source core-api. detail follows its api-events schema"
+    - name: "/health"
+      type: "http"
+      description: "Public liveness check"
+  outputs:
+    - name: "Svix event types"
+      type: "http"
+      description: "11 event types, each with its schema under schemas['1']"
+    - name: "Svix messages"
+      type: "http"
+      description: "One message per event per application. eventType is detail.type, eventId is detail.id, payload is detail"
+  consumedBy: []
+  consumes:
+    - "api-events"
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "Event type upsert, the SQS consumer, the Svix sender, settings, and health"
+    - "A test fake for EventBridge and SQS, and system tests against a real Svix server"
+    - "A Compose file for Svix on the Mac"
+  outOfScope:
+    - "Partner applications and endpoints, which roadmap row 5 adds"
+    - "Tracing, which roadmap row 7 adds"
+    - "Infrastructure as code for the queue and the rule"
+  deferred: []
+risk:
+  level: "medium"
+  items:
+    - "0000021 R-001 the SQS fake drifts from the real protocol"
+    - "0000021 R-002 Svix server starts slowly or fails in CI"
+    - "0000021 R-003 a payload reaches the logs"
+    - "0000021 R-004 the Svix token or JWT secret lands in the repo or a log"
+    - "0000021 R-005 a partial fan-out failure resends to every application"
+    - "0000021 R-006 a poison message cycles until the redrive policy moves it"
+    - "0000021 R-007 the application list grows with partner count"
+quality:
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
+  testCoverage:
+    unit: 33
+    integration: 0
+    e2e: 3
+  techDebt: []
+  quirks:
+    - "Delivery is at least once, and a Svix 409 on a repeat eventId counts as sent (docs/quirks.md)"
+    - "The svix SDK has no eventType.update, so the registry creates first and upserts on 409 (docs/quirks.md)"
+    - "The Svix client takes requestTimeout, set to 5000 ms (docs/quirks.md)"
+    - "The fake AWS server ignores SigV4 and uses a 2 s visibility timeout (docs/quirks.md)"
+    - "The sender lists every Svix application for each batch and keeps 8 calls in flight (R-007, docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/_archive/0000021-svix-webhook-dispatch-2026-12-12"
+metadata:
+  createdAt: "2026-12-12T03:13:00Z"
+  updatedAt: "2026-12-12T03:25:20Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

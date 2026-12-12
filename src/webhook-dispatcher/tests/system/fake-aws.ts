@@ -1,0 +1,222 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { pathToFileURL } from 'node:url';
+
+// A test-only stand-in for an EventBridge bus whose rule targets an SQS queue (ADR-0013).
+// `core-api` sends `PutEvents` here, and the dispatcher long-polls the same queue with the SQS JSON protocol.
+// CI and this session have no AWS account. The Mac run guide checks a real bus, rule, and queue.
+
+const JSON_1_1 = 'application/x-amz-json-1.1';
+const JSON_1_0 = 'application/x-amz-json-1.0';
+const PUT_EVENTS = 'AWSEvents.PutEvents';
+const SQS_PREFIX = 'AmazonSQS.';
+// AWS caps PutEvents and ReceiveMessage at 10 items. The fake keeps both caps.
+const MAX_ITEMS = 10;
+// A short visibility timeout lets a test see a kept message return without a long wait.
+const VISIBILITY_MS = 2000;
+const POLL_STEP_MS = 25;
+
+interface QueuedMessage {
+  MessageId: string;
+  Body: string;
+  enqueuedAt: number;
+  /** Epoch ms before which a receive skips this message. */
+  visibleAt: number;
+  receiptHandle?: string;
+  receiveCount: number;
+}
+
+function send(response: ServerResponse, status: number, body: unknown, contentType = 'application/json'): void {
+  response.writeHead(status, { 'content-type': contentType });
+  response.end(JSON.stringify(body));
+}
+
+// The SDK reads the error type from `__type` in a JSON error body.
+function awsError(response: ServerResponse, contentType: string, status: number, type: string, message: string): void {
+  send(response, status, { __type: type, message }, contentType);
+}
+
+async function readBody(request: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+function md5(text: string): string {
+  return createHash('md5').update(text, 'utf8').digest('hex');
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Builds the fake. The queue lives in memory. */
+export function createFakeAws(): Server {
+  const queue: QueuedMessage[] = [];
+
+  function enqueue(body: string): QueuedMessage {
+    const now = Date.now();
+    const message: QueuedMessage = { MessageId: randomUUID(), Body: body, enqueuedAt: now, visibleAt: now, receiveCount: 0 };
+    queue.push(message);
+    return message;
+  }
+
+  // An EventBridge rule with an SQS target sends the whole event, not just its Detail.
+  function ruleTarget(entry: Record<string, string>, account: string, region: string): void {
+    if (entry['Source'] !== 'core-api') return;
+    enqueue(
+      JSON.stringify({
+        version: '0',
+        id: randomUUID(),
+        'detail-type': entry['DetailType'],
+        source: entry['Source'],
+        account,
+        time: new Date().toISOString(),
+        region,
+        resources: [],
+        detail: JSON.parse(entry['Detail'] ?? 'null') as unknown,
+      }),
+    );
+  }
+
+  function putEvents(body: unknown, response: ServerResponse): void {
+    const entries = (body as { Entries?: unknown } | null)?.Entries;
+    if (!Array.isArray(entries) || entries.length < 1 || entries.length > MAX_ITEMS) {
+      awsError(response, JSON_1_1, 400, 'ValidationException', `Entries must hold 1 to ${MAX_ITEMS} items.`);
+      return;
+    }
+    for (const entry of entries as Record<string, string>[]) {
+      for (const field of ['Source', 'DetailType', 'Detail', 'EventBusName']) {
+        if (typeof entry[field] !== 'string' || entry[field] === '') {
+          awsError(response, JSON_1_1, 400, 'ValidationException', `Entries.${field} must be a non-empty string.`);
+          return;
+        }
+      }
+    }
+    for (const entry of entries as Record<string, string>[]) ruleTarget(entry, '000000000000', 'eu-west-2');
+    send(response, 200, { FailedEntryCount: 0, Entries: entries.map(() => ({ EventId: randomUUID() })) }, JSON_1_1);
+  }
+
+  function takeVisible(max: number): QueuedMessage[] {
+    const now = Date.now();
+    const taken = queue.filter((message) => message.visibleAt <= now).slice(0, max);
+    for (const message of taken) {
+      message.visibleAt = now + VISIBILITY_MS;
+      message.receiptHandle = randomUUID();
+      message.receiveCount += 1;
+    }
+    return taken;
+  }
+
+  async function receiveMessage(body: Record<string, unknown>, response: ServerResponse): Promise<void> {
+    const max = Number(body['MaxNumberOfMessages'] ?? 1);
+    const waitSeconds = Number(body['WaitTimeSeconds'] ?? 0);
+    if (!Number.isInteger(max) || max < 1 || max > MAX_ITEMS) {
+      awsError(response, JSON_1_0, 400, 'InvalidParameterValue', `MaxNumberOfMessages must be 1 to ${MAX_ITEMS}.`);
+      return;
+    }
+    const deadline = Date.now() + waitSeconds * 1000;
+    let taken = takeVisible(max);
+    while (taken.length === 0 && Date.now() < deadline) {
+      await sleep(POLL_STEP_MS);
+      taken = takeVisible(max);
+    }
+    const Messages = taken.map((message) => ({
+      MessageId: message.MessageId,
+      ReceiptHandle: message.receiptHandle,
+      MD5OfBody: md5(message.Body),
+      Body: message.Body,
+    }));
+    send(response, 200, Messages.length > 0 ? { Messages } : {}, JSON_1_0);
+  }
+
+  function deleteMessage(body: Record<string, unknown>, response: ServerResponse): void {
+    const index = queue.findIndex((message) => message.receiptHandle === body['ReceiptHandle']);
+    if (index === -1) {
+      awsError(response, JSON_1_0, 400, 'ReceiptHandleIsInvalid', 'The receipt handle is not valid.');
+      return;
+    }
+    queue.splice(index, 1);
+    send(response, 200, {}, JSON_1_0);
+  }
+
+  async function awsCall(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const target = String(request.headers['x-amz-target'] ?? '');
+    const contentType = target === PUT_EVENTS ? JSON_1_1 : JSON_1_0;
+    if (!request.headers['content-type']?.startsWith(contentType)) {
+      awsError(response, contentType, 400, 'SerializationException', `The content type must be ${contentType}.`);
+      return;
+    }
+    // The fake does not check the SigV4 signature. The tests pass dummy keys, and the SDK owns signing.
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(await readBody(request)) as Record<string, unknown>;
+    } catch {
+      awsError(response, contentType, 400, 'SerializationException', 'The body is not valid JSON.');
+      return;
+    }
+    switch (target) {
+      case PUT_EVENTS:
+        putEvents(body, response);
+        return;
+      case `${SQS_PREFIX}ReceiveMessage`:
+        await receiveMessage(body, response);
+        return;
+      case `${SQS_PREFIX}DeleteMessage`:
+        deleteMessage(body, response);
+        return;
+      case `${SQS_PREFIX}SendMessage`: {
+        const message = enqueue(String(body['MessageBody'] ?? ''));
+        send(response, 200, { MessageId: message.MessageId, MD5OfMessageBody: md5(message.Body) }, JSON_1_0);
+        return;
+      }
+      default:
+        awsError(response, contentType, 400, 'UnknownOperationException', `The fake does not support ${target}.`);
+    }
+  }
+
+  async function route(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const url = new URL(request.url ?? '/', 'http://fake');
+    if (request.method === 'POST' && request.headers['x-amz-target'] !== undefined) {
+      await awsCall(request, response);
+      return;
+    }
+    // The routes below start with `_` and exist only for the tests. AWS has no such routes.
+    const key = `${request.method} ${url.pathname}`;
+    switch (key) {
+      case 'GET /_health':
+        send(response, 200, { status: 'ok' });
+        return;
+      case 'POST /_enqueue': {
+        const message = enqueue(await readBody(request));
+        send(response, 200, { messageId: message.MessageId, enqueuedAt: message.enqueuedAt });
+        return;
+      }
+      case 'GET /_queue':
+        send(response, 200, {
+          depth: queue.length,
+          messages: queue.map(({ MessageId, enqueuedAt, receiveCount }) => ({ MessageId, enqueuedAt, receiveCount })),
+        });
+        return;
+      default:
+        send(response, 404, { message: `No route for ${key}.` });
+    }
+  }
+
+  return createServer((request, response) => {
+    route(request, response).catch((error: unknown) => {
+      send(response, 500, { message: error instanceof Error ? error.message : String(error) });
+    });
+  });
+}
+
+// Run as a script, the fake listens on loopback only. `playwright.config.ts` starts it this way.
+const isEntry = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isEntry) {
+  const port = Number(process.env['FAKE_AWS_PORT'] ?? 4020);
+  const server = createFakeAws();
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`fake AWS listening on http://127.0.0.1:${port}`);
+  });
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(signal, () => server.close(() => process.exit(0)));
+  }
+}

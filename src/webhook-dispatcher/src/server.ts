@@ -1,0 +1,63 @@
+import { buildApp } from './app.js';
+import { createConsumer } from './consumer.js';
+import { registerEventTypes } from './registry.js';
+import { createSender } from './sender.js';
+import { createQueueApi } from './sqs-api.js';
+import { loadDispatcherSettings, type DispatcherSettings } from './settings.js';
+import { createSvixApis } from './svix-api.js';
+
+async function main(): Promise<void> {
+  let settings: DispatcherSettings;
+  try {
+    settings = loadDispatcherSettings(process.env);
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exit(1);
+  }
+
+  // The token goes only to the Svix client. Nothing here prints it.
+  const svix = createSvixApis(settings.svixServerUrl, settings.svixAuthToken);
+  try {
+    await registerEventTypes(svix.eventTypes);
+  } catch (error) {
+    console.error(`Event type registration failed against ${new URL(settings.svixServerUrl).origin}: ${(error as Error).message}`);
+    process.exit(1);
+  }
+
+  const app = buildApp({ logger: true });
+  const consumer = createConsumer({
+    queue: createQueueApi({
+      queueUrl: settings.queueUrl,
+      region: settings.region,
+      ...(settings.sqsEndpoint === undefined ? {} : { endpoint: settings.sqsEndpoint }),
+    }),
+    sender: createSender(svix.messages),
+    logger: app.log,
+    waitSeconds: settings.waitSeconds,
+  });
+
+  let shuttingDown = false;
+  const shutdown = async (): Promise<void> => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    await consumer.stop();
+    await app.close();
+    process.exit(0);
+  };
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => {
+      shutdown().catch((error: unknown) => {
+        console.error(`Shutdown failed: ${(error as Error).message}`);
+        process.exit(1);
+      });
+    });
+  }
+
+  await app.listen({ port: settings.port, host: settings.host });
+  consumer.start();
+}
+
+main().catch((error: unknown) => {
+  console.error(`Dispatcher failed to start: ${(error as Error).message}`);
+  process.exit(1);
+});

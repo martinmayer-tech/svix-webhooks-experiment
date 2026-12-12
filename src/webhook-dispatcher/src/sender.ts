@@ -1,0 +1,78 @@
+import type { EventDetail } from './types.js';
+import { isConflict } from './types.js';
+
+export interface SvixMessage {
+  eventType: string;
+  eventId: string;
+  payload: EventDetail;
+}
+
+export interface SvixMessageApi {
+  listApplicationIds(): Promise<string[]>;
+  createMessage(appId: string, message: SvixMessage, idempotencyKey: string): Promise<void>;
+}
+
+export type SendOutcome = 'sent' | 'skipped' | 'failed';
+
+export interface SendResult {
+  id: string;
+  type: string;
+  outcome: SendOutcome;
+}
+
+export interface Sender {
+  sendBatch(events: EventDetail[]): Promise<SendResult[]>;
+}
+
+/** Sends one event to one application. True when Svix accepted it or already holds the same event id. */
+async function sendToApp(api: SvixMessageApi, appId: string, event: EventDetail): Promise<boolean> {
+  const message: SvixMessage = { eventType: event.type, eventId: event.id, payload: event };
+  try {
+    await api.createMessage(appId, message, event.id);
+    return true;
+  } catch (error) {
+    return isConflict(error);
+  }
+}
+
+// A one-at-a-time loop grows the delay with each partner. An unbounded burst overloads Svix.
+// Eight calls in flight keeps the delay flat for a proof-sized partner count.
+const MAX_IN_FLIGHT = 8;
+
+/** Runs `work` on each item with at most `limit` calls in flight. Results keep input order. */
+async function mapWithLimit<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array<R>(items.length);
+  let next = 0;
+  async function worker(): Promise<void> {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await work(items[index] as T);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+export function createSender(api: SvixMessageApi): Sender {
+  return {
+    async sendBatch(events) {
+      let appIds: string[];
+      try {
+        appIds = await api.listApplicationIds();
+      } catch {
+        return events.map((event) => ({ id: event.id, type: event.type, outcome: 'failed' }));
+      }
+      if (appIds.length === 0) {
+        return events.map((event) => ({ id: event.id, type: event.type, outcome: 'skipped' }));
+      }
+      // One call per event and application. A retry after a failure meets 409 at the apps that accepted it.
+      const pairs = events.flatMap((event) => appIds.map((appId) => ({ event, appId })));
+      const accepted = await mapWithLimit(pairs, MAX_IN_FLIGHT, ({ event, appId }) => sendToApp(api, appId, event));
+      return events.map((event, index): SendResult => {
+        const own = accepted.slice(index * appIds.length, (index + 1) * appIds.length);
+        return { id: event.id, type: event.type, outcome: own.every(Boolean) ? 'sent' : 'failed' };
+      });
+    },
+  };
+}

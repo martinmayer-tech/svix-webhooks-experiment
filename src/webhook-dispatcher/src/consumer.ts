@@ -1,0 +1,146 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import { validateEvent } from '@svix-webhooks-experiment/api-events';
+import type { Sender, SendOutcome } from './sender.js';
+import type { EventDetail, Logger } from './types.js';
+
+export interface QueueMessage {
+  messageId: string;
+  receiptHandle: string;
+  body: string;
+}
+
+export interface QueueApi {
+  receive(maxMessages: number, waitSeconds: number): Promise<QueueMessage[]>;
+  delete(receiptHandle: string): Promise<void>;
+}
+
+export interface BatchCounts {
+  received: number;
+  sent: number;
+  skipped: number;
+  failed: number;
+  invalid: number;
+}
+
+export interface ConsumerOptions {
+  queue: QueueApi;
+  sender: Sender;
+  logger: Logger;
+  waitSeconds: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export interface Consumer {
+  runOnce(): Promise<BatchCounts>;
+  start(): void;
+  stop(): Promise<void>;
+}
+
+const BATCH_SIZE = 10;
+const POLL_ERROR_WAIT_MS = 1000;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function emptyCounts(): BatchCounts {
+  return { received: 0, sent: 0, skipped: 0, failed: 0, invalid: 0 };
+}
+
+/**
+ * Returns the event detail when the body is a valid core-api EventBridge event, or undefined.
+ * The check covers the JSON, the source, the detail-type, and the api-events schema.
+ */
+function parseEvent(body: string): EventDetail | undefined {
+  let envelope: unknown;
+  try {
+    envelope = JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+  if (!isRecord(envelope) || envelope['source'] !== 'core-api') return undefined;
+  const detail = envelope['detail'];
+  if (!isRecord(detail) || envelope['detail-type'] !== detail['type']) return undefined;
+  if (!validateEvent(detail).valid) return undefined;
+  return detail as unknown as EventDetail;
+}
+
+interface ValidEntry {
+  message: QueueMessage;
+  event: EventDetail;
+}
+
+export function createConsumer(options: ConsumerOptions): Consumer {
+  const { queue, sender, logger, waitSeconds } = options;
+  const sleep = options.sleep ?? delay;
+  let stopping = false;
+  let loop: Promise<void> | undefined;
+
+  // The log lines carry ids, types, and counts only. A payload, detail, or data field never reaches the logger.
+
+  // One failed delete must not stop the rest of the batch. SQS returns that message, and Svix refuses the repeat with 409.
+  async function deleteMessage(message: QueueMessage): Promise<void> {
+    try {
+      await queue.delete(message.receiptHandle);
+    } catch (error) {
+      logger.error({ messageId: message.messageId, error: (error as Error).message }, 'delete failed, SQS will return the message');
+    }
+  }
+
+  async function runOnce(): Promise<BatchCounts> {
+    const messages = await queue.receive(BATCH_SIZE, waitSeconds);
+    if (messages.length === 0) {
+      return emptyCounts();
+    }
+    const counts: BatchCounts = { ...emptyCounts(), received: messages.length };
+    const valid: ValidEntry[] = [];
+    for (const message of messages) {
+      const event = parseEvent(message.body);
+      if (event === undefined) {
+        counts.invalid += 1;
+        logger.error({ messageId: message.messageId }, 'event rejected: body failed validation');
+        await deleteMessage(message);
+      } else {
+        valid.push({ message, event });
+      }
+    }
+    if (valid.length > 0) {
+      // The sender returns one result per event, in input order.
+      const results = await sender.sendBatch(valid.map((entry) => entry.event));
+      for (const [index, { message, event }] of valid.entries()) {
+        const outcome: SendOutcome = results[index]?.outcome ?? 'failed';
+        counts[outcome] += 1;
+        if (outcome === 'failed') {
+          logger.error({ id: event.id, type: event.type }, 'dispatch failed, message kept for retry');
+        } else {
+          await deleteMessage(message);
+        }
+      }
+    }
+    logger.info({ ...counts }, 'dispatch batch');
+    return counts;
+  }
+
+  async function pollLoop(): Promise<void> {
+    while (!stopping) {
+      try {
+        await runOnce();
+      } catch (error) {
+        logger.error({ error: (error as Error).message }, 'poll failed, retrying');
+        await sleep(POLL_ERROR_WAIT_MS);
+      }
+    }
+  }
+
+  return {
+    runOnce,
+    start() {
+      if (loop !== undefined) return;
+      loop = pollLoop();
+    },
+    async stop() {
+      stopping = true;
+      await loop;
+    },
+  };
+}
