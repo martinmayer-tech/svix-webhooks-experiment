@@ -97,7 +97,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Wall clock (s) | `819` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
-| Agents spawned | `7` |
+| Agents spawned | `6` |
 | MCP calls | `0` |
 | Parallel task batches | `3` |
 | Notes | `none` |
@@ -185,6 +185,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Self-corrections: 1 (P3: the Compose Svix port bound to loopback) (2026-12-12T03:32:06Z)
 - Complete: P4 (2026-12-12T03:32:06Z)
+- Correction: P2 spawned 6 agents, not 7. The test-writer, implementer, and refactor ran on haiku, the cheaper tier. The 2 reviewers, the docs agent, and the P3 docs pass ran on the primary tier (2026-12-12T03:32:41Z)
 
 ---
 
@@ -195,10 +196,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Total phases completed | `5` |
 | Total wall clock | `4321` |
 | Total wall clock (s) | `259288` |
-| Total agents spawned | `8` |
+| Total agents spawned | `7` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `1` |
-| Primary tier agent calls | `8` |
-| Cheaper tier agent calls | `0` |
+| Primary tier agent calls | `4` |
+| Cheaper tier agent calls | `3` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
