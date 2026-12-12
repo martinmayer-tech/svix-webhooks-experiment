@@ -13,6 +13,9 @@ flowchart LR
     D[webhook-dispatcher] --> Q
     D --> A
     D --> S[Svix server]
+    O[Operator or partner] --> W[partner-portal]
+    W --> A
+    W --> S
 ```
 
 ## Edges
@@ -26,3 +29,6 @@ flowchart LR
 | webhook-dispatcher | Amazon SQS | `ReceiveMessage` and `DeleteMessage` over HTTPS | EventBridge events with source `core-api` |
 | webhook-dispatcher | api-events | Import | `EVENT_TYPES`, `loadSchema`, and `validateEvent` |
 | webhook-dispatcher | Svix server | Svix SDK over HTTP | Event type upsert, application list, and message create |
+| Operator or partner | partner-portal | REST and the portal page | `src/partner-portal/openapi.yaml` |
+| partner-portal | api-events | Import | `EVENT_TYPES` |
+| partner-portal | Svix server | Svix SDK over HTTP | Application, endpoint, header, and secret calls |

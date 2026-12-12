@@ -1,0 +1,49 @@
+# partner-portal: quirks
+
+## Svix ignores headers on create
+
+Svix server v1.105.0 drops `headers` in an endpoint create call. The portal sets them with `PUT .../headers/` after the create (ADR-0018). A system test checks that the stored header reaches the receiver.
+
+## Svix hides Authorization and X-Api-Key on read
+
+A read lists `Authorization` and `X-Api-Key` under `sensitive` with no value. The portal never reads header values back. It keeps the auth type, header name, and username in endpoint metadata, so a read can show them. The portal returns no header value, whether Svix masks it or not.
+
+## Svix masks only two header names
+
+A probe of Svix v1.105.0 showed that it masks only `Authorization` and `X-Api-Key` as sensitive. Svix leaves a custom key header, such as `X-Partner-Key`, in plain text. The Svix API returns its value to a holder of the Svix token. The portal never returns it. The Svix token stays an operator secret (R-009).
+
+## Svix refuses some header names
+
+Svix v1.105.0 refuses `Transfer-Encoding`, `Proxy-Authorization`, `Keep-Alive`, `TE`, `Upgrade`, `Content-Type`, `Content-Length`, `User-Agent`, and `X-Amz-*` headers. The portal returns 400 for these names, and for `Connection`, `Trailer`, `Host`, and the `svix-`, `x-svix-`, and `webhook-` prefixes. That way the partner gets a clear error and not a 502.
+
+## The portal rejects credentials in a URL
+
+A URL that holds a user name or password gets 400 that names `url`. A partner sets auth through the `auth` field, so the URL never carries a secret.
+
+## The Bearer scheme is case-insensitive
+
+The portal accepts `bearer`, `Bearer`, and `BEARER` in the `Authorization` header (RFC 9110).
+
+## A Svix fault logs two fields
+
+A Svix fault logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. The line holds no Svix message, header, or body.
+
+## Svix blocks private delivery addresses
+
+Svix refuses to deliver to loopback and private addresses unless `SVIX_WHITELIST_SUBNETS` allows them. Tests and the Mac guide set it to loopback. That setting is test-only. Production keeps the Svix default (ADR-0019, R-006).
+
+## Endpoints start disabled until headers land
+
+An endpoint with auth headers starts disabled. The portal writes the headers, then enables it. If either step fails, the portal deletes the endpoint and returns 502. A failed delete leaves the endpoint disabled, so no endpoint delivers without its auth. An endpoint with auth `none` starts enabled.
+
+## An empty event type list fails
+
+Svix rejects an empty `eventTypes` list. The portal omits the field when the partner sends none, and Svix then delivers every type. The contract requires at least one type when the field is present. A read returns an empty list to mean all types.
+
+## A token has no expiry
+
+A partner token stays valid until the operator reissues it. A reissue overwrites the stored hash, so the old token gets 401.
+
+## One extra Svix read for each partner call
+
+Each partner route reads the application to fetch the token hash (ADR-0017). A partner list reads every Svix application page by page (R-008).

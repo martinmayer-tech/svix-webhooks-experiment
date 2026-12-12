@@ -1,0 +1,93 @@
+# partner-portal: interface contract
+
+The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `GET /openapi.yaml`. The service listens on port 3200.
+
+## Operations
+
+The contract holds 12 operations. The service also serves the page at `GET /` and its script at `GET /app.js`.
+
+| Operation | Method and path | Caller | Result |
+|-----------|-----------------|--------|--------|
+| `getHealth` | `GET /health` | anyone | 200 `{ "status": "ok" }` |
+| `getContract` | `GET /openapi.yaml` | anyone | 200 with this contract |
+| `createPartner` | `POST /v1/partners` | operator | 201 with `id`, `name`, `createdAt`, and `token` |
+| `listPartners` | `GET /v1/partners` | operator | 200 with `data`. Items hold no token or hash |
+| `reissuePartnerToken` | `POST /v1/partners/{partnerId}/token` | operator | 200 with a new token. The old token gets 401 |
+| `listEventTypes` | `GET /v1/event-types` | partner | 200 with the 11 type names |
+| `createEndpoint` | `POST /v1/endpoints` | partner | 201 with the endpoint view |
+| `listEndpoints` | `GET /v1/endpoints` | partner | 200 with `data` |
+| `getEndpoint` | `GET /v1/endpoints/{endpointId}` | partner | 200 with the endpoint view |
+| `deleteEndpoint` | `DELETE /v1/endpoints/{endpointId}` | partner | 204 |
+| `replaceEndpointAuth` | `PUT /v1/endpoints/{endpointId}/auth` | partner | 200 with the endpoint view |
+| `getEndpointSecret` | `GET /v1/endpoints/{endpointId}/secret` | partner | 200 with `{ "key": "whsec_..." }` |
+
+The page and the script need no token. Both send `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff`.
+
+## Auth
+
+Every `/v1/` route needs `Authorization: Bearer {token}`. The Bearer scheme word matches in any letter case (RFC 9110).
+
+- Operator routes take the value of `PORTAL_OPERATOR_TOKEN`.
+- Partner routes take a partner token of the form `pp.{partnerId}.{secret}`.
+- A partner token on an operator route gets 401. The operator token on a partner route gets 401.
+- The portal compares tokens and SHA-256 digests with `timingSafeEqual`.
+- A partner route reads and writes only inside the partner's own Svix application.
+- An endpoint id from another application gets 404, the same as an unknown id.
+
+`/health`, `/openapi.yaml`, `/`, and `/app.js` need no token.
+
+## Endpoint auth options
+
+`auth.type` takes one of these values.
+
+| Type | Body fields | Svix header |
+|------|-------------|-------------|
+| `none` | none | none |
+| `bearer` | `token` | `Authorization: Bearer {token}` |
+| `apiKey` | `key`, optional `headerName` (default `X-API-Key`) | `{headerName}: {key}` |
+| `basic` | `username`, `password` | `Authorization: Basic {base64(username:password)}` |
+
+A `PUT .../auth` call replaces the headers. A switch to `none` clears them.
+
+## Endpoint view
+
+Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and `createdAt`. An empty `eventTypes` means every type. `auth` holds `type`, plus `headerName` for `apiKey` and `username` for `basic`. No reply holds a token, key, or password.
+
+## Validation
+
+- `url` is absolute and holds at most 2048 characters. It uses `https`, or `http` when `PORTAL_ALLOW_HTTP` is `true`. A URL with a user name or password gets 400 that names `url`.
+- `eventTypes` is optional, holds 1 to 11 unique names, and each name is one of the 11 event types.
+- A secret value holds 1 to 512 visible ASCII characters with no space.
+- `username` holds 1 to 128 visible ASCII characters with no colon.
+- `headerName` holds letters, digits, and hyphens, 1 to 64 characters, and starts with a letter.
+- A reserved `headerName` gets 400. The reserved names are `Authorization`, `Content-Type`, `Content-Length`, `Host`, `User-Agent`, `Connection`, `Keep-Alive`, `Proxy-Authorization`, `TE`, `Trailer`, `Transfer-Encoding`, and `Upgrade`. Any name with a `svix-`, `x-svix-`, `webhook-`, or `x-amz-` prefix also gets 400.
+- A partner name holds 1 to 100 characters. An id in a path must look like `app_` or `ep_` followed by letters or digits.
+
+## Errors
+
+Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" } }`. `details` lists `field` and `message` pairs.
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | The request breaks the contract. `details` names each field |
+| 401 | `UNAUTHORIZED` | The token is missing, malformed, unknown, or wrong |
+| 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist |
+| 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
+| 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only |
+
+## Write order on create
+
+An endpoint with auth headers starts disabled. The portal writes its headers, then enables it. If a step fails, the portal deletes the endpoint and returns 502.
+
+## Settings
+
+| Variable | Values | Default |
+|----------|--------|---------|
+| `SVIX_SERVER_URL` | An http or https URL | Required |
+| `SVIX_AUTH_TOKEN` | A Svix token | Required |
+| `PORTAL_OPERATOR_TOKEN` | 32 or more characters | Required |
+| `PORTAL_ALLOW_HTTP` | `true` or `false` | `false` |
+| `PORT` | 1 to 65535 | `3200` |
+| `HOST` | An address | `127.0.0.1` |
+
+A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value.

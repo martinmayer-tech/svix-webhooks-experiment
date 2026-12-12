@@ -126,3 +126,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Improve: REQ-401 to REQ-404: cycle 2: Bearer scheme in any case, a log line per Svix fault, and a wider reserved list: suite pass (2026-12-12T09:52:33Z)
 - Done: REQ-401 to REQ-404 improve cycle 2 (code, primary, high, 2026-12-12T09:52:33Z)
 - Tests run: REQ-401 to REQ-404 improve: 163 unit passed, typecheck and lint exit 0 (2026-12-12T09:52:33Z)
+- RED: U5-living-docs (2026-12-12T09:53:08Z)

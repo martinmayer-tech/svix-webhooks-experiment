@@ -35,7 +35,7 @@
 
 ## API Summary
 
-The portal serves 13 operations from `plan/current/openapi-spec.yaml`. It calls Svix through the `svix` SDK.
+The portal serves 12 contract operations and 2 page routes from `plan/current/openapi-spec.yaml`. It calls Svix through the `svix` SDK.
 
 | Interface | Direction | Operation | Feature |
 |-----------|-----------|-----------|---------|

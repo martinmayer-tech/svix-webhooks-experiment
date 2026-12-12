@@ -1,0 +1,122 @@
+# RAVINTIO Component Manifest
+id: "partner-portal"
+name: "Partner Portal"
+feature: "0000022-partner-portal"
+version: "0.5.0"
+status: "active"
+type: "microservice"
+domain: "webhooks"
+summary: "Lets operators onboard partners and partners register webhook endpoints, with an auth option for each, in Svix."
+systemContext: "A Fastify service and one web page that sit beside the Svix server. It creates one Svix application for each partner and the endpoints inside it. The dispatcher then sends each core-api event to those endpoints through Svix."
+responsibilities:
+  - "Create and list partner applications in Svix, and issue or reissue a one-time partner token (ADR-0017)"
+  - "Check each partner token in constant time and keep each partner inside their own application (ADR-0017)"
+  - "Create, list, read, delete, and change the auth of endpoints, with None, Bearer, API key, or Basic auth as Svix headers (ADR-0018)"
+  - "Start each endpoint that needs headers disabled, and enable it only after the headers land"
+  - "Return the Svix signing secret of an endpoint and the 11 event type names"
+  - "Serve the portal page with a strict content security policy, the contract, and GET /health"
+  - "Read the settings, and stop the start on a bad value"
+exceptions:
+  - "Must not persist data to any database besides Svix through the Svix API"
+  - "Must not return an auth secret or a token after creation"
+  - "Must not log a header value, a token, or a body"
+purpose:
+  notResponsibleFor:
+    - "Sending events to Svix, which webhook-dispatcher owns"
+    - "Publishing events, which core-api owns"
+    - "The event schemas and type names, which api-events owns"
+    - "Delivery, retries, and signing of webhooks, which the Svix server owns"
+    - "The partner receiver, BFF, and site, which roadmap row 6 adds"
+    - "Tracing, partner self sign-up, and rate limiting"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "fastify"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  apiSpec: "src/partner-portal/openapi.yaml"
+  inputs:
+    - name: "/v1/partners"
+      type: "http"
+      description: "Operator routes to create and list partners, and to reissue a partner token"
+    - name: "/v1/endpoints"
+      type: "http"
+      description: "Partner routes to register, list, read, delete, and change the auth of endpoints, and to read the signing secret and event types"
+    - name: "/ , /app.js, /openapi.yaml, /health"
+      type: "http"
+      description: "Public page, script, contract, and liveness check"
+  outputs:
+    - name: "Svix applications"
+      type: "http"
+      description: "One application for each partner, with metadata kind and tokenSha256"
+    - name: "Svix endpoints and headers"
+      type: "http"
+      description: "Endpoints with auth metadata and the auth header, set after the create"
+  consumedBy: []
+  consumes:
+    - "api-events"
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: true
+  dataContract: "src/partner-portal/docs/data-contract.md"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "The portal service, its OpenAPI contract, and its web page"
+    - "System and browser tests against a real Svix server, with a local receiver"
+    - "The CI change and the Mac guide steps"
+  outOfScope:
+    - "The receiver, BFF, and site, which roadmap row 6 adds"
+    - "Tracing, which roadmap row 7 adds"
+    - "Partner self sign-up, passwords, and single sign-on"
+    - "Rate limiting"
+  deferred: []
+risk:
+  level: "medium"
+  items:
+    - "0000022 R-001 a partner token or auth secret reaches a log line or a response body"
+    - "0000022 R-002 a partner reaches another partner's endpoint"
+    - "0000022 R-003 token checks leak timing"
+    - "0000022 R-004 CI cannot reach the test receiver from Svix"
+    - "0000022 R-005 a header write fails after the endpoint create"
+    - "0000022 R-006 a loopback allowlist reaches production"
+    - "0000022 R-007 the page runs injected script"
+    - "0000022 R-008 partner listing grows with every Svix application"
+    - "0000022 R-009 Svix returns a custom key header value to a Svix token holder"
+quality:
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
+  testCoverage:
+    unit: 163
+    integration: 0
+    e2e: 6
+  techDebt: []
+  quirks:
+    - "Svix ignores headers on endpoint create, so the portal sets them with a second call (docs/quirks.md)"
+    - "Svix masks only Authorization and X-Api-Key on read, so the portal keeps auth type and names in metadata and never returns a header value (docs/quirks.md)"
+    - "Svix refuses some header names, so the portal returns 400 for a longer reserved list (docs/quirks.md)"
+    - "Svix blocks private delivery addresses unless SVIX_WHITELIST_SUBNETS allows them (docs/quirks.md)"
+    - "An endpoint with auth headers starts disabled until its headers land (docs/quirks.md)"
+    - "Svix rejects an empty eventTypes list, so the portal omits it to mean all event types (docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/current"
+metadata:
+  createdAt: "2026-12-12T09:50:00Z"
+  updatedAt: "2026-12-12T09:50:00Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

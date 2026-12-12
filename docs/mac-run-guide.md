@@ -14,6 +14,7 @@
 | Full suite on macOS | `npm run lint && npm run typecheck && npm test && npm run test:system` | CI and the cloud session run Linux only | all |
 | EventBridge bus check | Follow the steps in [EventBridge bus check](#eventbridge-bus-check) | CI and the cloud session have no AWS account (ADR-0011) | core-api |
 | Svix dispatch check | Follow the steps in [Svix dispatch check](#svix-dispatch-check) | CI and the cloud session have no AWS account and no Docker daemon (ADR-0013, ADR-0015) | webhook-dispatcher |
+| Partner portal check | Follow the steps in [Partner portal check](#partner-portal-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0018, ADR-0019) | partner-portal |
 
 ## EventBridge bus check
 
@@ -264,4 +265,103 @@ The check passes when the list holds one message with `eventType` `product.creat
 
    ```sh
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
+   ```
+
+## Partner portal check
+
+This check proves the portal flow. A partner registers a Bearer endpoint. Svix then delivers a message to a receiver on the Mac with the Bearer header.
+
+The check needs these:
+
+- Docker with the Compose plugin.
+- Node 22, `curl`, and `openssl`.
+- Four terminals at the repo root.
+
+The check needs no AWS account. Each step names its command and its expected output. No step writes a token to a file in the repo. Choose any `{db-password}` and `{jwt-secret}` for the local run.
+
+### Set up
+
+1. In the first terminal, start Svix and PostgreSQL. `SVIX_WHITELIST_SUBNETS` lets Svix deliver to loopback. It is **test-only**. Never set it in production, because it allows server-side request forgery to loopback.
+
+   ```sh
+   export SVIX_DB_PASSWORD={db-password}
+   export SVIX_JWT_SECRET={jwt-secret}
+   export SVIX_WHITELIST_SUBNETS='["127.0.0.1/32"]'
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml up -d
+   ```
+
+   Expected output: the `postgres` and `svix` containers show `Started` or `Healthy`.
+
+2. Make a Svix token and an operator token in the shell. The command prints nothing.
+
+   ```sh
+   export SVIX_AUTH_TOKEN=$(docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T svix svix-server jwt generate | tr -d '\r' | sed 's/^Token (Bearer): //')
+   export PORTAL_OPERATOR_TOKEN=$(openssl rand -base64 32)
+   ```
+
+3. Start the portal. `PORTAL_ALLOW_HTTP=true` lets the portal register an `http` receiver URL. Expected output: a log line with `Server listening` and port 3200.
+
+   ```sh
+   PORTAL_ALLOW_HTTP=true SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
+   ```
+
+4. In the second terminal, start a receiver. It prints the `Authorization` header of each call. Expected output: `receiver ready` at once.
+
+   ```sh
+   node -e 'require("http").createServer((q,s)=>{console.log("Authorization:",q.headers.authorization);s.end("ok")}).listen(4000,"127.0.0.1",()=>console.log("receiver ready"))'
+   ```
+
+### Run
+
+1. In the third terminal, export the operator token again. Copy it from the first terminal with `echo $PORTAL_OPERATOR_TOKEN`. Then create a partner. Expected output: JSON with `id`, `name`, `createdAt`, and `token`. The `token` starts with `pp.`.
+
+   ```sh
+   export PORTAL_OPERATOR_TOKEN={operator-token}
+   curl -sS -X POST http://127.0.0.1:3200/v1/partners -H "Authorization: Bearer $PORTAL_OPERATOR_TOKEN" -H 'content-type: application/json' -d '{"name":"Check partner"}'
+   ```
+
+2. Copy the `token` and the `id` from the reply. The portal shows the token once.
+
+3. Open `http://127.0.0.1:3200/` in a browser. Expected output: a sign-in form that asks for the partner token. Paste the token and sign in. The page shows an empty endpoint list.
+
+4. Register a Bearer endpoint in the form.
+
+   - URL: `http://127.0.0.1:4000/`
+   - Auth type: `bearer`
+   - Token: `check-bearer-secret`
+
+   Expected output: the list shows the endpoint with auth type `bearer` and no secret.
+
+5. In the third terminal, send a test message to the partner application. Replace `{partner-id}` with the `id` from step 1.
+
+   ```sh
+   curl -sS -X POST http://127.0.0.1:8071/api/v1/app/{partner-id}/msg/ -H "Authorization: Bearer $SVIX_AUTH_TOKEN" -H 'content-type: application/json' -d '{"eventType":"product.created","eventId":"check-1","payload":{"id":"check-1"}}'
+   ```
+
+   Expected output: JSON with `eventType` `product.created`.
+
+### Check
+
+1. Look at the receiver terminal. Allow a few seconds for the delivery.
+
+The check passes when the receiver prints `Authorization: Bearer check-bearer-secret`. Svix also sends `svix-id`, `svix-timestamp`, and `svix-signature` headers.
+
+If the receiver prints nothing, the Svix container can't reach the Mac loopback. Docker Desktop runs Svix in a virtual machine. Find the address of the host, add it to the allowlist as a `/32`, and register the endpoint again with `http://host.docker.internal:4000/`. Bind the receiver to `0.0.0.0`.
+
+```sh
+docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T postgres getent hosts host.docker.internal
+```
+
+### Clean up
+
+1. Stop the portal and the receiver with Ctrl+C. Then stop the containers and delete the database volume.
+
+   ```sh
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
+   ```
+
+2. Unset the shell variables.
+
+   ```sh
+   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD
    ```

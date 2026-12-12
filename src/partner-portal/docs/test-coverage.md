@@ -1,0 +1,29 @@
+# partner-portal: test coverage
+
+The repo has no line coverage tool. This file counts tests per requirement.
+
+| Requirement | Unit tests (Vitest) | System tests (Playwright) |
+|-------------|---------------------|---------------------------|
+| Scaffold | 1 | none |
+| REQ-401 settings and health | 34 | none |
+| REQ-402 partner onboarding | 30 | Covered by the REQ-406 tests |
+| REQ-403 partner auth | 22 | Covered by the REQ-406 tests |
+| REQ-404 endpoint registration | 72 | Covered by the REQ-406 tests |
+| REQ-405 portal page | 4 | 3 browser tests |
+| REQ-406 system portal flow | none | 3 API tests |
+| NFR-001 registration latency | none | Covered by the REQ-406 tests |
+
+The total is 163 unit tests in 6 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+
+## Latency
+
+The registration test makes 20 registrations in turn against the local Svix server. The p95 time was 11 ms locally. The target is under 500 ms.
+
+## Commands
+
+- Unit tests: `npm test` at the repo root, or see [README.md](README.md).
+- System tests: see [README.md](README.md). They need a real Svix server with a loopback allowlist.
+
+## Criteria that other components cover
+
+- The Mac check in `docs/mac-run-guide.md` covers a delivery from the Compose Svix server to a receiver on the Mac. CI can't cover it.

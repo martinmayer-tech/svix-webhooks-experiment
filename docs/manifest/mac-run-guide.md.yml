@@ -18,6 +18,11 @@ sections:
   - "Run"
   - "Check"
   - "Clean up"
+  - "Partner portal check"
+  - "Set up"
+  - "Run"
+  - "Check"
+  - "Clean up"
 limits:
   words: 1500
   list_items: 40
