@@ -134,3 +134,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 297 passed, 0 failed (lint, typecheck, 250 unit, 47 system, exit 0 in a clean clone). Registration p95 9 ms, dispatch delay p95 1886 ms (2026-12-12T09:54:17Z)
 - Backlog: 0000039 filed. The dispatch delay p95 rose to 1886 ms because the local Svix server holds 49 applications from past test runs (2026-12-12T09:54:17Z)
 - Complete: P2 (2026-12-12T09:54:25Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T14:51:26Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Tests run: clean clone full suite: lint, typecheck, 250 unit, 47 system passed, exit 0, against Svix server v1.105.0 with a loopback allowlist. No OS gap line. Baseline check: no new failure (2026-12-12T14:53:51Z) (2026-12-12T14:53:51Z)
+- Rework: REQ-407 (U5-living-docs): the semantic check found no test for AC-1 or AC-2. A guide test now covers both and fails 2 of 6 on a mutated guide (2026-12-12T14:53:51Z) (2026-12-12T14:53:51Z)
