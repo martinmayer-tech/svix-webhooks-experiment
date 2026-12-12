@@ -131,3 +131,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5-living-docs (docs, primary, high, 2026-12-12T09:53:13Z)
 - Tests run: U5-living-docs: docs-check ship ok, docs-check check ok, prose-check ok on 15 files, version-files ok 0.5.0 (2026-12-12T09:53:13Z)
 - Batches: 4. U1 alone, U2 alone, U3 beside the U2 refactor, then U4, U5, and the improve reviews (2026-12-12T09:53:13Z)
+- Tests run: full suite: 289 passed, 0 failed (lint, typecheck, 250 unit, 47 system, exit 0 in a clean clone). Registration p95 9 ms, dispatch delay p95 1886 ms (2026-12-12T09:54:17Z)
+- Backlog: 0000039 filed. The dispatch delay p95 rose to 1886 ms because the local Svix server holds 49 applications from past test runs (2026-12-12T09:54:17Z)
