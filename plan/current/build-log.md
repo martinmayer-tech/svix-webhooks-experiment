@@ -79,14 +79,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:36:11Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:54:25Z` |
+| Wall clock | `18` |
+| Wall clock (s) | `1094` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
-| Agents spawned | `0` |
+| Agents spawned | `6` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `4` |
 | Notes | `none` |
 - RED: U1-portal-scaffold (2026-12-12T09:36:30Z)
 - GREEN: U1-portal-scaffold (2026-12-12T09:36:36Z)
@@ -133,3 +133,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Batches: 4. U1 alone, U2 alone, U3 beside the U2 refactor, then U4, U5, and the improve reviews (2026-12-12T09:53:13Z)
 - Tests run: full suite: 297 passed, 0 failed (lint, typecheck, 250 unit, 47 system, exit 0 in a clean clone). Registration p95 9 ms, dispatch delay p95 1886 ms (2026-12-12T09:54:17Z)
 - Backlog: 0000039 filed. The dispatch delay p95 rose to 1886 ms because the local Svix server holds 49 applications from past test runs (2026-12-12T09:54:17Z)
+- Complete: P2 (2026-12-12T09:54:25Z)
