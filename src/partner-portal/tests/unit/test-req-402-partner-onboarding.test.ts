@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
-import { createFakeSvix, SVIX_FAULT_SENTINEL, type FakeSvix } from './fake-svix.js';
+import { createFakeSvix, quietLogStream, SVIX_FAULT_SENTINEL, type FakeSvix } from './fake-svix.js';
 
 const OPERATOR_TOKEN = 'operator-test-token-0123456789abcdef';
 const TOKEN_PATTERN = /^pp\.app_[A-Za-z0-9]{1,64}\.[A-Za-z0-9_-]{43}$/;
@@ -34,7 +34,12 @@ let app: FastifyInstance;
 
 beforeEach(() => {
   svix = createFakeSvix();
-  app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp: false });
+  app = buildApp({
+    svix,
+    operatorToken: OPERATOR_TOKEN,
+    allowHttp: false,
+    logStream: quietLogStream(),
+  });
 });
 
 afterEach(async () => {
@@ -53,7 +58,11 @@ async function createPartner(name = 'Acme'): Promise<CreatedPartner> {
 }
 
 async function listEndpointsWith(token: string) {
-  return app.inject({ method: 'GET', url: '/v1/endpoints', headers: { authorization: `Bearer ${token}` } });
+  return app.inject({
+    method: 'GET',
+    url: '/v1/endpoints',
+    headers: { authorization: `Bearer ${token}` },
+  });
 }
 
 describe('req-402-partner-onboarding: AC-1 create returns the token once', () => {
@@ -162,7 +171,11 @@ describe('req-402-partner-onboarding: name bounds and body checks', () => {
   });
 
   it('req-402-partner-onboarding: create with no token gets 401 UNAUTHORIZED', async () => {
-    const res = await app.inject({ method: 'POST', url: '/v1/partners', payload: { name: 'Acme' } });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/partners',
+      payload: { name: 'Acme' },
+    });
 
     expect(res.statusCode).toBe(401);
     expect(res.json()).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
@@ -173,7 +186,9 @@ describe('req-402-partner-onboarding: name bounds and body checks', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/v1/partners',
-      headers: { authorization: 'Bearer wrong-operator-token-0123456789abcdef' },
+      headers: {
+        authorization: 'Bearer wrong-operator-token-0123456789abcdef',
+      },
       payload: { name: 'Acme' },
     });
 
@@ -184,7 +199,11 @@ describe('req-402-partner-onboarding: name bounds and body checks', () => {
 
 describe('req-402-partner-onboarding: AC-2 list hides tokens, and an empty list is empty', () => {
   it('req-402-partner-onboarding: AC-2 with no partner application the list is 200 with data []', async () => {
-    const res = await app.inject({ method: 'GET', url: '/v1/partners', headers: operatorHeaders });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/partners',
+      headers: operatorHeaders,
+    });
 
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ data: [] });
@@ -194,7 +213,11 @@ describe('req-402-partner-onboarding: AC-2 list hides tokens, and an empty list 
     await createPartner('Acme');
     await createPartner('Beta');
 
-    const res = await app.inject({ method: 'GET', url: '/v1/partners', headers: operatorHeaders });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/partners',
+      headers: operatorHeaders,
+    });
 
     expect(res.statusCode).toBe(200);
     const body = res.json() as PartnerListing;
@@ -208,7 +231,11 @@ describe('req-402-partner-onboarding: AC-2 list hides tokens, and an empty list 
   it('req-402-partner-onboarding: AC-2 the list holds no token and no tokenSha256', async () => {
     const partner = await createPartner('Acme');
 
-    const res = await app.inject({ method: 'GET', url: '/v1/partners', headers: operatorHeaders });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/partners',
+      headers: operatorHeaders,
+    });
 
     expect(res.body).not.toContain(partner.token);
     expect(res.body).not.toContain(secretOf(partner.token));
@@ -220,7 +247,11 @@ describe('req-402-partner-onboarding: AC-2 list hides tokens, and an empty list 
     await createPartner('Acme');
     await svix.createApplication('internal', { kind: 'other' });
 
-    const res = await app.inject({ method: 'GET', url: '/v1/partners', headers: operatorHeaders });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/partners',
+      headers: operatorHeaders,
+    });
 
     const body = res.json() as PartnerListing;
     expect(body.data.map((item) => item.name)).toEqual(['Acme']);
@@ -291,7 +322,9 @@ describe('req-402-partner-onboarding: AC-3 reissue', () => {
   });
 
   it('req-402-partner-onboarding: AC-3 reissue for an application that is not a partner gets 404 NOT_FOUND', async () => {
-    const internal = await svix.createApplication('internal', { kind: 'other' });
+    const internal = await svix.createApplication('internal', {
+      kind: 'other',
+    });
 
     const res = await app.inject({
       method: 'POST',
@@ -318,7 +351,10 @@ describe('req-402-partner-onboarding: AC-3 reissue', () => {
   it('req-402-partner-onboarding: AC-3 reissue with no token gets 401 UNAUTHORIZED', async () => {
     const partner = await createPartner('Acme');
 
-    const res = await app.inject({ method: 'POST', url: `/v1/partners/${partner.id}/token` });
+    const res = await app.inject({
+      method: 'POST',
+      url: `/v1/partners/${partner.id}/token`,
+    });
 
     expect(res.statusCode).toBe(401);
     expect(res.json()).toMatchObject({ error: { code: 'UNAUTHORIZED' } });

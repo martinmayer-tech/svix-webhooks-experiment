@@ -2,7 +2,7 @@ import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
-import { createFakeSvix, type FakeSvix } from './fake-svix.js';
+import { createFakeSvix, quietLogStream, type FakeSvix } from './fake-svix.js';
 
 const OPERATOR_TOKEN = 'operator-test-token-0123456789abcdef';
 const UNAUTHORIZED_MESSAGE = 'The token is missing or wrong.';
@@ -46,7 +46,12 @@ let app: FastifyInstance;
 
 beforeEach(() => {
   svix = createFakeSvix();
-  app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp: false });
+  app = buildApp({
+    svix,
+    operatorToken: OPERATOR_TOKEN,
+    allowHttp: false,
+    logStream: quietLogStream(),
+  });
 });
 
 afterEach(async () => {
@@ -92,12 +97,18 @@ describe('req-403-partner-auth: AC-1 missing or wrong token', () => {
     const res = await app.inject({ method: 'GET', url: '/v1/endpoints' });
 
     expect(res.statusCode).toBe(401);
-    expect(res.json()).toMatchObject({ error: { code: 'UNAUTHORIZED', message: UNAUTHORIZED_MESSAGE } });
+    expect(res.json()).toMatchObject({
+      error: { code: 'UNAUTHORIZED', message: UNAUTHORIZED_MESSAGE },
+    });
   });
 
   it('req-403-partner-auth: AC-1 GET /v1/endpoints with the token last character changed gets 401 UNAUTHORIZED', async () => {
     const partner = await createPartner('Acme');
-    const valid = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer(partner.token) });
+    const valid = await app.inject({
+      method: 'GET',
+      url: '/v1/endpoints',
+      headers: bearer(partner.token),
+    });
     const changed = await app.inject({
       method: 'GET',
       url: '/v1/endpoints',
@@ -130,7 +141,11 @@ describe('req-403-partner-auth: AC-1 missing or wrong token', () => {
   }
 
   it('req-403-partner-auth: AC-1 a malformed token gets 401 UNAUTHORIZED', async () => {
-    const res = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer('pp.app_1.short') });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/endpoints',
+      headers: bearer('pp.app_1.short'),
+    });
 
     expect(res.statusCode).toBe(401);
     expect(res.json()).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
@@ -148,7 +163,9 @@ describe('req-403-partner-auth: AC-1 missing or wrong token', () => {
   });
 
   it('req-403-partner-auth: AC-1 a well-formed token for an application that is not a partner gets 401 UNAUTHORIZED', async () => {
-    const internal = await svix.createApplication('internal', { kind: 'other' });
+    const internal = await svix.createApplication('internal', {
+      kind: 'other',
+    });
 
     const res = await app.inject({
       method: 'GET',
@@ -176,14 +193,22 @@ describe('req-403-partner-auth: AC-1 missing or wrong token', () => {
 
 describe('req-403-partner-auth: an operator token gets 401 on partner routes', () => {
   it('req-403-partner-auth: the operator token on GET /v1/endpoints gets 401', async () => {
-    const res = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: operatorHeaders });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/endpoints',
+      headers: operatorHeaders,
+    });
 
     expect(res.statusCode).toBe(401);
     expect(res.json()).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
   });
 
   it('req-403-partner-auth: the operator token on GET /v1/event-types gets 401', async () => {
-    const res = await app.inject({ method: 'GET', url: '/v1/event-types', headers: operatorHeaders });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/event-types',
+      headers: operatorHeaders,
+    });
 
     expect(res.statusCode).toBe(401);
     expect(res.json()).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
@@ -269,7 +294,9 @@ describe('req-403-partner-auth: AC-2 isolation between partners', () => {
     expect(res.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
     expect(before).toEqual({ Authorization: 'Bearer bt-b' });
     expect(svix.headersOf(partnerB.id, endpointB.id)).toEqual(before);
-    expect(svix.endpointMetadataOf(partnerB.id, endpointB.id)).toEqual({ authType: 'bearer' });
+    expect(svix.endpointMetadataOf(partnerB.id, endpointB.id)).toEqual({
+      authType: 'bearer',
+    });
   });
 
   it('req-403-partner-auth: AC-2 partner A reading the secret of the endpoint id of B gets 404', async () => {
@@ -284,7 +311,11 @@ describe('req-403-partner-auth: AC-2 isolation between partners', () => {
   });
 
   it('req-403-partner-auth: AC-2 partner A listing endpoints sees only its own endpoint', async () => {
-    const res = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer(partnerA.token) });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/endpoints',
+      headers: bearer(partnerA.token),
+    });
 
     expect(res.statusCode).toBe(200);
     const body = res.json() as { data: EndpointView[] };
@@ -310,9 +341,21 @@ describe('req-403-partner-auth: AC-3 no token in the logs', () => {
       });
       const partner = res.json() as CreatedPartner;
 
-      await logged.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer(partner.token) });
-      await logged.inject({ method: 'GET', url: '/v1/event-types', headers: bearer(partner.token) });
-      await logged.inject({ method: 'GET', url: '/v1/endpoints/ep_1', headers: bearer(partner.token) });
+      await logged.inject({
+        method: 'GET',
+        url: '/v1/endpoints',
+        headers: bearer(partner.token),
+      });
+      await logged.inject({
+        method: 'GET',
+        url: '/v1/event-types',
+        headers: bearer(partner.token),
+      });
+      await logged.inject({
+        method: 'GET',
+        url: '/v1/endpoints/ep_1',
+        headers: bearer(partner.token),
+      });
 
       const text = logs.text();
       expect(text).toContain('/v1/endpoints');
@@ -334,7 +377,11 @@ describe('req-403-partner-auth: AC-3 no token in the logs', () => {
     });
     const wrong = `pp.app_1.${UNKNOWN_SECRET}`;
     try {
-      await logged.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer(wrong) });
+      await logged.inject({
+        method: 'GET',
+        url: '/v1/endpoints',
+        headers: bearer(wrong),
+      });
 
       expect(logs.text()).not.toContain(UNKNOWN_SECRET);
       expect(logs.text()).not.toContain(wrong);

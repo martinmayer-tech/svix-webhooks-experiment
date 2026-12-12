@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadPortalSettings } from '../../src/settings.js';
-import { createFakeSvix, type FakeSvix } from './fake-svix.js';
+import { createFakeSvix, quietLogStream, type FakeSvix } from './fake-svix.js';
 
 const OPERATOR_TOKEN = 'operator-test-token-0123456789abcdef';
 const SVIX_TOKEN = 'svix-sentinel-token-value';
@@ -34,19 +34,71 @@ interface BadSetting {
 }
 
 const BAD_SETTINGS: BadSetting[] = [
-  { label: 'an operator token of 10 characters', variable: 'PORTAL_OPERATOR_TOKEN', env: { PORTAL_OPERATOR_TOKEN: 'a1b2c3d4e5' } },
-  { label: 'an operator token of 31 characters', variable: 'PORTAL_OPERATOR_TOKEN', env: { PORTAL_OPERATOR_TOKEN: 'x'.repeat(31) } },
-  { label: 'an empty operator token', variable: 'PORTAL_OPERATOR_TOKEN', env: { PORTAL_OPERATOR_TOKEN: '' } },
-  { label: 'a missing operator token', variable: 'PORTAL_OPERATOR_TOKEN', env: { PORTAL_OPERATOR_TOKEN: undefined } },
-  { label: 'a missing Svix token', variable: 'SVIX_AUTH_TOKEN', env: { SVIX_AUTH_TOKEN: undefined } },
-  { label: 'an empty Svix token', variable: 'SVIX_AUTH_TOKEN', env: { SVIX_AUTH_TOKEN: '' } },
-  { label: 'a missing Svix server URL', variable: 'SVIX_SERVER_URL', env: { SVIX_SERVER_URL: undefined } },
-  { label: 'an ftp Svix server URL', variable: 'SVIX_SERVER_URL', env: { SVIX_SERVER_URL: 'ftp://svix.example' } },
-  { label: 'a Svix server URL with no scheme', variable: 'SVIX_SERVER_URL', env: { SVIX_SERVER_URL: 'svix.example' } },
-  { label: 'a relative Svix server URL', variable: 'SVIX_SERVER_URL', env: { SVIX_SERVER_URL: '/relative/path' } },
-  { label: 'a PORTAL_ALLOW_HTTP of yes', variable: 'PORTAL_ALLOW_HTTP', env: { PORTAL_ALLOW_HTTP: 'yes' } },
-  { label: 'a PORTAL_ALLOW_HTTP of TRUE', variable: 'PORTAL_ALLOW_HTTP', env: { PORTAL_ALLOW_HTTP: 'TRUE' } },
-  { label: 'a PORTAL_ALLOW_HTTP of 1', variable: 'PORTAL_ALLOW_HTTP', env: { PORTAL_ALLOW_HTTP: '1' } },
+  {
+    label: 'an operator token of 10 characters',
+    variable: 'PORTAL_OPERATOR_TOKEN',
+    env: { PORTAL_OPERATOR_TOKEN: 'a1b2c3d4e5' },
+  },
+  {
+    label: 'an operator token of 31 characters',
+    variable: 'PORTAL_OPERATOR_TOKEN',
+    env: { PORTAL_OPERATOR_TOKEN: 'x'.repeat(31) },
+  },
+  {
+    label: 'an empty operator token',
+    variable: 'PORTAL_OPERATOR_TOKEN',
+    env: { PORTAL_OPERATOR_TOKEN: '' },
+  },
+  {
+    label: 'a missing operator token',
+    variable: 'PORTAL_OPERATOR_TOKEN',
+    env: { PORTAL_OPERATOR_TOKEN: undefined },
+  },
+  {
+    label: 'a missing Svix token',
+    variable: 'SVIX_AUTH_TOKEN',
+    env: { SVIX_AUTH_TOKEN: undefined },
+  },
+  {
+    label: 'an empty Svix token',
+    variable: 'SVIX_AUTH_TOKEN',
+    env: { SVIX_AUTH_TOKEN: '' },
+  },
+  {
+    label: 'a missing Svix server URL',
+    variable: 'SVIX_SERVER_URL',
+    env: { SVIX_SERVER_URL: undefined },
+  },
+  {
+    label: 'an ftp Svix server URL',
+    variable: 'SVIX_SERVER_URL',
+    env: { SVIX_SERVER_URL: 'ftp://svix.example' },
+  },
+  {
+    label: 'a Svix server URL with no scheme',
+    variable: 'SVIX_SERVER_URL',
+    env: { SVIX_SERVER_URL: 'svix.example' },
+  },
+  {
+    label: 'a relative Svix server URL',
+    variable: 'SVIX_SERVER_URL',
+    env: { SVIX_SERVER_URL: '/relative/path' },
+  },
+  {
+    label: 'a PORTAL_ALLOW_HTTP of yes',
+    variable: 'PORTAL_ALLOW_HTTP',
+    env: { PORTAL_ALLOW_HTTP: 'yes' },
+  },
+  {
+    label: 'a PORTAL_ALLOW_HTTP of TRUE',
+    variable: 'PORTAL_ALLOW_HTTP',
+    env: { PORTAL_ALLOW_HTTP: 'TRUE' },
+  },
+  {
+    label: 'a PORTAL_ALLOW_HTTP of 1',
+    variable: 'PORTAL_ALLOW_HTTP',
+    env: { PORTAL_ALLOW_HTTP: '1' },
+  },
   { label: 'a PORT of 0', variable: 'PORT', env: { PORT: '0' } },
   { label: 'a PORT of 65536', variable: 'PORT', env: { PORT: '65536' } },
   { label: 'a PORT of abc', variable: 'PORT', env: { PORT: 'abc' } },
@@ -76,7 +128,11 @@ describe('req-401-portal-settings-and-health: settings load with defaults', () =
       HOST: '0.0.0.0',
     });
 
-    expect(settings).toMatchObject({ allowHttp: true, port: 4100, host: '0.0.0.0' });
+    expect(settings).toMatchObject({
+      allowHttp: true,
+      port: 4100,
+      host: '0.0.0.0',
+    });
   });
 
   it('req-401-portal-settings-and-health: AC-1 PORTAL_ALLOW_HTTP of false gives allowHttp false', () => {
@@ -120,7 +176,10 @@ describe('req-401-portal-settings-and-health: a missing or bad value stops the s
 
   it('req-401-portal-settings-and-health: AC-2 a bad Svix server URL does not echo the valid Svix token', () => {
     const message = messageOf(() =>
-      loadPortalSettings({ ...requiredEnv(), SVIX_SERVER_URL: 'ftp://svix.example' }),
+      loadPortalSettings({
+        ...requiredEnv(),
+        SVIX_SERVER_URL: 'ftp://svix.example',
+      }),
     );
 
     expect(message).not.toContain(SVIX_TOKEN);
@@ -133,7 +192,12 @@ describe('req-401-portal-settings-and-health: AC-3 health', () => {
 
   beforeEach(() => {
     svix = createFakeSvix();
-    app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp: false });
+    app = buildApp({
+      svix,
+      operatorToken: OPERATOR_TOKEN,
+      allowHttp: false,
+      logStream: quietLogStream(),
+    });
   });
 
   afterEach(async () => {
@@ -165,7 +229,12 @@ describe('req-401-portal-settings-and-health: public page and contract routes', 
 
   beforeEach(() => {
     svix = createFakeSvix();
-    app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp: false });
+    app = buildApp({
+      svix,
+      operatorToken: OPERATOR_TOKEN,
+      allowHttp: false,
+      logStream: quietLogStream(),
+    });
   });
 
   afterEach(async () => {
@@ -177,7 +246,7 @@ describe('req-401-portal-settings-and-health: public page and contract routes', 
 
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toMatch(/^text\/html/);
-    expect(res.body).toContain('<script src="/app.js"></script>');
+    expect(res.body).toContain('<script src="/app.js" defer></script>');
     expect(res.body).toBe(readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8'));
   });
 

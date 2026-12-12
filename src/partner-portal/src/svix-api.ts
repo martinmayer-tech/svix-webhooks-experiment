@@ -37,7 +37,12 @@ async function readAll<T>(fetchPage: (iterator: string | null) => Promise<Page<T
 }
 
 function toPartnerApp(app: ApplicationOut): PartnerApp {
-  return { id: app.id, name: app.name, createdAt: app.createdAt, metadata: { ...app.metadata } };
+  return {
+    id: app.id,
+    name: app.name,
+    createdAt: app.createdAt,
+    metadata: { ...app.metadata },
+  };
 }
 
 // Svix reports null for "every event type". The port uses an empty list for that.
@@ -54,7 +59,10 @@ function toEndpointRecord(endpoint: EndpointOut): EndpointRecord {
 
 /** Builds the portal's Svix port. The token goes only to the Svix client. */
 export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
-  const svix = new Svix(token, { serverUrl, requestTimeout: REQUEST_TIMEOUT_MS });
+  const svix = new Svix(token, {
+    serverUrl,
+    requestTimeout: REQUEST_TIMEOUT_MS,
+  });
   return {
     async createApplication(name, metadata) {
       return toPartnerApp(await svix.application.create({ name, metadata }));
@@ -76,6 +84,7 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
         description: input.description,
         eventTypes: input.eventTypes.length > 0 ? input.eventTypes : null,
         metadata: input.metadata,
+        disabled: input.disabled,
       });
       return toEndpointRecord(endpoint);
     },
@@ -93,6 +102,9 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
     async setEndpointHeaders(appId, endpointId, headers) {
       // Svix 1.105 ignores headers on create, so they are written here with a separate PUT.
       await svix.endpoint.setHeaders(appId, endpointId, { headers });
+    },
+    async setEndpointDisabled(appId, endpointId, disabled) {
+      await svix.endpoint.patch(appId, endpointId, { disabled });
     },
     async deleteEndpoint(appId, endpointId) {
       try {

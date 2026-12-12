@@ -2,7 +2,7 @@ import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
-import { createFakeSvix, SVIX_FAULT_SENTINEL, type FakeSvix } from './fake-svix.js';
+import { createFakeSvix, quietLogStream, SVIX_FAULT_SENTINEL, type FakeSvix } from './fake-svix.js';
 
 const OPERATOR_TOKEN = 'operator-test-token-0123456789abcdef';
 const UPSTREAM_MESSAGE = 'The webhook service failed.';
@@ -33,7 +33,11 @@ interface EndpointView {
 }
 
 interface ErrorBody {
-  error: { code: string; message: string; details?: { field: string; message: string }[] };
+  error: {
+    code: string;
+    message: string;
+    details?: { field: string; message: string }[];
+  };
 }
 
 const operatorHeaders = { authorization: `Bearer ${OPERATOR_TOKEN}` };
@@ -48,7 +52,12 @@ let partner: CreatedPartner;
 
 beforeEach(async () => {
   svix = createFakeSvix();
-  app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp: false });
+  app = buildApp({
+    svix,
+    operatorToken: OPERATOR_TOKEN,
+    allowHttp: false,
+    logStream: quietLogStream(),
+  });
   const res = await app.inject({
     method: 'POST',
     url: '/v1/partners',
@@ -63,7 +72,12 @@ afterEach(async () => {
 });
 
 function register(payload: Record<string, unknown>, token: string = partner.token) {
-  return app.inject({ method: 'POST', url: '/v1/endpoints', headers: bearer(token), payload });
+  return app.inject({
+    method: 'POST',
+    url: '/v1/endpoints',
+    headers: bearer(token),
+    payload,
+  });
 }
 
 async function registerOk(payload: Record<string, unknown>): Promise<EndpointView> {
@@ -152,7 +166,11 @@ describe('req-404-endpoint-registration: AC-1 each auth option maps to its heade
 });
 
 describe('req-404-endpoint-registration: AC-2 bad input names the field', () => {
-  const BAD_CASES: { label: string; payload: Record<string, unknown>; field: string }[] = [
+  const BAD_CASES: {
+    label: string;
+    payload: Record<string, unknown>;
+    field: string;
+  }[] = [
     {
       label: 'an ftp URL',
       payload: { url: 'ftp://hooks.example.com/in', auth: { type: 'none' } },
@@ -165,17 +183,27 @@ describe('req-404-endpoint-registration: AC-2 bad input names the field', () => 
     },
     {
       label: 'the event type foo.bar',
-      payload: { url: PARTNER_URL, eventTypes: ['foo.bar'], auth: { type: 'none' } },
+      payload: {
+        url: PARTNER_URL,
+        eventTypes: ['foo.bar'],
+        auth: { type: 'none' },
+      },
       field: 'eventTypes',
     },
     {
       label: 'the header name Svix-Id',
-      payload: { url: PARTNER_URL, auth: { type: 'apiKey', headerName: 'Svix-Id', key: 'k1' } },
+      payload: {
+        url: PARTNER_URL,
+        auth: { type: 'apiKey', headerName: 'Svix-Id', key: 'k1' },
+      },
       field: 'headerName',
     },
     {
       label: 'a username with a colon',
-      payload: { url: PARTNER_URL, auth: { type: 'basic', username: 'a:b', password: 'p1' } },
+      payload: {
+        url: PARTNER_URL,
+        auth: { type: 'basic', username: 'a:b', password: 'p1' },
+      },
       field: 'username',
     },
   ];
@@ -214,7 +242,12 @@ describe('req-404-endpoint-registration: input rules', () => {
   });
 
   it('req-404-endpoint-registration: an http URL is accepted when PORTAL_ALLOW_HTTP is true', async () => {
-    const httpApp = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp: true });
+    const httpApp = buildApp({
+      svix,
+      operatorToken: OPERATOR_TOKEN,
+      allowHttp: true,
+      logStream: quietLogStream(),
+    });
     try {
       const res = await httpApp.inject({
         method: 'POST',
@@ -247,8 +280,16 @@ describe('req-404-endpoint-registration: input rules', () => {
   });
 
   it('req-404-endpoint-registration: a description of 200 characters is accepted and 201 is rejected', async () => {
-    const ok = await register({ url: PARTNER_URL, description: 'd'.repeat(200), auth: { type: 'none' } });
-    const tooLong = await register({ url: PARTNER_URL, description: 'd'.repeat(201), auth: { type: 'none' } });
+    const ok = await register({
+      url: PARTNER_URL,
+      description: 'd'.repeat(200),
+      auth: { type: 'none' },
+    });
+    const tooLong = await register({
+      url: PARTNER_URL,
+      description: 'd'.repeat(201),
+      auth: { type: 'none' },
+    });
 
     expect(ok.statusCode).toBe(201);
     expect(tooLong.statusCode).toBe(400);
@@ -288,7 +329,11 @@ describe('req-404-endpoint-registration: input rules', () => {
   });
 
   it('req-404-endpoint-registration: an explicit empty eventTypes list gets 400 naming eventTypes', async () => {
-    const res = await register({ url: PARTNER_URL, eventTypes: [], auth: { type: 'none' } });
+    const res = await register({
+      url: PARTNER_URL,
+      eventTypes: [],
+      auth: { type: 'none' },
+    });
 
     expect(res.statusCode).toBe(400);
     const body = res.json() as ErrorBody;
@@ -296,7 +341,11 @@ describe('req-404-endpoint-registration: input rules', () => {
   });
 
   it('req-404-endpoint-registration: an extra top-level property gets 400 naming that property', async () => {
-    const res = await register({ url: PARTNER_URL, colour: 'red', auth: { type: 'none' } });
+    const res = await register({
+      url: PARTNER_URL,
+      colour: 'red',
+      auth: { type: 'none' },
+    });
 
     expect(res.statusCode).toBe(400);
     const body = res.json() as ErrorBody;
@@ -371,15 +420,25 @@ describe('req-404-endpoint-registration: input rules', () => {
     });
   }
 
-  const BAD_SECRET_CASES: { label: string; payload: Record<string, unknown>; field: string }[] = [
+  const BAD_SECRET_CASES: {
+    label: string;
+    payload: Record<string, unknown>;
+    field: string;
+  }[] = [
     {
       label: 'a header name of 65 characters',
-      payload: { url: PARTNER_URL, auth: { type: 'apiKey', headerName: `A${'b'.repeat(64)}`, key: 'k1' } },
+      payload: {
+        url: PARTNER_URL,
+        auth: { type: 'apiKey', headerName: `A${'b'.repeat(64)}`, key: 'k1' },
+      },
       field: 'headerName',
     },
     {
       label: 'a header name that starts with a digit',
-      payload: { url: PARTNER_URL, auth: { type: 'apiKey', headerName: '1Header', key: 'k1' } },
+      payload: {
+        url: PARTNER_URL,
+        auth: { type: 'apiKey', headerName: '1Header', key: 'k1' },
+      },
       field: 'headerName',
     },
     {
@@ -389,7 +448,10 @@ describe('req-404-endpoint-registration: input rules', () => {
     },
     {
       label: 'an API key of 513 characters',
-      payload: { url: PARTNER_URL, auth: { type: 'apiKey', key: 'k'.repeat(513) } },
+      payload: {
+        url: PARTNER_URL,
+        auth: { type: 'apiKey', key: 'k'.repeat(513) },
+      },
       field: 'key',
     },
     {
@@ -399,12 +461,18 @@ describe('req-404-endpoint-registration: input rules', () => {
     },
     {
       label: 'a basic password with a space',
-      payload: { url: PARTNER_URL, auth: { type: 'basic', username: 'u1', password: 'p 1' } },
+      payload: {
+        url: PARTNER_URL,
+        auth: { type: 'basic', username: 'u1', password: 'p 1' },
+      },
       field: 'password',
     },
     {
       label: 'a username of 129 characters',
-      payload: { url: PARTNER_URL, auth: { type: 'basic', username: 'u'.repeat(129), password: 'p1' } },
+      payload: {
+        url: PARTNER_URL,
+        auth: { type: 'basic', username: 'u'.repeat(129), password: 'p1' },
+      },
       field: 'username',
     },
   ];
@@ -442,7 +510,11 @@ describe('req-404-endpoint-registration: input rules', () => {
 
 describe('req-404-endpoint-registration: AC-3 care and the empty list', () => {
   it('req-404-endpoint-registration: AC-3 a partner with no endpoint gets 200 with data []', async () => {
-    const res = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer(partner.token) });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/endpoints',
+      headers: bearer(partner.token),
+    });
 
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ data: [] });
@@ -500,10 +572,20 @@ describe('req-404-endpoint-registration: AC-3 care and the empty list', () => {
   });
 
   it('req-404-endpoint-registration: AC-3 the list holds the partner endpoints in creation order', async () => {
-    const first = await registerOk({ url: PARTNER_URL, auth: { type: 'none' } });
-    const second = await registerOk({ url: 'https://hooks.partner-a.example/two', auth: { type: 'none' } });
+    const first = await registerOk({
+      url: PARTNER_URL,
+      auth: { type: 'none' },
+    });
+    const second = await registerOk({
+      url: 'https://hooks.partner-a.example/two',
+      auth: { type: 'none' },
+    });
 
-    const res = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer(partner.token) });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/endpoints',
+      headers: bearer(partner.token),
+    });
 
     expect(res.statusCode).toBe(200);
     const body = res.json() as { data: EndpointView[] };
@@ -557,7 +639,10 @@ describe('req-404-endpoint-registration: AC-3 care and the empty list', () => {
 
 describe('req-404-endpoint-registration: PUT /v1/endpoints/{id}/auth replaces the headers and metadata', () => {
   it('req-404-endpoint-registration: a switch from bearer to basic replaces the header and the metadata', async () => {
-    const created = await registerOk({ url: PARTNER_URL, auth: { type: 'bearer', token: 't1' } });
+    const created = await registerOk({
+      url: PARTNER_URL,
+      auth: { type: 'bearer', token: 't1' },
+    });
 
     const res = await app.inject({
       method: 'PUT',
@@ -570,8 +655,13 @@ describe('req-404-endpoint-registration: PUT /v1/endpoints/{id}/auth replaces th
     const body = res.json() as EndpointView;
     expectViewShape(body);
     expect(body.auth).toEqual({ type: 'basic', username: 'u1' });
-    expect(svix.headersOf(partner.id, created.id)).toEqual({ Authorization: 'Basic dTE6cDE=' });
-    expect(svix.endpointMetadataOf(partner.id, created.id)).toEqual({ authType: 'basic', username: 'u1' });
+    expect(svix.headersOf(partner.id, created.id)).toEqual({
+      Authorization: 'Basic dTE6cDE=',
+    });
+    expect(svix.endpointMetadataOf(partner.id, created.id)).toEqual({
+      authType: 'basic',
+      username: 'u1',
+    });
     expectNoSecretIn(res.body);
   });
 
@@ -589,7 +679,9 @@ describe('req-404-endpoint-registration: PUT /v1/endpoints/{id}/auth replaces th
     });
 
     expect(res.statusCode).toBe(200);
-    expect(svix.headersOf(partner.id, created.id)).toEqual({ 'X-Partner-Key': 'k1' });
+    expect(svix.headersOf(partner.id, created.id)).toEqual({
+      'X-Partner-Key': 'k1',
+    });
     expect(svix.endpointMetadataOf(partner.id, created.id)).toEqual({
       authType: 'apiKey',
       headerName: 'X-Partner-Key',
@@ -609,7 +701,10 @@ describe('req-404-endpoint-registration: PUT /v1/endpoints/{id}/auth replaces th
   });
 
   it('req-404-endpoint-registration: a bad auth body on PUT gets 400 and the headers stay unchanged', async () => {
-    const created = await registerOk({ url: PARTNER_URL, auth: { type: 'bearer', token: 't1' } });
+    const created = await registerOk({
+      url: PARTNER_URL,
+      auth: { type: 'bearer', token: 't1' },
+    });
 
     const res = await app.inject({
       method: 'PUT',
@@ -621,7 +716,9 @@ describe('req-404-endpoint-registration: PUT /v1/endpoints/{id}/auth replaces th
     expect(res.statusCode).toBe(400);
     const body = res.json() as ErrorBody;
     expect(body.error.details?.some((detail) => detail.field.includes('headerName'))).toBe(true);
-    expect(svix.headersOf(partner.id, created.id)).toEqual({ Authorization: 'Bearer t1' });
+    expect(svix.headersOf(partner.id, created.id)).toEqual({
+      Authorization: 'Bearer t1',
+    });
   });
 
   it('req-404-endpoint-registration: PUT with a malformed endpoint id gets 400', async () => {
@@ -637,19 +734,89 @@ describe('req-404-endpoint-registration: PUT /v1/endpoints/{id}/auth replaces th
   });
 });
 
+describe('req-404-endpoint-registration: an endpoint never runs without its auth headers', () => {
+  function onlyEndpointId(): string {
+    const id = svix.endpointIds(partner.id)[0];
+    expect(id).toBeDefined();
+    return id as string;
+  }
+
+  it('req-404-endpoint-registration: a header write failure with a failed rollback leaves the endpoint disabled and returns 502', async () => {
+    svix.failNextHeaderWrite();
+    svix.failNextDelete();
+
+    const res = await register({
+      url: PARTNER_URL,
+      auth: { type: 'bearer', token: 't1' },
+    });
+
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toMatchObject({
+      error: { code: 'UPSTREAM_ERROR', message: UPSTREAM_MESSAGE },
+    });
+    expect(svix.endpointCount(partner.id)).toBe(1);
+    expect(svix.isDisabled(partner.id, onlyEndpointId())).toBe(true);
+  });
+
+  it('req-404-endpoint-registration: a bearer endpoint is enabled after a successful create', async () => {
+    const created = await registerOk({
+      url: PARTNER_URL,
+      auth: { type: 'bearer', token: 't1' },
+    });
+
+    expect(svix.isDisabled(partner.id, created.id)).toBe(false);
+    expect(svix.headersOf(partner.id, created.id)).toEqual({
+      Authorization: 'Bearer t1',
+    });
+  });
+
+  it('req-404-endpoint-registration: an endpoint with auth none is created enabled', async () => {
+    const created = await registerOk({
+      url: PARTNER_URL,
+      auth: { type: 'none' },
+    });
+
+    expect(svix.isDisabled(partner.id, created.id)).toBe(false);
+  });
+
+  it('req-404-endpoint-registration: an enable failure deletes the endpoint and returns 502', async () => {
+    svix.failNextEnable();
+
+    const res = await register({
+      url: PARTNER_URL,
+      auth: { type: 'bearer', token: 't1' },
+    });
+
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toMatchObject({
+      error: { code: 'UPSTREAM_ERROR', message: UPSTREAM_MESSAGE },
+    });
+    expect(svix.endpointCount(partner.id)).toBe(0);
+  });
+});
+
 describe('req-404-endpoint-registration: a Svix fault gets 502', () => {
   it('req-404-endpoint-registration: a header write failure deletes the endpoint and returns 502 with the fixed message', async () => {
     svix.failNextHeaderWrite();
 
-    const res = await register({ url: PARTNER_URL, auth: { type: 'bearer', token: 't1' } });
+    const res = await register({
+      url: PARTNER_URL,
+      auth: { type: 'bearer', token: 't1' },
+    });
 
     expect(res.statusCode).toBe(502);
-    expect(res.json()).toMatchObject({ error: { code: 'UPSTREAM_ERROR', message: UPSTREAM_MESSAGE } });
+    expect(res.json()).toMatchObject({
+      error: { code: 'UPSTREAM_ERROR', message: UPSTREAM_MESSAGE },
+    });
     expect(res.body).not.toContain(SVIX_FAULT_SENTINEL);
     expect(res.body).not.toContain('t1');
     expect(svix.endpointCount(partner.id)).toBe(0);
 
-    const list = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer(partner.token) });
+    const list = await app.inject({
+      method: 'GET',
+      url: '/v1/endpoints',
+      headers: bearer(partner.token),
+    });
     expect(list.json()).toEqual({ data: [] });
   });
 
@@ -665,10 +832,16 @@ describe('req-404-endpoint-registration: a Svix fault gets 502', () => {
   it('req-404-endpoint-registration: a Svix outage on the list gets 502 with no fault text and no token', async () => {
     svix.setOutage(true);
 
-    const res = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: bearer(partner.token) });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/endpoints',
+      headers: bearer(partner.token),
+    });
 
     expect(res.statusCode).toBe(502);
-    expect(res.json()).toMatchObject({ error: { code: 'UPSTREAM_ERROR', message: UPSTREAM_MESSAGE } });
+    expect(res.json()).toMatchObject({
+      error: { code: 'UPSTREAM_ERROR', message: UPSTREAM_MESSAGE },
+    });
     expect(res.body).not.toContain(SVIX_FAULT_SENTINEL);
     expect(res.body).not.toContain(partner.token);
   });
@@ -676,10 +849,15 @@ describe('req-404-endpoint-registration: a Svix fault gets 502', () => {
   it('req-404-endpoint-registration: a Svix outage on create gets 502 with no fault text and no secret', async () => {
     svix.setOutage(true);
 
-    const res = await register({ url: PARTNER_URL, auth: { type: 'bearer', token: 't1' } });
+    const res = await register({
+      url: PARTNER_URL,
+      auth: { type: 'bearer', token: 't1' },
+    });
 
     expect(res.statusCode).toBe(502);
-    expect(res.json()).toMatchObject({ error: { code: 'UPSTREAM_ERROR', message: UPSTREAM_MESSAGE } });
+    expect(res.json()).toMatchObject({
+      error: { code: 'UPSTREAM_ERROR', message: UPSTREAM_MESSAGE },
+    });
     expect(res.body).not.toContain(SVIX_FAULT_SENTINEL);
     expect(res.body).not.toContain('t1');
   });

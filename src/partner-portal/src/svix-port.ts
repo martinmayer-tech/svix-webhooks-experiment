@@ -24,7 +24,14 @@ export interface PortalSvix {
   setApplicationMetadata(appId: string, metadata: Record<string, string>): Promise<void>;
   createEndpoint(
     appId: string,
-    input: { url: string; description: string; eventTypes: string[]; metadata: Record<string, string> },
+    input: {
+      url: string;
+      description: string;
+      eventTypes: string[];
+      metadata: Record<string, string>;
+      /** A disabled endpoint receives no deliveries. */
+      disabled: boolean;
+    },
   ): Promise<EndpointRecord>;
   /** Reads every page. */
   listEndpoints(appId: string): Promise<EndpointRecord[]>;
@@ -33,6 +40,7 @@ export interface PortalSvix {
   setEndpointMetadata(appId: string, endpointId: string, metadata: Record<string, string>): Promise<void>;
   /** Replaces every header. An empty object clears them. */
   setEndpointHeaders(appId: string, endpointId: string, headers: Record<string, string>): Promise<void>;
+  setEndpointDisabled(appId: string, endpointId: string, disabled: boolean): Promise<void>;
   /** Resolves to false when Svix answers 404. */
   deleteEndpoint(appId: string, endpointId: string): Promise<boolean>;
   /** Resolves to undefined when Svix answers 404. */

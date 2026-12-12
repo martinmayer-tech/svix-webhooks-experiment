@@ -1,5 +1,15 @@
 import { randomBytes } from 'node:crypto';
+import { Writable } from 'node:stream';
 import type { EndpointRecord, PartnerApp, PortalSvix } from '../../src/svix-port.js';
+
+/** A log stream that drops every line, so tests that do not check logs print nothing. */
+export function quietLogStream(): Writable {
+  return new Writable({
+    write(_chunk, _encoding, done) {
+      done();
+    },
+  });
+}
 
 /** Text in every simulated Svix fault. Tests check it never reaches a reply or a log. */
 export const SVIX_FAULT_SENTINEL = 'SVIX_FAULT_SENTINEL';
@@ -12,10 +22,18 @@ export interface FakeSvix extends PortalSvix {
   applicationMetadataOf(appId: string): Record<string, string> | undefined;
   /** Metadata of an endpoint, or undefined when the endpoint is not under the application. */
   endpointMetadataOf(appId: string, endpointId: string): Record<string, string> | undefined;
+  /** Ids of the endpoints under an application. */
+  endpointIds(appId: string): string[];
   /** Number of endpoints under an application. */
   endpointCount(appId: string): number;
+  /** Whether an endpoint is disabled, or undefined when the endpoint is not under the application. */
+  isDisabled(appId: string, endpointId: string): boolean | undefined;
   /** Makes the next header write fail once. */
   failNextHeaderWrite(): void;
+  /** Makes the next endpoint delete fail once. */
+  failNextDelete(): void;
+  /** Makes the next enable (disabled set to false) fail once. */
+  failNextEnable(): void;
   /** While down, every port call fails the way an unreachable Svix server does. */
   setOutage(isDown: boolean): void;
 }
@@ -24,6 +42,7 @@ interface StoredEndpoint {
   record: EndpointRecord;
   headers: Record<string, string>;
   secret: string;
+  disabled: boolean;
 }
 
 interface StoredApplication {
@@ -32,7 +51,12 @@ interface StoredApplication {
 }
 
 function appView(app: PartnerApp): PartnerApp {
-  return { id: app.id, name: app.name, createdAt: new Date(app.createdAt), metadata: { ...app.metadata } };
+  return {
+    id: app.id,
+    name: app.name,
+    createdAt: new Date(app.createdAt),
+    metadata: { ...app.metadata },
+  };
 }
 
 function endpointView(record: EndpointRecord): EndpointRecord {
@@ -55,6 +79,8 @@ export function createFakeSvix(): FakeSvix {
   let applicationSeq = 0;
   let endpointSeq = 0;
   let headerWriteFails = false;
+  let deleteFails = false;
+  let enableFails = false;
   let down = false;
 
   function guard(): void {
@@ -115,7 +141,13 @@ export function createFakeSvix(): FakeSvix {
 
     async createEndpoint(
       appId: string,
-      input: { url: string; description: string; eventTypes: string[]; metadata: Record<string, string> },
+      input: {
+        url: string;
+        description: string;
+        eventTypes: string[];
+        metadata: Record<string, string>;
+        disabled: boolean;
+      },
     ): Promise<EndpointRecord> {
       guard();
       const stored = requireApplication(appId);
@@ -132,6 +164,7 @@ export function createFakeSvix(): FakeSvix {
       stored.endpoints.set(record.id, {
         record,
         headers: {},
+        disabled: input.disabled,
         secret: `whsec_${randomBytes(24).toString('base64url')}`,
       });
       return endpointView(record);
@@ -163,8 +196,22 @@ export function createFakeSvix(): FakeSvix {
       stored.headers = { ...headers };
     },
 
+    async setEndpointDisabled(appId: string, endpointId: string, disabled: boolean): Promise<void> {
+      guard();
+      const stored = requireEndpoint(appId, endpointId);
+      if (!disabled && enableFails) {
+        enableFails = false;
+        throw new Error(`${SVIX_FAULT_SENTINEL}: enable refused`);
+      }
+      stored.disabled = disabled;
+    },
+
     async deleteEndpoint(appId: string, endpointId: string): Promise<boolean> {
       guard();
+      if (deleteFails) {
+        deleteFails = false;
+        throw new Error(`${SVIX_FAULT_SENTINEL}: delete refused`);
+      }
       return applications.get(appId)?.endpoints.delete(endpointId) ?? false;
     },
 
@@ -188,8 +235,24 @@ export function createFakeSvix(): FakeSvix {
       return stored ? { ...stored.record.metadata } : undefined;
     },
 
+    endpointIds(appId: string): string[] {
+      return [...(applications.get(appId)?.endpoints.keys() ?? [])];
+    },
+
     endpointCount(appId: string): number {
       return applications.get(appId)?.endpoints.size ?? 0;
+    },
+
+    isDisabled(appId: string, endpointId: string): boolean | undefined {
+      return findEndpoint(appId, endpointId)?.disabled;
+    },
+
+    failNextDelete(): void {
+      deleteFails = true;
+    },
+
+    failNextEnable(): void {
+      enableFails = true;
     },
 
     failNextHeaderWrite(): void {

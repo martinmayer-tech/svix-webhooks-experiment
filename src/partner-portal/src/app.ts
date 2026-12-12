@@ -8,6 +8,7 @@ import {
   checkAuth,
   checkEndpointInput,
   type AuthOut,
+  type EndpointInput,
   type FieldError,
 } from './auth-options.js';
 import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
@@ -75,15 +76,16 @@ class PortalError extends Error {
   }
 }
 
-const unauthorized = (): PortalError =>
-  new PortalError(401, 'UNAUTHORIZED', 'The token is missing or wrong.');
+const unauthorized = (): PortalError => new PortalError(401, 'UNAUTHORIZED', 'The token is missing or wrong.');
 const notFound = (message: string): PortalError => new PortalError(404, 'NOT_FOUND', message);
 const invalid = (details: FieldError[]): PortalError =>
   new PortalError(400, 'VALIDATION_ERROR', 'The request breaks the contract.', details);
 const upstream = (): PortalError => new PortalError(502, 'UPSTREAM_ERROR', 'The webhook service failed.');
 
 function errorBody(code: string, message: string, details?: FieldError[]) {
-  return { error: { code, message, ...(details === undefined ? {} : { details }) } };
+  return {
+    error: { code, message, ...(details === undefined ? {} : { details }) },
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -114,8 +116,9 @@ function guarded(svix: PortalSvix): PortalSvix {
     getEndpoint: (appId, endpointId) => call(() => svix.getEndpoint(appId, endpointId)),
     setEndpointMetadata: (appId, endpointId, metadata) =>
       call(() => svix.setEndpointMetadata(appId, endpointId, metadata)),
-    setEndpointHeaders: (appId, endpointId, headers) =>
-      call(() => svix.setEndpointHeaders(appId, endpointId, headers)),
+    setEndpointHeaders: (appId, endpointId, headers) => call(() => svix.setEndpointHeaders(appId, endpointId, headers)),
+    setEndpointDisabled: (appId, endpointId, disabled) =>
+      call(() => svix.setEndpointDisabled(appId, endpointId, disabled)),
     deleteEndpoint: (appId, endpointId) => call(() => svix.deleteEndpoint(appId, endpointId)),
     getEndpointSecret: (appId, endpointId) => call(() => svix.getEndpointSecret(appId, endpointId)),
   };
@@ -158,14 +161,24 @@ function withoutAuthMetadata(metadata: Record<string, string>): Record<string, s
 
 function endpointIdOf(raw: string): string {
   if (!ENDPOINT_ID_PATTERN.test(raw)) {
-    throw invalid([{ field: 'endpointId', message: 'must look like ep_ followed by letters or digits' }]);
+    throw invalid([
+      {
+        field: 'endpointId',
+        message: 'must look like ep_ followed by letters or digits',
+      },
+    ]);
   }
   return raw;
 }
 
 function partnerIdOf(raw: string): string {
   if (!PARTNER_ID_PATTERN.test(raw)) {
-    throw invalid([{ field: 'partnerId', message: 'must look like app_ followed by letters or digits' }]);
+    throw invalid([
+      {
+        field: 'partnerId',
+        message: 'must look like app_ followed by letters or digits',
+      },
+    ]);
   }
   return raw;
 }
@@ -191,6 +204,41 @@ function partnerName(body: unknown): string {
   }
   if (issues.length > 0 || typeof name !== 'string') throw invalid(issues);
   return name;
+}
+
+/**
+ * Registers an endpoint so it never runs without its auth headers.
+ * An endpoint that needs headers starts disabled and is enabled only after they are written.
+ * Any failure after the create deletes the endpoint. A failed delete leaves it disabled.
+ */
+async function registerEndpoint(svix: PortalSvix, partnerId: string, input: EndpointInput): Promise<EndpointRecord> {
+  const { url, description, eventTypes, auth } = input;
+  const headers = authHeaders(auth);
+  const needsHeaders = Object.keys(headers).length > 0;
+  const endpoint = await svix.createEndpoint(partnerId, {
+    url,
+    description,
+    eventTypes,
+    metadata: authMetadata(auth),
+    disabled: needsHeaders,
+  });
+  if (!needsHeaders) return endpoint;
+  try {
+    // Svix ignores headers on create, so they are written with a separate call.
+    await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
+    await svix.setEndpointDisabled(partnerId, endpoint.id, false);
+  } catch (error) {
+    await svix.deleteEndpoint(partnerId, endpoint.id).catch(() => false);
+    throw error;
+  }
+  return endpoint;
+}
+
+function endpointTarget(request: FastifyRequest<{ Params: EndpointParams }>) {
+  return {
+    partnerId: partnerOf(request),
+    endpointId: endpointIdOf(request.params.endpointId),
+  };
 }
 
 function sendPage(reply: FastifyReply, contentType: string, body: string) {
@@ -238,6 +286,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
     request.partnerId = partner.id;
   };
 
+  const operatorOnly = { onRequest: requireOperator };
+  const partnerOnly = { onRequest: requirePartner };
+
   // Public routes.
 
   app.get('/health', async () => ({ status: 'ok' }));
@@ -246,17 +297,21 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   app.get('/app.js', async (_request, reply) => sendPage(reply, 'text/javascript; charset=utf-8', APP_JS));
 
-  app.get('/openapi.yaml', async (_request, reply) =>
-    reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML),
-  );
+  app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
 
   // Operator routes.
 
-  app.post('/v1/partners', { onRequest: requireOperator }, async (request, reply) => {
+  app.post('/v1/partners', operatorOnly, async (request, reply) => {
     const name = partnerName(request.body);
-    const created = await svix.createApplication(name, { kind: PARTNER_KIND, tokenSha256: PENDING_HASH });
+    const created = await svix.createApplication(name, {
+      kind: PARTNER_KIND,
+      tokenSha256: PENDING_HASH,
+    });
     const issued = issuePartnerToken(created.id);
-    await svix.setApplicationMetadata(created.id, { kind: PARTNER_KIND, tokenSha256: issued.sha256 });
+    await svix.setApplicationMetadata(created.id, {
+      kind: PARTNER_KIND,
+      tokenSha256: issued.sha256,
+    });
     return reply.code(201).send({
       id: created.id,
       name: created.name,
@@ -265,105 +320,76 @@ export function buildApp(options: AppOptions): FastifyInstance {
     });
   });
 
-  app.get('/v1/partners', { onRequest: requireOperator }, async () => {
+  app.get('/v1/partners', operatorOnly, async () => {
     const apps = await svix.listApplications();
     return { data: apps.filter(isPartner).map(partnerSummary) };
   });
 
-  app.post<{ Params: PartnerParams }>(
-    '/v1/partners/:partnerId/token',
-    { onRequest: requireOperator },
-    async (request, reply) => {
-      const partner = await svix.getApplication(partnerIdOf(request.params.partnerId));
-      if (partner === undefined || !isPartner(partner)) throw notFound('The partner was not found.');
-      const issued = issuePartnerToken(partner.id);
-      await svix.setApplicationMetadata(partner.id, { kind: PARTNER_KIND, tokenSha256: issued.sha256 });
-      return reply.send({ ...partnerSummary(partner), token: issued.token });
-    },
-  );
+  app.post<{ Params: PartnerParams }>('/v1/partners/:partnerId/token', operatorOnly, async (request, reply) => {
+    const partner = await svix.getApplication(partnerIdOf(request.params.partnerId));
+    if (partner === undefined || !isPartner(partner)) throw notFound('The partner was not found.');
+    const issued = issuePartnerToken(partner.id);
+    await svix.setApplicationMetadata(partner.id, {
+      kind: PARTNER_KIND,
+      tokenSha256: issued.sha256,
+    });
+    return reply.send({ ...partnerSummary(partner), token: issued.token });
+  });
 
   // Partner routes. The partner id comes only from the verified token.
 
-  app.get('/v1/event-types', { onRequest: requirePartner }, async () => ({ data: [...EVENT_TYPES] }));
+  app.get('/v1/event-types', partnerOnly, async () => ({
+    data: [...EVENT_TYPES],
+  }));
 
-  app.post('/v1/endpoints', { onRequest: requirePartner }, async (request, reply) => {
+  app.post('/v1/endpoints', partnerOnly, async (request, reply) => {
     const partnerId = partnerOf(request);
     const checked = checkEndpointInput(request.body, { allowHttp });
     if (!checked.ok) throw invalid(checked.details);
-    const { url, description, eventTypes, auth } = checked.value;
-    const metadata = authMetadata(auth);
-    const endpoint = await svix.createEndpoint(partnerId, { url, description, eventTypes, metadata });
-
-    // Svix ignores headers on create, so they are written with a separate call.
-    const headers = authHeaders(auth);
-    if (Object.keys(headers).length > 0) {
-      try {
-        await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
-      } catch (error) {
-        // Roll back, so no endpoint is left without the auth it was registered with.
-        await svix.deleteEndpoint(partnerId, endpoint.id).catch(() => false);
-        throw error;
-      }
-    }
+    const endpoint = await registerEndpoint(svix, partnerId, checked.value);
     return reply.code(201).send(endpointView(endpoint));
   });
 
-  app.get('/v1/endpoints', { onRequest: requirePartner }, async (request) => {
+  app.get('/v1/endpoints', partnerOnly, async (request) => {
     const endpoints = await svix.listEndpoints(partnerOf(request));
     return { data: endpoints.map(endpointView) };
   });
 
-  app.get<{ Params: EndpointParams }>(
-    '/v1/endpoints/:endpointId',
-    { onRequest: requirePartner },
-    async (request) => {
-      const endpointId = endpointIdOf(request.params.endpointId);
-      return endpointView(await requireEndpoint(svix, partnerOf(request), endpointId));
-    },
-  );
+  app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request) => {
+    const { partnerId, endpointId } = endpointTarget(request);
+    return endpointView(await requireEndpoint(svix, partnerId, endpointId));
+  });
 
-  app.put<{ Params: EndpointParams }>(
-    '/v1/endpoints/:endpointId/auth',
-    { onRequest: requirePartner },
-    async (request, reply) => {
-      const partnerId = partnerOf(request);
-      const endpointId = endpointIdOf(request.params.endpointId);
-      const checked = checkAuth(request.body, '');
-      if (!checked.ok) throw invalid(checked.details);
-      const auth = checked.value;
-      const endpoint = await requireEndpoint(svix, partnerId, endpointId);
+  app.put<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/auth', partnerOnly, async (request, reply) => {
+    const { partnerId, endpointId } = endpointTarget(request);
+    const checked = checkAuth(request.body, '');
+    if (!checked.ok) throw invalid(checked.details);
+    const auth = checked.value;
+    const endpoint = await requireEndpoint(svix, partnerId, endpointId);
 
-      // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
-      await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
-      const metadata = { ...withoutAuthMetadata(endpoint.metadata), ...authMetadata(auth) };
-      await svix.setEndpointMetadata(partnerId, endpointId, metadata);
-      return reply.send(endpointView({ ...endpoint, metadata }));
-    },
-  );
+    // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
+    await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
+    const metadata = {
+      ...withoutAuthMetadata(endpoint.metadata),
+      ...authMetadata(auth),
+    };
+    await svix.setEndpointMetadata(partnerId, endpointId, metadata);
+    return reply.send(endpointView({ ...endpoint, metadata }));
+  });
 
-  app.get<{ Params: EndpointParams }>(
-    '/v1/endpoints/:endpointId/secret',
-    { onRequest: requirePartner },
-    async (request) => {
-      const partnerId = partnerOf(request);
-      const endpointId = endpointIdOf(request.params.endpointId);
-      const key = await svix.getEndpointSecret(partnerId, endpointId);
-      if (key === undefined) throw notFound('The endpoint was not found.');
-      return { key };
-    },
-  );
+  app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/secret', partnerOnly, async (request) => {
+    const { partnerId, endpointId } = endpointTarget(request);
+    const key = await svix.getEndpointSecret(partnerId, endpointId);
+    if (key === undefined) throw notFound('The endpoint was not found.');
+    return { key };
+  });
 
-  app.delete<{ Params: EndpointParams }>(
-    '/v1/endpoints/:endpointId',
-    { onRequest: requirePartner },
-    async (request, reply) => {
-      const partnerId = partnerOf(request);
-      const endpointId = endpointIdOf(request.params.endpointId);
-      const deleted = await svix.deleteEndpoint(partnerId, endpointId);
-      if (!deleted) throw notFound('The endpoint was not found.');
-      return reply.code(204).send();
-    },
-  );
+  app.delete<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request, reply) => {
+    const { partnerId, endpointId } = endpointTarget(request);
+    const deleted = await svix.deleteEndpoint(partnerId, endpointId);
+    if (!deleted) throw notFound('The endpoint was not found.');
+    return reply.code(204).send();
+  });
 
   return app;
 }

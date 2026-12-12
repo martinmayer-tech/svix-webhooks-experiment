@@ -109,3 +109,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-portal-page (2026-12-12T09:47:19Z)
 - Done: U3-portal-page (code, primary, medium, 2026-12-12T09:47:20Z)
 - Tests run: REQ-405: test-req-405-portal-page.test.ts 4 passed, lint exit 0 (2026-12-12T09:47:20Z)
+- Done: U2-portal-core refactor (code, primary, medium, 2026-12-12T09:48:25Z)
+- Tests run: REQ-401 to REQ-405 refactor: 152 passed. Typecheck and lint exit 0. Endpoints with auth start disabled until the headers land. A stray prettier run changed whitespace only (2026-12-12T09:48:25Z)
+- Rework: REQ-405 (U2-portal-core): the page script tag gained defer, so the REQ-401 page assertion now expects it (2026-12-12T09:48:25Z)

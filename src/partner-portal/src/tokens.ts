@@ -12,7 +12,10 @@ export function sha256Hex(value: string): string {
 }
 
 /** Issues a partner token. Only the SHA-256 of the token is stored, never the token. */
-export function issuePartnerToken(partnerId: string): { token: string; sha256: string } {
+export function issuePartnerToken(partnerId: string): {
+  token: string;
+  sha256: string;
+} {
   const secret = randomBytes(32).toString('base64url');
   const token = `pp.${partnerId}.${secret}`;
   return { token, sha256: sha256Hex(token) };

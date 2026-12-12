@@ -60,7 +60,14 @@ function rejectExtras(body: Body, allowed: readonly string[], path: Path, issues
   }
 }
 
-function text(body: Body, name: string, pattern: RegExp, message: string, path: Path, issues: FieldError[]): string | undefined {
+function text(
+  body: Body,
+  name: string,
+  pattern: RegExp,
+  message: string,
+  path: Path,
+  issues: FieldError[],
+): string | undefined {
   const value = body[name];
   if (typeof value === 'string' && pattern.test(value)) return value;
   issues.push({ field: path(name), message });
@@ -79,7 +86,10 @@ function headerNameOf(body: Body, path: Path, issues: FieldError[]): string | un
   }
   const lower = raw.toLowerCase();
   if (RESERVED_HEADERS.has(lower) || RESERVED_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
-    issues.push({ field: path('headerName'), message: 'is reserved and cannot be used' });
+    issues.push({
+      field: path('headerName'),
+      message: 'is reserved and cannot be used',
+    });
     return undefined;
   }
   return raw;
@@ -109,22 +119,43 @@ export function checkAuth(body: unknown, field = 'auth'): Checked<AuthIn> {
       rejectExtras(body, ['type', 'headerName', 'key'], path, issues);
       const headerName = headerNameOf(body, path, issues);
       const key = text(body, 'key', SECRET_PATTERN, SECRET_MESSAGE, path, issues);
-      return outcome(issues, headerName === undefined || key === undefined ? undefined : { type: 'apiKey', headerName, key });
+      return outcome(
+        issues,
+        headerName === undefined || key === undefined ? undefined : { type: 'apiKey', headerName, key },
+      );
     }
     case 'basic': {
       rejectExtras(body, ['type', 'username', 'password'], path, issues);
-      const username = text(body, 'username', USERNAME_PATTERN, 'must be 1 to 128 visible ASCII characters, with no colon', path, issues);
+      const username = text(
+        body,
+        'username',
+        USERNAME_PATTERN,
+        'must be 1 to 128 visible ASCII characters, with no colon',
+        path,
+        issues,
+      );
       const password = text(body, 'password', SECRET_PATTERN, SECRET_MESSAGE, path, issues);
-      return outcome(issues, username === undefined || password === undefined ? undefined : { type: 'basic', username, password });
+      return outcome(
+        issues,
+        username === undefined || password === undefined ? undefined : { type: 'basic', username, password },
+      );
     }
     default:
-      return failed([{ field: path('type'), message: 'must be none, bearer, apiKey, or basic' }]);
+      return failed([
+        {
+          field: path('type'),
+          message: 'must be none, bearer, apiKey, or basic',
+        },
+      ]);
   }
 }
 
 function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): string | undefined {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) {
-    issues.push({ field: 'url', message: 'must be an absolute URL of 2048 characters or fewer' });
+    issues.push({
+      field: 'url',
+      message: 'must be an absolute URL of 2048 characters or fewer',
+    });
     return undefined;
   }
   let protocol: string | undefined;
@@ -134,21 +165,30 @@ function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): strin
     protocol = undefined;
   }
   if (protocol === 'https:' || (allowHttp && protocol === 'http:')) return raw;
-  issues.push({ field: 'url', message: allowHttp ? 'must be an https or http URL' : 'must be an https URL' });
+  issues.push({
+    field: 'url',
+    message: allowHttp ? 'must be an https or http URL' : 'must be an https URL',
+  });
   return undefined;
 }
 
 function checkDescription(raw: unknown, issues: FieldError[]): string {
   if (raw === undefined) return '';
   if (typeof raw === 'string' && raw.length <= 200) return raw;
-  issues.push({ field: 'description', message: 'must be text of 200 characters or fewer' });
+  issues.push({
+    field: 'description',
+    message: 'must be text of 200 characters or fewer',
+  });
   return '';
 }
 
 function checkEventTypes(raw: unknown, issues: FieldError[]): string[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_EVENT_TYPES) {
-    issues.push({ field: 'eventTypes', message: 'must hold 1 to 11 event types, or be left out for all types' });
+    issues.push({
+      field: 'eventTypes',
+      message: 'must hold 1 to 11 event types, or be left out for all types',
+    });
     return [];
   }
   const known: readonly string[] = EVENT_TYPES;
@@ -202,7 +242,9 @@ export function authHeaders(auth: AuthIn): Record<string, string> {
     case 'apiKey':
       return { [auth.headerName ?? DEFAULT_HEADER_NAME]: auth.key };
     case 'basic':
-      return { Authorization: `Basic ${Buffer.from(`${auth.username}:${auth.password}`).toString('base64')}` };
+      return {
+        Authorization: `Basic ${Buffer.from(`${auth.username}:${auth.password}`).toString('base64')}`,
+      };
   }
 }
 
@@ -214,7 +256,10 @@ export function authMetadata(auth: AuthIn): Record<string, string> {
     case 'bearer':
       return { authType: 'bearer' };
     case 'apiKey':
-      return { authType: 'apiKey', headerName: auth.headerName ?? DEFAULT_HEADER_NAME };
+      return {
+        authType: 'apiKey',
+        headerName: auth.headerName ?? DEFAULT_HEADER_NAME,
+      };
     case 'basic':
       return { authType: 'basic', username: auth.username };
   }

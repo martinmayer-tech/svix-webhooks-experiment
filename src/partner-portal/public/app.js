@@ -19,7 +19,9 @@ async function call(method, path, body) {
   const data = reply.status === 204 ? undefined : await reply.json();
   if (!reply.ok) {
     const details = (data?.error?.details ?? []).map((d) => `${d.field}: ${d.message}`).join(', ');
-    throw new Error(details ? `${data.error.message} ${details}` : (data?.error?.message ?? `Request failed: ${reply.status}`));
+    throw new Error(
+      details ? `${data.error.message} ${details}` : (data?.error?.message ?? `Request failed: ${reply.status}`),
+    );
   }
   return data;
 }
