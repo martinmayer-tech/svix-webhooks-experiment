@@ -1,7 +1,7 @@
 # product.yml: product-level version manifest.
 id: "svix-webhooks-experiment"
 name: "Svix Partner Webhooks Proof"
-version: "0.3.0"
+version: "0.4.0"
 feature: "0000020-eventbridge-api-events"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
@@ -11,3 +11,5 @@ components:
     path: "src/core-api/component.yml"
   - id: "api-events"
     path: "src/api-events/component.yml"
+  - id: "webhook-dispatcher"
+    path: "src/webhook-dispatcher/component.yml"

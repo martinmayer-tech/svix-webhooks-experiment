@@ -9,6 +9,10 @@ flowchart LR
     P[Partner client] --> C[core-api]
     C --> A[api-events]
     C --> E[Amazon EventBridge]
+    E --> Q[Amazon SQS]
+    D[webhook-dispatcher] --> Q
+    D --> A
+    D --> S[Svix server]
 ```
 
 ## Edges
@@ -18,3 +22,7 @@ flowchart LR
 | Partner client | core-api | REST | `src/core-api/openapi.yaml` |
 | core-api | api-events | Import | The event schemas and types in `src/api-events/schemas/` |
 | core-api | Amazon EventBridge | `PutEvents` over HTTPS | Source `core-api`, one detail type for each event type |
+| Amazon EventBridge | Amazon SQS | Rule with source `core-api` | The rule targets the dispatch queue, which has a dead-letter queue |
+| webhook-dispatcher | Amazon SQS | `ReceiveMessage` and `DeleteMessage` over HTTPS | EventBridge events with source `core-api` |
+| webhook-dispatcher | api-events | Import | `EVENT_TYPES`, `loadSchema`, and `validateEvent` |
+| webhook-dispatcher | Svix server | Svix SDK over HTTP | Event type upsert, application list, and message create |

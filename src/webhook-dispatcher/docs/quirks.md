@@ -1,0 +1,21 @@
+# webhook-dispatcher: quirks
+
+## Delivery is at least once
+
+SQS can return a message twice, and a failed send keeps it on the queue. Svix refuses a repeat `eventId` in the same application with 409. The sender counts that 409 as sent, so a repeat never creates a second webhook (ADR-0014).
+
+## The SDK has no `eventType.update`
+
+The `svix` 2.11.2 SDK has `eventType.upsert` but no `eventType.update`. The registry calls `create` first. On a 409 it calls `upsert` with the same body.
+
+## The timeout option is `requestTimeout`
+
+The `Svix` client takes `requestTimeout` in milliseconds. The dispatcher sets 5000. The SDK default is 15 s, which would stall the poll loop on a hung Svix server.
+
+## The fake AWS server skips signature checks
+
+`tests/system/fake-aws.ts` ignores the SigV4 signature, so the SDKs sign with dummy keys. The fake uses a 2 s visibility timeout so that a failed message returns quickly. A real queue uses its own visibility timeout, so only the Mac check proves that behaviour.
+
+## One application list for each batch
+
+The sender lists every Svix application once per batch (R-007). It then sends with at most 8 calls in flight. A one-at-a-time loop let the delay grow with each partner, and an unbounded burst overloaded Svix. A later row can cache the list.

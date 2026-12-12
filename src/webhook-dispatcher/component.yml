@@ -87,21 +87,27 @@ risk:
     - "0000021 R-006 a poison message cycles until the redrive policy moves it"
     - "0000021 R-007 the application list grows with partner count"
 quality:
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 0
+    unit: 33
     integration: 0
-    e2e: 0
+    e2e: 3
   techDebt: []
-  quirks: []
+  quirks:
+    - "Delivery is at least once, and a Svix 409 on a repeat eventId counts as sent (docs/quirks.md)"
+    - "The svix SDK has no eventType.update, so the registry creates first and upserts on 409 (docs/quirks.md)"
+    - "The Svix client takes requestTimeout, set to 5000 ms (docs/quirks.md)"
+    - "The fake AWS server ignores SigV4 and uses a 2 s visibility timeout (docs/quirks.md)"
+    - "The sender lists every Svix application for each batch and keeps 8 calls in flight (R-007, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/current"
+  domainKnowledgePath: "plan/_archive/0000021-svix-webhook-dispatch-2026-12-12"
 metadata:
   createdAt: "2026-12-12T03:13:00Z"
-  updatedAt: "2026-12-12T03:13:00Z"
+  updatedAt: "2026-12-12T03:25:20Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
-  skill: "ravintio-plan"
+  skill: "ravintio-implement"
   tool: "claude-code"
   model: "primary tier"
