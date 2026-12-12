@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:35:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:32:34Z` |
+| Wall clock | `357` |
+| Wall clock (s) | `21422` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -54,3 +54,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): Svix holds every partner and endpoint, so a portal restart loses nothing [source: agent] (2026-12-12T09:31:12Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T09:31:12Z)
 - Design confirmed: agent (2026-12-12T09:32:29Z) (2026-12-12T09:32:29Z)
+- Complete: P0 (2026-12-12T09:32:34Z)
