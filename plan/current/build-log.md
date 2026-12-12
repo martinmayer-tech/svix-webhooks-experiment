@@ -110,3 +110,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-dispatcher-core test-writer (test, haiku, high, 2026-12-12T03:17:54Z)
 - Tests run: REQ-301 to REQ-304: 4 new unit files, 31 cases, exit 1 (RED) on the missing modules (2026-12-12T03:17:54Z)
 - Rework: REQ-302 (U2-dispatcher-core): the start and stop test stopped the loop before its second poll. The second poll now requests the stop (2026-12-12T03:17:54Z)
+- In progress: U2-dispatcher-core implementer (2026-12-12T03:17:54Z)
