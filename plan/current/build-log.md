@@ -35,3 +35,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started 2026-12-12T09:28:50Z, output /tmp/claude-0/s/221906625760/scratchpad/baseline-0000022.txt (2026-12-12T09:28:50Z)
+- Baseline: exit 0 in a clean clone at 2026-12-12T09:29:47Z, 87 unit and 41 system tests pass, dispatch p95 734 ms (2026-12-12T09:29:47Z)
