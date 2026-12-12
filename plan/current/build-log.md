@@ -71,9 +71,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:10:28Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T03:14:30Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `242` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -84,3 +84,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: @aws-sdk/client-sqs 3.1189.0 latest at registry.npmjs.org (2026-12-12T03:12:55Z) (2026-12-12T03:12:55Z)
 - Version: svix/svix-server v1.105.0 latest semver tag at registry-1.docker.io (2026-12-12T03:12:55Z) (2026-12-12T03:12:55Z)
 - Probe: Svix server v1.105.0 returns 409 for a repeat eventId and for an existing event type (2026-12-12T03:12:55Z) (2026-12-12T03:12:55Z)
+- Consistency check: clean (2026-12-12T03:14:30Z)
+- Complete: P1 (2026-12-12T03:14:30Z)
