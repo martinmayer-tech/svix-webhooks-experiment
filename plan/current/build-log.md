@@ -48,4 +48,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (stack): Q: which stack? / A: TypeScript 6, Node 22, Fastify 5, the svix SDK 2.11.2, and one static HTML page with a separate script under a strict CSP. Source: ADR-0002 and ADR-0015. (2026-12-12T09:31:04Z)
 - P0 exchange (NFR): Q: which measurable target? / A: p95 under 500 ms for endpoint registration over 20 registrations against the local Svix server. (2026-12-12T09:31:04Z)
 - P0 exchange (version): Q: which version? / A: 0.5.0, a minor bump from 0.4.0. The new component starts at 0.5.0 under max-component-version. (2026-12-12T09:31:04Z)
-- Scope Lock complete. All four scenario paths captured. (2026-12-12T09:31:04Z)
+- Scope Lock (happy path): a partner registers a Bearer endpoint, and the next core-api event arrives there with that header [source: agent] (2026-12-12T09:31:12Z)
+- Scope Lock (first-run path): with no partner yet, the operator list is empty and the portal page asks for a token [source: agent] (2026-12-12T09:31:12Z)
+- Scope Lock (cross-session continuity): Svix holds every partner and endpoint, so a portal restart loses nothing [source: agent] (2026-12-12T09:31:12Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-12T09:31:12Z)
