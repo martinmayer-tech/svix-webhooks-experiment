@@ -92,3 +92,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-portal-scaffold (2026-12-12T09:36:36Z)
 - Done: U1-portal-scaffold (content, inline, none, 2026-12-12T09:36:40Z)
 - Tests run: U1-portal-scaffold: test-u1-scaffold.test.ts 1 passed, typecheck and lint exit 0 (2026-12-12T09:36:40Z) (2026-12-12T09:36:40Z)
+- In progress: U2-portal-core test-writer (2026-12-12T09:37:40Z) (2026-12-12T09:37:40Z)
