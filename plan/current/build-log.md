@@ -159,3 +159,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Rework: REQ-306 (U4-living-docs): the compose file published Svix on every interface. It now binds 127.0.0.1 only (2026-12-12T03:30:19Z)
+- In progress: P3 docs edit pass cycle 1 (2026-12-12T03:30:22Z)
