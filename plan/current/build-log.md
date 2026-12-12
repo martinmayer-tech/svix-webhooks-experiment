@@ -58,3 +58,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (nfr): Q: measurable target / A: p95 under 2 s from SQS enqueue to Svix message, over 50 events. (2026-12-12T03:09:07Z)
 - P0 exchange (security): Q: secrets and data class / A: SVIX_AUTH_TOKEN comes from the environment only and never reaches a log. CI signs a token from a secret made per run. Logs hold event ids and types, never payloads. Customer data is fake, class confidential. (2026-12-12T03:09:07Z)
 - P0 exchange (risks): Q: main risks / A: the SQS fake drifts from AWS (medium, medium), covered by the Mac check. Svix server start in CI is slow or flaky (medium, low), pinned to v1.105.0 with a health wait. (2026-12-12T03:09:07Z)
+- Scope Lock (happy path): core-api publishes order.created. The dispatcher sends it to each Svix application, and Svix lists one message for each. [source: agent] (2026-12-12T03:09:46Z)
+- Scope Lock (first-run path): with no event types in Svix, the dispatcher registers all 11 at start. With no application, it sends nothing and deletes the message. [source: agent] (2026-12-12T03:09:46Z)
+- Scope Lock (error path): Svix is down. The message stays on the queue and returns after the visibility timeout. The redrive policy moves it to the dead-letter queue after 5 receives. [source: agent] (2026-12-12T03:09:46Z)
+- Scope Lock (cross-session continuity): SQS and Svix hold all state. A restart resumes from the queue, and a repeat send gets 409 and counts as sent. [source: agent] (2026-12-12T03:09:46Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-12T03:09:46Z)
