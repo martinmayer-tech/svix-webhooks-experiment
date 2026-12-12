@@ -166,5 +166,39 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Verify: 8 of 9 brief criteria verified by running Svix, the fake, core-api, and the dispatcher. AC-8 is not-verifiable without AWS and Docker (2026-12-12T03:31:28Z)
 - Security: 0 critical, 0 high, 1 medium fixed (S-001 Compose port on loopback), 7 low (2026-12-12T03:31:28Z)
 - Docs edit pass: cycle 1: 10 fixes in 9 files, prose-check exit 0, docs-check ship ok (2026-12-12T03:31:44Z)
-- Done: P3 docs edit pass cycle 1 (docs, primary, high, 2026-12-12T03:31:44Z)
+- Done: P3 docs edit pass cycle 1 (content, primary, high, 2026-12-12T03:31:44Z)
 - Complete: P3 (2026-12-12T03:31:48Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T03:31:50Z` |
+| End | `2026-12-12T03:32:06Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `16` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 1 (P3: the Compose Svix port bound to loopback) (2026-12-12T03:32:06Z)
+- Complete: P4 (2026-12-12T03:32:06Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `4321` |
+| Total wall clock (s) | `259288` |
+| Total agents spawned | `8` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `1` |
+| Primary tier agent calls | `8` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
