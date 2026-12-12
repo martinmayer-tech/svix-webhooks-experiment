@@ -24,7 +24,7 @@ Self-correct cycles in P3: 2, both on REQ-407.
 - Cycle 1: the semantic check found no test for REQ-407. A guide test now covers AC-1 and AC-2.
 - Cycle 2: the guide failed when run. It now exports both tokens in the run terminal and delivers through `host.docker.internal`. The Compose file maps that name for Docker Engine.
 
-P2 reworks: 6 (see the build log).
+P2 reworks: 4 (see the build log).
 
 ## Requirement coverage
 
