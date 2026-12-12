@@ -30,7 +30,7 @@ A Svix fault logs one error line, `webhook service call failed`, with the operat
 
 ## Svix blocks private delivery addresses
 
-Svix refuses to deliver to loopback and private addresses unless `SVIX_WHITELIST_SUBNETS` allows them. Tests and the Mac guide set it to loopback. That setting is test-only. Production keeps the Svix default (ADR-0019, R-006).
+Svix refuses to deliver to loopback and private addresses unless `SVIX_WHITELIST_SUBNETS` allows them. Tests set it to loopback. The Mac guide sets it to the address of `host.docker.internal`, because a Compose container has its own loopback. Both settings are test-only. Production keeps the Svix default (ADR-0019, R-006).
 
 ## Endpoints start disabled until headers land
 

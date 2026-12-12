@@ -30,7 +30,7 @@ As a partner, I use a web page for these tasks, so that I need no API client.
   - When a reader follows the portal section
   - Then each step names its command and its expected output
 - [ ] AC-2: Delivery check
-  - Given Svix from the Compose file with a loopback allowlist
+  - Given Svix from the Compose file with the host address in its allowlist
   - When the reader registers a Bearer endpoint and sends a test message
   - Then the guide states the expected `Authorization` header at the receiver
 

@@ -7,7 +7,7 @@
 | Token checks leak timing (R-003) | low | medium | The portal compares SHA-256 digests with `timingSafeEqual` |
 | CI cannot reach the test receiver from Svix (R-004) | medium | medium | Svix runs on the host network with a loopback allowlist (ADR-0019) |
 | A header write fails after the endpoint create (R-005) | low | medium | The endpoint starts disabled. The portal deletes it and returns 502. A failed delete leaves it disabled |
-| A loopback allowlist reaches production (R-006) | low | high | Only tests and the Mac guide set it. The guide marks it as test-only |
+| A test allowlist reaches production (R-006) | low | high | Only tests and the Mac guide set it. The guide marks it as test-only |
 | The page runs injected script from an endpoint URL or description (R-007) | low | medium | The page sets text with `textContent`. The policy blocks inline script |
 | Partner listing grows with every Svix application (R-008) | low | low | Accepted for a proof |
 | A custom key header value is readable through the Svix API (R-009) | medium | medium | A probe showed that Svix masks only `Authorization` and `X-Api-Key`. The portal never returns a header value. The Svix token stays an operator secret |
