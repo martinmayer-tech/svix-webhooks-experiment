@@ -102,3 +102,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-401 to REQ-404: 5 unit files, 144 passed. Typecheck and lint exit 0 (2026-12-12T09:46:07Z)
 - Deviation: svix 2.11.2 sends the event filter as EndpointIn.eventTypes, the wire key for filterTypes (2026-12-12T09:46:07Z)
 - In progress: U2-portal-core refactor (2026-12-12T09:46:07Z)
+- Rework: REQ-404 (U2-portal-core): a failed header write plus a failed rollback delete left a live endpoint with no auth header. The endpoint now starts disabled until its headers land (2026-12-12T09:46:24Z)
