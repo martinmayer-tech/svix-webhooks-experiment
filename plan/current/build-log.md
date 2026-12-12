@@ -42,3 +42,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog 0000011, 0000013, 0000015, 0000017: leave. Rows 6 to 8 serve them (2026-12-09T03:31:51Z)
 - Backlog 0000029, 0000031 to 0000033, 0000037: leave. Each is a core-api gap outside this row (2026-12-09T03:31:51Z)
 - Backlog 0000030, 0000038: leave. North Star owns both pack fixes (2026-12-09T03:31:51Z)
+- Supervise: the human added the goal to improve and measure. ADR-0012 defines plan/metrics.md and the improvement rows. P0 resumes at the self-check (2026-12-12T03:06:28Z)

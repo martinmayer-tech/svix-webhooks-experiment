@@ -33,3 +33,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-08T05:47:08Z: 0000020-eventbridge-api-events set to active (first planned row).
 - 2026-12-09T03:30:24Z: 0000020-eventbridge-api-events set to shipped (PR 5 squashed into main).
 - 2026-12-09T03:30:38Z: 0000021-svix-webhook-dispatch set to active (first planned row).
+- 2026-12-12T03:06:28Z: improvement rows follow row 8, each naming the metric it moves (the human's new goal, ADR-0012).
