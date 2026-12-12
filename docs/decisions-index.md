@@ -17,6 +17,7 @@
 | [ADR-0009](adr/0009-api-events-package.md) | Event schemas live in a shared api-events package | accepted |
 | [ADR-0010](adr/0010-event-outbox.md) | core-api owns an in-memory outbox with at-least-once delivery | accepted |
 | [ADR-0011](adr/0011-eventbridge-client-and-settings.md) | Publish with the AWS SDK EventBridge client behind a settings switch | accepted |
+| [ADR-0012](adr/0012-improve-and-measure.md) | Measure every feature on one scoreboard and add improvement rows | accepted |
 
 ## Status key
 
