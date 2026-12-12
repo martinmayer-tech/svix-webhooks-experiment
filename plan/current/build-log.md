@@ -130,3 +130,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3-system-tests (test, primary, high, 2026-12-12T03:23:50Z)
 - Tests run: REQ-305: 3 system passed against Svix server v1.105.0 on the local PostgreSQL 16. Dispatch delay p95 is under 2 s. A wrong JWT secret stops the dispatcher start, so the suite fails as it should (2026-12-12T03:23:50Z)
 - In progress: REQ-301 to REQ-304 improve cycle 2 (2026-12-12T03:23:56Z)
+- In progress: U4-living-docs (2026-12-12T03:24:04Z)
