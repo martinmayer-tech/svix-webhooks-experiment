@@ -73,3 +73,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Brief AC-7 narrowed in P1: the test sends a Svix message, since row 8 owns the full core-api flow. Source: roadmap row 8. (2026-12-12T09:35:36Z)
 - consistency-check: clean. No new dependency. The portal reuses fastify, svix, yaml, and api-events from the workspace. (2026-12-12T09:36:05Z)
 - Complete: P1 (2026-12-12T09:36:06Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T09:36:11Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-portal-scaffold (2026-12-12T09:36:30Z)
+- GREEN: U1-portal-scaffold (2026-12-12T09:36:36Z)
+- Done: U1-portal-scaffold (content, inline, none, 2026-12-12T09:36:40Z)
+- Tests run: U1-portal-scaffold: test-u1-scaffold.test.ts 1 passed, typecheck and lint exit 0 (2026-12-12T09:36:40Z) (2026-12-12T09:36:40Z)
