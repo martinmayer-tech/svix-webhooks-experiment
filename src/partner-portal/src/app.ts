@@ -51,7 +51,8 @@ const PENDING_HASH = 'pending';
 const AUTH_METADATA_KEYS = ['authType', 'headerName', 'username'];
 const PARTNER_ID_PATTERN = /^app_[A-Za-z0-9]{1,64}$/;
 const ENDPOINT_ID_PATTERN = /^ep_[A-Za-z0-9]{1,64}$/;
-const BEARER_PATTERN = /^Bearer (\S+)$/;
+// RFC 9110 makes the scheme name case-insensitive.
+const BEARER_PATTERN = /^Bearer +(\S+) *$/i;
 const REDACTED_PATHS = ['req.headers.authorization'];
 const PAGE_HEADERS = {
   'content-security-policy': "default-src 'self'; frame-ancestors 'none'",
@@ -80,7 +81,18 @@ const unauthorized = (): PortalError => new PortalError(401, 'UNAUTHORIZED', 'Th
 const notFound = (message: string): PortalError => new PortalError(404, 'NOT_FOUND', message);
 const invalid = (details: FieldError[]): PortalError =>
   new PortalError(400, 'VALIDATION_ERROR', 'The request breaks the contract.', details);
-const upstream = (): PortalError => new PortalError(502, 'UPSTREAM_ERROR', 'The webhook service failed.');
+/** A Svix fault. It keeps the operation name and the Svix status for the log, never the Svix text. */
+class UpstreamError extends PortalError {
+  readonly operation: string;
+  readonly svixStatus: number | undefined;
+
+  constructor(operation: string, cause: unknown) {
+    super(502, 'UPSTREAM_ERROR', 'The webhook service failed.');
+    this.operation = operation;
+    const code = isRecord(cause) ? cause['code'] : undefined;
+    this.svixStatus = typeof code === 'number' ? code : undefined;
+  }
+}
 
 function errorBody(code: string, message: string, details?: FieldError[]) {
   return {
@@ -99,28 +111,28 @@ function statusOf(error: unknown): number | undefined {
 
 /** Maps any Svix fault to the fixed upstream error, so no Svix text reaches a reply or a log. */
 function guarded(svix: PortalSvix): PortalSvix {
-  const call = async <T>(run: () => Promise<T>): Promise<T> => {
+  const call = async <T>(operation: keyof PortalSvix, run: () => Promise<T>): Promise<T> => {
     try {
       return await run();
-    } catch {
-      throw upstream();
+    } catch (cause) {
+      throw new UpstreamError(operation, cause);
     }
   };
   return {
-    createApplication: (name, metadata) => call(() => svix.createApplication(name, metadata)),
-    getApplication: (appId) => call(() => svix.getApplication(appId)),
-    listApplications: () => call(() => svix.listApplications()),
-    setApplicationMetadata: (appId, metadata) => call(() => svix.setApplicationMetadata(appId, metadata)),
-    createEndpoint: (appId, input) => call(() => svix.createEndpoint(appId, input)),
-    listEndpoints: (appId) => call(() => svix.listEndpoints(appId)),
-    getEndpoint: (appId, endpointId) => call(() => svix.getEndpoint(appId, endpointId)),
+    createApplication: (name, metadata) => call('createApplication', () => svix.createApplication(name, metadata)),
+    getApplication: (appId) => call('getApplication', () => svix.getApplication(appId)),
+    listApplications: () => call('listApplications', () => svix.listApplications()),
+    setApplicationMetadata: (appId, metadata) => call('setApplicationMetadata', () => svix.setApplicationMetadata(appId, metadata)),
+    createEndpoint: (appId, input) => call('createEndpoint', () => svix.createEndpoint(appId, input)),
+    listEndpoints: (appId) => call('listEndpoints', () => svix.listEndpoints(appId)),
+    getEndpoint: (appId, endpointId) => call('getEndpoint', () => svix.getEndpoint(appId, endpointId)),
     setEndpointMetadata: (appId, endpointId, metadata) =>
-      call(() => svix.setEndpointMetadata(appId, endpointId, metadata)),
-    setEndpointHeaders: (appId, endpointId, headers) => call(() => svix.setEndpointHeaders(appId, endpointId, headers)),
+      call('setEndpointMetadata', () => svix.setEndpointMetadata(appId, endpointId, metadata)),
+    setEndpointHeaders: (appId, endpointId, headers) => call('setEndpointHeaders', () => svix.setEndpointHeaders(appId, endpointId, headers)),
     setEndpointDisabled: (appId, endpointId, disabled) =>
-      call(() => svix.setEndpointDisabled(appId, endpointId, disabled)),
-    deleteEndpoint: (appId, endpointId) => call(() => svix.deleteEndpoint(appId, endpointId)),
-    getEndpointSecret: (appId, endpointId) => call(() => svix.getEndpointSecret(appId, endpointId)),
+      call('setEndpointDisabled', () => svix.setEndpointDisabled(appId, endpointId, disabled)),
+    deleteEndpoint: (appId, endpointId) => call('deleteEndpoint', () => svix.deleteEndpoint(appId, endpointId)),
+    getEndpointSecret: (appId, endpointId) => call('getEndpointSecret', () => svix.getEndpointSecret(appId, endpointId)),
   };
 }
 
@@ -256,7 +268,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
         : { level: 'info', stream: options.logStream, redact: REDACTED_PATHS },
   });
 
-  app.setErrorHandler((error: unknown, _request, reply) => {
+  app.setErrorHandler((error: unknown, request, reply) => {
+    if (error instanceof UpstreamError) {
+      request.log.error({ operation: error.operation, svixStatus: error.svixStatus }, 'webhook service call failed');
+    }
     if (error instanceof PortalError) {
       return reply.code(error.statusCode).send(errorBody(error.code, error.message, error.details));
     }

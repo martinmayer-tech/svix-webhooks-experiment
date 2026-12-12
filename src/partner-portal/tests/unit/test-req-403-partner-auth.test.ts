@@ -390,3 +390,37 @@ describe('req-403-partner-auth: AC-3 no token in the logs', () => {
     }
   });
 });
+
+describe('req-403-partner-auth: scheme case and upstream logs', () => {
+  it('req-403-partner-auth: accepts the Bearer scheme in any case', async () => {
+    const created = await app.inject({ method: 'POST', url: '/v1/partners', headers: operatorHeaders, payload: { name: 'Case Co' } });
+    const { token } = created.json() as CreatedPartner;
+    for (const scheme of ['bearer', 'BEARER', 'Bearer ']) {
+      const res = await app.inject({ method: 'GET', url: '/v1/endpoints', headers: { authorization: `${scheme} ${token}` } });
+      expect(res.statusCode, scheme).toBe(200);
+    }
+  });
+
+  it('req-403-partner-auth: a Svix fault logs the operation and no Svix text or token', async () => {
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk: Buffer, _encoding, done) {
+        lines.push(chunk.toString());
+        done();
+      },
+    });
+    const logged = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp: false, logStream: stream });
+    const created = await logged.inject({ method: 'POST', url: '/v1/partners', headers: operatorHeaders, payload: { name: 'Log Co' } });
+    const { token } = created.json() as CreatedPartner;
+    svix.setOutage(true);
+    const res = await logged.inject({ method: 'GET', url: '/v1/partners', headers: operatorHeaders });
+    expect(res.statusCode).toBe(502);
+    await logged.close();
+    const faults = lines.filter((line) => line.includes('webhook service call failed'));
+    expect(faults).toHaveLength(1);
+    expect(faults[0]).toContain('"operation":"listApplications"');
+    const all = lines.join('\n');
+    expect(all).not.toContain('SVIX_FAULT_SENTINEL');
+    expect(all).not.toContain(secretOf(token));
+  });
+});

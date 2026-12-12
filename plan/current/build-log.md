@@ -122,3 +122,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-404 (U2-portal-core): a URL with a user name or password passed the check, so the password showed in every endpoint view. Such a URL now gets 400 naming url (2026-12-12T09:51:26Z)
 - Improve: REQ-401 to REQ-404: cycle 1: reject URL credentials: suite pass (2026-12-12T09:51:26Z)
 - Done: REQ-401 to REQ-404 improve cycle 1 (code, primary, high, 2026-12-12T09:51:26Z)
+- Rework: REQ-404 (U2-portal-core): a probe showed Svix refuses more header names than the reserved list held, so those gave 502. The list now covers them and gives 400 (2026-12-12T09:52:33Z)
+- Improve: REQ-401 to REQ-404: cycle 2: Bearer scheme in any case, a log line per Svix fault, and a wider reserved list: suite pass (2026-12-12T09:52:33Z)
+- Done: REQ-401 to REQ-404 improve cycle 2 (code, primary, high, 2026-12-12T09:52:33Z)
+- Tests run: REQ-401 to REQ-404 improve: 163 unit passed, typecheck and lint exit 0 (2026-12-12T09:52:33Z)

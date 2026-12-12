@@ -22,11 +22,12 @@ version: "0.5.0"
 | R-005 | technical | A header write fails after the endpoint create, leaving an endpoint with no auth | low | medium | The portal deletes the endpoint and returns 502 | open |
 | R-006 | security | A loopback allowlist reaches production and allows request forgery | low | high | Only tests and the Mac guide set it. The guide marks it as test-only | open |
 | R-007 | security | The page runs injected script from an endpoint URL or description | low | medium | The page sets text with `textContent`. The policy blocks inline script | open |
+| R-009 | security | Svix returns a custom key header value to any Svix token holder | medium | medium | The Svix token stays an operator secret. The portal never reads headers back. Partners who need masking can use the `X-API-Key` default | open |
 | R-008 | technical | Partner listing grows with every Svix application | low | low | Accepted for a proof | open |
 
 ## Assumptions Logged as Risks
 
 | ID | Assumption | Impact if Wrong | Status |
 |----|-----------|----------------|--------|
-| A-001 | Svix masks custom key headers on read, as it masks `X-Api-Key` | Only the Svix API would show them. The portal never reads them back | open |
+| A-001 | Svix masks custom key headers on read, as it masks `X-Api-Key` | Only the Svix API would show them. The portal never reads them back | wrong. A P2 probe showed `X-Partner-Key` unmasked. R-009 tracks it |
 | A-002 | Svix sends stored headers with each delivery | REQ-406 AC-1 fails, and the auth options need another carrier. A P0 probe showed a Basic header arrive | open |

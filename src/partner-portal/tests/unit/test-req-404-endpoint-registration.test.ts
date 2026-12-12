@@ -416,6 +416,14 @@ describe('req-404-endpoint-registration: input rules', () => {
     'svix-id',
     'X-Svix-Signature',
     'webhook-id',
+    'Transfer-Encoding',
+    'Proxy-Authorization',
+    'Keep-Alive',
+    'TE',
+    'Upgrade',
+    'Connection',
+    'Trailer',
+    'X-Amz-Date',
   ];
 
   for (const headerName of RESERVED_HEADERS) {

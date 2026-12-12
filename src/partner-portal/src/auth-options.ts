@@ -33,8 +33,22 @@ const DEFAULT_HEADER_NAME = 'X-API-Key';
 const SECRET_PATTERN = /^[!-~]{1,512}$/;
 const USERNAME_PATTERN = /^[!-9;-~]{1,128}$/;
 const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
-const RESERVED_HEADERS = new Set(['authorization', 'content-type', 'content-length', 'host', 'user-agent']);
-const RESERVED_PREFIXES = ['svix-', 'x-svix-', 'webhook-'];
+// Svix v1.105.0 refuses several of these. The rest are hop-by-hop headers that a proxy may drop.
+const RESERVED_HEADERS = new Set([
+  'authorization',
+  'connection',
+  'content-length',
+  'content-type',
+  'host',
+  'keep-alive',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+  'user-agent',
+]);
+const RESERVED_PREFIXES = ['svix-', 'x-svix-', 'webhook-', 'x-amz-'];
 const SECRET_MESSAGE = 'must be 1 to 512 visible ASCII characters, with no spaces';
 const MAX_EVENT_TYPES = 11;
 

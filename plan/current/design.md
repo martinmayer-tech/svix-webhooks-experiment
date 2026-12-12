@@ -79,7 +79,7 @@
   - `eventTypes`: optional, unique, each one of the 11 types.
   - Secret values: 1 to 512 visible ASCII characters with no spaces.
   - `username`: 1 to 128 visible ASCII characters, no colon.
-  - `headerName`: letters, digits, and hyphens, 1 to 64 characters, starting with a letter. Reserved names get 400: `Authorization`, `Content-Type`, `Content-Length`, `Host`, `User-Agent`, and any `svix-`, `x-svix-`, or `webhook-` prefix.
+  - `headerName`: letters, digits, and hyphens, 1 to 64 characters, starting with a letter. Reserved names get 400. The list covers `Authorization`, `Content-Type`, `Content-Length`, `Host`, `User-Agent`, and the hop-by-hop headers. It also covers the `svix-`, `x-svix-`, `webhook-`, and `x-amz-` prefixes.
 - Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" } }`. A Svix failure gets 502 `UPSTREAM_ERROR` with a fixed message.
 - Write order on create: when the auth needs headers, create the endpoint disabled, set its headers, then enable it. If the header write or the enable fails, the portal deletes the endpoint and returns 502. A failed delete still leaves the endpoint disabled. No endpoint then delivers without its auth. The portal creates an endpoint with auth `none` enabled.
 - Settings:
@@ -111,7 +111,7 @@
 - Deferred: nothing deferred.
 
 ## Assumptions
-- Svix masks custom key headers on read, as it masks `X-Api-Key`. Impact if wrong: the portal still never returns them. Only the Svix API would show them.
+- Svix masks only `Authorization` and `X-Api-Key` on read. A P2 probe showed a custom key header such as `X-Partner-Key` unmasked. The portal never returns it. A Svix token holder can read it.
 - Svix sends stored headers with each delivery. Impact if wrong: AC-7 fails, and the auth options need another carrier.
 
 ## Risks
