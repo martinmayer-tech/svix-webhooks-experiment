@@ -1,7 +1,7 @@
 ---
 title: "ADR 0013: carry events from EventBridge to the dispatcher through an SQS queue"
 summary: "An EventBridge rule targets an SQS queue with a dead-letter queue, and webhook-dispatcher long-polls it with @aws-sdk/client-sqs 3.1189.0."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.4.0"
 ---

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0015: use the svix SDK 2.11.2 against Svix server v1.105.0 on PostgreSQL 16"
 summary: "The dispatcher calls Svix through the official SDK. Tests, CI, and the Mac run the open-source server with PostgreSQL."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.4.0"
 ---

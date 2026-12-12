@@ -1,7 +1,7 @@
 ---
 title: "ADR 0014: one Svix application per partner, with fan-out and eventId idempotency"
 summary: "The dispatcher sends each event to every Svix application, with eventId set to Detail.id, and counts 409 as sent."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.4.0"
 ---
