@@ -15,7 +15,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 1 | 0000018-walking-skeleton | Walking skeleton with products CRUD | `core-api` serves products CRUD from an OpenAPI contract with in-memory data, system API tests, and CI | shipped | [#3](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/3) |
 | 2 | 0000019-core-api-catalogue-and-orders | Categories, customers, and orders | `core-api` becomes the complex CRUD API that partners use | shipped | [#4](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/4) |
 | 3 | 0000020-eventbridge-api-events | API events on Amazon EventBridge | Each change publishes one of 11 event types, each with its own JSON schema, to EventBridge | shipped | [#5](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/5) |
-| 4 | 0000021-svix-webhook-dispatch | Svix webhook dispatch from EventBridge | A dispatcher turns EventBridge events into Svix messages, with the 11 event types registered in Svix | active | - |
+| 4 | 0000021-svix-webhook-dispatch | Svix webhook dispatch from EventBridge | A dispatcher turns EventBridge events into Svix messages, with the 11 event types registered in Svix | shipped | [#6](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/6) |
 | 5 | 0000022-partner-portal | Partner portal for endpoint registration | `partner-portal` registers endpoints with None, Bearer, API key, or Basic auth | planned | - |
 | 6 | 0000023-partner-receiver-bff-site | Partner receiver, BFF, and site | `partner-receiver` verifies and stores webhooks, `partner-bff` serves them, and `partner-site` shows them | planned | - |
 | 7 | 0000024-adot-cloudwatch-tracing | Tracing through ADOT to CloudWatch | Six services send OpenTelemetry traces through an ADOT collector to CloudWatch | planned | - |
@@ -34,3 +34,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-09T03:30:24Z: 0000020-eventbridge-api-events set to shipped (PR 5 squashed into main).
 - 2026-12-09T03:30:38Z: 0000021-svix-webhook-dispatch set to active (first planned row).
 - 2026-12-12T03:06:28Z: improvement rows follow row 8, each naming the metric it moves (the human's new goal, ADR-0012).
+- 2026-12-12T03:35:12Z: 0000021-svix-webhook-dispatch set to shipped (PR 6 squashed into main).

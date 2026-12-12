@@ -2,7 +2,7 @@
 
 **Feature:** Svix webhook dispatch from EventBridge
 **Version:** 0.4.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#6](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/6). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
