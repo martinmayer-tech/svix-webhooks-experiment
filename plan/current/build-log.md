@@ -131,3 +131,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-305: 3 system passed against Svix server v1.105.0 on the local PostgreSQL 16. Dispatch delay p95 is under 2 s. A wrong JWT secret stops the dispatcher start, so the suite fails as it should (2026-12-12T03:23:50Z)
 - In progress: REQ-301 to REQ-304 improve cycle 2 (2026-12-12T03:23:56Z)
 - In progress: U4-living-docs (2026-12-12T03:24:04Z)
+- Improve: REQ-301 to REQ-304: cycle 2: node:timers/promises replaces two sleep helpers: suite pass (2026-12-12T03:27:03Z)
+- Done: REQ-301 to REQ-304 improve cycle 2 (code, primary, high, 2026-12-12T03:27:03Z)
+- Rework: REQ-303 (U2-dispatcher-core): the one-at-a-time sender let the p95 reach 2040 ms with 19 local applications. An unbounded burst reached 6660 ms. A pool of 8 calls in flight gives 732 ms with 22 applications (2026-12-12T03:27:03Z)
+- Tests run: REQ-301 to REQ-305: 33 unit and 3 system passed, typecheck and lint exit 0 (2026-12-12T03:27:03Z)

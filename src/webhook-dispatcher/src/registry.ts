@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { EVENT_TYPES, loadSchema, type EventType } from '@svix-webhooks-experiment/api-events';
 import { isConflict } from './types.js';
 
@@ -42,10 +43,6 @@ export function eventTypeBodies(): EventTypeBody[] {
   }));
 }
 
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 // Create first. Svix answers 409 when the type exists, so update it with the same body.
 async function upsertAll(api: EventTypeApi, bodies: EventTypeBody[]): Promise<void> {
   for (const body of bodies) {
@@ -63,7 +60,7 @@ async function upsertAll(api: EventTypeApi, bodies: EventTypeBody[]): Promise<vo
  * and doubling the wait, up to `maxTries` tries. The final error names no token and no Svix detail.
  */
 export async function registerEventTypes(api: EventTypeApi, options: RegistryOptions = {}): Promise<void> {
-  const sleep = options.sleep ?? defaultSleep;
+  const sleep = options.sleep ?? delay;
   const maxTries = options.maxTries ?? DEFAULT_MAX_TRIES;
   const bodies = eventTypeBodies();
   for (let attempt = 1; ; attempt += 1) {

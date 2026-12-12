@@ -21,7 +21,7 @@ version: "0.4.0"
 | R-004 | security | The Svix token or the JWT secret lands in the repo or a log | low | high | Tests sign a token from a secret made per run. Settings errors name the variable only. The P3 secret scan runs on the diff | open |
 | R-005 | technical | One application fails and the others succeed, so a retry resends to all | medium | low | Svix refuses a repeat `eventId` with 409, which the sender counts as sent | open |
 | R-006 | operational | A poison message cycles until the redrive policy moves it | low | low | The consumer deletes a body that fails its schema. The Mac guide sets `maxReceiveCount` 5 | open |
-| R-007 | technical | Listing every application per batch grows with partner count | low | low | Accepted for a proof. A later row can cache the list | open |
+| R-007 | technical | Listing every application per batch grows with partner count | low | low | The sender keeps 8 calls in flight. A local run with 22 applications kept the p95 under 2 s. A later row can cache the list | open |
 
 ## Assumptions Logged as Risks
 

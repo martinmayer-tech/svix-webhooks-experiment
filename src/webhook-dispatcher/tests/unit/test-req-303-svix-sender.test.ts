@@ -140,6 +140,32 @@ describe('req-303-svix-sender: the sender creates one message per event and appl
     expect(results[0]?.outcome).toBe('failed');
   });
 
+  it('req-303-svix-sender: at most 8 create calls are in flight, and every application still gets every event', async () => {
+    const apps = Array.from({ length: 20 }, (_, index) => `app_${index}`);
+    let inFlight = 0;
+    let peak = 0;
+    const created: string[] = [];
+    const api: SvixMessageApi = {
+      async listApplicationIds() {
+        return apps;
+      },
+      async createMessage(appId, message) {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await new Promise((resolve) => setImmediate(resolve));
+        created.push(`${appId}:${message.eventId}`);
+        inFlight -= 1;
+      },
+    };
+
+    const results = await createSender(api).sendBatch([orderCreated(EVENT_ID), orderCreated(SECOND_EVENT_ID)]);
+
+    expect(peak).toBeLessThanOrEqual(8);
+    expect(peak).toBeGreaterThan(1);
+    expect(created).toHaveLength(40);
+    expect(results.map((result) => result.outcome)).toEqual(['sent', 'sent']);
+  });
+
   it('req-303-svix-sender: results keep the input order', async () => {
     const { api } = fakeMessageApi(['app_a']);
     const sender = createSender(api);

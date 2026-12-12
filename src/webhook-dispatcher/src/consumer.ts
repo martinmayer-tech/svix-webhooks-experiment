@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { validateEvent } from '@svix-webhooks-experiment/api-events';
 import type { Sender, SendOutcome } from './sender.js';
 import type { EventDetail, Logger } from './types.js';
@@ -46,10 +47,6 @@ function emptyCounts(): BatchCounts {
   return { received: 0, sent: 0, skipped: 0, failed: 0, invalid: 0 };
 }
 
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /**
  * Returns the event detail when the body is a valid core-api EventBridge event, or undefined.
  * The check covers the JSON, the source, the detail-type, and the api-events schema.
@@ -75,7 +72,7 @@ interface ValidEntry {
 
 export function createConsumer(options: ConsumerOptions): Consumer {
   const { queue, sender, logger, waitSeconds } = options;
-  const sleep = options.sleep ?? defaultSleep;
+  const sleep = options.sleep ?? delay;
   let stopping = false;
   let loop: Promise<void> | undefined;
 

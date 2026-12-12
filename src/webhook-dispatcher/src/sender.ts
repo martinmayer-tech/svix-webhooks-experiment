@@ -35,13 +35,23 @@ async function sendToApp(api: SvixMessageApi, appId: string, event: EventDetail)
   }
 }
 
-async function sendEvent(api: SvixMessageApi, appIds: string[], event: EventDetail): Promise<SendOutcome> {
-  if (appIds.length === 0) return 'skipped';
-  for (const appId of appIds) {
-    // Stop at the first refusal. The message stays on the queue, and a retry skips the apps that accepted it.
-    if (!(await sendToApp(api, appId, event))) return 'failed';
+// A one-at-a-time loop grows the delay with each partner. An unbounded burst overloads Svix.
+// Eight calls in flight keeps the delay flat for a proof-sized partner count.
+const MAX_IN_FLIGHT = 8;
+
+/** Runs `work` on each item with at most `limit` calls in flight. Results keep input order. */
+async function mapWithLimit<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array<R>(items.length);
+  let next = 0;
+  async function worker(): Promise<void> {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await work(items[index] as T);
+    }
   }
-  return 'sent';
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
 }
 
 export function createSender(api: SvixMessageApi): Sender {
@@ -53,12 +63,16 @@ export function createSender(api: SvixMessageApi): Sender {
       } catch {
         return events.map((event) => ({ id: event.id, type: event.type, outcome: 'failed' }));
       }
-      const results: SendResult[] = [];
-      for (const event of events) {
-        const outcome = await sendEvent(api, appIds, event);
-        results.push({ id: event.id, type: event.type, outcome });
+      if (appIds.length === 0) {
+        return events.map((event) => ({ id: event.id, type: event.type, outcome: 'skipped' }));
       }
-      return results;
+      // One call per event and application. A retry after a failure meets 409 at the apps that accepted it.
+      const pairs = events.flatMap((event) => appIds.map((appId) => ({ event, appId })));
+      const accepted = await mapWithLimit(pairs, MAX_IN_FLIGHT, ({ event, appId }) => sendToApp(api, appId, event));
+      return events.map((event, index): SendResult => {
+        const own = accepted.slice(index * appIds.length, (index + 1) * appIds.length);
+        return { id: event.id, type: event.type, outcome: own.every(Boolean) ? 'sent' : 'failed' };
+      });
     },
   };
 }
