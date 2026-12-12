@@ -18,7 +18,8 @@ services:
   svix:
     image: svix/svix-server:v1.105.0
     ports:
-      - "8071:8071"
+      # Loopback only. The Svix API stays off the local network.
+      - "127.0.0.1:8071:8071"
     environment:
       SVIX_DB_DSN: postgresql://svix:${SVIX_DB_PASSWORD:?set SVIX_DB_PASSWORD}@postgres:5432/svix
       SVIX_JWT_SECRET: ${SVIX_JWT_SECRET:?set SVIX_JWT_SECRET}

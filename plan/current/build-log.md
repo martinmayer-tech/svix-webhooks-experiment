@@ -143,3 +143,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Batches: 3. U1 alone, then U2 alone, then U3, U4, and the improve reviews (2026-12-12T03:27:27Z)
 - Tests run: full suite: 128 passed, 0 failed (lint, typecheck, 87 unit, 41 system, exit 0). Create p95 2.32 ms, dispatch delay p95 766 ms (2026-12-12T03:28:11Z)
 - Complete: P2 (2026-12-12T03:28:11Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T03:28:15Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Rework: REQ-306 (U4-living-docs): the compose file published Svix on every interface. It now binds 127.0.0.1 only (2026-12-12T03:30:19Z)
