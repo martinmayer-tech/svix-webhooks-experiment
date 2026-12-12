@@ -140,14 +140,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T14:51:26Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:00:51Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `565` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - Tests run: clean clone full suite: lint, typecheck, 250 unit, 47 system passed, exit 0, against Svix server v1.105.0 with a loopback allowlist. No OS gap line. Baseline check: no new failure (2026-12-12T14:53:51Z) (2026-12-12T14:53:51Z)
 - Rework: REQ-407 (U5-living-docs): the semantic check found no test for AC-1 or AC-2. A guide test now covers both and fails 2 of 6 on a mutated guide (2026-12-12T14:53:51Z) (2026-12-12T14:53:51Z)
@@ -158,3 +158,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Skipped: build (the stack runs TypeScript through tsx and declares no build script. Typecheck covers compilation) (2026-12-12T14:59:30Z)
 - Backlog: 0000040 filed. The security review left S-001, S-002, S-004, S-005, and S-007 open for production (2026-12-12T14:59:47Z)
 - Done: P3 docs edit pass cycle 1 (content, primary, high, 2026-12-12T15:00:21Z). The pass made 9 edits in 6 files. prose-check exit 0 on 20 files (2026-12-12T15:00:21Z)
+- Complete: P3 (2026-12-12T15:00:51Z)
