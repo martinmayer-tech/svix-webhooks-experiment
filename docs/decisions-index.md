@@ -22,6 +22,9 @@
 | [ADR-0014](adr/0014-svix-tenancy-and-idempotency.md) | One Svix application per partner, with fan-out and eventId idempotency | accepted |
 | [ADR-0015](adr/0015-svix-sdk-and-server.md) | Use the svix SDK 2.11.2 against Svix server v1.105.0 on PostgreSQL 16 | accepted |
 | [ADR-0016](adr/0016-test-rounds.md) | Run five test-and-fix rounds after roadmap row 8 | accepted |
+| [ADR-0017](adr/0017-partner-tokens-in-svix-metadata.md) | Partner tokens hashed in Svix application metadata | proposed |
+| [ADR-0018](adr/0018-endpoint-auth-as-svix-headers.md) | Endpoint auth as Svix endpoint headers | proposed |
+| [ADR-0019](adr/0019-svix-host-network-in-ci.md) | Run Svix on the CI host network with a loopback allowlist | proposed |
 
 ## Status key
 
