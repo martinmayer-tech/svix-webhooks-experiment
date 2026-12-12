@@ -117,3 +117,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-system-tests (2026-12-12T09:49:34Z)
 - Done: U4-system-tests (test, primary, high, 2026-12-12T09:49:34Z)
 - Tests run: REQ-405 and REQ-406: 6 system passed against Svix server v1.105.0 with a loopback allowlist. Registration p95 11 ms. Without the allowlist AC-1 fails on its 20 s wait, so the test detects a blocked delivery (2026-12-12T09:49:34Z)
+- In progress: REQ-401 to REQ-404 improve cycle 1 (2026-12-12T09:49:42Z)
+- In progress: U5-living-docs (2026-12-12T09:49:42Z)
