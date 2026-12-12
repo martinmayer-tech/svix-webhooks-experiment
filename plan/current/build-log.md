@@ -127,3 +127,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: REQ-401 to REQ-404 improve cycle 2 (code, primary, high, 2026-12-12T09:52:33Z)
 - Tests run: REQ-401 to REQ-404 improve: 163 unit passed, typecheck and lint exit 0 (2026-12-12T09:52:33Z)
 - RED: U5-living-docs (2026-12-12T09:53:08Z)
+- GREEN: U5-living-docs (2026-12-12T09:53:13Z)
+- Done: U5-living-docs (docs, primary, high, 2026-12-12T09:53:13Z)
+- Tests run: U5-living-docs: docs-check ship ok, docs-check check ok, prose-check ok on 15 files, version-files ok 0.5.0 (2026-12-12T09:53:13Z)
+- Batches: 4. U1 alone, U2 alone, U3 beside the U2 refactor, then U4, U5, and the improve reviews (2026-12-12T09:53:13Z)
