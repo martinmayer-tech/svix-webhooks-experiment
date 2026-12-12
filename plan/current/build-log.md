@@ -55,3 +55,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T09:31:12Z)
 - Design confirmed: agent (2026-12-12T09:32:29Z) (2026-12-12T09:32:29Z)
 - Complete: P0 (2026-12-12T09:32:34Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T09:32:36Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Brief AC-7 narrowed in P1: the test sends a Svix message, since row 8 owns the full core-api flow. Source: roadmap row 8. (2026-12-12T09:35:36Z)
+- consistency-check: clean. No new dependency. The portal reuses fastify, svix, yaml, and api-events from the workspace. (2026-12-12T09:36:05Z)

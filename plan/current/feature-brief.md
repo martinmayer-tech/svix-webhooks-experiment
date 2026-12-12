@@ -136,7 +136,7 @@ The north star asks for a portal where partners register endpoints, with an auth
 - [ ] AC-4: No response after creation holds an auth secret or a token. Responses name the auth type, the API key header name, and the Basic username only.
 - [ ] AC-5: The partner lists, reads, deletes, and replaces the auth of an endpoint, and reads its signing secret.
 - [ ] AC-6: A bad URL, auth body, reserved header name, or unknown event type gets 400. The reply names the field.
-- [ ] AC-7: A system test delivers a `core-api` event through Svix to a local receiver for each auth option, with the right header.
+- [ ] AC-7: A system test sends a Svix message to a partner. A local receiver gets it on each endpoint with the right auth header.
 - [ ] AC-8: A browser test signs in on the portal page, registers an endpoint, sees it listed, and deletes it.
 - [ ] AC-9: A missing or bad setting stops the start with exit code 1 and names the variable. `GET /health` returns 200.
 - [ ] AC-10: `docs/mac-run-guide.md` lists the portal checks for the Mac.
