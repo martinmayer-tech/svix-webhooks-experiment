@@ -97,3 +97,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-portal-core test-writer (test, cheaper, high, 2026-12-12T09:42:19Z)
 - Tests run: REQ-401 to REQ-404: 4 new unit files, 143 cases, exit 1 (RED) on the missing modules (2026-12-12T09:42:19Z)
 - In progress: U2-portal-core implementer (2026-12-12T09:42:19Z)
+- GREEN: U2-portal-core (2026-12-12T09:46:07Z)
+- Done: U2-portal-core implementer (code, cheaper, high, 2026-12-12T09:46:07Z)
+- Tests run: REQ-401 to REQ-404: 5 unit files, 144 passed. Typecheck and lint exit 0 (2026-12-12T09:46:07Z)
+- Deviation: svix 2.11.2 sends the event filter as EndpointIn.eventTypes, the wire key for filterTypes (2026-12-12T09:46:07Z)
+- In progress: U2-portal-core refactor (2026-12-12T09:46:07Z)

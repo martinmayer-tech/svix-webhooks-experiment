@@ -1,0 +1,111 @@
+import { ApiException, Svix, type ApplicationOut, type EndpointOut } from 'svix';
+import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
+
+// Svix's default request timeout is 15 s. A hung Svix would hold a portal request for that long.
+const REQUEST_TIMEOUT_MS = 5000;
+
+interface Page<T> {
+  data: T[];
+  done: boolean;
+  iterator: string | null;
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiException && error.code === 404;
+}
+
+/** Resolves to undefined on a Svix 404. Any other fault is rethrown. */
+async function orUndefined<T>(call: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await call();
+  } catch (error) {
+    if (isNotFound(error)) return undefined;
+    throw error;
+  }
+}
+
+// Svix pages with an iterator. Read every page, so no item is missed.
+async function readAll<T>(fetchPage: (iterator: string | null) => Promise<Page<T>>): Promise<T[]> {
+  const items: T[] = [];
+  let iterator: string | null = null;
+  for (;;) {
+    const page = await fetchPage(iterator);
+    items.push(...page.data);
+    if (page.done || page.iterator === null) return items;
+    iterator = page.iterator;
+  }
+}
+
+function toPartnerApp(app: ApplicationOut): PartnerApp {
+  return { id: app.id, name: app.name, createdAt: app.createdAt, metadata: { ...app.metadata } };
+}
+
+// Svix reports null for "every event type". The port uses an empty list for that.
+function toEndpointRecord(endpoint: EndpointOut): EndpointRecord {
+  return {
+    id: endpoint.id,
+    url: endpoint.url,
+    description: endpoint.description,
+    eventTypes: [...(endpoint.eventTypes ?? [])],
+    metadata: { ...endpoint.metadata },
+    createdAt: endpoint.createdAt,
+  };
+}
+
+/** Builds the portal's Svix port. The token goes only to the Svix client. */
+export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
+  const svix = new Svix(token, { serverUrl, requestTimeout: REQUEST_TIMEOUT_MS });
+  return {
+    async createApplication(name, metadata) {
+      return toPartnerApp(await svix.application.create({ name, metadata }));
+    },
+    async getApplication(appId) {
+      const app = await orUndefined(() => svix.application.get(appId));
+      return app === undefined ? undefined : toPartnerApp(app);
+    },
+    async listApplications() {
+      const apps = await readAll((iterator) => svix.application.list({ iterator }));
+      return apps.map(toPartnerApp);
+    },
+    async setApplicationMetadata(appId, metadata) {
+      await svix.application.patch(appId, { metadata });
+    },
+    async createEndpoint(appId, input) {
+      const endpoint = await svix.endpoint.create(appId, {
+        url: input.url,
+        description: input.description,
+        eventTypes: input.eventTypes.length > 0 ? input.eventTypes : null,
+        metadata: input.metadata,
+      });
+      return toEndpointRecord(endpoint);
+    },
+    async listEndpoints(appId) {
+      const endpoints = await readAll((iterator) => svix.endpoint.list(appId, { iterator }));
+      return endpoints.map(toEndpointRecord);
+    },
+    async getEndpoint(appId, endpointId) {
+      const endpoint = await orUndefined(() => svix.endpoint.get(appId, endpointId));
+      return endpoint === undefined ? undefined : toEndpointRecord(endpoint);
+    },
+    async setEndpointMetadata(appId, endpointId, metadata) {
+      await svix.endpoint.patch(appId, endpointId, { metadata });
+    },
+    async setEndpointHeaders(appId, endpointId, headers) {
+      // Svix 1.105 ignores headers on create, so they are written here with a separate PUT.
+      await svix.endpoint.setHeaders(appId, endpointId, { headers });
+    },
+    async deleteEndpoint(appId, endpointId) {
+      try {
+        await svix.endpoint.delete(appId, endpointId);
+        return true;
+      } catch (error) {
+        if (isNotFound(error)) return false;
+        throw error;
+      }
+    },
+    async getEndpointSecret(appId, endpointId) {
+      const secret = await orUndefined(() => svix.endpoint.getSecret(appId, endpointId));
+      return secret?.key;
+    },
+  };
+}

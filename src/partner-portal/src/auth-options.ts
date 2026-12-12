@@ -1,0 +1,239 @@
+import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
+
+export type AuthIn =
+  | { type: 'none' }
+  | { type: 'bearer'; token: string }
+  | { type: 'apiKey'; headerName?: string; key: string }
+  | { type: 'basic'; username: string; password: string };
+
+export interface AuthOut {
+  type: 'none' | 'bearer' | 'apiKey' | 'basic';
+  headerName?: string;
+  username?: string;
+}
+
+export interface FieldError {
+  field: string;
+  message: string;
+}
+
+export type Checked<T> = { ok: true; value: T } | { ok: false; details: FieldError[] };
+
+export interface EndpointInput {
+  url: string;
+  description: string;
+  eventTypes: string[];
+  auth: AuthIn;
+}
+
+type Body = Record<string, unknown>;
+type Path = (name: string) => string;
+
+const DEFAULT_HEADER_NAME = 'X-API-Key';
+const SECRET_PATTERN = /^[!-~]{1,512}$/;
+const USERNAME_PATTERN = /^[!-9;-~]{1,128}$/;
+const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
+const RESERVED_HEADERS = new Set(['authorization', 'content-type', 'content-length', 'host', 'user-agent']);
+const RESERVED_PREFIXES = ['svix-', 'x-svix-', 'webhook-'];
+const SECRET_MESSAGE = 'must be 1 to 512 visible ASCII characters, with no spaces';
+const MAX_EVENT_TYPES = 11;
+
+function isObject(value: unknown): value is Body {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function failed<T>(details: FieldError[]): Checked<T> {
+  return { ok: false, details };
+}
+
+function outcome<T>(issues: FieldError[], value: T | undefined): Checked<T> {
+  if (issues.length > 0 || value === undefined) return failed(issues);
+  return { ok: true, value };
+}
+
+// Reports every key the schema does not list.
+function rejectExtras(body: Body, allowed: readonly string[], path: Path, issues: FieldError[]): void {
+  for (const key of Object.keys(body)) {
+    if (!allowed.includes(key)) {
+      issues.push({ field: path(key), message: 'is not allowed here' });
+    }
+  }
+}
+
+function text(body: Body, name: string, pattern: RegExp, message: string, path: Path, issues: FieldError[]): string | undefined {
+  const value = body[name];
+  if (typeof value === 'string' && pattern.test(value)) return value;
+  issues.push({ field: path(name), message });
+  return undefined;
+}
+
+function headerNameOf(body: Body, path: Path, issues: FieldError[]): string | undefined {
+  const raw = body['headerName'];
+  if (raw === undefined) return DEFAULT_HEADER_NAME;
+  if (typeof raw !== 'string' || !HEADER_NAME_PATTERN.test(raw)) {
+    issues.push({
+      field: path('headerName'),
+      message: 'must be 1 to 64 letters, digits, or hyphens, starting with a letter',
+    });
+    return undefined;
+  }
+  const lower = raw.toLowerCase();
+  if (RESERVED_HEADERS.has(lower) || RESERVED_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
+    issues.push({ field: path('headerName'), message: 'is reserved and cannot be used' });
+    return undefined;
+  }
+  return raw;
+}
+
+/**
+ * Checks an auth option. Field names start with `field`, so a nested check reports `auth.token`
+ * and a top-level check (an empty `field`) reports `token`.
+ */
+export function checkAuth(body: unknown, field = 'auth'): Checked<AuthIn> {
+  const path: Path = (name) => (field === '' ? name : `${field}.${name}`);
+  if (!isObject(body)) {
+    return failed([{ field: field === '' ? 'body' : field, message: 'must be an object' }]);
+  }
+  const issues: FieldError[] = [];
+  switch (body['type']) {
+    case 'none': {
+      rejectExtras(body, ['type'], path, issues);
+      return outcome(issues, { type: 'none' });
+    }
+    case 'bearer': {
+      rejectExtras(body, ['type', 'token'], path, issues);
+      const token = text(body, 'token', SECRET_PATTERN, SECRET_MESSAGE, path, issues);
+      return outcome(issues, token === undefined ? undefined : { type: 'bearer', token });
+    }
+    case 'apiKey': {
+      rejectExtras(body, ['type', 'headerName', 'key'], path, issues);
+      const headerName = headerNameOf(body, path, issues);
+      const key = text(body, 'key', SECRET_PATTERN, SECRET_MESSAGE, path, issues);
+      return outcome(issues, headerName === undefined || key === undefined ? undefined : { type: 'apiKey', headerName, key });
+    }
+    case 'basic': {
+      rejectExtras(body, ['type', 'username', 'password'], path, issues);
+      const username = text(body, 'username', USERNAME_PATTERN, 'must be 1 to 128 visible ASCII characters, with no colon', path, issues);
+      const password = text(body, 'password', SECRET_PATTERN, SECRET_MESSAGE, path, issues);
+      return outcome(issues, username === undefined || password === undefined ? undefined : { type: 'basic', username, password });
+    }
+    default:
+      return failed([{ field: path('type'), message: 'must be none, bearer, apiKey, or basic' }]);
+  }
+}
+
+function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): string | undefined {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) {
+    issues.push({ field: 'url', message: 'must be an absolute URL of 2048 characters or fewer' });
+    return undefined;
+  }
+  let protocol: string | undefined;
+  try {
+    protocol = new URL(raw).protocol;
+  } catch {
+    protocol = undefined;
+  }
+  if (protocol === 'https:' || (allowHttp && protocol === 'http:')) return raw;
+  issues.push({ field: 'url', message: allowHttp ? 'must be an https or http URL' : 'must be an https URL' });
+  return undefined;
+}
+
+function checkDescription(raw: unknown, issues: FieldError[]): string {
+  if (raw === undefined) return '';
+  if (typeof raw === 'string' && raw.length <= 200) return raw;
+  issues.push({ field: 'description', message: 'must be text of 200 characters or fewer' });
+  return '';
+}
+
+function checkEventTypes(raw: unknown, issues: FieldError[]): string[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_EVENT_TYPES) {
+    issues.push({ field: 'eventTypes', message: 'must hold 1 to 11 event types, or be left out for all types' });
+    return [];
+  }
+  const known: readonly string[] = EVENT_TYPES;
+  const seen = new Set<string>();
+  const types: string[] = [];
+  raw.forEach((entry: unknown, index) => {
+    const field = `eventTypes.${index}`;
+    if (typeof entry !== 'string' || !known.includes(entry)) {
+      issues.push({ field, message: 'is not a known event type' });
+    } else if (seen.has(entry)) {
+      issues.push({ field, message: 'repeats an event type' });
+    } else {
+      seen.add(entry);
+      types.push(entry);
+    }
+  });
+  return types;
+}
+
+/** Checks an endpoint registration body. Every bad field is reported in one reply. */
+export function checkEndpointInput(body: unknown, opts: { allowHttp: boolean }): Checked<EndpointInput> {
+  if (!isObject(body)) {
+    return failed([{ field: 'body', message: 'must be an object' }]);
+  }
+  const issues: FieldError[] = [];
+  rejectExtras(body, ['url', 'description', 'eventTypes', 'auth'], (name) => name, issues);
+  const url = checkUrl(body['url'], opts.allowHttp, issues);
+  const description = checkDescription(body['description'], issues);
+  const eventTypes = checkEventTypes(body['eventTypes'], issues);
+  let auth: AuthIn | undefined;
+  if (body['auth'] === undefined) {
+    issues.push({ field: 'auth', message: 'is required' });
+  } else {
+    const checkedAuth = checkAuth(body['auth'], 'auth');
+    if (checkedAuth.ok) {
+      auth = checkedAuth.value;
+    } else {
+      issues.push(...checkedAuth.details);
+    }
+  }
+  return outcome(issues, url === undefined || auth === undefined ? undefined : { url, description, eventTypes, auth });
+}
+
+/** The headers Svix sends with each delivery. Empty means no extra headers. */
+export function authHeaders(auth: AuthIn): Record<string, string> {
+  switch (auth.type) {
+    case 'none':
+      return {};
+    case 'bearer':
+      return { Authorization: `Bearer ${auth.token}` };
+    case 'apiKey':
+      return { [auth.headerName ?? DEFAULT_HEADER_NAME]: auth.key };
+    case 'basic':
+      return { Authorization: `Basic ${Buffer.from(`${auth.username}:${auth.password}`).toString('base64')}` };
+  }
+}
+
+/** Metadata that describes the auth option without any secret. */
+export function authMetadata(auth: AuthIn): Record<string, string> {
+  switch (auth.type) {
+    case 'none':
+      return { authType: 'none' };
+    case 'bearer':
+      return { authType: 'bearer' };
+    case 'apiKey':
+      return { authType: 'apiKey', headerName: auth.headerName ?? DEFAULT_HEADER_NAME };
+    case 'basic':
+      return { authType: 'basic', username: auth.username };
+  }
+}
+
+/** The inverse of authMetadata. Missing or unknown metadata reads as no auth. */
+export function authView(metadata: Record<string, string> | undefined): AuthOut {
+  switch (metadata?.['authType']) {
+    case 'bearer':
+      return { type: 'bearer' };
+    case 'apiKey': {
+      const headerName = metadata['headerName'];
+      return headerName === undefined ? { type: 'apiKey' } : { type: 'apiKey', headerName };
+    }
+    case 'basic': {
+      const username = metadata['username'];
+      return username === undefined ? { type: 'basic' } : { type: 'basic', username };
+    }
+    default:
+      return { type: 'none' };
+  }
+}
