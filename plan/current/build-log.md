@@ -160,3 +160,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Rework: REQ-306 (U4-living-docs): the compose file published Svix on every interface. It now binds 127.0.0.1 only (2026-12-12T03:30:19Z)
 - In progress: P3 docs edit pass cycle 1 (2026-12-12T03:30:22Z)
+- Tests run: P3 clean clone: lint, typecheck, 87 unit, and 41 system passed, exit 0. No OS gap. Dispatch delay p95 939 ms (2026-12-12T03:31:27Z)
+- Baseline: no failures before the run, so no new or inherited suites (2026-12-12T03:31:28Z)
+- Archetype gates: none installed (2026-12-12T03:31:28Z)
+- Verify: 8 of 9 brief criteria verified by running Svix, the fake, core-api, and the dispatcher. AC-8 is not-verifiable without AWS and Docker (2026-12-12T03:31:28Z)
+- Security: 0 critical, 0 high, 1 medium fixed (S-001 Compose port on loopback), 7 low (2026-12-12T03:31:28Z)
