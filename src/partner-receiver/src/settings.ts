@@ -1,0 +1,94 @@
+export type AuthType = 'none' | 'bearer' | 'apiKey' | 'basic';
+
+export interface ReceiverSettings {
+  signingSecret: string;
+  authType: AuthType;
+  authToken?: string;
+  apiKeyHeader: string;
+  apiKey?: string;
+  basicUsername?: string;
+  basicPassword?: string;
+  readToken: string;
+  maxEvents: number;
+  port: number;
+  host: string;
+}
+
+type Env = Record<string, string | undefined>;
+
+const AUTH_TYPES: readonly AuthType[] = ['none', 'bearer', 'apiKey', 'basic'];
+const SIGNING_SECRET_PREFIX = 'whsec_';
+const READ_TOKEN_MIN_LENGTH = 32;
+const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
+
+/** An unset or empty variable counts as missing. */
+function read(env: Env, name: string): string | undefined {
+  const value = env[name];
+  return value === undefined || value === '' ? undefined : value;
+}
+
+// Errors name the variable only. They never echo a value, so a secret cannot leak through one.
+function required(env: Env, name: string): string {
+  const value = read(env, name);
+  if (value === undefined) {
+    throw new Error(`${name} is not set. The receiver needs it to start.`);
+  }
+  return value;
+}
+
+function wholeNumber(name: string, raw: string | undefined, min: number, max: number, fallback: number): number {
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw) || value < min || value > max) {
+    throw new Error(`${name} must be a whole number from ${min} to ${max}.`);
+  }
+  return value;
+}
+
+/**
+ * Reads the receiver settings. A missing or bad value throws an error that names the variable.
+ * The start stops on that error, so no default hides a typo in a required setting.
+ */
+export function loadSettings(env: Env): ReceiverSettings {
+  const signingSecret = required(env, 'RECEIVER_SIGNING_SECRET');
+  if (!signingSecret.startsWith(SIGNING_SECRET_PREFIX)) {
+    throw new Error(`RECEIVER_SIGNING_SECRET must start with ${SIGNING_SECRET_PREFIX}.`);
+  }
+
+  const rawAuthType = required(env, 'RECEIVER_AUTH_TYPE');
+  const authType = AUTH_TYPES.find((candidate) => candidate === rawAuthType);
+  if (authType === undefined) {
+    throw new Error(`RECEIVER_AUTH_TYPE must be one of: ${AUTH_TYPES.join(', ')}.`);
+  }
+
+  const readToken = required(env, 'RECEIVER_READ_TOKEN');
+  if (readToken.length < READ_TOKEN_MIN_LENGTH) {
+    throw new Error(`RECEIVER_READ_TOKEN must hold at least ${READ_TOKEN_MIN_LENGTH} characters.`);
+  }
+
+  const apiKeyHeader = read(env, 'RECEIVER_API_KEY_HEADER') ?? 'X-API-Key';
+  if (!HEADER_NAME_PATTERN.test(apiKeyHeader)) {
+    throw new Error('RECEIVER_API_KEY_HEADER must be a header name of letters, digits, and hyphens.');
+  }
+
+  const settings: ReceiverSettings = {
+    signingSecret,
+    authType,
+    apiKeyHeader,
+    readToken,
+    maxEvents: wholeNumber('RECEIVER_MAX_EVENTS', read(env, 'RECEIVER_MAX_EVENTS'), 1, 100000, 1000),
+    port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3300),
+    host: read(env, 'HOST') ?? '127.0.0.1',
+  };
+
+  if (authType === 'bearer') {
+    settings.authToken = required(env, 'RECEIVER_AUTH_TOKEN');
+  } else if (authType === 'apiKey') {
+    settings.apiKey = required(env, 'RECEIVER_API_KEY');
+  } else if (authType === 'basic') {
+    settings.basicUsername = required(env, 'RECEIVER_BASIC_USERNAME');
+    settings.basicPassword = required(env, 'RECEIVER_BASIC_PASSWORD');
+  }
+
+  return settings;
+}

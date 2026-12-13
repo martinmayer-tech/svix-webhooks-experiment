@@ -112,3 +112,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-501 to REQ-504: 4 unit files, 97 cases, exit 1 (RED) on the missing app module (2026-12-13T03:42:47Z)
 - In progress: U2-receiver-core implementer (2026-12-13T03:42:47Z)
 - Deviation: each service exports loadSettings, so REQ-501 now names both by path (2026-12-13T03:43:07Z)
+- GREEN: U2-receiver-core (2026-12-13T03:46:28Z)
+- Done: U2-receiver-core implementer (code, cheaper, high, 2026-12-13T03:46:28Z) (2026-12-13T03:46:28Z)
+- Tests run: REQ-501 to REQ-504: 5 unit files, 98 passed. Typecheck and lint exit 0 (2026-12-13T03:46:28Z)
+- Deviation: the receiver also redacts svix-signature and svix-timestamp in logs. An unknown or malformed event id gets 404. U5 records both (2026-12-13T03:46:28Z)
+- In progress: U2-receiver-core refactor (2026-12-13T03:46:28Z)
