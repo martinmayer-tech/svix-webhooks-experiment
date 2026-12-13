@@ -83,14 +83,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:35:42Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T12:18:12Z` |
+| Wall clock | `522` |
+| Wall clock (s) | `31350` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
-| Agents spawned | `0` |
+| Agents spawned | `8` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - RED: U1-scaffold (2026-12-13T03:36:06Z)
 - GREEN: U1-scaffold (2026-12-13T03:36:31Z)
@@ -138,3 +138,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5-living-docs (docs, primary, high, 2026-12-13T12:14:46Z)
 - Deviation: the guide section is Partner receiver and BFF check, so REQ-507 now uses that name (2026-12-13T12:14:46Z)
 - Tests run: REQ-507: src/partner-receiver/tests/unit/test-req-507-mac-receiver-check.test.ts (2026-12-13T12:14:46Z)
+- Rework: the first full suite failed to reach Svix after a container restart. The agent restarted Svix and reran it (2026-12-13T12:18:12Z)
+- Tests run: full suite: 493 passed, 0 failed (2026-12-13T12:18:12Z)
+- Complete: P2 (2026-12-13T12:18:12Z)
