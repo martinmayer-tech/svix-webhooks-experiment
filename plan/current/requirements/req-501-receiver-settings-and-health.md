@@ -17,14 +17,14 @@ As a partner, I start the receiver with my endpoint secret and auth option, so t
 
 ## Functional Requirements
 
-- `loadReceiverSettings(env)` reads the receiver variables in `design.md`.
+- The receiver `loadSettings(env)` in `src/partner-receiver/src/settings.ts` reads the receiver variables in `design.md`.
 - `RECEIVER_SIGNING_SECRET` must start with `whsec_`.
 - `RECEIVER_AUTH_TYPE` takes `none`, `bearer`, `apiKey`, or `basic`.
 - `bearer` needs `RECEIVER_AUTH_TOKEN`. `apiKey` needs `RECEIVER_API_KEY`, and `RECEIVER_API_KEY_HEADER` defaults to `X-API-Key`. `basic` needs `RECEIVER_BASIC_USERNAME` and `RECEIVER_BASIC_PASSWORD`.
 - `RECEIVER_READ_TOKEN` must hold at least 32 characters.
 - `RECEIVER_MAX_EVENTS` takes a whole number from 1 to 100000 and defaults to 1000.
 - The receiver `PORT` defaults to 3300 and `HOST` to `127.0.0.1`.
-- `loadBffSettings(env)` reads `RECEIVER_URL`, `RECEIVER_READ_TOKEN`, `BFF_ALLOWED_ORIGIN`, `PORT`, and `HOST`.
+- The BFF `loadSettings(env)` in `src/partner-bff/src/settings.ts` reads `RECEIVER_URL`, `RECEIVER_READ_TOKEN`, `BFF_ALLOWED_ORIGIN`, `PORT`, and `HOST`.
 - `RECEIVER_URL` must be an absolute `http` or `https` URL. `BFF_ALLOWED_ORIGIN`, when set, must be an origin with no path.
 - The BFF `PORT` defaults to 3400 and `HOST` to `127.0.0.1`.
 - A missing or bad value throws an error that names the variable. The message never holds a secret, key, password, or token value.

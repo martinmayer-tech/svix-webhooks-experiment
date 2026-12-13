@@ -111,3 +111,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-receiver-core test-writer (test, cheaper, high, 2026-12-13T03:42:46Z) (2026-12-13T03:42:47Z)
 - Tests run: REQ-501 to REQ-504: 4 unit files, 97 cases, exit 1 (RED) on the missing app module (2026-12-13T03:42:47Z)
 - In progress: U2-receiver-core implementer (2026-12-13T03:42:47Z)
+- Deviation: each service exports loadSettings, so REQ-501 now names both by path (2026-12-13T03:43:07Z)
