@@ -64,13 +64,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:25:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T03:35:32Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `617` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - In progress: P1 artifact set (subagent) (2026-12-13T03:28:01Z)
+- Done: P1 artifact set (content, primary, high, 2026-12-13T03:35:32Z). 7 requirements, 4 ADRs, and the plan set (2026-12-13T03:35:32Z)
+- Decision: the receiver list reply carries stats over the whole store, so the BFF summary keeps one receiver call (ADR-0021) (2026-12-13T03:35:32Z)
+- Complete: P1 (2026-12-13T03:35:32Z)
