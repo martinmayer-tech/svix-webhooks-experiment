@@ -6,6 +6,11 @@ import type { ReceiverSettings } from './settings.js';
 const BEARER_PATTERN = /^Bearer +(\S+) *$/i;
 const BASIC_PATTERN = /^Basic +(\S+) *$/i;
 
+interface BasicPair {
+  username: string;
+  password: string;
+}
+
 function digest(value: string): Buffer {
   return createHash('sha256').update(value, 'utf8').digest();
 }
@@ -15,55 +20,54 @@ export function sameValue(candidate: string, expected: string): boolean {
   return timingSafeEqual(digest(candidate), digest(expected));
 }
 
-function singleHeader(headers: IncomingHttpHeaders, name: string): string | undefined {
+/** True only when a value was sent, a value is configured, and the two match. */
+function sentAndSame(sent: string | undefined, expected: string | undefined): boolean {
+  return sent !== undefined && expected !== undefined && sameValue(sent, expected);
+}
+
+/** Reads one header by name, case-insensitive. A repeated or absent header gives undefined. */
+export function singleHeader(headers: IncomingHttpHeaders, name: string): string | undefined {
   const value = headers[name.toLowerCase()];
   return typeof value === 'string' ? value : undefined;
 }
 
-function bearerOf(headers: IncomingHttpHeaders): string | undefined {
-  const match = BEARER_PATTERN.exec(singleHeader(headers, 'authorization') ?? '');
-  return match?.[1];
+function authorizationCredential(headers: IncomingHttpHeaders, scheme: RegExp): string | undefined {
+  return scheme.exec(singleHeader(headers, 'authorization') ?? '')?.[1];
 }
 
-function basicPairOf(headers: IncomingHttpHeaders): { username: string; password: string } | undefined {
-  const match = BASIC_PATTERN.exec(singleHeader(headers, 'authorization') ?? '');
-  if (match?.[1] === undefined) return undefined;
-  const pair = Buffer.from(match[1], 'base64').toString('utf8');
+function basicPairOf(headers: IncomingHttpHeaders): BasicPair | undefined {
+  const credential = authorizationCredential(headers, BASIC_PATTERN);
+  if (credential === undefined) return undefined;
+  const pair = Buffer.from(credential, 'base64').toString('utf8');
+  // The username holds no colon (RFC 7617), so the first colon splits the pair.
   const separator = pair.indexOf(':');
   if (separator === -1) return undefined;
   return { username: pair.slice(0, separator), password: pair.slice(separator + 1) };
 }
 
-/** Checks the endpoint auth header of a Svix delivery for the configured auth type. */
+function basicAuthOk(settings: ReceiverSettings, headers: IncomingHttpHeaders): boolean {
+  const pair = basicPairOf(headers);
+  // Both comparisons run, so a wrong username does not skip the password check.
+  const userOk = sentAndSame(pair?.username, settings.basicUsername);
+  const passOk = sentAndSame(pair?.password, settings.basicPassword);
+  return userOk && passOk;
+}
+
+/** Checks the endpoint auth header of a Svix delivery for the configured auth option. */
 export function deliveryAuthOk(settings: ReceiverSettings, headers: IncomingHttpHeaders): boolean {
   switch (settings.authType) {
     case 'none':
       return true;
-    case 'bearer': {
-      const token = bearerOf(headers);
-      return token !== undefined && settings.authToken !== undefined && sameValue(token, settings.authToken);
-    }
-    case 'apiKey': {
-      const key = singleHeader(headers, settings.apiKeyHeader);
-      return key !== undefined && settings.apiKey !== undefined && sameValue(key, settings.apiKey);
-    }
-    case 'basic': {
-      const pair = basicPairOf(headers);
-      if (pair === undefined || settings.basicUsername === undefined || settings.basicPassword === undefined) {
-        return false;
-      }
-      // Both comparisons run, so a wrong username does not skip the password check.
-      const userOk = sameValue(pair.username, settings.basicUsername);
-      const passOk = sameValue(pair.password, settings.basicPassword);
-      return userOk && passOk;
-    }
+    case 'bearer':
+      return sentAndSame(authorizationCredential(headers, BEARER_PATTERN), settings.authToken);
+    case 'apiKey':
+      return sentAndSame(singleHeader(headers, settings.apiKeyHeader), settings.apiKey);
+    case 'basic':
+      return basicAuthOk(settings, headers);
   }
 }
 
 /** Checks the read token of a read call: `Authorization: Bearer {RECEIVER_READ_TOKEN}`. */
 export function readTokenOk(readToken: string, headers: IncomingHttpHeaders): boolean {
-  const token = bearerOf(headers);
-  return token !== undefined && sameValue(token, readToken);
+  return sentAndSame(authorizationCredential(headers, BEARER_PATTERN), readToken);
 }
-
-export { singleHeader };

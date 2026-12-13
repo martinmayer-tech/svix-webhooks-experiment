@@ -51,14 +51,12 @@ export class EventStore {
     return this.entries.get(id)?.event;
   }
 
+  /** Adds a new event. When the store cap is reached, the oldest event leaves first. */
   add(event: StoredEvent): void {
-    if (this.entries.size >= this.maxEvents) {
-      const oldest = this.entries.keys().next();
-      if (!oldest.done) this.remove(oldest.value);
-    }
+    if (this.entries.size >= this.maxEvents) this.evictOldest();
     this.entries.set(event.id, { seq: this.nextSeq, event });
     this.nextSeq += 1;
-    this.counts.set(event.eventType, (this.counts.get(event.eventType) ?? 0) + 1);
+    this.adjustCount(event.eventType, 1);
   }
 
   stats(): EventStats {
@@ -83,15 +81,21 @@ export class EventStore {
     return { events, nextSeq: undefined };
   }
 
-  private remove(id: string): void {
-    const entry = this.entries.get(id);
-    if (entry === undefined) return;
+  private evictOldest(): void {
+    const oldest = this.entries.entries().next();
+    if (oldest.done) return;
+    const [id, entry] = oldest.value;
     this.entries.delete(id);
-    const remaining = (this.counts.get(entry.event.eventType) ?? 0) - 1;
-    if (remaining > 0) {
-      this.counts.set(entry.event.eventType, remaining);
+    this.adjustCount(entry.event.eventType, -1);
+  }
+
+  /** Keeps the per-type counts in step with the entries. A type with no events leaves the stats. */
+  private adjustCount(eventType: string, delta: number): void {
+    const count = (this.counts.get(eventType) ?? 0) + delta;
+    if (count > 0) {
+      this.counts.set(eventType, count);
     } else {
-      this.counts.delete(entry.event.eventType);
+      this.counts.delete(eventType);
     }
   }
 }

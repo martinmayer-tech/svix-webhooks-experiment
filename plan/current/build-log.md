@@ -121,3 +121,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Improve: REQ-505: cycle 2: the 2 s cap now covers the reply body: suite pass (2026-12-13T03:48:01Z)
 - Done: U3-bff-core refactor (code, primary, high, 2026-12-13T03:48:01Z) (2026-12-13T03:48:01Z)
 - Tests run: REQ-501 and REQ-505: BFF 2 unit files, 71 passed. The BFF settings and health blocks now carry the REQ-501 name (2026-12-13T03:48:01Z)
+- Rework: REQ-502 (U2-receiver-core): request log lines held the Host header, the client address, and the query string. A custom serializer now logs the method and route only (2026-12-13T03:51:27Z)
+- Improve: REQ-501 to REQ-504: cycle 1: request log fields cut to the method and route: suite pass (2026-12-13T03:51:27Z)
+- Improve: REQ-501 to REQ-504: cycle 2: no change worth making (2026-12-13T03:51:27Z)
+- Done: U2-receiver-core refactor (code, primary, high, 2026-12-13T03:51:27Z) (2026-12-13T03:51:27Z)
+- Tests run: REQ-501 to REQ-504: 5 unit files, 99 passed. Typecheck and lint exit 0 (2026-12-13T03:51:27Z)

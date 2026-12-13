@@ -572,3 +572,33 @@ describe('req-502-verified-receipt: AC-3 no secret in the logs', () => {
     expect(text).toContain('product.created');
   });
 });
+
+describe('req-502-verified-receipt: AC-3 a log line holds only the allowed fields', () => {
+  it('req-502-verified-receipt: AC-3 request log lines hold the route and status code, but no header value, client address, or query value', async () => {
+    const logs = collectingStream();
+    const env = baseEnv({ RECEIVER_AUTH_TYPE: 'none' });
+    const secret = env.RECEIVER_SIGNING_SECRET as string;
+    const app = receiverFor(env, { logger: logs.stream });
+    const payload = productCreatedPayload();
+
+    await deliver(app, { ...signedHeaders(secret, 'msg_log_fields', payload), host: 'partner-host.example' }, payload);
+    await listEvents(app, env.RECEIVER_READ_TOKEN as string, '?eventType=product.created&limit=7');
+
+    const lines = logs
+      .text()
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    const text = logs.text();
+    expect(text).toContain('/webhooks');
+    expect(text).toContain('/v1/events');
+    expect(text).toContain('"statusCode":204');
+    expect(text).not.toContain('partner-host.example');
+    expect(text).not.toContain('127.0.0.1');
+    expect(text).not.toContain('limit=7');
+    for (const line of lines) {
+      const req = line['req'] as Record<string, unknown> | undefined;
+      if (req !== undefined) expect(Object.keys(req).sort()).toEqual(['method', 'url']);
+    }
+  });
+});
