@@ -1,7 +1,7 @@
 # product.yml: product-level version manifest.
 id: "svix-webhooks-experiment"
 name: "Svix Partner Webhooks Proof"
-version: "0.5.0"
+version: "0.6.0"
 feature: "0000023-partner-receiver-bff-site"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
