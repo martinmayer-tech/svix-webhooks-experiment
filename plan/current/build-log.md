@@ -42,3 +42,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog: 0000029, 0000031, 0000032, 0000033, 0000037, 0000039, and 0000040 left for the test rounds (ADR-0016) (2026-12-13T03:21:15Z)
 - Backlog: 0000030 and 0000038 left. Both need a pack change (2026-12-13T03:21:15Z)
 - Backlog review: the 5 entries older than 5 days still apply, so each one stays (2026-12-13T03:21:15Z)
+- Baseline: the suite passed on 8b6018b with exit 0. The runner prints Vitest and Playwright totals, so the agent wrote the file by hand (2026-12-13T03:22:01Z)
