@@ -126,3 +126,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Improve: REQ-501 to REQ-504: cycle 2: no change worth making (2026-12-13T03:51:27Z)
 - Done: U2-receiver-core refactor (code, primary, high, 2026-12-13T03:51:27Z) (2026-12-13T03:51:27Z)
 - Tests run: REQ-501 to REQ-504: 5 unit files, 99 passed. Typecheck and lint exit 0 (2026-12-13T03:51:27Z)
+- In progress: U4-system-tests (2026-12-13T03:51:39Z)
+- In progress: U5-living-docs (2026-12-13T03:51:39Z)
