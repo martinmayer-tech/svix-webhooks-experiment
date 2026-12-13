@@ -107,3 +107,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-505: 2 unit files, 65 passed. Typecheck and lint exit 0 (2026-12-13T03:42:26Z)
 - Deviation: the BFF answers 404 for an id outside the contract pattern and sends Vary Origin with its CORS header. U5 records both (2026-12-13T03:42:26Z)
 - In progress: U3-bff-core refactor (2026-12-13T03:42:26Z)
+- RED: U2-receiver-core (2026-12-13T03:42:46Z)
+- Done: U2-receiver-core test-writer (test, cheaper, high, 2026-12-13T03:42:46Z) (2026-12-13T03:42:47Z)
+- Tests run: REQ-501 to REQ-504: 4 unit files, 97 cases, exit 1 (RED) on the missing app module (2026-12-13T03:42:47Z)
+- In progress: U2-receiver-core implementer (2026-12-13T03:42:47Z)
