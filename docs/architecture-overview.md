@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds three services and one library. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint.
+The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds five services and one library. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint. Each partner runs a `partner-receiver`, which checks and keeps each Svix delivery, and a `partner-bff`, which serves the kept events to a site.
 
 ## Components
 
@@ -14,6 +14,8 @@ The goal is to prove Svix as the way partners register webhook callbacks for API
 | api-events | library | Defines the 11 event types as JSON Schemas, types, and a validator | active |
 | webhook-dispatcher | microservice | Reads core-api events from an SQS queue and creates Svix messages. Serves `GET /health` | active |
 | partner-portal | microservice | Onboards partners and registers their endpoints in Svix, with None, Bearer, API key, or Basic auth. Serves a web page | active |
+| partner-receiver | microservice | Checks the auth header, signature, repeat id, and schema of each Svix delivery. Keeps events in memory and serves them with a read token | active |
+| partner-bff | microservice | Reads one receiver and serves webhook views and a summary to a site | active |
 
 ## Communication Patterns
 
@@ -31,6 +33,10 @@ flowchart LR
     W -->|applications, endpoints, headers| S
     S --> PG[(Svix PostgreSQL)]
     O[Operator or partner] -->|REST and the page| W
+    S -->|signed delivery with auth header| R[partner-receiver]
+    R -->|imports validateEvent| A
+    B[partner-bff] -->|read token| R
+    Site[A site] -->|one CORS origin| B
 ```
 
 `core-api` puts each event in an in-memory outbox and returns the response without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, so a consumer drops a repeat by `Detail.id`. With the default publisher `none`, `core-api` discards every event and calls no AWS service.
@@ -38,6 +44,8 @@ flowchart LR
 An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It lists every Svix application and creates one message per event in each, with at most 8 calls in flight. It deletes a body that fails the check at once. It deletes a valid event's message only after every send returns 2xx or 409. A failed send leaves the message for SQS to return. A redrive policy moves it to a dead-letter queue after 5 failed receives. At start, the dispatcher creates or updates the 11 event types in Svix.
 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner uses the token to register endpoints. For an endpoint with auth, the portal creates it disabled, writes the auth header, then enables it. Svix then sends the header with each delivery.
+
+Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the auth header, then the signature, then the repeat `svix-id`, then the schema (ADR-0022). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023). Each BFF call makes at most one receiver call.
 
 ## Data Ownership
 
@@ -51,20 +59,21 @@ An operator creates a partner through `partner-portal`, which makes one Svix app
 | Svix event types and messages, in Svix PostgreSQL | Svix server | webhook-dispatcher, through the Svix API only |
 | Partner applications, endpoints, and endpoint headers, in Svix PostgreSQL | partner-portal | webhook-dispatcher lists application ids only, through the Svix API |
 | SQS dispatch queue | Amazon SQS | webhook-dispatcher |
+| In-memory received events | partner-receiver | partner-bff, through the read API only |
 
 ## External Dependencies
 
 | Dependency | Type | Components That Use It |
 |-----------|------|----------------------|
-| fastify | npm | core-api, partner-portal |
+| fastify | npm | core-api, partner-portal, partner-receiver, partner-bff |
 | yaml | npm | core-api, partner-portal |
 | ajv and ajv-formats | npm | core-api, api-events |
 | @aws-sdk/client-eventbridge | npm | core-api |
 | @aws-sdk/client-sqs | npm | webhook-dispatcher |
-| svix | npm | webhook-dispatcher, partner-portal |
+| svix | npm | webhook-dispatcher, partner-portal, partner-receiver |
 | Amazon EventBridge | AWS service | core-api |
 | Amazon SQS | AWS service | webhook-dispatcher |
-| Svix server and PostgreSQL | container | webhook-dispatcher, partner-portal |
+| Svix server and PostgreSQL | container | webhook-dispatcher, partner-portal, partner-receiver |
 
 ## Key Architectural Decisions
 
@@ -83,3 +92,7 @@ An operator creates a partner through `partner-portal`, which makes one Svix app
 - ADR-0017: `partner-portal` issues each partner a token and keeps only its SHA-256 hash in Svix application metadata.
 - ADR-0018: `partner-portal` maps each endpoint auth option to a Svix endpoint header and keeps no secret in metadata.
 - ADR-0019: CI runs Svix on the host network with a loopback allowlist, so tests can receive deliveries.
+- ADR-0020: each partner runs one `partner-receiver` and one `partner-bff` process.
+- ADR-0021: `partner-receiver` owns the received events in a capped memory store, and each list reply counts the whole store.
+- ADR-0022: the receiver checks auth, signature, repeat id, then schema. A repeat gets 204, and a failed check gets one fixed 401.
+- ADR-0023: `partner-bff` has no sign-in, binds to loopback, and allows one CORS origin.

@@ -133,3 +133,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U4-system-tests (code, primary, high, 2026-12-13T03:56:53Z)
 - Deviation: the system spec starts the BFF itself, so AC-3 can scan its log (2026-12-13T03:56:53Z)
 - Tests run: REQ-506: src/partner-receiver/tests/system/req-506-system-receiver-flow.spec.ts (2026-12-13T03:56:53Z)
+- RED: U5-living-docs (2026-12-13T12:14:45Z)
+- GREEN: U5-living-docs (2026-12-13T12:14:46Z)
+- Done: U5-living-docs (docs, primary, high, 2026-12-13T12:14:46Z)
+- Deviation: the guide section is Partner receiver and BFF check, so REQ-507 now uses that name (2026-12-13T12:14:46Z)
+- Tests run: REQ-507: src/partner-receiver/tests/unit/test-req-507-mac-receiver-check.test.ts (2026-12-13T12:14:46Z)

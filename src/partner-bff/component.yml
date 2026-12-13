@@ -1,0 +1,110 @@
+# RAVINTIO Component Manifest
+id: "partner-bff"
+name: "Partner BFF"
+feature: "0000023-partner-receiver-bff-site"
+version: "0.6.0"
+status: "active"
+type: "microservice"
+domain: "webhooks"
+summary: "Reads one partner's receiver with the read token and serves webhook views and a summary for a site."
+systemContext: "A Fastify service that one partner runs beside its partner-receiver (ADR-0020). It binds to loopback and holds the read token server-side (ADR-0023). Roadmap row 0000041 builds the site on it."
+responsibilities:
+  - "Serve webhook views: the stored event plus resource, action, and subjectId"
+  - "Serve a summary with total, a count per event type, and lastReceivedAt from one receiver call (ADR-0021)"
+  - "Check the list query before the receiver call, and make at most one receiver call per request"
+  - "Answer 502 UPSTREAM_ERROR with a fixed message for a receiver fault, a reply outside the contract, or no reply within 2 s"
+  - "Send the read token only to the receiver, and allow one CORS origin from BFF_ALLOWED_ORIGIN (ADR-0023)"
+  - "Serve the contract and GET /health"
+  - "Read the settings, and stop the start on a bad value"
+exceptions:
+  - "Must not own or store data"
+  - "Must not send the read token in a reply body or header"
+  - "Must not log a header value, a token, or a body"
+purpose:
+  notResponsibleFor:
+    - "Checking and keeping deliveries, which partner-receiver owns"
+    - "The event schemas, which api-events owns"
+    - "The partner site and user sign-in, which roadmap row 0000041 adds"
+    - "Tracing and rate limiting"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "fastify"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  apiSpec: "src/partner-bff/openapi.yaml"
+  inputs:
+    - name: "/v1/webhooks"
+      type: "http"
+      description: "Site routes that list webhook views and read one by svix-id"
+    - name: "/v1/summary"
+      type: "http"
+      description: "Site route for the counts per event type and lastReceivedAt"
+    - name: "/openapi.yaml, /health"
+      type: "http"
+      description: "Public contract and liveness check"
+  outputs:
+    - name: "partner-receiver read API"
+      type: "http"
+      description: "GET /v1/events and GET /v1/events/{id} with Authorization: Bearer {RECEIVER_READ_TOKEN}"
+  consumedBy: []
+  consumes:
+    - "api-events"
+    - "partner-receiver"
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "The BFF service, its OpenAPI contract, and its docs"
+    - "Unit tests, and the receiver system tests that read events through the BFF"
+    - "The Mac guide steps"
+  outOfScope:
+    - "The partner site and user sign-in, which roadmap row 0000041 adds"
+    - "Tracing, which roadmap row 8 adds"
+    - "Caching or keeping events"
+    - "Rate limiting"
+  deferred: []
+risk:
+  level: "medium"
+  items:
+    - "0000023 R-001 the read token reaches a log line or a BFF reply"
+    - "0000023 R-005 the BFF has no user sign-in, so any local caller reads the events"
+    - "0000023 R-010 the summary reads stats from one list call, so a wrong count goes unseen"
+quality:
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
+  testCoverage:
+    unit: 71
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks:
+    - "An id outside the contract pattern gets 404 without a receiver call (docs/quirks.md)"
+    - "Each reply sends Vary: Origin when BFF_ALLOWED_ORIGIN is set (docs/quirks.md)"
+    - "Receiver stats outside the contract give 502 (docs/quirks.md)"
+    - "The 2 s cap covers the receiver reply body as well as the headers (docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/_archive/0000023-partner-receiver-bff-site-2026-12-13"
+metadata:
+  createdAt: "2026-12-13T03:59:00Z"
+  updatedAt: "2026-12-13T03:59:00Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

@@ -23,6 +23,16 @@
 | DELETE | /v1/endpoints/{endpointId} | partner-portal | Delete an endpoint | partner token |
 | PUT | /v1/endpoints/{endpointId}/auth | partner-portal | Replace the auth of an endpoint | partner token |
 | GET | /v1/endpoints/{endpointId}/secret | partner-portal | Read the Svix signing secret | partner token |
+| GET | /health | partner-receiver | Liveness check. Returns `{ "status": "ok" }` on port 3300 | none |
+| GET | /openapi.yaml | partner-receiver | The served contract | none |
+| POST | /webhooks | partner-receiver | Check and keep one Svix delivery | endpoint auth header and Svix signature |
+| GET | /v1/events | partner-receiver | List stored events newest first, with whole-store `stats` | read token |
+| GET | /v1/events/{id} | partner-receiver | Read one stored event by `svix-id` | read token |
+| GET | /health | partner-bff | Liveness check. Returns `{ "status": "ok" }` on port 3400 | none |
+| GET | /openapi.yaml | partner-bff | The served contract | none |
+| GET | /v1/webhooks | partner-bff | List webhook views newest first | none, loopback only |
+| GET | /v1/webhooks/{id} | partner-bff | Read one webhook view | none, loopback only |
+| GET | /v1/summary | partner-bff | Count stored events per event type, with `lastReceivedAt` | none, loopback only |
 | GET | /api/v1/products | core-api | List a page of products, with an optional `categoryId` filter | api-key |
 | POST | /api/v1/products | core-api | Create a product | api-key |
 | GET | /api/v1/products/{id} | core-api | Read a product | api-key |
@@ -45,7 +55,7 @@
 
 ## Versioning Strategy
 
-URI versioning. `core-api` uses the `/api/v1/` prefix. `partner-portal` uses the `/v1/` prefix.
+URI versioning. `core-api` uses the `/api/v1/` prefix. `partner-portal`, `partner-receiver`, and `partner-bff` use the `/v1/` prefix. `POST /webhooks` on `partner-receiver` has no prefix, because Svix calls the registered URL.
 
 ## Full Specifications
 
@@ -53,5 +63,7 @@ URI versioning. `core-api` uses the `/api/v1/` prefix. `partner-portal` uses the
 |-----------|-------------|
 | core-api | `src/core-api/openapi.yaml` |
 | partner-portal | `src/partner-portal/openapi.yaml` |
+| partner-receiver | `src/partner-receiver/openapi.yaml` |
+| partner-bff | `src/partner-bff/openapi.yaml` |
 | webhook-dispatcher | `src/webhook-dispatcher/docs/interface-contract.md`. The component serves `/health` only and has no OpenAPI file |
 | api-events | `src/api-events/schemas/`, one JSON Schema per event type. The library has no HTTP endpoint |

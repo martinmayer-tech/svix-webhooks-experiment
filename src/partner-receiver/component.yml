@@ -1,0 +1,116 @@
+# RAVINTIO Component Manifest
+id: "partner-receiver"
+name: "Partner Receiver"
+feature: "0000023-partner-receiver-bff-site"
+version: "0.6.0"
+status: "active"
+type: "microservice"
+domain: "webhooks"
+summary: "Checks and keeps each Svix delivery for one partner endpoint, and serves the stored events to that partner's BFF."
+systemContext: "A Fastify service that one partner runs beside the Svix server (ADR-0020). Svix calls it at the endpoint URL that partner-portal registers. partner-bff reads the stored events through its read API."
+responsibilities:
+  - "Check the endpoint auth header that RECEIVER_AUTH_TYPE names, in constant time (ADR-0018, ADR-0022)"
+  - "Verify the Svix signature and timestamp over the raw body with the svix SDK Webhook class (ADR-0022)"
+  - "Answer 204 for a repeat svix-id and change nothing (ADR-0022)"
+  - "Check each new message against its api-events schema, and answer 400 with the failing paths"
+  - "Keep at most RECEIVER_MAX_EVENTS events in memory, and drop the oldest first (ADR-0021)"
+  - "Serve stored events newest first, with paging, a type filter, and whole-store stats, behind the read token (ADR-0021)"
+  - "Serve the contract and GET /health"
+  - "Read the settings, and stop the start on a bad value"
+exceptions:
+  - "Must not persist data to any database"
+  - "Must not log a header value, a secret, a token, or a body"
+  - "Must not say which check refused a delivery"
+purpose:
+  notResponsibleFor:
+    - "Registering endpoints and issuing signing secrets, which partner-portal and the Svix server own"
+    - "Delivery and retries, which the Svix server owns"
+    - "The event schemas, which api-events owns"
+    - "Webhook views and the summary for a site, which partner-bff owns"
+    - "The partner site, tracing, and rate limiting"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "fastify"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  apiSpec: "src/partner-receiver/openapi.yaml"
+  inputs:
+    - name: "/webhooks"
+      type: "http"
+      description: "Svix deliveries with the endpoint auth header and the svix-id, svix-timestamp, and svix-signature headers"
+    - name: "/v1/events"
+      type: "http"
+      description: "Read routes for the BFF that list and read stored events with the read token"
+    - name: "/openapi.yaml, /health"
+      type: "http"
+      description: "Public contract and liveness check"
+  outputs:
+    - name: "Stored events"
+      type: "http"
+      description: "Events newest first with nextCursor and stats, or one event by svix-id"
+  consumedBy: []
+  consumes:
+    - "api-events"
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: true
+  dataContract: "src/partner-receiver/docs/data-contract.md"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "The receiver service, its OpenAPI contract, and its docs"
+    - "Unit tests, and system tests against a real Svix server through endpoints the portal registers"
+    - "The Mac guide steps"
+  outOfScope:
+    - "The partner site, which roadmap row 0000041 adds"
+    - "Tracing, which roadmap row 8 adds"
+    - "Events kept across a restart, or any store beyond memory"
+    - "Rate limiting"
+  deferred: []
+risk:
+  level: "medium"
+  items:
+    - "0000023 R-001 a signing secret, auth value, or read token reaches a log line"
+    - "0000023 R-002 a forged delivery passes the checks and lands in the store"
+    - "0000023 R-003 auth or read token checks leak timing"
+    - "0000023 R-004 an unbounded store exhausts receiver memory"
+    - "0000023 R-007 a body parser changes the bytes before Webhook.verify reads them"
+    - "0000023 R-008 a cap eviction drops a svix-id, so a late retry lands again"
+    - "0000023 R-009 a receiver restart empties the store"
+quality:
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
+  testCoverage:
+    unit: 112
+    integration: 0
+    e2e: 5
+  techDebt: []
+  quirks:
+    - "The receiver also redacts svix-signature and svix-timestamp in logs (docs/quirks.md)"
+    - "An unknown or malformed event id gets 404, and the read route has no 400 (docs/quirks.md)"
+    - "A request log line holds only the method and the route (docs/quirks.md)"
+    - "Each list reply carries stats over the whole store, whatever the filter (ADR-0021, docs/quirks.md)"
+    - "Svix in a Compose container reaches the receiver only with HOST=0.0.0.0 (docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/_archive/0000023-partner-receiver-bff-site-2026-12-13"
+metadata:
+  createdAt: "2026-12-13T03:55:00Z"
+  updatedAt: "2026-12-13T03:55:00Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

@@ -16,6 +16,11 @@ flowchart LR
     O[Operator or partner] --> W[partner-portal]
     W --> A
     W --> S
+    S --> R[partner-receiver]
+    R --> A
+    B[partner-bff] --> R
+    B --> A
+    Site[A site] --> B
 ```
 
 ## Edges
@@ -32,3 +37,8 @@ flowchart LR
 | Operator or partner | partner-portal | REST and the portal page | `src/partner-portal/openapi.yaml` |
 | partner-portal | api-events | Import | `EVENT_TYPES` |
 | partner-portal | Svix server | Svix SDK over HTTP | Application, endpoint, header, and secret calls |
+| Svix server | partner-receiver | Signed delivery over HTTP with the endpoint auth header | `POST /webhooks` in `src/partner-receiver/openapi.yaml` |
+| partner-receiver | api-events | Import | `EVENT_TYPES` and `validateEvent` |
+| partner-bff | partner-receiver | REST with the read token | `GET /v1/events` and `GET /v1/events/{id}` in `src/partner-receiver/openapi.yaml` |
+| partner-bff | api-events | Import | `EVENT_TYPES` |
+| A site | partner-bff | REST from one CORS origin | `src/partner-bff/openapi.yaml` |

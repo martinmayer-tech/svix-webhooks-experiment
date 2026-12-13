@@ -17,7 +17,7 @@ As a partner, I run the receiver and BFF from the Mac guide, so that the cloud g
 
 ## Functional Requirements
 
-- `docs/mac-run-guide.md` gains a `Partner receiver check` section and a row in its check table.
+- `docs/mac-run-guide.md` gains a `Partner receiver and BFF check` section and a row in its check table.
 - The section starts Svix from the dispatcher Compose file with the host address in its allowlist, as the portal check does.
 - It starts the portal, creates a partner, and registers a Bearer endpoint on `http://host.docker.internal:3300/webhooks`.
 - It reads the signing secret from the portal into a shell variable.
