@@ -1,7 +1,7 @@
 ---
 title: "Feature Brief - Partner receiver and BFF"
 summary: "A per-partner receiver checks and keeps each Svix delivery, and a BFF serves what arrived."
-status: "draft"
+status: "approved"
 version: "0.6.0"
 ---
 # Feature Brief - Partner receiver and BFF
