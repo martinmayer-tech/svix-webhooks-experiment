@@ -147,13 +147,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T12:18:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T12:22:48Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `256` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Verification: 20 of 20 criteria verified by execution, 0 not verifiable (2026-12-13T12:21:43Z)
+- Tests run: clean clone full suite at P2 end covers P3: lint, typecheck, 441 unit, 52 system passed, exit 0. No OS gap line. Baseline check: no new failure (2026-12-13T12:22:48Z)
+- Skipped: build (the stack runs TypeScript through tsx and declares no build script. Typecheck covers compilation) (2026-12-13T12:22:48Z)
+- Backlog: 0000042 filed. The security review left S-001 to S-005, S-007, S-008, and S-011 open for production (2026-12-13T12:22:48Z)
+- Done: P3 docs edit pass (content, primary, high). The pass took 2 cycles and made 6 edits in 6 files. prose-check exit 0 on 28 files (2026-12-13T12:22:48Z)
+- Complete: P3 (2026-12-13T12:22:48Z)
