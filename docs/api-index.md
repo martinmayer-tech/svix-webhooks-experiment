@@ -9,6 +9,20 @@
 | GET | /health | core-api | Liveness check | none |
 | GET | /openapi.yaml | core-api | The served contract | none |
 | GET | /health | webhook-dispatcher | Liveness check. Returns `{ "status": "ok" }` on port 3100 | none |
+| GET | /health | partner-portal | Liveness check. Returns `{ "status": "ok" }` on port 3200 | none |
+| GET | /openapi.yaml | partner-portal | The served contract | none |
+| GET | / | partner-portal | The portal page | none |
+| GET | /app.js | partner-portal | The portal page script | none |
+| POST | /v1/partners | partner-portal | Create a partner and return its one-time token | operator token |
+| GET | /v1/partners | partner-portal | List partners with no token | operator token |
+| POST | /v1/partners/{partnerId}/token | partner-portal | Reissue a partner token | operator token |
+| GET | /v1/event-types | partner-portal | List the 11 event type names | partner token |
+| POST | /v1/endpoints | partner-portal | Register an endpoint with None, Bearer, API key, or Basic auth | partner token |
+| GET | /v1/endpoints | partner-portal | List the partner's endpoints | partner token |
+| GET | /v1/endpoints/{endpointId} | partner-portal | Read an endpoint | partner token |
+| DELETE | /v1/endpoints/{endpointId} | partner-portal | Delete an endpoint | partner token |
+| PUT | /v1/endpoints/{endpointId}/auth | partner-portal | Replace the auth of an endpoint | partner token |
+| GET | /v1/endpoints/{endpointId}/secret | partner-portal | Read the Svix signing secret | partner token |
 | GET | /api/v1/products | core-api | List a page of products, with an optional `categoryId` filter | api-key |
 | POST | /api/v1/products | core-api | Create a product | api-key |
 | GET | /api/v1/products/{id} | core-api | Read a product | api-key |
@@ -31,12 +45,13 @@
 
 ## Versioning Strategy
 
-URI versioning with the `/api/v1/` prefix.
+URI versioning. `core-api` uses the `/api/v1/` prefix. `partner-portal` uses the `/v1/` prefix.
 
 ## Full Specifications
 
 | Component | OpenAPI Spec |
 |-----------|-------------|
 | core-api | `src/core-api/openapi.yaml` |
+| partner-portal | `src/partner-portal/openapi.yaml` |
 | webhook-dispatcher | `src/webhook-dispatcher/docs/interface-contract.md`. The component serves `/health` only and has no OpenAPI file |
 | api-events | `src/api-events/schemas/`, one JSON Schema per event type. The library has no HTTP endpoint |

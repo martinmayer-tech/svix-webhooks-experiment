@@ -174,9 +174,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:31:50Z` |
-| End | `2026-12-12T03:32:06Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `16` |
+| End | `2026-12-12T03:34:57Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `187` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -187,6 +187,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Complete: P4 (2026-12-12T03:32:06Z)
 - Correction: P2 spawned 6 agents, not 7. The test-writer, implementer, and refactor ran on haiku, the cheaper tier. The 2 reviewers, the docs agent, and the P3 docs pass ran on the primary tier (2026-12-12T03:32:41Z)
 
+- P4 closed: 2026-12-12T03:34:57Z
 ---
 
 ## Summary
@@ -194,8 +195,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `4321` |
-| Total wall clock (s) | `259288` |
+| Total wall clock | `4324` |
+| Total wall clock (s) | `259459` |
 | Total agents spawned | `7` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `1` |
@@ -203,3 +204,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `3` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
+- CI duration: 19s (run 48925760510, 2026-12-12T03:35:12Z)
+- Merged: PR #6 (2026-12-12T03:34:57Z)

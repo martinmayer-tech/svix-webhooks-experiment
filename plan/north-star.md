@@ -22,6 +22,8 @@ Prove Svix as a solution for working with partners to register their webhook cal
 
 Continually improve the solution. Measure as you go. (The human, 2026-12-12.)
 
+Test everything and explore edge cases for bugs. Loop until it's perfect. (The human, 2026-12-12. Rows 5 to 8 ship first, then a fixed count of test rounds. See ADR-0016.)
+
 ## Limits
 
 - No databases besides the one Svix needs. Data can be faked or held in memory.

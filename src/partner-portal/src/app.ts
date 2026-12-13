@@ -1,0 +1,410 @@
+import { readFileSync } from 'node:fs';
+import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import {
+  authHeaders,
+  authMetadata,
+  authView,
+  checkAuth,
+  checkEndpointInput,
+  type AuthOut,
+  type EndpointInput,
+  type FieldError,
+} from './auth-options.js';
+import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
+import { digestsMatch, issuePartnerToken, parsePartnerToken, sha256Hex, tokensMatch } from './tokens.js';
+
+export interface AppOptions {
+  svix: PortalSvix;
+  operatorToken: string;
+  allowHttp: boolean;
+  /** Log lines go here instead of stdout. Tests use it to inspect what is logged. */
+  logStream?: NodeJS.WritableStream;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Set by the partner check. It comes only from the verified token. */
+    partnerId?: string;
+  }
+}
+
+interface EndpointParams {
+  endpointId: string;
+}
+
+interface PartnerParams {
+  partnerId: string;
+}
+
+interface EndpointView {
+  id: string;
+  url: string;
+  description: string;
+  eventTypes: string[];
+  auth: AuthOut;
+  createdAt: string;
+}
+
+const PARTNER_KIND = 'partner';
+const PENDING_HASH = 'pending';
+const AUTH_METADATA_KEYS = ['authType', 'headerName', 'username'];
+const PARTNER_ID_PATTERN = /^app_[A-Za-z0-9]{1,64}$/;
+const ENDPOINT_ID_PATTERN = /^ep_[A-Za-z0-9]{1,64}$/;
+// RFC 9110 makes the scheme name case-insensitive.
+const BEARER_PATTERN = /^Bearer +(\S+) *$/i;
+const REDACTED_PATHS = ['req.headers.authorization'];
+const PAGE_HEADERS = {
+  'content-security-policy': "default-src 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+};
+
+const INDEX_HTML = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const APP_JS = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const OPENAPI_YAML = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8');
+
+/** A failure with a fixed code and status. Its message is safe to send. */
+class PortalError extends Error {
+  readonly statusCode: number;
+  readonly code: string;
+  readonly details: FieldError[] | undefined;
+
+  constructor(statusCode: number, code: string, message: string, details?: FieldError[]) {
+    super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+const unauthorized = (): PortalError => new PortalError(401, 'UNAUTHORIZED', 'The token is missing or wrong.');
+const notFound = (message: string): PortalError => new PortalError(404, 'NOT_FOUND', message);
+const invalid = (details: FieldError[]): PortalError =>
+  new PortalError(400, 'VALIDATION_ERROR', 'The request breaks the contract.', details);
+/** A Svix fault. It keeps the operation name and the Svix status for the log, never the Svix text. */
+class UpstreamError extends PortalError {
+  readonly operation: string;
+  readonly svixStatus: number | undefined;
+
+  constructor(operation: string, cause: unknown) {
+    super(502, 'UPSTREAM_ERROR', 'The webhook service failed.');
+    this.operation = operation;
+    const code = isRecord(cause) ? cause['code'] : undefined;
+    this.svixStatus = typeof code === 'number' ? code : undefined;
+  }
+}
+
+function errorBody(code: string, message: string, details?: FieldError[]) {
+  return {
+    error: { code, message, ...(details === undefined ? {} : { details }) },
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function statusOf(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null || !('statusCode' in error)) return undefined;
+  return typeof error.statusCode === 'number' ? error.statusCode : undefined;
+}
+
+/** Maps any Svix fault to the fixed upstream error, so no Svix text reaches a reply or a log. */
+function guarded(svix: PortalSvix): PortalSvix {
+  const call = async <T>(operation: keyof PortalSvix, run: () => Promise<T>): Promise<T> => {
+    try {
+      return await run();
+    } catch (cause) {
+      throw new UpstreamError(operation, cause);
+    }
+  };
+  return {
+    createApplication: (name, metadata) => call('createApplication', () => svix.createApplication(name, metadata)),
+    getApplication: (appId) => call('getApplication', () => svix.getApplication(appId)),
+    listApplications: () => call('listApplications', () => svix.listApplications()),
+    setApplicationMetadata: (appId, metadata) => call('setApplicationMetadata', () => svix.setApplicationMetadata(appId, metadata)),
+    createEndpoint: (appId, input) => call('createEndpoint', () => svix.createEndpoint(appId, input)),
+    listEndpoints: (appId) => call('listEndpoints', () => svix.listEndpoints(appId)),
+    getEndpoint: (appId, endpointId) => call('getEndpoint', () => svix.getEndpoint(appId, endpointId)),
+    setEndpointMetadata: (appId, endpointId, metadata) =>
+      call('setEndpointMetadata', () => svix.setEndpointMetadata(appId, endpointId, metadata)),
+    setEndpointHeaders: (appId, endpointId, headers) => call('setEndpointHeaders', () => svix.setEndpointHeaders(appId, endpointId, headers)),
+    setEndpointDisabled: (appId, endpointId, disabled) =>
+      call('setEndpointDisabled', () => svix.setEndpointDisabled(appId, endpointId, disabled)),
+    deleteEndpoint: (appId, endpointId) => call('deleteEndpoint', () => svix.deleteEndpoint(appId, endpointId)),
+    getEndpointSecret: (appId, endpointId) => call('getEndpointSecret', () => svix.getEndpointSecret(appId, endpointId)),
+  };
+}
+
+function bearerToken(request: FastifyRequest): string | undefined {
+  const header = request.headers.authorization;
+  return typeof header === 'string' ? BEARER_PATTERN.exec(header)?.[1] : undefined;
+}
+
+function isPartner(app: PartnerApp): boolean {
+  return app.metadata['kind'] === PARTNER_KIND;
+}
+
+function partnerOf(request: FastifyRequest): string {
+  if (request.partnerId === undefined) {
+    throw new Error('A partner route ran without a verified partner.');
+  }
+  return request.partnerId;
+}
+
+function partnerSummary(app: PartnerApp) {
+  return { id: app.id, name: app.name, createdAt: app.createdAt.toISOString() };
+}
+
+function endpointView(record: EndpointRecord): EndpointView {
+  return {
+    id: record.id,
+    url: record.url,
+    description: record.description,
+    eventTypes: [...record.eventTypes],
+    auth: authView(record.metadata),
+    createdAt: record.createdAt.toISOString(),
+  };
+}
+
+function withoutAuthMetadata(metadata: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(metadata).filter(([key]) => !AUTH_METADATA_KEYS.includes(key)));
+}
+
+function endpointIdOf(raw: string): string {
+  if (!ENDPOINT_ID_PATTERN.test(raw)) {
+    throw invalid([
+      {
+        field: 'endpointId',
+        message: 'must look like ep_ followed by letters or digits',
+      },
+    ]);
+  }
+  return raw;
+}
+
+function partnerIdOf(raw: string): string {
+  if (!PARTNER_ID_PATTERN.test(raw)) {
+    throw invalid([
+      {
+        field: 'partnerId',
+        message: 'must look like app_ followed by letters or digits',
+      },
+    ]);
+  }
+  return raw;
+}
+
+async function requireEndpoint(svix: PortalSvix, partnerId: string, endpointId: string): Promise<EndpointRecord> {
+  const endpoint = await svix.getEndpoint(partnerId, endpointId);
+  if (endpoint === undefined) throw notFound('The endpoint was not found.');
+  return endpoint;
+}
+
+/** Checks the partner name. The body may hold only `name`. */
+function partnerName(body: unknown): string {
+  if (!isRecord(body)) {
+    throw invalid([{ field: 'body', message: 'must be an object' }]);
+  }
+  const issues: FieldError[] = [];
+  for (const key of Object.keys(body)) {
+    if (key !== 'name') issues.push({ field: key, message: 'is not allowed here' });
+  }
+  const name = body['name'];
+  if (typeof name !== 'string' || name.length < 1 || name.length > 100) {
+    issues.push({ field: 'name', message: 'must be 1 to 100 characters' });
+  }
+  if (issues.length > 0 || typeof name !== 'string') throw invalid(issues);
+  return name;
+}
+
+/**
+ * Registers an endpoint so it never runs without its auth headers.
+ * An endpoint that needs headers starts disabled and is enabled only after they are written.
+ * Any failure after the create deletes the endpoint. A failed delete leaves it disabled.
+ */
+async function registerEndpoint(svix: PortalSvix, partnerId: string, input: EndpointInput): Promise<EndpointRecord> {
+  const { url, description, eventTypes, auth } = input;
+  const headers = authHeaders(auth);
+  const needsHeaders = Object.keys(headers).length > 0;
+  const endpoint = await svix.createEndpoint(partnerId, {
+    url,
+    description,
+    eventTypes,
+    metadata: authMetadata(auth),
+    disabled: needsHeaders,
+  });
+  if (!needsHeaders) return endpoint;
+  try {
+    // Svix ignores headers on create, so they are written with a separate call.
+    await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
+    await svix.setEndpointDisabled(partnerId, endpoint.id, false);
+  } catch (error) {
+    await svix.deleteEndpoint(partnerId, endpoint.id).catch(() => false);
+    throw error;
+  }
+  return endpoint;
+}
+
+function endpointTarget(request: FastifyRequest<{ Params: EndpointParams }>) {
+  return {
+    partnerId: partnerOf(request),
+    endpointId: endpointIdOf(request.params.endpointId),
+  };
+}
+
+function sendPage(reply: FastifyReply, contentType: string, body: string) {
+  return reply.headers(PAGE_HEADERS).type(contentType).send(body);
+}
+
+/** Builds the portal HTTP server. Every route checks its token before it reads the body. */
+export function buildApp(options: AppOptions): FastifyInstance {
+  const { operatorToken, allowHttp } = options;
+  const svix = guarded(options.svix);
+  const app = Fastify({
+    logger:
+      options.logStream === undefined
+        ? { level: 'info', redact: REDACTED_PATHS }
+        : { level: 'info', stream: options.logStream, redact: REDACTED_PATHS },
+  });
+
+  app.setErrorHandler((error: unknown, request, reply) => {
+    if (error instanceof UpstreamError) {
+      request.log.error({ operation: error.operation, svixStatus: error.svixStatus }, 'webhook service call failed');
+    }
+    if (error instanceof PortalError) {
+      return reply.code(error.statusCode).send(errorBody(error.code, error.message, error.details));
+    }
+    const status = statusOf(error);
+    if (status !== undefined && status >= 400 && status < 500) {
+      return reply.code(400).send(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+    }
+    return reply.code(500).send(errorBody('INTERNAL_ERROR', 'An internal error occurred.'));
+  });
+
+  app.setNotFoundHandler((_request, reply) =>
+    reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.')),
+  );
+
+  const requireOperator = async (request: FastifyRequest): Promise<void> => {
+    const token = bearerToken(request);
+    if (token === undefined || !tokensMatch(token, operatorToken)) throw unauthorized();
+  };
+
+  const requirePartner = async (request: FastifyRequest): Promise<void> => {
+    const token = bearerToken(request);
+    const parsed = token === undefined ? undefined : parsePartnerToken(token);
+    if (token === undefined || parsed === undefined) throw unauthorized();
+    const partner = await svix.getApplication(parsed.partnerId);
+    if (partner === undefined || !isPartner(partner)) throw unauthorized();
+    if (!digestsMatch(partner.metadata['tokenSha256'] ?? '', sha256Hex(token))) throw unauthorized();
+    request.partnerId = partner.id;
+  };
+
+  const operatorOnly = { onRequest: requireOperator };
+  const partnerOnly = { onRequest: requirePartner };
+
+  // Public routes.
+
+  app.get('/health', async () => ({ status: 'ok' }));
+
+  app.get('/', async (_request, reply) => sendPage(reply, 'text/html; charset=utf-8', INDEX_HTML));
+
+  app.get('/app.js', async (_request, reply) => sendPage(reply, 'text/javascript; charset=utf-8', APP_JS));
+
+  app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
+
+  // Operator routes.
+
+  app.post('/v1/partners', operatorOnly, async (request, reply) => {
+    const name = partnerName(request.body);
+    const created = await svix.createApplication(name, {
+      kind: PARTNER_KIND,
+      tokenSha256: PENDING_HASH,
+    });
+    const issued = issuePartnerToken(created.id);
+    await svix.setApplicationMetadata(created.id, {
+      kind: PARTNER_KIND,
+      tokenSha256: issued.sha256,
+    });
+    return reply.code(201).send({
+      id: created.id,
+      name: created.name,
+      createdAt: created.createdAt.toISOString(),
+      token: issued.token,
+    });
+  });
+
+  app.get('/v1/partners', operatorOnly, async () => {
+    const apps = await svix.listApplications();
+    return { data: apps.filter(isPartner).map(partnerSummary) };
+  });
+
+  app.post<{ Params: PartnerParams }>('/v1/partners/:partnerId/token', operatorOnly, async (request, reply) => {
+    const partner = await svix.getApplication(partnerIdOf(request.params.partnerId));
+    if (partner === undefined || !isPartner(partner)) throw notFound('The partner was not found.');
+    const issued = issuePartnerToken(partner.id);
+    await svix.setApplicationMetadata(partner.id, {
+      kind: PARTNER_KIND,
+      tokenSha256: issued.sha256,
+    });
+    return reply.send({ ...partnerSummary(partner), token: issued.token });
+  });
+
+  // Partner routes. The partner id comes only from the verified token.
+
+  app.get('/v1/event-types', partnerOnly, async () => ({
+    data: [...EVENT_TYPES],
+  }));
+
+  app.post('/v1/endpoints', partnerOnly, async (request, reply) => {
+    const partnerId = partnerOf(request);
+    const checked = checkEndpointInput(request.body, { allowHttp });
+    if (!checked.ok) throw invalid(checked.details);
+    const endpoint = await registerEndpoint(svix, partnerId, checked.value);
+    return reply.code(201).send(endpointView(endpoint));
+  });
+
+  app.get('/v1/endpoints', partnerOnly, async (request) => {
+    const endpoints = await svix.listEndpoints(partnerOf(request));
+    return { data: endpoints.map(endpointView) };
+  });
+
+  app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request) => {
+    const { partnerId, endpointId } = endpointTarget(request);
+    return endpointView(await requireEndpoint(svix, partnerId, endpointId));
+  });
+
+  app.put<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/auth', partnerOnly, async (request, reply) => {
+    const { partnerId, endpointId } = endpointTarget(request);
+    const checked = checkAuth(request.body, '');
+    if (!checked.ok) throw invalid(checked.details);
+    const auth = checked.value;
+    const endpoint = await requireEndpoint(svix, partnerId, endpointId);
+
+    // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
+    await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
+    const metadata = {
+      ...withoutAuthMetadata(endpoint.metadata),
+      ...authMetadata(auth),
+    };
+    await svix.setEndpointMetadata(partnerId, endpointId, metadata);
+    return reply.send(endpointView({ ...endpoint, metadata }));
+  });
+
+  app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/secret', partnerOnly, async (request) => {
+    const { partnerId, endpointId } = endpointTarget(request);
+    const key = await svix.getEndpointSecret(partnerId, endpointId);
+    if (key === undefined) throw notFound('The endpoint was not found.');
+    return { key };
+  });
+
+  app.delete<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request, reply) => {
+    const { partnerId, endpointId } = endpointTarget(request);
+    const deleted = await svix.deleteEndpoint(partnerId, endpointId);
+    if (!deleted) throw notFound('The endpoint was not found.');
+    return reply.code(204).send();
+  });
+
+  return app;
+}

@@ -25,22 +25,13 @@ jobs:
           POSTGRES_USER: svix
           POSTGRES_PASSWORD: svix-ci
           POSTGRES_DB: svix
+        ports:
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U svix"
           --health-interval 2s
           --health-timeout 5s
           --health-retries 30
-      svix:
-        image: svix/svix-server:v1.105.0
-        ports:
-          - 8071:8071
-        env:
-          SVIX_DB_DSN: postgresql://svix:svix-ci@postgres:5432/svix
-          SVIX_JWT_SECRET: ci-${{ github.run_id }}-${{ github.run_attempt }}-svix-test
-          SVIX_QUEUE_TYPE: memory
-          SVIX_CACHE_TYPE: memory
-          SVIX_LISTEN_ADDRESS: 0.0.0.0:8071
-          WAIT_FOR: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +54,23 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Start Svix server
+        # Host networking lets Svix deliver to the test receivers on 127.0.0.1 (ADR-0019).
+        # The loopback allowlist is for tests only. Svix blocks private addresses by default.
+        run: >-
+          docker run -d --name svix --network host
+          -e SVIX_DB_DSN=postgresql://svix:svix-ci@127.0.0.1:5432/svix
+          -e SVIX_JWT_SECRET
+          -e SVIX_QUEUE_TYPE=memory
+          -e SVIX_CACHE_TYPE=memory
+          -e SVIX_LISTEN_ADDRESS=127.0.0.1:8071
+          -e 'SVIX_WHITELIST_SUBNETS=["127.0.0.1/32"]'
+          -e WAIT_FOR=true
+          svix/svix-server:v1.105.0
+
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+
       - name: Wait for Svix server
         run: |
           for attempt in $(seq 1 60); do
@@ -70,6 +78,7 @@ jobs:
             sleep 2
           done
           echo "::error::Svix server did not report healthy within 120 s"
+          docker logs svix
           exit 1
 
       - name: System API tests
