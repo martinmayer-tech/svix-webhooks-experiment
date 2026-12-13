@@ -49,7 +49,7 @@
 ## Stops and rework
 
 - Stops: none.
-- Rework: none on a requirement.
+- Rework: REQ-502 (U2-receiver-core), request log lines held the Host header, the client address, and the query string. The refactor review found it. Avoidable: partly. Fastify logs those fields by default.
 - The first P2 full suite failed to reach Svix after the container restart. The agent restarted the daemon and both containers, and the second run passed. Avoidable: yes, by a Svix health check before the suite.
 
 ## Improvement suggestions
