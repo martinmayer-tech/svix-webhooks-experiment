@@ -51,3 +51,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (acceptance): Q: what proves the row? / A: 10 criteria. System tests send Svix messages to one endpoint per auth option, and each receiver keeps each message once. Unit tests cover each check (2026-12-13T03:23:35Z)
 - P0 exchange (scope): Q: what is out? / A: the site (row 0000041), tracing (row 8), storage beyond memory, and BFF sign-in (2026-12-13T03:23:35Z)
 - P0 exchange (NFR): Q: which measurable targets? / A: receipt p95 under 50 ms, delivery delay p95 under 2 s, and BFF list p95 under 100 ms with 1000 events. The brief names each sample size (2026-12-13T03:23:44Z)
+- Scope Lock (happy path): a registered endpoint gets a Svix message, the receiver checks and keeps it, and the BFF lists it [source: agent] (2026-12-13T03:23:55Z)
+- Scope Lock (first-run path): the receiver starts empty, the BFF list is empty, and the summary shows zero counts [source: agent] (2026-12-13T03:23:55Z)
+- Scope Lock (cross-session continuity): a receiver restart empties the store, and Svix keeps each message for a resend [source: agent] (2026-12-13T03:23:55Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T03:23:55Z)
