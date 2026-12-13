@@ -11,7 +11,7 @@ async function main(): Promise<void> {
   }
 
   // The read token goes only to the receiver call. Nothing here prints it.
-  const app = buildApp({ settings, fetch: (input, init) => fetch(input, init) });
+  const app = buildApp({ settings });
 
   let shuttingDown = false;
   const shutdown = async (): Promise<void> => {

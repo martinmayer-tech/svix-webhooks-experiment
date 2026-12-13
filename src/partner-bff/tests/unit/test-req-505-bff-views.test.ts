@@ -749,3 +749,55 @@ describe('req-505-bff-views: CORS', () => {
     expect(res.headers['access-control-allow-origin']).not.toBe(OTHER_ORIGIN);
   });
 });
+
+describe('req-505-bff-views: receiver stats outside the contract', () => {
+  const BAD_STATS = [
+    { label: 'a negative total', stats: { total: -1, byEventType: {} } },
+    { label: 'a fractional total', stats: { total: 1.5, byEventType: { 'product.created': 1 } } },
+    { label: 'a count for a type outside the 11 types', stats: { total: 1, byEventType: { 'widget.created': 1 } } },
+    { label: 'a count of 0', stats: { total: 0, byEventType: { 'product.created': 0 } } },
+    { label: 'a fractional count', stats: { total: 1, byEventType: { 'product.created': 0.5 } } },
+  ];
+
+  for (const bad of BAD_STATS) {
+    it(`req-505-bff-views: receiver stats with ${bad.label} give the summary 502 UPSTREAM_ERROR`, async () => {
+      const app = startBff(fakeReceiver(() => json(200, { data: [], nextCursor: null, stats: bad.stats })));
+
+      const res = await app.inject({ method: 'GET', url: '/v1/summary' });
+
+      expect(res.statusCode).toBe(502);
+      expect(res.json()).toMatchObject({ error: { code: 'UPSTREAM_ERROR' } });
+    });
+  }
+});
+
+describe('req-505-bff-views: a slow receiver body', () => {
+  it('req-505-bff-views: a receiver whose body takes 3 s after the status line gives 502 UPSTREAM_ERROR within the 2 s cap', async () => {
+    const encoder = new TextEncoder();
+    const app = startBff(
+      fakeReceiver(() => {
+        let timer: NodeJS.Timeout | undefined;
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            timer = setTimeout(() => {
+              controller.enqueue(encoder.encode(JSON.stringify({ data: [], nextCursor: null, stats: { total: 0, byEventType: {} } })));
+              controller.close();
+            }, 3000);
+          },
+          cancel() {
+            clearTimeout(timer);
+          },
+        });
+        return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+      }),
+    );
+
+    const started = Date.now();
+    const res = await app.inject({ method: 'GET', url: '/v1/webhooks' });
+    const elapsed = Date.now() - started;
+
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toMatchObject({ error: { code: 'UPSTREAM_ERROR' } });
+    expect(elapsed).toBeLessThan(2900);
+  }, 10_000);
+});
