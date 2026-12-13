@@ -165,9 +165,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:00:58Z` |
-| End | `2026-12-12T15:01:21Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `23` |
+| End | `2026-12-13T03:19:12Z` |
+| Wall clock | `738` |
+| Wall clock (s) | `44294` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -177,6 +177,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-corrections: 2 (P3: the missing REQ-407 test, and the Mac guide that failed when run) (2026-12-12T15:01:21Z)
 - Complete: P4 (2026-12-12T15:01:21Z)
 
+- P4 closed: 2026-12-13T03:19:12Z
 ---
 
 ## Summary
@@ -184,8 +185,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `685` |
-| Total wall clock (s) | `41149` |
+| Total wall clock | `1423` |
+| Total wall clock (s) | `85420` |
 | Total agents spawned | `8` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `2` |
@@ -193,3 +194,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `2` |
 | Phases skipped | `none` |
+- CI duration: 16s (run 48988974189, 2026-12-13T03:19:41Z)
+- Merged: PR #7 (2026-12-13T03:19:12Z)
