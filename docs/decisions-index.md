@@ -27,6 +27,7 @@
 | [ADR-0019](adr/0019-svix-host-network-in-ci.md) | Run Svix on the CI host network with a loopback allowlist | accepted |
 | [ADR-0020](adr/0020-one-receiver-and-bff-per-partner.md) | One receiver and one BFF process per partner | proposed |
 | [ADR-0021](adr/0021-receiver-owns-events-in-memory.md) | The receiver owns received events in a capped memory store | proposed |
+| [ADR-0022](adr/0022-receiver-check-order.md) | Receiver check order, 204 for repeats, and 401 with no detail | proposed |
 
 ## Status key
 
