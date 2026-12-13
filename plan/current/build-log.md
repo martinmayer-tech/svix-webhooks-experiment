@@ -98,3 +98,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: U1-scaffold: two test-u1-scaffold.test.ts files 2 passed, typecheck and lint exit 0 (2026-12-13T03:36:31Z)
 - In progress: U2-receiver-core test-writer (2026-12-13T03:36:46Z)
 - In progress: U3-bff-core test-writer (2026-12-13T03:36:47Z)
+- RED: U3-bff-core (2026-12-13T03:39:58Z)
+- Done: U3-bff-core test-writer (test, cheaper, high, 2026-12-13T03:39:58Z) (2026-12-13T03:39:58Z)
+- Tests run: REQ-505: test-req-505-bff-views.test.ts, 64 cases, exit 1 (RED) on the missing app module (2026-12-13T03:39:58Z)
+- In progress: U3-bff-core implementer (2026-12-13T03:39:58Z)
