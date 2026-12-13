@@ -138,6 +138,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5-living-docs (docs, primary, high, 2026-12-13T12:14:46Z)
 - Deviation: the guide section is Partner receiver and BFF check, so REQ-507 now uses that name (2026-12-13T12:14:46Z)
 - Tests run: REQ-507: src/partner-receiver/tests/unit/test-req-507-mac-receiver-check.test.ts (2026-12-13T12:14:46Z)
-- Rework: the first full suite failed to reach Svix after a container restart. The agent restarted Svix and reran it (2026-12-13T12:18:12Z)
+- Deviation: the first full suite failed to reach Svix after a container restart. The agent restarted Svix and reran it (2026-12-13T12:18:12Z)
 - Tests run: full suite: 493 passed, 0 failed (2026-12-13T12:18:12Z)
 - Complete: P2 (2026-12-13T12:18:12Z)
