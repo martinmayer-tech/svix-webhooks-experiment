@@ -51,8 +51,8 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 |--------|------|------|
 | 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field |
 | 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, or the route does not exist |
-| 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
-| 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. The message is fixed |
+| 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
+| 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. The reply carries one fixed message |
 
 A 502 logs one error line, `receiver call failed`, with the operation name and a fixed reason. The line holds no receiver text, URL, or token.
 

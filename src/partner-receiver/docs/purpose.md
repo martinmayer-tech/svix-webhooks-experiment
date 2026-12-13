@@ -1,6 +1,6 @@
 # partner-receiver: purpose
 
-`partner-receiver` checks and keeps each Svix delivery for one partner endpoint. Each partner runs one receiver (ADR-0020). The receiver owns the received events in a capped memory store (ADR-0021). `partner-bff` reads them through its read API.
+`partner-receiver` checks and keeps each Svix delivery for one partner endpoint. Each partner runs one receiver (ADR-0020). The receiver owns the received events in a capped memory store (ADR-0021). `partner-bff` reads them through the receiver read API.
 
 ## Responsible for
 

@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds five services and one library. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint. Each partner runs a `partner-receiver`, which checks and keeps each Svix delivery, and a `partner-bff`, which serves the kept events to a site.
+The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds five services and one library. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint. Each partner runs one `partner-receiver` and one `partner-bff`. The receiver checks and keeps each Svix delivery. The BFF serves the kept events to a site.
 
 ## Components
 

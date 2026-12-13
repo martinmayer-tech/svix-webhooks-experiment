@@ -6,7 +6,7 @@ The design names the auth headers for redaction. The receiver also redacts `svix
 
 ## A request log line holds the method and the route only
 
-The default Fastify request entry holds the `Host` header, the client address, and the query string. A custom serializer cuts it to the method and the route pattern, such as `/v1/events/:id`. A stored event line adds the `svix-id` and the event type. No line holds a header value, a secret, a token, or a body.
+The default Fastify request entry holds the `Host` header, the client address, and the query string. A custom `serializers.req` function cuts it to the method and the route pattern, such as `/v1/events/:id`. A stored event line adds the `svix-id` and the event type. No line holds a header value, a secret, a token, or a body.
 
 ## An unknown or malformed event id gets 404
 

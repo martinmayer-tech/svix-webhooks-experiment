@@ -37,7 +37,7 @@ Each delivery passes four checks: the endpoint auth header from ADR-0018, the Sv
 | Repeat check before the signature | Saves an HMAC on a retry | A forged call with a known `svix-id` learns that the id exists from a 204 | No unchecked caller may learn store state |
 | 409 for a repeat | Shows the repeat in the Svix log | Svix treats non-2xx as a failure and retries until it gives up | A repeat is a success for the sender |
 | 401 with a reason per check | Easier to debug | Tells a forger which part to fix | The operational model names the checks to run instead |
-| 403 for a bad signature | Splits auth from integrity | Leaks which check failed through the code | Same reason as above |
+| 403 for a bad signature | Splits auth from integrity | Leaks which check failed through the code | A forger must not learn which check to fix |
 
 ## Affected Components
 

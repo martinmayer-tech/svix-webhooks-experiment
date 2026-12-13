@@ -55,10 +55,10 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | Status | Code | When |
 |--------|------|------|
 | 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, or a bad list query. `details` names each field |
-| 401 | `UNAUTHORIZED` | An auth, signature, or read token check failed. The message is fixed |
+| 401 | `UNAUTHORIZED` | An auth, signature, or read token check failed. The reply carries one fixed message |
 | 404 | `NOT_FOUND` | No stored event has the id, or the route does not exist |
 | 413 | `PAYLOAD_TOO_LARGE` | The body is over 256 KiB |
-| 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
+| 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
 
 ## Settings
 
