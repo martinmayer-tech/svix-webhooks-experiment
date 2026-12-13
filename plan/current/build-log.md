@@ -128,3 +128,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-501 to REQ-504: 5 unit files, 99 passed. Typecheck and lint exit 0 (2026-12-13T03:51:27Z)
 - In progress: U4-system-tests (2026-12-13T03:51:39Z)
 - In progress: U5-living-docs (2026-12-13T03:51:39Z)
+- RED: U4-system-tests (2026-12-13T03:56:47Z)
+- GREEN: U4-system-tests (2026-12-13T03:56:53Z)
+- Done: U4-system-tests (code, primary, high, 2026-12-13T03:56:53Z)
+- Deviation: the system spec starts the BFF itself, so AC-3 can scan its log (2026-12-13T03:56:53Z)
+- Tests run: REQ-506: src/partner-receiver/tests/system/req-506-system-receiver-flow.spec.ts (2026-12-13T03:56:53Z)
