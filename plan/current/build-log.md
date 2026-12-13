@@ -43,3 +43,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog: 0000030 and 0000038 left. Both need a pack change (2026-12-13T03:21:15Z)
 - Backlog review: the 5 entries older than 5 days still apply, so each one stays (2026-12-13T03:21:15Z)
 - Baseline: the suite passed on 8b6018b with exit 0. The runner prints Vitest and Playwright totals, so the agent wrote the file by hand (2026-12-13T03:22:01Z)
+- P0 exchange (problem): Q: who uses row 6 and for what? / A: a partner runs a receiver that checks each Svix delivery and keeps it, plus a BFF and a site to see what arrived. Source: north star goal table and roadmap row 6 (2026-12-13T03:22:32Z)
+- P0 exchange (tenancy): Q: one shared receiver or one per partner? / A: one process per partner, set up from its own settings. The north star asks for a receiving API for each partner, and a partner owns its receiver in practice (2026-12-13T03:22:32Z)
+- P0 exchange (checks): Q: what must the receiver check? / A: the endpoint auth header from ADR-0018, then the Svix signature with the endpoint secret, then the event schema from api-events. A bad auth or signature gets 401. A repeat svix-id stores nothing new. Source: backlog 0000013 and ADR-0018 (2026-12-13T03:22:33Z)
+- P0 exchange (storage): Q: where do received events live? / A: in memory in the receiver, capped at a fixed count. The north star allows no database. The receiver owns the store, and the BFF reads it through the receiver API (2026-12-13T03:22:33Z)
+- P0 exchange (sizing): Q: does row 6 fit the 8-point budget? / A: no. Receiver L 4, BFF M 2, site M 2, and system tests M 2 make 10. The site moves to new row 0000041. Row 6 keeps the receiver, the BFF, and the system tests at 8 (2026-12-13T03:22:33Z)
