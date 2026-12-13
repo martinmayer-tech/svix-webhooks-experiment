@@ -50,3 +50,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (sizing): Q: does row 6 fit the 8-point budget? / A: no. Receiver L 4, BFF M 2, site M 2, and system tests M 2 make 10. The site moves to new row 0000041. Row 6 keeps the receiver, the BFF, and the system tests at 8 (2026-12-13T03:22:33Z)
 - P0 exchange (acceptance): Q: what proves the row? / A: 10 criteria. System tests send Svix messages to one endpoint per auth option, and each receiver keeps each message once. Unit tests cover each check (2026-12-13T03:23:35Z)
 - P0 exchange (scope): Q: what is out? / A: the site (row 0000041), tracing (row 8), storage beyond memory, and BFF sign-in (2026-12-13T03:23:35Z)
+- P0 exchange (NFR): Q: which measurable targets? / A: receipt p95 under 50 ms, delivery delay p95 under 2 s, and BFF list p95 under 100 ms with 1000 events. The brief names each sample size (2026-12-13T03:23:44Z)
