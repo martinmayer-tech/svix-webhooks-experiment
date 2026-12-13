@@ -25,6 +25,7 @@
 | [ADR-0017](adr/0017-partner-tokens-in-svix-metadata.md) | Partner tokens hashed in Svix application metadata | accepted |
 | [ADR-0018](adr/0018-endpoint-auth-as-svix-headers.md) | Endpoint auth as Svix endpoint headers | accepted |
 | [ADR-0019](adr/0019-svix-host-network-in-ci.md) | Run Svix on the CI host network with a loopback allowlist | accepted |
+| [ADR-0020](adr/0020-one-receiver-and-bff-per-partner.md) | One receiver and one BFF process per partner | proposed |
 
 ## Status key
 
