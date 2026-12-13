@@ -1,7 +1,7 @@
 ---
 title: "ADR 0022: receiver check order, 204 for repeats, and 401 with no detail"
 summary: "The receiver checks the auth header, then the signature, then the repeat id, then the schema. A repeat gets 204. A failed auth or signature check gets one fixed 401 reply."
-status: "proposed"
+status: "accepted"
 component: "partner-receiver"
 version: "0.6.0"
 ---

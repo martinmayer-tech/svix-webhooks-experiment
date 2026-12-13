@@ -1,7 +1,7 @@
 ---
 title: "ADR 0020: one receiver and one BFF process per partner"
 summary: "Each partner runs its own partner-receiver and partner-bff processes, each set up for one endpoint through environment variables. No process serves two partners."
-status: "proposed"
+status: "accepted"
 component: "partner-receiver"
 version: "0.6.0"
 ---

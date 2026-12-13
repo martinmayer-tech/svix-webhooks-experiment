@@ -1,7 +1,7 @@
 ---
 title: "ADR 0023: BFF without user sign-in, bound to loopback with one CORS origin"
 summary: "partner-bff has no user sign-in in this row. It binds to 127.0.0.1 by default, holds the read token server-side, and allows one CORS origin from BFF_ALLOWED_ORIGIN."
-status: "proposed"
+status: "accepted"
 component: "partner-bff"
 version: "0.6.0"
 ---

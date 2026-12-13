@@ -1,7 +1,7 @@
 ---
 title: "ADR 0021: the receiver owns received events in a capped memory store"
 summary: "partner-receiver owns the received events in a capped in-memory store. partner-bff owns no data and reads events only through the receiver read API with a read token. Each list reply carries counts over the whole store."
-status: "proposed"
+status: "accepted"
 component: "partner-receiver"
 version: "0.6.0"
 ---
