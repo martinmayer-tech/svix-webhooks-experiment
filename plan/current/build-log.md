@@ -77,3 +77,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: P1 artifact set (content, primary, high, 2026-12-13T03:35:32Z). 7 requirements, 4 ADRs, and the plan set (2026-12-13T03:35:32Z)
 - Decision: the receiver list reply carries stats over the whole store, so the BFF summary keeps one receiver call (ADR-0021) (2026-12-13T03:35:32Z)
 - Complete: P1 (2026-12-13T03:35:32Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:35:42Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-scaffold (2026-12-13T03:36:06Z)
+- GREEN: U1-scaffold (2026-12-13T03:36:31Z)
+- Done: U1-scaffold (content, inline, none, 2026-12-13T03:36:31Z)
+- Tests run: U1-scaffold: two test-u1-scaffold.test.ts files 2 passed, typecheck and lint exit 0 (2026-12-13T03:36:31Z)
