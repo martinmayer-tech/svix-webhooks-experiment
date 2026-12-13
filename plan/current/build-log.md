@@ -54,4 +54,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (happy path): a registered endpoint gets a Svix message, the receiver checks and keeps it, and the BFF lists it [source: agent] (2026-12-13T03:23:55Z)
 - Scope Lock (first-run path): the receiver starts empty, the BFF list is empty, and the summary shows zero counts [source: agent] (2026-12-13T03:23:55Z)
 - Scope Lock (cross-session continuity): a receiver restart empties the store, and Svix keeps each message for a resend [source: agent] (2026-12-13T03:23:55Z)
-- Scope Lock complete. All four scenario paths captured. (2026-12-13T03:23:55Z)
+- Scope Lock (error path): a bad auth or signature gets 401, a bad payload gets 400, and a repeat gets 204. A receiver outage gives a BFF 502 [source: agent] (2026-12-13T03:24:08Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T03:24:08Z)
