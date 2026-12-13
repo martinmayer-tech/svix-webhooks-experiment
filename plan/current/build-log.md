@@ -96,3 +96,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-scaffold (2026-12-13T03:36:31Z)
 - Done: U1-scaffold (content, inline, none, 2026-12-13T03:36:31Z)
 - Tests run: U1-scaffold: two test-u1-scaffold.test.ts files 2 passed, typecheck and lint exit 0 (2026-12-13T03:36:31Z)
+- In progress: U2-receiver-core test-writer (2026-12-13T03:36:46Z)
+- In progress: U3-bff-core test-writer (2026-12-13T03:36:47Z)
