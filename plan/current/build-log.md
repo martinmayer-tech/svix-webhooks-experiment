@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:20:05Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T03:25:08Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `303` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -57,3 +57,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): a bad auth or signature gets 401, a bad payload gets 400, and a repeat gets 204. A receiver outage gives a BFF 502 [source: agent] (2026-12-13T03:24:08Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-13T03:24:08Z)
 - Design confirmed: agent (2026-12-13T03:25:02Z) (2026-12-13T03:25:02Z)
+- Complete: P0 (2026-12-13T03:25:08Z)
