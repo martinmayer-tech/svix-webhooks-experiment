@@ -20,11 +20,11 @@ The north star asks for a receiving API and a BFF for each partner. Row 5 lets a
 |---------|-------------|----------|------|
 | Receiver settings and health | As a partner, I start the receiver with my endpoint secret and auth option, so that it accepts only my own deliveries | must-have | 1 |
 | Verified receipt | As a partner, I receive each Svix delivery with its auth header and signature checked, so that no forged call lands in my store | must-have | 1 |
-| Repeat and schema checks | As a partner, I keep each message once and check it against its event schema, so that retries and bad payloads leave no wrong record | must-have | 1 |
+| Repeat and schema checks | As a partner, I keep each message once and check its schema, so that retries and bad payloads leave no wrong record | must-have | 1 |
 | Event read API | As a partner, I read stored events with a read token, so that only my BFF reads them | must-have | 1 |
 | BFF views | As a partner, I read events and a summary from the BFF, so that a site can show them | must-have | 1 |
 | System flow | As a partner, I get a Svix message through my registered endpoint into my receiver and BFF, so that the whole path is proven | must-have | 1 |
-| Mac check | As a partner, I follow the Mac guide to run the receiver and BFF against Compose Svix, so that the cloud gaps get checked | must-have | 1 |
+| Mac check | As a partner, I run the receiver and BFF from the Mac guide, so that the cloud gaps get checked | must-have | 1 |
 
 ## Waves
 
