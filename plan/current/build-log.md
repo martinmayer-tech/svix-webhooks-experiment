@@ -117,3 +117,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-501 to REQ-504: 5 unit files, 98 passed. Typecheck and lint exit 0 (2026-12-13T03:46:28Z)
 - Deviation: the receiver also redacts svix-signature and svix-timestamp in logs. An unknown or malformed event id gets 404. U5 records both (2026-12-13T03:46:28Z)
 - In progress: U2-receiver-core refactor (2026-12-13T03:46:28Z)
+- Improve: REQ-505: cycle 1: receiver stats outside the contract now give 502: suite pass (2026-12-13T03:48:01Z)
+- Improve: REQ-505: cycle 2: the 2 s cap now covers the reply body: suite pass (2026-12-13T03:48:01Z)
+- Done: U3-bff-core refactor (code, primary, high, 2026-12-13T03:48:01Z) (2026-12-13T03:48:01Z)
+- Tests run: REQ-501 and REQ-505: BFF 2 unit files, 71 passed. The BFF settings and health blocks now carry the REQ-501 name (2026-12-13T03:48:01Z)

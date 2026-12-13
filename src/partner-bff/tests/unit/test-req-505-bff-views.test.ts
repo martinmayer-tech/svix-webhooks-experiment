@@ -212,7 +212,7 @@ function expectNoToken(res: { body: string; headers: object }): void {
   expect(JSON.stringify(res.headers)).not.toContain(READ_TOKEN);
 }
 
-describe('req-505-bff-views: settings load with defaults', () => {
+describe('req-501-receiver-settings-and-health: BFF AC-1 settings load with defaults', () => {
   it('req-505-bff-views: settings with RECEIVER_URL and RECEIVER_READ_TOKEN only give port 3400, host 127.0.0.1, and no allowed origin', () => {
     const settings = loadSettings(baseEnv());
 
@@ -279,7 +279,7 @@ const BAD_SETTINGS: BadSetting[] = [
   { label: 'a PORT of 65536', variable: 'PORT', env: { PORT: '65536' } },
 ];
 
-describe('req-505-bff-views: a missing or bad setting stops the start', () => {
+describe('req-501-receiver-settings-and-health: BFF AC-2 a missing or bad setting stops the start', () => {
   for (const setting of BAD_SETTINGS) {
     it(`req-505-bff-views: ${setting.label} throws an error that names ${setting.variable} and holds no token value`, () => {
       let message = '';
@@ -298,7 +298,7 @@ describe('req-505-bff-views: a missing or bad setting stops the start', () => {
   }
 });
 
-describe('req-505-bff-views: GET /health', () => {
+describe('req-501-receiver-settings-and-health: BFF AC-3 GET /health', () => {
   it('req-505-bff-views: GET /health returns 200 with status ok and calls no receiver', async () => {
     const receiver = storeReceiver(AC1_EVENTS);
     const app = startBff(receiver);
