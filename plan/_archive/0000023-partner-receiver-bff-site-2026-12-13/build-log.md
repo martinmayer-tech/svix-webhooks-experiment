@@ -168,9 +168,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T12:22:56Z` |
-| End | `2026-12-13T12:23:10Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `14` |
+| End | `2026-12-14T06:02:07Z` |
+| Wall clock | `1059` |
+| Wall clock (s) | `63551` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -180,6 +180,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-corrections: 0 in P3. P2 had 1 rework, the Svix restart (2026-12-13T12:23:10Z)
 - Complete: P4 (2026-12-13T12:23:10Z)
 
+- P4 closed: 2026-12-14T06:02:07Z
 ---
 
 ## Summary
@@ -187,8 +188,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `543` |
-| Total wall clock (s) | `32585` |
+| Total wall clock | `1602` |
+| Total wall clock (s) | `96122` |
 | Total agents spawned | `11` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `2` |
@@ -196,3 +197,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `0` |
 | Phases skipped | `none` |
+- CI duration: 18s (run 49109164409, 2026-12-14T06:02:37Z)
+- Merged: PR #8 (2026-12-14T06:02:07Z)

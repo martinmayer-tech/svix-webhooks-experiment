@@ -2,7 +2,7 @@
 
 **Feature:** Partner receiver and BFF
 **Version:** 0.6.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#8](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/8). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
