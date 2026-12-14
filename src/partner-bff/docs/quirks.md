@@ -1,0 +1,29 @@
+# partner-bff: quirks
+
+## An id outside the contract pattern gets 404 without a receiver call
+
+`GET /v1/webhooks/{id}` checks the id against `^[A-Za-z0-9_-]{1,128}$` first. An id outside that pattern can't name a stored event. The BFF answers 404 and makes no receiver call. The contract lists no 400 for this route.
+
+## Vary: Origin goes with the CORS header
+
+When `BFF_ALLOWED_ORIGIN` holds a value, every reply carries `Vary: Origin`. Only a request from the allowed origin also gets `Access-Control-Allow-Origin`. A shared cache then never serves one origin's reply to another.
+
+## Receiver stats outside the contract give 502
+
+The BFF checks each receiver list reply against the receiver contract. `stats.total` must be a whole number from 0. Each `byEventType` key must be an event type with a count from 1. Anything else gets 502, so a summary never shows a wrong shape.
+
+## The 2 s cap covers the reply body
+
+The 2 s cap runs from the start of the receiver call to the end of the JSON body. A receiver that sends headers in time but stalls on the body gets 502.
+
+## A view needs a subject id
+
+The BFF answers 502 for a stored event with no `data.id`, or no `data.order.id` for `order.status-changed`. The receiver schema check makes this case unlikely.
+
+## A receiver 404 on the list gives 502
+
+A 404 from the receiver list route means a wrong `RECEIVER_URL`. The BFF answers 502, not 404.
+
+## Loopback is the only safe bind
+
+The BFF has no user sign-in. Any process on the same host can read the events through it. Keep the default `HOST` until roadmap row 0000041 adds sign-in (ADR-0023).

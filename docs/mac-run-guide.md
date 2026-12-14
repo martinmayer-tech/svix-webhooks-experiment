@@ -15,6 +15,7 @@
 | EventBridge bus check | Follow the steps in [EventBridge bus check](#eventbridge-bus-check) | CI and the cloud session have no AWS account (ADR-0011) | core-api |
 | Svix dispatch check | Follow the steps in [Svix dispatch check](#svix-dispatch-check) | CI and the cloud session have no AWS account and no Docker daemon (ADR-0013, ADR-0015) | webhook-dispatcher |
 | Partner portal check | Follow the steps in [Partner portal check](#partner-portal-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0018, ADR-0019) | partner-portal |
+| Partner receiver and BFF check | Follow the steps in [Partner receiver and BFF check](#partner-receiver-and-bff-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0019, ADR-0020) | partner-receiver, partner-bff |
 
 ## EventBridge bus check
 
@@ -371,5 +372,141 @@ docker compose -f src/webhook-dispatcher/deploy/compose.yaml logs svix --tail 20
 2. Unset the shell variables.
 
    ```sh
+   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
+   ```
+
+## Partner receiver and BFF check
+
+This check proves the partner path through a registered endpoint. Svix in a container delivers one message to the receiver on the Mac. The BFF then lists it.
+
+The check needs these:
+
+- Docker with the Compose plugin.
+- Node 22, `curl`, and `openssl`.
+- Two terminals at the repo root.
+
+The check needs no AWS account. Each step names its command and its expected output. No step writes a token or a secret to a file. Choose any `{db-password}` and `{jwt-secret}` for the local run.
+
+The receiver listens on all interfaces, so that Svix reaches it through `host.docker.internal`. The BFF stays on loopback (ADR-0023).
+
+### Set up
+
+1. In the first terminal, find the address that `host.docker.internal` resolves to inside a container. Expected output: one IPv4 address, such as `192.168.65.254`.
+
+   ```sh
+   export DOCKER_HOST_IP=$(docker run --rm --add-host=host.docker.internal:host-gateway postgres:16 getent ahostsv4 host.docker.internal | awk 'NR==1{print $1}')
+   echo $DOCKER_HOST_IP
+   ```
+
+2. Start Svix and PostgreSQL with that address in the allowlist. `SVIX_WHITELIST_SUBNETS` is **test-only**. Expected output: the `postgres` and `svix` containers show `Started` or `Healthy`.
+
+   ```sh
+   export SVIX_DB_PASSWORD={db-password}
+   export SVIX_JWT_SECRET={jwt-secret}
+   export SVIX_WHITELIST_SUBNETS="[\"$DOCKER_HOST_IP/32\"]"
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml up -d
+   ```
+
+3. Make a Svix token and an operator token in the shell. The command prints nothing.
+
+   ```sh
+   export SVIX_AUTH_TOKEN=$(docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T svix svix-server jwt generate | tr -d '\r' | sed 's/^Token (Bearer): //')
+   export PORTAL_OPERATOR_TOKEN=$(openssl rand -base64 32)
+   ```
+
+4. Start the portal with `http` endpoints allowed. Expected output: a log line with `Server listening` and port 3200.
+
+   ```sh
+   PORTAL_ALLOW_HTTP=true SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
+   ```
+
+### Run
+
+1. In the second terminal, export both tokens again. Print each one in the first terminal with `echo`. The command prints nothing.
+
+   ```sh
+   export PORTAL_OPERATOR_TOKEN={operator-token}
+   export SVIX_AUTH_TOKEN={svix-token}
+   ```
+
+2. Create a partner, and keep its id and token in the shell. Expected output: a partner id that starts with `app_`.
+
+   ```sh
+   export PARTNER_REPLY=$(curl -sS -X POST http://127.0.0.1:3200/v1/partners -H "Authorization: Bearer $PORTAL_OPERATOR_TOKEN" -H 'content-type: application/json' -d '{"name":"Receiver check partner"}')
+   export PARTNER_ID=$(echo "$PARTNER_REPLY" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).id')
+   export PARTNER_TOKEN=$(echo "$PARTNER_REPLY" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).token')
+   echo $PARTNER_ID
+   ```
+
+3. Make a Bearer token, and register a Bearer endpoint on the receiver URL. Expected output: an endpoint id that starts with `ep_`.
+
+   ```sh
+   export RECEIVER_AUTH_TOKEN=$(openssl rand -hex 32)
+   export ENDPOINT_ID=$(curl -sS -X POST http://127.0.0.1:3200/v1/endpoints -H "Authorization: Bearer $PARTNER_TOKEN" -H 'content-type: application/json' -d "{\"url\":\"http://host.docker.internal:3300/webhooks\",\"auth\":{\"type\":\"bearer\",\"token\":\"$RECEIVER_AUTH_TOKEN\"}}" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).id')
+   echo $ENDPOINT_ID
+   ```
+
+4. Read the endpoint signing secret from the portal, and make a read token. Expected output: `whsec_`, the first six characters of the secret.
+
+   ```sh
+   export RECEIVER_SIGNING_SECRET=$(curl -sS http://127.0.0.1:3200/v1/endpoints/$ENDPOINT_ID/secret -H "Authorization: Bearer $PARTNER_TOKEN" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).key')
+   export RECEIVER_READ_TOKEN=$(openssl rand -hex 32)
+   echo ${RECEIVER_SIGNING_SECRET:0:6}
+   ```
+
+5. Start the receiver in the background. `HOST=0.0.0.0` lets Svix reach it through `host.docker.internal`. Expected output: a log line with `Server listening` and port 3300.
+
+   ```sh
+   export RECEIVER_AUTH_TYPE=bearer
+   HOST=0.0.0.0 npm start --workspace @svix-webhooks-experiment/partner-receiver &
+   ```
+
+6. Start the BFF in the background against the receiver on loopback. Keep its default host. Expected output: a log line with `Server listening` and port 3400.
+
+   ```sh
+   RECEIVER_URL=http://127.0.0.1:3300 npm start --workspace @svix-webhooks-experiment/partner-bff &
+   ```
+
+7. Send one schema-valid `product.created` message to the partner application. Expected output: JSON with `eventType` `product.created`.
+
+   ```sh
+   curl -sS -X POST http://127.0.0.1:8071/api/v1/app/$PARTNER_ID/msg/ -H "Authorization: Bearer $SVIX_AUTH_TOKEN" -H 'content-type: application/json' -d '{"eventType":"product.created","eventId":"receiver-check-1","payload":{"id":"6f1c2a4e-0b7d-4c1e-9a3f-2d5b8e7c1a01","type":"product.created","occurredAt":"2026-01-01T00:00:00Z","data":{"id":"6f1c2a4e-0b7d-4c1e-9a3f-2d5b8e7c1a02","name":"Check product","price":{"amount":1000,"currency":"GBP"},"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}}}'
+   ```
+
+### Check
+
+1. Allow a few seconds for the delivery. Then list the webhooks through the BFF. Expected output: JSON whose `data` holds one item with `eventType` `product.created`, `resource` `product`, and `action` `created`.
+
+   ```sh
+   curl -sS http://127.0.0.1:3400/v1/webhooks
+   ```
+
+2. Read the summary through the BFF. Expected output: JSON with `total` 1 and `byEventType` `{"product.created":1}`.
+
+   ```sh
+   curl -sS http://127.0.0.1:3400/v1/summary
+   ```
+
+The check passes when `GET /v1/webhooks` on the BFF lists the event with `resource` `product`.
+
+If the list is empty, read the receiver log lines in the second terminal. A `401` status means that the secret or the Bearer token does not match the endpoint. No request line means that Svix can't reach the receiver. Then read the Svix log. Expected output: the last 20 Svix log lines.
+
+```sh
+docker compose -f src/webhook-dispatcher/deploy/compose.yaml logs svix --tail 20
+```
+
+### Clean up
+
+1. In the second terminal, stop the receiver and the BFF. Then unset the shell variables. Expected output: the shell reports each job as done or terminated.
+
+   ```sh
+   kill %1 %2
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN RECEIVER_AUTH_TYPE
+   ```
+
+2. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
+
+   ```sh
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
    unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
    ```

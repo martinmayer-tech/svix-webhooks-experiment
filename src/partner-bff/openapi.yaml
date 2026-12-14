@@ -1,0 +1,246 @@
+openapi: 3.1.0
+x-service: partner-bff
+info:
+  title: partner-bff
+  version: 0.6.0
+  description: Reads one partner's receiver with the read token and serves webhook views and a summary for a site.
+servers:
+  - url: http://localhost:3400
+security: []
+tags:
+  - name: bff-webhooks
+  - name: bff-system
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [bff-system]
+      responses:
+        '200':
+          description: The service runs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /openapi.yaml:
+    get:
+      operationId: getContract
+      tags: [bff-system]
+      responses:
+        '200':
+          description: This contract.
+          content:
+            application/yaml:
+              schema:
+                type: string
+  /v1/webhooks:
+    get:
+      operationId: listWebhooks
+      tags: [bff-webhooks]
+      description: One receiver list call. The BFF checks the query itself before the call.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/EventTypeFilter'
+      responses:
+        '200':
+          description: Webhook views newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /v1/webhooks/{id}:
+    get:
+      operationId: getWebhook
+      tags: [bff-webhooks]
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: One webhook view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookView'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /v1/summary:
+    get:
+      operationId: getSummary
+      tags: [bff-webhooks]
+      description: One receiver list call with limit 1. The counts come from its stats.
+      responses:
+        '200':
+          description: Counts over the receiver store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: An opaque nextCursor value from a previous page.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    EventTypeFilter:
+      name: eventType
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/EventTypeName'
+    EventId:
+      name: id
+      in: path
+      required: true
+      description: The svix-id of the stored event.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,128}$'
+  responses:
+    BadRequest:
+      description: The query breaks the contract.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: The receiver holds no event with this id.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UpstreamError:
+      description: The receiver failed or did not reply within 2 s.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          const: ok
+    EventTypeName:
+      type: string
+      enum:
+        - product.created
+        - product.updated
+        - product.deleted
+        - category.created
+        - category.updated
+        - category.deleted
+        - customer.created
+        - customer.updated
+        - customer.deleted
+        - order.created
+        - order.status-changed
+    WebhookView:
+      type: object
+      required: [id, eventId, eventType, occurredAt, receivedAt, data, resource, action, subjectId]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: The svix-id of the delivery.
+        eventId:
+          type: string
+        eventType:
+          $ref: '#/components/schemas/EventTypeName'
+        occurredAt:
+          type: string
+          format: date-time
+        receivedAt:
+          type: string
+          format: date-time
+        data:
+          type: object
+        resource:
+          type: string
+          enum: [product, category, customer, order]
+        action:
+          type: string
+          enum: [created, updated, deleted, status-changed]
+        subjectId:
+          type: string
+          description: data.id, or data.order.id for order.status-changed.
+    WebhookList:
+      type: object
+      required: [data, nextCursor]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookView'
+        nextCursor:
+          type: [string, 'null']
+    Summary:
+      type: object
+      required: [total, byEventType, lastReceivedAt]
+      additionalProperties: false
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        byEventType:
+          type: object
+          propertyNames:
+            $ref: '#/components/schemas/EventTypeName'
+          additionalProperties:
+            type: integer
+            minimum: 1
+        lastReceivedAt:
+          type: [string, 'null']
+          format: date-time
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, NOT_FOUND, UPSTREAM_ERROR, INTERNAL_ERROR]
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                additionalProperties: false
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string

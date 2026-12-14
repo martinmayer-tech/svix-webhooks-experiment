@@ -1,0 +1,321 @@
+openapi: 3.1.0
+x-service: partner-receiver
+info:
+  title: partner-receiver
+  version: 0.6.0
+  description: Checks and keeps each Svix delivery for one partner, and serves the stored events to that partner's BFF.
+servers:
+  - url: http://localhost:3300
+tags:
+  - name: receiver-webhooks
+  - name: receiver-events
+  - name: receiver-system
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [receiver-system]
+      security: []
+      responses:
+        '200':
+          description: The service runs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /openapi.yaml:
+    get:
+      operationId: getContract
+      tags: [receiver-system]
+      security: []
+      responses:
+        '200':
+          description: This contract.
+          content:
+            application/yaml:
+              schema:
+                type: string
+  /webhooks:
+    post:
+      operationId: receiveWebhook
+      tags: [receiver-webhooks]
+      description: >-
+        Svix calls this route. The receiver checks the auth header, then the signature, then the
+        repeat id, then the schema. RECEIVER_AUTH_TYPE picks which one security option applies.
+        No version prefix, because Svix calls the registered URL.
+      security:
+        - {}
+        - DeliveryBearer: []
+        - DeliveryApiKey: []
+        - DeliveryBasic: []
+      parameters:
+        - $ref: '#/components/parameters/SvixId'
+        - $ref: '#/components/parameters/SvixTimestamp'
+        - $ref: '#/components/parameters/SvixSignature'
+      requestBody:
+        required: true
+        description: One api-events event detail. validateEvent checks it against the schema for its type. At most 256 KiB.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventDetail'
+      responses:
+        '204':
+          description: A new message is stored, or a repeat svix-id changed nothing.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+  /v1/events:
+    get:
+      operationId: listEvents
+      tags: [receiver-events]
+      security:
+        - ReadToken: []
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/EventTypeFilter'
+      responses:
+        '200':
+          description: Stored events newest first, with counts over the whole store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/events/{id}:
+    get:
+      operationId: getEvent
+      tags: [receiver-events]
+      security:
+        - ReadToken: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: One stored event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoredEvent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    DeliveryBearer:
+      type: http
+      scheme: bearer
+      description: RECEIVER_AUTH_TYPE bearer. The token from RECEIVER_AUTH_TOKEN.
+    DeliveryApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: RECEIVER_AUTH_TYPE apiKey. RECEIVER_API_KEY_HEADER can rename the header.
+    DeliveryBasic:
+      type: http
+      scheme: basic
+      description: RECEIVER_AUTH_TYPE basic. The pair from RECEIVER_BASIC_USERNAME and RECEIVER_BASIC_PASSWORD.
+    ReadToken:
+      type: http
+      scheme: bearer
+      description: The read token from RECEIVER_READ_TOKEN, 32 or more characters.
+  parameters:
+    SvixId:
+      name: svix-id
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    SvixTimestamp:
+      name: svix-timestamp
+      in: header
+      required: true
+      description: Unix seconds. The receiver refuses a value more than 5 minutes off.
+      schema:
+        type: string
+        pattern: '^[0-9]{1,12}$'
+    SvixSignature:
+      name: svix-signature
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: An opaque nextCursor value from a previous page.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    EventTypeFilter:
+      name: eventType
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/EventTypeName'
+    EventId:
+      name: id
+      in: path
+      required: true
+      description: The svix-id of the stored event.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,128}$'
+  responses:
+    BadRequest:
+      description: The request breaks the contract or the event schema.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: An auth check, signature check, or read token check failed. The reply never says which.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: No stored event has this id.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: The body is over 256 KiB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          const: ok
+    EventTypeName:
+      type: string
+      enum:
+        - product.created
+        - product.updated
+        - product.deleted
+        - category.created
+        - category.updated
+        - category.deleted
+        - customer.created
+        - customer.updated
+        - customer.deleted
+        - order.created
+        - order.status-changed
+    EventDetail:
+      type: object
+      required: [id, type, occurredAt, data]
+      description: The full shape per type lives in src/api-events/schemas.
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/EventTypeName'
+        occurredAt:
+          type: string
+          format: date-time
+        data:
+          type: object
+    StoredEvent:
+      type: object
+      required: [id, eventId, eventType, occurredAt, receivedAt, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: The svix-id of the delivery.
+        eventId:
+          type: string
+        eventType:
+          $ref: '#/components/schemas/EventTypeName'
+        occurredAt:
+          type: string
+          format: date-time
+        receivedAt:
+          type: string
+          format: date-time
+        data:
+          type: object
+    Stats:
+      type: object
+      required: [total, byEventType]
+      additionalProperties: false
+      description: Counts over the whole store, whatever the filter (ADR-0021).
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        byEventType:
+          type: object
+          propertyNames:
+            $ref: '#/components/schemas/EventTypeName'
+          additionalProperties:
+            type: integer
+            minimum: 1
+    EventList:
+      type: object
+      required: [data, nextCursor, stats]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoredEvent'
+        nextCursor:
+          type: [string, 'null']
+        stats:
+          $ref: '#/components/schemas/Stats'
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, UNAUTHORIZED, NOT_FOUND, PAYLOAD_TOO_LARGE, INTERNAL_ERROR]
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                additionalProperties: false
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string

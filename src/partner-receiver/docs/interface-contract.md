@@ -1,0 +1,78 @@
+# partner-receiver: interface contract
+
+The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `GET /openapi.yaml`. The service listens on port 3300.
+
+## Operations
+
+| Operation | Method and path | Caller | Result |
+|-----------|-----------------|--------|--------|
+| `getHealth` | `GET /health` | anyone | 200 `{ "status": "ok" }` |
+| `getContract` | `GET /openapi.yaml` | anyone | 200 with this contract |
+| `receiveWebhook` | `POST /webhooks` | Svix | 204 for a new or repeat message. 400, 401, or 413 on a failed check |
+| `listEvents` | `GET /v1/events` | `partner-bff` | 200 with `data`, `nextCursor`, and `stats` |
+| `getEvent` | `GET /v1/events/{id}` | `partner-bff` | 200 with one stored event, or 404 |
+
+`POST /webhooks` has no version prefix, because Svix calls the registered URL.
+
+## Delivery checks
+
+The receiver runs the checks in this order (ADR-0022):
+
+1. A body over 256 KiB gets 413 before any check runs.
+2. The endpoint auth header. `RECEIVER_AUTH_TYPE` picks the header.
+3. The Svix signature over the raw body, with `svix-id`, `svix-timestamp`, and `svix-signature`. The SDK refuses a timestamp more than 5 minutes off.
+4. The repeat check. A `svix-id` already in the store gets 204 and changes nothing.
+5. The `api-events` schema check. A break gets 400 with the failing paths in `details`.
+
+A failed auth or signature check gets 401 with code `UNAUTHORIZED` and one fixed message. The reply never says which check failed. A missing `svix-` header also gets 401.
+
+| `RECEIVER_AUTH_TYPE` | Header the receiver checks |
+|----------------------|----------------------------|
+| `none` | none |
+| `bearer` | `Authorization: Bearer {RECEIVER_AUTH_TOKEN}` |
+| `apiKey` | `{RECEIVER_API_KEY_HEADER}: {RECEIVER_API_KEY}` |
+| `basic` | `Authorization: Basic {base64(username:password)}` |
+
+The receiver compares SHA-256 digests with `timingSafeEqual`. The Bearer and Basic scheme words match in any letter case (RFC 9110).
+
+## Read API
+
+Both read routes need `Authorization: Bearer {RECEIVER_READ_TOKEN}`. A delivery auth value gets 401 on them.
+
+- `limit` takes 1 to 100. The default is 20.
+- `cursor` takes a `nextCursor` value from a previous page, at most 200 characters. Any other value gets 400.
+- `eventType` takes one of the 11 event types.
+- `nextCursor` is `null` on the last page.
+- `stats` holds `total` and `byEventType` over the whole store, whatever the filter (ADR-0021).
+- `GET /v1/events/{id}` takes the `svix-id`. An unknown or malformed id gets 404.
+
+A stored event holds `id`, `eventId`, `eventType`, `occurredAt`, `receivedAt`, and `data`. See [data-contract.md](data-contract.md).
+
+## Errors
+
+Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" } }`. `details` lists `field` and `message` pairs.
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, or a bad list query. `details` names each field |
+| 401 | `UNAUTHORIZED` | An auth, signature, or read token check failed. The reply carries one fixed message |
+| 404 | `NOT_FOUND` | No stored event has the id, or the route does not exist |
+| 413 | `PAYLOAD_TOO_LARGE` | The body is over 256 KiB |
+| 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
+
+## Settings
+
+| Variable | Values | Default |
+|----------|--------|---------|
+| `RECEIVER_SIGNING_SECRET` | A `whsec_` secret | Required |
+| `RECEIVER_AUTH_TYPE` | `none`, `bearer`, `apiKey`, or `basic` | Required |
+| `RECEIVER_AUTH_TOKEN` | The Bearer token | Required for `bearer` |
+| `RECEIVER_API_KEY_HEADER` | A header name of letters, digits, and hyphens | `X-API-Key` |
+| `RECEIVER_API_KEY` | The key | Required for `apiKey` |
+| `RECEIVER_BASIC_USERNAME`, `RECEIVER_BASIC_PASSWORD` | The pair | Required for `basic` |
+| `RECEIVER_READ_TOKEN` | 32 or more characters | Required |
+| `RECEIVER_MAX_EVENTS` | 1 to 100000 | `1000` |
+| `PORT` | 1 to 65535 | `3300` |
+| `HOST` | An address | `127.0.0.1` |
+
+A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value. `src/settings.ts` exports `loadSettings`.

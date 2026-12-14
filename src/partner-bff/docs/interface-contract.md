@@ -1,0 +1,69 @@
+# partner-bff: interface contract
+
+The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `GET /openapi.yaml`. The service listens on port 3400.
+
+## Operations
+
+| Operation | Method and path | Caller | Result |
+|-----------|-----------------|--------|--------|
+| `getHealth` | `GET /health` | anyone | 200 `{ "status": "ok" }` |
+| `getContract` | `GET /openapi.yaml` | anyone | 200 with this contract |
+| `listWebhooks` | `GET /v1/webhooks` | a site | 200 with `data` and `nextCursor`. Views come newest first |
+| `getWebhook` | `GET /v1/webhooks/{id}` | a site | 200 with one view, or 404 |
+| `getSummary` | `GET /v1/summary` | a site | 200 with `total`, `byEventType`, and `lastReceivedAt` |
+
+Every route is a `GET`. Each one makes at most one receiver call.
+
+## Auth
+
+The routes need no auth (ADR-0023). The BFF binds to `127.0.0.1` by default. It sends `Authorization: Bearer {RECEIVER_READ_TOKEN}` to the receiver only. No reply body or header holds the token.
+
+## Webhook view
+
+A view holds the stored event fields `id`, `eventId`, `eventType`, `occurredAt`, `receivedAt`, and `data`. It adds these:
+
+- `resource`: `product`, `category`, `customer`, or `order`, from the event type.
+- `action`: `created`, `updated`, `deleted`, or `status-changed`, from the event type.
+- `subjectId`: `data.id`, or `data.order.id` for `order.status-changed`.
+
+## List query
+
+`GET /v1/webhooks` takes the receiver list query. The BFF checks it before the receiver call.
+
+- `limit` takes 1 to 100. The default is 20.
+- `cursor` takes 1 to 200 characters. The BFF passes it to the receiver unchanged.
+- `eventType` takes one of the 11 event types.
+- A repeated parameter gets 400.
+
+## Summary
+
+`GET /v1/summary` makes one receiver list call with `limit` 1. `total` and `byEventType` come from the receiver `stats`. `lastReceivedAt` is the `receivedAt` of the newest event, or `null` for an empty store.
+
+## CORS
+
+`BFF_ALLOWED_ORIGIN` names one origin. A request from that origin gets `Access-Control-Allow-Origin` with it. Every reply then also carries `Vary: Origin`. Unset, the BFF sends neither header.
+
+## Errors
+
+Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" } }`. `details` lists `field` and `message` pairs.
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field |
+| 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, or the route does not exist |
+| 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
+| 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. The reply carries one fixed message |
+
+A 502 logs one error line, `receiver call failed`, with the operation name and a fixed reason. The line holds no receiver text, URL, or token.
+
+## Settings
+
+| Variable | Values | Default |
+|----------|--------|---------|
+| `RECEIVER_URL` | An absolute http or https URL | Required |
+| `RECEIVER_READ_TOKEN` | 32 or more characters | Required |
+| `BFF_ALLOWED_ORIGIN` | One origin with no path, such as `http://localhost:5173` | None, so no CORS header |
+| `PORT` | 1 to 65535 | `3400` |
+| `HOST` | An address | `127.0.0.1` |
+
+A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value. `src/settings.ts` exports `loadSettings`.

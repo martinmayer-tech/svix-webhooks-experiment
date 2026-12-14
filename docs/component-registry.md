@@ -10,3 +10,5 @@
 | api-events | [component.yml](../src/api-events/component.yml) | [purpose.md](../src/api-events/docs/purpose.md) | no |
 | webhook-dispatcher | [component.yml](../src/webhook-dispatcher/component.yml) | [purpose.md](../src/webhook-dispatcher/docs/purpose.md) | no. Svix owns the applications, event types, and messages |
 | partner-portal | [component.yml](../src/partner-portal/component.yml) | [purpose.md](../src/partner-portal/docs/purpose.md) | yes: partner applications, endpoints, and endpoint headers, held in Svix |
+| partner-receiver | [component.yml](../src/partner-receiver/component.yml) | [purpose.md](../src/partner-receiver/docs/purpose.md) | yes: the received events, in a capped memory store |
+| partner-bff | [component.yml](../src/partner-bff/component.yml) | [purpose.md](../src/partner-bff/docs/purpose.md) | no. It reads events through the receiver API |

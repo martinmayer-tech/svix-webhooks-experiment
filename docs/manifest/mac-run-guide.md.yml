@@ -23,8 +23,14 @@ sections:
   - "Run"
   - "Check"
   - "Clean up"
+  - "Partner receiver and BFF check"
+  - "Set up"
+  - "Run"
+  - "Check"
+  - "Clean up"
 limits:
-  words: 1500
+  # Raised from 1500: each check section repeats its own full set-up, so the guide grows with every check.
+  words: 2200
   list_items: 40
 owner: ravintio-implement
 update_when: []

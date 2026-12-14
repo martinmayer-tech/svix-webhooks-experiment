@@ -1,0 +1,33 @@
+# partner-receiver: quirks
+
+## The logs redact the signature headers too
+
+The design names the auth headers for redaction. The receiver also redacts `svix-signature` and `svix-timestamp` in each log line. It redacts `authorization` and the configured API key header as well.
+
+## A request log line holds the method and the route only
+
+The default Fastify request entry holds the `Host` header, the client address, and the query string. A custom `serializers.req` function cuts it to the method and the route pattern, such as `/v1/events/:id`. A stored event line adds the `svix-id` and the event type. No line holds a header value, a secret, a token, or a body.
+
+## An unknown or malformed event id gets 404
+
+`GET /v1/events/{id}` answers 404 for any id that no stored event has. That includes an id outside the contract pattern. The route has no 400 reply, so a malformed id tells a caller nothing more than an unknown one.
+
+## Each list reply counts the whole store
+
+`stats` in each `GET /v1/events` reply counts every stored event, whatever `eventType`, `limit`, or `cursor` the call names (ADR-0021). The BFF summary reads the counts from one call with `limit` 1. The design route set holds no summary route.
+
+## The body stays raw text
+
+The receiver removes the Fastify JSON parser and keeps every body as raw text. `Webhook.verify` then checks the exact bytes Svix sent. The receiver parses the JSON only after the signature passes.
+
+## A Compose Svix needs HOST=0.0.0.0
+
+The receiver binds to `127.0.0.1` by default. Svix in a Compose container has its own loopback, so it reaches the Mac only through `host.docker.internal`. The Mac guide starts the receiver with `HOST=0.0.0.0` for that reason. CI runs Svix on the host network and keeps the default.
+
+## A repeat skips the schema check
+
+A `svix-id` already in the store gets 204 before the schema check runs. A repeat of a message whose first copy broke its schema gets 400 again, because the receiver never kept that `svix-id` (ADR-0022).
+
+## A wrong secret shows only 401
+
+A partner who copies the wrong signing secret sees 401 on every delivery. The reply never names the failed check. The partner compares `RECEIVER_SIGNING_SECRET` with the portal secret by hand.

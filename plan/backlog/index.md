@@ -11,7 +11,6 @@ summary: "13 backlog entries across 4 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000011 | Consumer client that calls the REST API | medium | open | 2026-12-04 |
-| 0000013 | Consumer webhook registration and verified receiver | medium | open | 2026-12-04 |
 | 0000015 | End-to-end tracing and correlated logging | medium | open | 2026-12-04 |
 | 0000017 | System API tests that prove the full flow | medium | open | 2026-12-04 |
 
@@ -37,4 +36,5 @@ summary: "13 backlog entries across 4 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000040 | Harden the partner portal before production | medium | open | 2026-12-12 |
+| 0000042 | Harden the partner receiver and BFF before production | medium | open | 2026-12-13 |
 | 0000029 | Rate limit core-api | low | open | 2026-12-07 |

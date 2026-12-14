@@ -1,0 +1,43 @@
+# partner-receiver: test coverage
+
+The repo has no line coverage tool. This file counts tests per requirement.
+
+| Requirement | Unit tests (Vitest) | System tests (Playwright) |
+|-------------|---------------------|---------------------------|
+| Scaffold | 1 | none |
+| REQ-501 settings and health | 33 | Covered by the REQ-506 tests |
+| REQ-502 verified receipt | 24 | Covered by the REQ-506 tests |
+| REQ-503 repeat and schema checks | 14 | Covered by the REQ-506 tests |
+| REQ-504 event read API | 27 | Covered by the REQ-506 tests |
+| REQ-506 system receiver flow | none | 5 tests |
+| REQ-507 Mac receiver check | 13 | none |
+
+The total is 112 unit tests in 6 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+
+## System tests
+
+`tests/system/req-506-system-receiver-flow.spec.ts` holds the 5 system tests:
+
+- AC-1: one flow through four receivers, one per auth option, and the BFF.
+- AC-2: three p95 measures.
+- AC-3: a scan of the receiver and BFF logs for secrets.
+
+The spec starts the four receivers and the BFF itself, so that AC-3 can read their logs. The portal is the only Playwright web server.
+
+## Latency
+
+| Measure | Target | Local p95 |
+|---------|--------|-----------|
+| Receipt, over 200 signed deliveries | under 50 ms | 2 ms |
+| Delivery delay from send to stored event, over 20 Svix messages | under 2 s | 7 ms |
+| BFF list, over 100 calls with 1000 events stored | under 100 ms | 4 ms |
+
+## Commands
+
+- Unit tests: `npm test` at the repo root, or see [Run the unit tests](README.md#run-the-unit-tests).
+- System tests: see [Run the system tests](README.md#run-the-system-tests). They need a real Svix server with a loopback allowlist.
+
+## Criteria that other components cover
+
+- `partner-bff` unit tests cover the BFF views and the summary over the read API.
+- The Mac check in `docs/mac-run-guide.md` covers a delivery from the Compose Svix server to a receiver on the Mac. CI can't cover it.
