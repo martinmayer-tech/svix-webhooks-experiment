@@ -25,7 +25,7 @@ The north star asks for a website per partner. Row 6 built `partner-bff`, which 
 - It serves `GET /config.json` with the BFF origin from `SITE_BFF_URL` and the 11 `EVENT_TYPES` from `api-events`.
 - The script in the browser calls the BFF directly across origins. It sends no credentials. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`.
 - `/` and `/app.js` carry the page policy `default-src 'self'; connect-src 'self' {bff-origin}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`.
-- Every reply carries `x-content-type-options: nosniff`.
+- Every reply from a site route carries `x-content-type-options: nosniff`. Fastify answers a malformed URL itself, without it (security report S-006, backlog 0000043).
 - The script writes each BFF value with `textContent` or `value`, never with `innerHTML`.
 - The terms page policy, site config, older page, and status line are new. `plan/current/domain-glossary.md` defines each.
 

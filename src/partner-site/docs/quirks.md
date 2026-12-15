@@ -31,3 +31,7 @@ Each BFF call sends `credentials: 'omit'`. The browser sends no cookie or auth h
 ## Loopback is the only safe bind
 
 The site has no user sign-in, and neither has the BFF. Keep the default `HOST` (ADR-0023, ADR-0024).
+
+## A malformed URL gets the Fastify default reply
+
+Fastify answers a URL such as `/%zz` with its own 400 reply before any site route runs. That reply lacks `nosniff` and uses the Fastify error shape, not the `core-api` envelope. The reply is JSON, so a browser does not run it. Backlog entry 0000043 holds the fix.
