@@ -6,6 +6,7 @@
   "scripts": {
     "start": "tsx src/server.ts",
     "test": "vitest run",
+    "test:system": "playwright test",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
