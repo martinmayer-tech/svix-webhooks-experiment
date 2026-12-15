@@ -1,7 +1,7 @@
 ---
 title: "ADR 0024: Static site page with direct cross-origin BFF calls"
 summary: "partner-site serves one static page and one plain script from Fastify. The browser calls partner-bff across origins under a page policy that allows only the site and the BFF origin."
-status: "proposed"
+status: "accepted"
 component: "partner-site"
 version: "0.7.0"
 ---
@@ -27,7 +27,7 @@ The north star asks for a website per partner. Row 6 built `partner-bff`, which 
 - `/` and `/app.js` carry the page policy `default-src 'self'; connect-src 'self' {bff-origin}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`.
 - Every reply from a site route carries `x-content-type-options: nosniff`. Fastify answers a malformed URL itself, without it (security report S-006, backlog 0000043).
 - The script writes each BFF value with `textContent` or `value`, never with `innerHTML`.
-- The terms page policy, site config, older page, and status line are new. `plan/current/domain-glossary.md` defines each.
+- The terms page policy, site config, older page, and status line are new. `plan/_archive/0000041-partner-site-2026-12-15/domain-glossary.md` defines each.
 
 ## Alternatives Considered
 
