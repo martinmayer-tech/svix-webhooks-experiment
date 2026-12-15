@@ -45,3 +45,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (tests): Q: how do Playwright tests feed events? / A: signed deliveries go straight to a real receiver, read by a real BFF. Row 9 owns the full Svix flow [source: roadmap rows 7 and 9] (2026-12-15T03:16:59Z)
 - P0 exchange (NFR): Q: what speed target? / A: the page lists 20 of 1000 stored events within 1 s. That is p95 over 20 Chromium loads [source: good practice] (2026-12-15T03:17:01Z)
 - P0 exchange (size): Q: does row 7 fit the 8-point budget? / A: yes, at 7 points over six stories [source: product.yml releaseSize medium] (2026-12-15T03:17:01Z)
+- Baseline: 441 unit and 52 system tests passed, exit 0. No failures (2026-12-15T03:17:33Z)
