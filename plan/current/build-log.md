@@ -78,14 +78,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T03:26:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T03:46:56Z` |
+| Wall clock | `20` |
+| Wall clock (s) | `1246` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - RED: U1-scaffold (2026-12-15T03:26:20Z)
 - GREEN: U1-scaffold (2026-12-15T03:26:26Z)
@@ -108,3 +108,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-system-tests (2026-12-15T03:43:27Z)
 - Done: U3-system-tests (code, primary, high, 2026-12-15T03:43:27Z)
 - Tests run: REQ-602 to REQ-605: src/partner-site/tests/system/req-602-summary-and-list.spec.ts and three more specs (2026-12-15T03:43:27Z)
+- Deviation: the first full suite failed REQ-305 AC-3 at 2472 ms. The local Svix held 37 stale applications (backlog 0000039). After the agent cleared them, the dispatcher p95 was 129 ms (2026-12-15T03:46:56Z)
+- Tests run: full suite: 559 passed, 0 failed (2026-12-15T03:46:56Z)
+- Complete: P2 (2026-12-15T03:46:56Z)
