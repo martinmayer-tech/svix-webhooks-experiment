@@ -1,8 +1,8 @@
 # product.yml: product-level version manifest.
 id: "svix-webhooks-experiment"
 name: "Svix Partner Webhooks Proof"
-version: "0.6.0"
-feature: "0000023-partner-receiver-bff-site"
+version: "0.7.0"
+feature: "0000041-partner-site"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
 baselineCommand: "npm ci && npm run lint && npm run typecheck && npm test && npm run test:system"
@@ -19,3 +19,5 @@ components:
     path: "src/partner-receiver/component.yml"
   - id: "partner-bff"
     path: "src/partner-bff/component.yml"
+  - id: "partner-site"
+    path: "src/partner-site/component.yml"

@@ -1,0 +1,93 @@
+import { readFileSync } from 'node:fs';
+import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
+import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyServerOptions } from 'fastify';
+import type { SiteSettings } from './settings.js';
+
+export interface AppOptions {
+  settings: SiteSettings;
+  /** A Fastify logger option. Tests pass one to inspect what is logged. */
+  logger?: false | { level: string; stream: NodeJS.WritableStream };
+}
+
+const INDEX_HTML = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const APP_JS = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const OPENAPI_YAML = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8');
+
+function loggerOption(logger: AppOptions['logger']): FastifyServerOptions['logger'] {
+  if (logger === false) return false;
+  if (logger === undefined) return { level: 'info' };
+  return { level: logger.level, stream: logger.stream };
+}
+
+/** The core-api error envelope. */
+function errorBody(code: string, message: string) {
+  return { error: { code, message } };
+}
+
+/** The page policy: the page may load from the site and call the site and the BFF origin only. */
+function pagePolicy(bffOrigin: string): string {
+  return [
+    "default-src 'self'",
+    `connect-src 'self' ${bffOrigin}`,
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ');
+}
+
+/**
+ * Logs one line per request with the method, the route, and the status code. The default
+ * Fastify lines also hold the Host header, the client address, and the query string.
+ */
+function registerRequestLog(app: FastifyInstance): void {
+  app.addHook('onResponse', async (request, reply) => {
+    const route = request.routeOptions.url ?? request.url.split('?', 1)[0] ?? '';
+    app.log.info({ method: request.method, route, statusCode: reply.statusCode }, 'request completed');
+  });
+}
+
+function registerErrorHandlers(app: FastifyInstance): void {
+  app.setErrorHandler((error: unknown, _request, reply) => {
+    app.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'request failed');
+    return reply.code(500).send(errorBody('INTERNAL_ERROR', 'An internal error occurred.'));
+  });
+
+  app.setNotFoundHandler((_request, reply) =>
+    reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.')),
+  );
+}
+
+/** Builds the site HTTP server. It serves the page, its script, and its config. */
+export function buildApp(options: AppOptions): FastifyInstance {
+  const { bffOrigin } = options.settings;
+  const policy = pagePolicy(bffOrigin);
+  const config = { bffUrl: bffOrigin, eventTypes: [...EVENT_TYPES] };
+
+  // The built-in request lines are off. registerRequestLog writes the only request line.
+  const app = Fastify({
+    logger: loggerOption(options.logger),
+    logController: new LogController({ disableRequestLogging: true }),
+  });
+  registerRequestLog(app);
+  registerErrorHandlers(app);
+
+  app.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('x-content-type-options', 'nosniff');
+    return payload;
+  });
+
+  const sendPage = (reply: FastifyReply, contentType: string, body: string) =>
+    reply.header('content-security-policy', policy).type(contentType).send(body);
+
+  app.get('/health', async () => ({ status: 'ok' }));
+
+  app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
+
+  app.get('/', async (_request, reply) => sendPage(reply, 'text/html; charset=utf-8', INDEX_HTML));
+
+  app.get('/app.js', async (_request, reply) => sendPage(reply, 'text/javascript; charset=utf-8', APP_JS));
+
+  app.get('/config.json', async () => config);
+
+  return app;
+}

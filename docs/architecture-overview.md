@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds five services and one library. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint. Each partner runs one `partner-receiver` and one `partner-bff`. The receiver checks and keeps each Svix delivery. The BFF serves the kept events to a site.
+The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds six services and one library. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver checks and keeps each Svix delivery. The BFF serves the kept events, and the site page shows them in a browser.
 
 ## Components
 
@@ -16,6 +16,7 @@ The goal is to prove Svix as the way partners register webhook callbacks for API
 | partner-portal | microservice | Onboards partners and registers their endpoints in Svix, with None, Bearer, API key, or Basic auth. Serves a web page | active |
 | partner-receiver | microservice | Checks the auth header, signature, repeat id, and schema of each Svix delivery. Keeps events in memory and serves them with a read token | active |
 | partner-bff | microservice | Reads one receiver and serves webhook views and a summary to a site | active |
+| partner-site | microservice | Serves one partner's page and script. The page reads the BFF from the browser and shows the webhooks | active |
 
 ## Communication Patterns
 
@@ -36,7 +37,9 @@ flowchart LR
     S -->|signed delivery with auth header| R[partner-receiver]
     R -->|imports validateEvent| A
     B[partner-bff] -->|read token| R
-    Site[A site] -->|one CORS origin| B
+    Site[partner-site] -->|imports EVENT_TYPES| A
+    Br[Partner browser] -->|page, script, config| Site
+    Br -->|one CORS origin, no credentials| B
 ```
 
 `core-api` puts each event in an in-memory outbox and returns the response without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, so a consumer drops a repeat by `Detail.id`. With the default publisher `none`, `core-api` discards every event and calls no AWS service.
@@ -46,6 +49,8 @@ An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner uses the token to register endpoints. For an endpoint with auth, the portal creates it disabled, writes the auth header, then enables it. Svix then sends the header with each delivery.
 
 Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the auth header, then the signature, then the repeat `svix-id`, then the schema (ADR-0022). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023). Each BFF call makes at most one receiver call.
+
+The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json`, then calls the BFF from the browser across origins. It sends no credentials. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy lets the page call only the site and that BFF origin.
 
 ## Data Ownership
 
@@ -65,7 +70,7 @@ Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the a
 
 | Dependency | Type | Components That Use It |
 |-----------|------|----------------------|
-| fastify | npm | core-api, partner-portal, partner-receiver, partner-bff |
+| fastify | npm | core-api, partner-portal, partner-receiver, partner-bff, partner-site |
 | yaml | npm | core-api, partner-portal |
 | ajv and ajv-formats | npm | core-api, api-events |
 | @aws-sdk/client-eventbridge | npm | core-api |
@@ -96,3 +101,4 @@ Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the a
 - ADR-0021: `partner-receiver` owns the received events in a capped memory store, and each list reply counts the whole store.
 - ADR-0022: the receiver checks auth, signature, repeat id, then schema. A repeat gets 204, and a failed check gets one fixed 401.
 - ADR-0023: `partner-bff` has no sign-in, binds to loopback, and allows one CORS origin.
+- ADR-0024: `partner-site` serves a static page whose script calls `partner-bff` across origins under a page policy.

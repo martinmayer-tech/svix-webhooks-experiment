@@ -12,3 +12,4 @@
 | partner-portal | [component.yml](../src/partner-portal/component.yml) | [purpose.md](../src/partner-portal/docs/purpose.md) | yes: partner applications, endpoints, and endpoint headers, held in Svix |
 | partner-receiver | [component.yml](../src/partner-receiver/component.yml) | [purpose.md](../src/partner-receiver/docs/purpose.md) | yes: the received events, in a capped memory store |
 | partner-bff | [component.yml](../src/partner-bff/component.yml) | [purpose.md](../src/partner-bff/docs/purpose.md) | no. It reads events through the receiver API |
+| partner-site | [component.yml](../src/partner-site/component.yml) | [purpose.md](../src/partner-site/docs/purpose.md) | no. Its page reads webhooks through the BFF |

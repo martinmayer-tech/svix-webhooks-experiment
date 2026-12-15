@@ -1,0 +1,118 @@
+# RAVINTIO Component Manifest
+id: "partner-site"
+name: "Partner Site"
+feature: "0000041-partner-site"
+version: "0.7.0"
+status: "active"
+type: "microservice"
+domain: "webhooks"
+summary: "Serves one partner's page, which reads that partner's BFF from the browser and shows the webhooks that arrived."
+systemContext: "A Fastify service that one partner runs beside its partner-bff and partner-receiver (ADR-0020). It serves a static page and a plain script. The script calls the BFF across origins (ADR-0024)."
+responsibilities:
+  - "Serve the page at / and its script at /app.js with the page policy"
+  - "Serve /config.json with the BFF origin from SITE_BFF_URL and the 11 EVENT_TYPES from api-events"
+  - "Show the summary, the newest-first list, the type filter, the older page, the detail, and the refresh control"
+  - "Show the loading, empty, and error states"
+  - "Write every BFF value with textContent or value, never with innerHTML"
+  - "Send x-content-type-options: nosniff on every reply"
+  - "Serve the contract and GET /health"
+  - "Read the settings, and stop the start on a bad value"
+exceptions:
+  - "Must not own or store data"
+  - "Must not hold a token or secret, or send credentials to the BFF"
+  - "Must not log a header value, a query string, or a body"
+purpose:
+  notResponsibleFor:
+    - "Reading the receiver and serving webhook views, which partner-bff owns"
+    - "Checking and keeping deliveries, which partner-receiver owns"
+    - "The event schemas, which api-events owns"
+    - "User sign-in, live updates, and tracing"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "fastify"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  apiSpec: "src/partner-site/openapi.yaml"
+  inputs:
+    - name: "/, /app.js"
+      type: "http"
+      description: "The page and its script, with the page policy"
+    - name: "/config.json"
+      type: "http"
+      description: "The BFF origin and the 11 event types for the page"
+    - name: "/openapi.yaml, /health"
+      type: "http"
+      description: "Public contract and liveness check"
+  outputs:
+    - name: "partner-bff site routes, called from the browser"
+      type: "http"
+      description: "GET /v1/summary, GET /v1/webhooks, and GET /v1/webhooks/{id} with credentials omit"
+  consumedBy: []
+  consumes:
+    - "api-events"
+    - "partner-bff"
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "The site service, its page and script, its OpenAPI contract, and its docs"
+    - "Unit tests for the server, and Playwright system tests against a real receiver and BFF"
+    - "The Mac guide steps"
+  outOfScope:
+    - "User sign-in on the site or the BFF (ADR-0023)"
+    - "Live updates with no reload"
+    - "The full flow from core-api through Svix to the page, which roadmap row 9 builds"
+    - "Tracing, which roadmap row 8 adds"
+    - "Any database or browser storage"
+  deferred: []
+risk:
+  level: "medium"
+  items:
+    - "0000041 R-001 markup in an event value runs as script in the page"
+    - "0000041 R-002 a read token or signing secret reaches the page"
+    - "0000041 R-003 SITE_BFF_URL and BFF_ALLOWED_ORIGIN drift apart, so CORS blocks every page call"
+    - "0000041 R-006 a stale reply overwrites a newer one after fast clicks"
+    - "0000041 R-007 an operator binds the site beyond loopback"
+quality:
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
+  # The Playwright counts are in the acceptance evidence.
+  testCoverage:
+    unit: 52
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks:
+    - "A failed detail call shows the error state and clears the page (docs/quirks.md)"
+    - "Loading webhooks. shows for list calls only (docs/quirks.md)"
+    - "The older page replaces the rows on show (docs/quirks.md)"
+    - "Refresh keeps the filter (docs/quirks.md)"
+    - "The page drops a late reply from an older list request (docs/quirks.md)"
+    - "Receipt times show as raw ISO strings (docs/quirks.md)"
+    - "The page sends credentials omit (docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/_archive/0000041-partner-site-2026-12-15"
+metadata:
+  createdAt: "2026-12-15T03:36:54Z"
+  updatedAt: "2026-12-15T03:36:54Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

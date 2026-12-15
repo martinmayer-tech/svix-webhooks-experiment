@@ -1,0 +1,221 @@
+# Contract for feature 0000041-partner-site. U1 copies this document to src/partner-site/openapi.yaml.
+# The site serves a page and no versioned API, so no path carries a version prefix.
+# The partner-portal contract lists no page routes. This contract lists them, so that the
+# page policy and the content types sit in one place.
+
+openapi: 3.1.0
+x-service: partner-site
+info:
+  title: partner-site
+  version: 0.7.0
+
+  description: >-
+    Serves one partner's page, its script, and its config. The page reads that partner's
+    partner-bff from the browser across origins (ADR-0024). The site holds no data and no secret.
+
+servers:
+  - url: http://localhost:3500
+security: []
+tags:
+  - name: site-page
+  - name: site-system
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [site-system]
+      responses:
+        '200':
+          description: The service runs.
+
+          headers:
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NoSniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /openapi.yaml:
+    get:
+      operationId: getContract
+      tags: [site-system]
+      responses:
+        '200':
+          description: This contract.
+
+          headers:
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NoSniff'
+          content:
+            application/yaml:
+              schema:
+                type: string
+
+  /:
+    get:
+      operationId: getPage
+      tags: [site-page]
+      description: The page from public/index.html. It loads /app.js and holds no inline script.
+
+      responses:
+        '200':
+          description: The page.
+
+          headers:
+            Content-Security-Policy:
+              $ref: '#/components/headers/PagePolicy'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NoSniff'
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /app.js:
+    get:
+      operationId: getScript
+      tags: [site-page]
+
+      description: >-
+        The page script from public/app.js. It reads /config.json, then calls the BFF with no credentials.
+        It calls GET /v1/summary, GET /v1/webhooks, and GET /v1/webhooks/{id}.
+
+      responses:
+        '200':
+          description: The script.
+
+          headers:
+            Content-Security-Policy:
+              $ref: '#/components/headers/PagePolicy'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NoSniff'
+          content:
+            text/javascript:
+              schema:
+                type: string
+
+  /config.json:
+    get:
+      operationId: getConfig
+      tags: [site-page]
+      responses:
+        '200':
+          description: The BFF origin and the event types for the filter.
+
+          headers:
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NoSniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteConfig'
+
+components:
+  headers:
+    PagePolicy:
+      description: >-
+        The page policy. The site joins the x-directives values with a semicolon and a space.
+        {bff-origin} is the origin of SITE_BFF_URL.
+
+      x-directives:
+        - "default-src 'self'"
+        - "connect-src 'self' {bff-origin}"
+        - "frame-ancestors 'none'"
+        - "base-uri 'none'"
+        - "form-action 'none'"
+      schema:
+        type: string
+
+    NoSniff:
+      description: Sent on every reply, an unknown route included.
+
+      schema:
+        type: string
+        const: nosniff
+
+  responses:
+    NotFound:
+      description: No such route. Any unknown path gets this reply.
+
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          const: ok
+
+    EventTypeName:
+      type: string
+      enum:
+        - product.created
+        - product.updated
+        - product.deleted
+        - category.created
+        - category.updated
+        - category.deleted
+        - customer.created
+        - customer.updated
+        - customer.deleted
+        - order.created
+        - order.status-changed
+
+    SiteConfig:
+      type: object
+      required: [bffUrl, eventTypes]
+      additionalProperties: false
+      properties:
+        bffUrl:
+          type: string
+          format: uri
+          description: The origin of SITE_BFF_URL, with no path, query, or credentials.
+
+        eventTypes:
+          type: array
+          description: The 11 EVENT_TYPES from api-events, in their order.
+
+          minItems: 11
+          maxItems: 11
+          items:
+            $ref: '#/components/schemas/EventTypeName'
+
+    Error:
+      description: The core-api error envelope.
+
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [NOT_FOUND, INTERNAL_ERROR]
+
+            message:
+              type: string
+
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                additionalProperties: false
+
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string

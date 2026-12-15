@@ -28,9 +28,15 @@ sections:
   - "Run"
   - "Check"
   - "Clean up"
+  - "Partner site check"
+  - "Set up"
+  - "Run"
+  - "Check"
+  - "Clean up"
 limits:
   # Raised from 1500: each check section repeats its own full set-up, so the guide grows with every check.
-  words: 2200
+  # Raised from 2200 to 2800 for 0000041: the partner site check adds a fifth check section.
+  words: 2800
   list_items: 40
 owner: ravintio-implement
 update_when: []
