@@ -55,3 +55,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: 0.7.0, a minor bump from 0.6.0 (2026-12-15T03:18:15Z)
 - Design confirmed: agent (2026-12-15T03:18:15Z)
 - Complete: P0 (2026-12-15T03:18:16Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-15T03:18:23Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
