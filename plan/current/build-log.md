@@ -37,3 +37,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: started in a clean clone of 8c6198a. Output at the scratchpad file baseline-0000041.log (2026-12-15T03:16:04Z)
 - Backlog: no entry serves row 7. All 13 stay, each for a later row or the test rounds (2026-12-15T03:16:28Z)
+- P0 exchange (problem): Q: what gap does row 7 close? / A: the north star asks for a website per partner. The BFF serves views, but no page shows them yet [source: north star, roadmap row 7] (2026-12-15T03:16:58Z)
+- P0 exchange (stories): Q: who uses the site and how? / A: a partner opens the site, reads the summary and the list, filters by type, pages, and opens one webhook [source: BFF contract] (2026-12-15T03:16:58Z)
+- P0 exchange (stack): Q: which frontend stack? / A: a static page with plain JavaScript, served by a Fastify service, as the portal does. No framework or build step [source: ADR-0002, partner-portal] (2026-12-15T03:16:58Z)
+- P0 exchange (integration): Q: does the browser call the BFF or the site server? / A: the browser calls the BFF across origins. The BFF already allows one origin through BFF_ALLOWED_ORIGIN [source: ADR-0023] (2026-12-15T03:16:59Z)
+- P0 exchange (security): Q: how does the page show partner data safely? / A: it writes event values with textContent only, never innerHTML. The page policy limits connect-src to the BFF origin [source: good practice] (2026-12-15T03:16:59Z)
+- P0 exchange (tests): Q: how do Playwright tests feed events? / A: signed deliveries go straight to a real receiver, read by a real BFF. Row 9 owns the full Svix flow [source: roadmap rows 7 and 9] (2026-12-15T03:16:59Z)
+- P0 exchange (NFR): Q: what speed target? / A: the page lists 20 of 1000 stored events within 1 s. That is p95 over 20 Chromium loads [source: good practice] (2026-12-15T03:17:01Z)
+- P0 exchange (size): Q: does row 7 fit the 8-point budget? / A: yes, at 7 points over six stories [source: product.yml releaseSize medium] (2026-12-15T03:17:01Z)
