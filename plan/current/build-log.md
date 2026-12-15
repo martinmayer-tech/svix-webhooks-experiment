@@ -91,3 +91,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-scaffold (2026-12-15T03:26:26Z)
 - Done: U1-scaffold (content, inline, none, 2026-12-15T03:26:26Z)
 - Tests run: U1: src/partner-site/tests/unit/test-u1-scaffold.test.ts (2026-12-15T03:26:29Z)
+- In progress: U2-site-core (2026-12-15T03:26:49Z)
