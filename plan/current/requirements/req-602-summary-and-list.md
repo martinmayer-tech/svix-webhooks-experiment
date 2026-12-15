@@ -25,6 +25,7 @@ As a partner, I see a summary and the newest webhooks first, so that I know what
 - The page writes every BFF value with `textContent` or `value`, never with `innerHTML`.
 - A **Refresh** button reads the summary and the first page again. It keeps the selected event type.
 - The page keeps no data between loads. It uses no cookie and no web storage.
+- The page shows only the reply to its latest list request. It drops an older reply that arrives late.
 
 ## Acceptance Criteria
 
