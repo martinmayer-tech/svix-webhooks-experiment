@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Partner webhooks</title>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Partner webhooks</h1>
+
+    <section id="summary" data-testid="summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Summary</h2>
+      <p>Total: <span id="summary-total" data-testid="summary-total"></span></p>
+      <p>Last received: <span id="summary-last-received" data-testid="summary-last-received"></span></p>
+      <ul id="summary-counts" data-testid="summary-counts"></ul>
+    </section>
+
+    <section id="webhooks" aria-labelledby="webhooks-heading">
+      <h2 id="webhooks-heading">Webhooks</h2>
+      <p>
+        <label for="type-filter">Event type</label>
+        <select id="type-filter" data-testid="type-filter">
+          <option value="">All event types</option>
+        </select>
+        <button id="refresh" data-testid="refresh" type="button">Refresh</button>
+      </p>
+      <p id="status" data-testid="status" role="status" aria-live="polite"></p>
+      <table id="webhook-table" data-testid="webhook-table">
+        <thead>
+          <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Resource</th>
+            <th scope="col">Action</th>
+            <th scope="col">Subject</th>
+            <th scope="col">Received</th>
+            <th scope="col">Detail</th>
+          </tr>
+        </thead>
+        <tbody id="webhook-rows" data-testid="webhook-rows"></tbody>
+      </table>
+      <button id="older-page" data-testid="older-page" type="button" hidden>Older page</button>
+    </section>
+
+    <section id="detail" data-testid="detail" aria-labelledby="detail-heading" hidden>
+      <h2 id="detail-heading">Detail</h2>
+      <p>Webhook id: <span id="detail-id" data-testid="detail-id"></span></p>
+      <pre id="detail-data" data-testid="detail-data"></pre>
+    </section>
+  </main>
+</body>
+</html>

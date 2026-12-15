@@ -92,3 +92,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-scaffold (content, inline, none, 2026-12-15T03:26:26Z)
 - Tests run: U1: src/partner-site/tests/unit/test-u1-scaffold.test.ts (2026-12-15T03:26:29Z)
 - In progress: U2-site-core (2026-12-15T03:26:49Z)
+- RED: U2-site-core (2026-12-15T03:29:14Z)
+- GREEN: U2-site-core (2026-12-15T03:30:09Z)
+- Done: U2-site-core (code, primary, high, 2026-12-15T03:34:02Z)
+- Deviation: a failed detail call shows the error state and clears the page. Loading text shows for list calls only. U4 records both (2026-12-15T03:34:02Z)
+- Tests run: REQ-601: src/partner-site/tests/unit/test-req-601-site-settings-and-headers.test.ts (2026-12-15T03:34:02Z)
