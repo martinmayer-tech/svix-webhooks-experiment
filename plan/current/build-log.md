@@ -46,3 +46,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (NFR): Q: what speed target? / A: the page lists 20 of 1000 stored events within 1 s. That is p95 over 20 Chromium loads [source: good practice] (2026-12-15T03:17:01Z)
 - P0 exchange (size): Q: does row 7 fit the 8-point budget? / A: yes, at 7 points over six stories [source: product.yml releaseSize medium] (2026-12-15T03:17:01Z)
 - Baseline: 441 unit and 52 system tests passed, exit 0. No failures (2026-12-15T03:17:33Z)
+- Scope Lock (happy path): the partner opens the site, reads the summary and the newest webhooks, filters, pages, and opens one [source: agent] (2026-12-15T03:17:37Z)
+- Scope Lock (first-run path): with no event stored, the page shows No webhooks yet. and a summary of zero [source: agent] (2026-12-15T03:17:37Z)
+- Scope Lock (error path): when the BFF fails, the page shows The webhook service is not reachable. and no rows [source: agent] (2026-12-15T03:17:37Z)
+- Scope Lock (cross-session continuity): the page keeps no state, so a reload reads the BFF again [source: agent] (2026-12-15T03:17:38Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-15T03:17:38Z)
