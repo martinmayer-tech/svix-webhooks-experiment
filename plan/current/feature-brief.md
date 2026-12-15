@@ -117,7 +117,7 @@ The north star asks for a BFF service, a website, and a receiving API for each p
 ## Acceptance Criteria
 
 - [ ] AC-1: A missing or bad `SITE_BFF_URL` stops the start with exit code 1 and names the variable. `GET /health` returns 200.
-- [ ] AC-2: The page and script carry a policy that allows `connect-src` to the BFF origin only, plus `frame-ancestors 'none'` and `nosniff`. `GET /config.json` returns the BFF URL.
+- [ ] AC-2: The page and script carry a policy that allows `connect-src` to the site and the BFF origin only, plus `frame-ancestors 'none'` and `nosniff`. `GET /config.json` returns the BFF URL.
 - [ ] AC-3: The page shows the total, a count per event type, and the last receipt time. It lists webhooks newest first with type, resource, action, subject, and receipt time.
 - [ ] AC-4: A type filter lists only that type. An older-page control loads the next page through the cursor. Opening a row shows its payload.
 - [ ] AC-5: An empty store shows `No webhooks yet.`. A BFF failure shows `The webhook service is not reachable.` and no rows.

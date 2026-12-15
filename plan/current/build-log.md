@@ -51,3 +51,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): when the BFF fails, the page shows The webhook service is not reachable. and no rows [source: agent] (2026-12-15T03:17:37Z)
 - Scope Lock (cross-session continuity): the page keeps no state, so a reload reads the BFF again [source: agent] (2026-12-15T03:17:38Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-15T03:17:38Z)
+- Adoption mode: standard-iterative. Signal: six components in src/ beside six archives (2026-12-15T03:18:15Z)
+- Version: 0.7.0, a minor bump from 0.6.0 (2026-12-15T03:18:15Z)
+- Design confirmed: agent (2026-12-15T03:18:15Z)
