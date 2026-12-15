@@ -61,12 +61,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T03:18:23Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T03:26:02Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `459` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Done: P1 artifact set (content, primary, high). 6 requirements, ADR-0024, and the plan set (2026-12-15T03:26:02Z)
+- Complete: P1 (2026-12-15T03:26:02Z)
