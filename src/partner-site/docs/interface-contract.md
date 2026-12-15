@@ -47,7 +47,7 @@ The BFF contract is `src/partner-bff/openapi.yaml`. A reply other than 200, a ne
 |-------|------|
 | Loading | `Loading webhooks.` |
 | Empty | `No webhooks yet.` |
-| Error | `The webhook service is not reachable.` The page clears the rows, the summary, and the detail |
+| Error | `The webhook service is not reachable.` The page clears the rows, the summary, and the detail. It hides **Older page** |
 
 ## Errors
 

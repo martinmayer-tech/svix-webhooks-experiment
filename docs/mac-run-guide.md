@@ -525,7 +525,7 @@ The check needs these:
 
 Each step names its command and its expected output. No step writes a token or a secret to a file. The site holds no token, and the BFF keeps the read token server-side (ADR-0024).
 
-The site and the BFF stay on loopback. The BFF allows one CORS origin, so it gets the site origin `http://127.0.0.1:3500`.
+The site and the BFF stay on loopback. The BFF allows one CORS origin, so the set-up restarts it with the site origin `http://127.0.0.1:3500`.
 
 ### Set up
 
@@ -579,7 +579,7 @@ Do steps 1 to 3 in Safari, then in Chrome.
 
 The check passes when the page in Safari and in Chrome lists the event with resource `product` and shows its payload.
 
-If the page shows `The webhook service is not reachable.` before step 4, open the browser console. A CORS error means that `BFF_ALLOWED_ORIGIN` does not match the site origin. Repeat set-up steps 1 and 2.
+If the page shows `The webhook service is not reachable.` before step 4, open the browser console. A CORS error means that `BFF_ALLOWED_ORIGIN` does not match the site origin. Press Ctrl+C in the second terminal, then repeat set-up step 2.
 
 ### Clean up
 

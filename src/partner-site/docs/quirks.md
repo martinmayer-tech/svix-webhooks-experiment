@@ -2,11 +2,11 @@
 
 ## A failed detail call shows the error state
 
-A failed `GET /v1/webhooks/{id}` shows `The webhook service is not reachable.` The page then clears the rows, the summary, and the detail. A list call failure does the same. Select **Refresh** to read the page again.
+A failed `GET /v1/webhooks/{id}` shows `The webhook service is not reachable.` The page then clears the rows, the summary, and the detail. A failed list or summary call does the same. Select **Refresh** to read the page again.
 
 ## Loading text shows for list calls only
 
-`Loading webhooks.` shows while a summary or list call runs. A detail call shows no loading text.
+`Loading webhooks.` shows while the page reads its config or runs a summary or list call. A detail call shows no loading text.
 
 ## The older page replaces the rows
 

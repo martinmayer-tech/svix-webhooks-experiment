@@ -18,7 +18,7 @@ The total is 52 unit tests in 3 files. The unit files are these:
 - `tests/unit/test-req-601-site-settings-and-headers.test.ts` checks the settings, the routes, the page policy, the config, and the static page.
 - `tests/unit/test-req-606-mac-site-check.test.ts` reads the site section of `docs/mac-run-guide.md`.
 
-The system specs start a real receiver, a real BFF, and the site, then drive the page in Chromium. They feed events with signed deliveries straight to the receiver, so they need no Svix server. The acceptance evidence for feature 0000041 holds the system test counts. The component has no integration tests.
+The system specs start a real receiver, a real BFF, and the site, then drive the page in Chromium. They feed events with signed deliveries straight to the receiver, so they need no Svix server. The total is 14 system tests in 4 specs. The component has no integration tests.
 
 ## Commands
 

@@ -45,4 +45,4 @@ flowchart LR
 | partner-bff | api-events | Import | `EVENT_TYPES` |
 | partner-site | api-events | Import | `EVENT_TYPES` |
 | Partner browser | partner-site | HTTP for the page, the script, and the config | `src/partner-site/openapi.yaml` |
-| Partner browser | partner-bff | REST from the site origin, sent by the site page with no credentials | `src/partner-bff/openapi.yaml` |
+| Partner browser | partner-bff | REST that the site page sends from the site origin, with no credentials | `src/partner-bff/openapi.yaml` |

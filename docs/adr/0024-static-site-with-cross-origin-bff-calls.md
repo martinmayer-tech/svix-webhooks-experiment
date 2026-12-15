@@ -34,7 +34,7 @@ The north star asks for a website per partner. Row 6 built `partner-bff`, which 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Same-origin proxy through the site | No CORS. The page policy needs only `'self'` | The site would copy every BFF route and its errors. A second hop adds latency to each call | The BFF already exists to serve a site and already allows one origin (ADR-0023) |
-| A frontend framework with a build step | Components and state handling for a larger app | A new dependency, a build step in CI, and a bundle to serve. Larger supply chain | Five page parts do not need it. The stack declares no frontend framework |
+| A frontend framework with a build step | Components and state handling for a larger app | A new dependency, a build step in CI, and a bundle to serve. Larger supply chain | One page with three parts does not need it. The stack declares no frontend framework |
 | Static page with direct BFF calls | Matches the portal pattern. No new dependency. The site holds no secret and no route logic | Needs CORS and a page policy that names the BFF origin. `SITE_BFF_URL` and `BFF_ALLOWED_ORIGIN` must match | Chosen |
 
 ## Affected Components
@@ -49,7 +49,7 @@ The north star asks for a website per partner. Row 6 built `partner-bff`, which 
 **Positive:**
 - The site adds no new dependency and no build step.
 - The page holds no secret. The BFF keeps the read token server-side.
-- The page policy blocks inline script, so markup in a payload can't run even if a write path slips.
+- The page policy blocks inline script, so markup in a payload can't run even if a later change writes a value with `innerHTML`.
 
 **Negative:**
 - Two settings must match: `SITE_BFF_URL` on the site and `BFF_ALLOWED_ORIGIN` on the BFF.
