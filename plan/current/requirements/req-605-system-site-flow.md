@@ -34,6 +34,7 @@ As a partner, I rely on Playwright tests against a real receiver and BFF, so tha
   - When the test sends three signed deliveries and opens the page in Chromium
   - Then the table lists the three events, newest first
   - And no page request to the BFF carries an `authorization` or `cookie` header, and no site reply holds the read token or signing secret
+  - And the load makes one summary call and one list call to the BFF
 - [ ] AC-2: Markup shows as text
   - Given a stored `customer.created` event whose `name` is `<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>`
   - When the partner opens the page and opens that webhook
