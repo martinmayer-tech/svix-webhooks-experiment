@@ -132,3 +132,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog: 0000043 filed. The security review left S-001 to S-003, S-005, S-006, and S-008 open for production (2026-12-15T03:51:26Z)
 - Done: P3 docs edit pass (content, primary, high). The pass took 2 cycles and made 9 edits in 6 files. prose-check exit 0 on 16 files (2026-12-15T03:51:26Z)
 - Complete: P3 (2026-12-15T03:51:26Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-15T03:51:32Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
