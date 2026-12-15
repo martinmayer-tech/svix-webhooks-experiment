@@ -97,3 +97,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-site-core (code, primary, high, 2026-12-15T03:34:02Z)
 - Deviation: a failed detail call shows the error state and clears the page. Loading text shows for list calls only. U4 records both (2026-12-15T03:34:02Z)
 - Tests run: REQ-601: src/partner-site/tests/unit/test-req-601-site-settings-and-headers.test.ts (2026-12-15T03:34:02Z)
+- In progress: U3-system-tests (2026-12-15T03:34:35Z)
+- In progress: U4-living-docs (2026-12-15T03:34:35Z)
