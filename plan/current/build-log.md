@@ -111,3 +111,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the first full suite failed REQ-305 AC-3 at 2472 ms. The local Svix held 37 stale applications (backlog 0000039). After the agent cleared them, the dispatcher p95 was 129 ms (2026-12-15T03:46:56Z)
 - Tests run: full suite: 559 passed, 0 failed (2026-12-15T03:46:56Z)
 - Complete: P2 (2026-12-15T03:46:56Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-15T03:47:03Z` |
+| End | `2026-12-15T03:51:26Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `263` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `2` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | `none` |
+- Tests run: clean clone full suite at P2 end covers P3: lint, typecheck, 493 unit, 66 system passed, exit 0. No OS gap line. Baseline check: no new failure (2026-12-15T03:51:26Z)
+- Verification: 17 of 17 criteria verified by execution. Safari and Chrome on a Mac stay with the Mac guide (2026-12-15T03:51:26Z)
+- Skipped: build (the stack runs TypeScript through tsx and declares no build script. Typecheck covers compilation) (2026-12-15T03:51:26Z)
+- Backlog: 0000043 filed. The security review left S-001 to S-003, S-005, S-006, and S-008 open for production (2026-12-15T03:51:26Z)
+- Done: P3 docs edit pass (content, primary, high). The pass took 2 cycles and made 9 edits in 6 files. prose-check exit 0 on 16 files (2026-12-15T03:51:26Z)
+- Complete: P3 (2026-12-15T03:51:26Z)
