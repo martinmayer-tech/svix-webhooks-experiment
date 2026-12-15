@@ -20,7 +20,9 @@ flowchart LR
     R --> A
     B[partner-bff] --> R
     B --> A
-    Site[A site] --> B
+    Site[partner-site] --> A
+    Br[Partner browser] --> Site
+    Br --> B
 ```
 
 ## Edges
@@ -41,4 +43,6 @@ flowchart LR
 | partner-receiver | api-events | Import | `EVENT_TYPES` and `validateEvent` |
 | partner-bff | partner-receiver | REST with the read token | `GET /v1/events` and `GET /v1/events/{id}` in `src/partner-receiver/openapi.yaml` |
 | partner-bff | api-events | Import | `EVENT_TYPES` |
-| A site | partner-bff | REST from one CORS origin | `src/partner-bff/openapi.yaml` |
+| partner-site | api-events | Import | `EVENT_TYPES` |
+| Partner browser | partner-site | HTTP for the page, the script, and the config | `src/partner-site/openapi.yaml` |
+| Partner browser | partner-bff | REST from the site origin, sent by the site page with no credentials | `src/partner-bff/openapi.yaml` |

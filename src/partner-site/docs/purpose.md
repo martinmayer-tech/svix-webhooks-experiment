@@ -1,0 +1,21 @@
+# partner-site: purpose
+
+`partner-site` serves one partner's page. The page reads that partner's `partner-bff` from the browser and shows the webhooks that arrived. Each partner runs one site beside its BFF (ADR-0020). The site owns no data and holds no secret (ADR-0024).
+
+## Responsible for
+
+- Serving the page at `/` and its script at `/app.js` with the page policy.
+- Serving `/config.json` with the BFF origin and the 11 event types from `api-events`.
+- Showing the summary, the newest-first list, the type filter, the older page, the detail, and the refresh control.
+- Showing the loading, empty, and error states.
+- Writing every BFF value with `textContent` or `value`, never with `innerHTML`.
+- Sending `x-content-type-options: nosniff` on every reply.
+- Serving the contract and `GET /health`.
+- Reading the settings, and stopping the start on a bad value.
+
+## Not responsible for
+
+- Reading the receiver and serving webhook views. `partner-bff` owns that.
+- Checking and keeping deliveries. `partner-receiver` owns that.
+- The event schemas. `api-events` owns them.
+- User sign-in, live updates, and tracing.

@@ -33,6 +33,11 @@
 | GET | /v1/webhooks | partner-bff | List webhook views newest first | none, loopback only |
 | GET | /v1/webhooks/{id} | partner-bff | Read one webhook view | none, loopback only |
 | GET | /v1/summary | partner-bff | Count stored events per event type, with `lastReceivedAt` | none, loopback only |
+| GET | /health | partner-site | Liveness check. Returns `{ "status": "ok" }` on port 3500 | none |
+| GET | /openapi.yaml | partner-site | The served contract | none |
+| GET | / | partner-site | The partner page, with the page policy | none, loopback only |
+| GET | /app.js | partner-site | The page script, with the page policy | none, loopback only |
+| GET | /config.json | partner-site | The BFF origin and the 11 event types for the page | none, loopback only |
 | GET | /api/v1/products | core-api | List a page of products, with an optional `categoryId` filter | api-key |
 | POST | /api/v1/products | core-api | Create a product | api-key |
 | GET | /api/v1/products/{id} | core-api | Read a product | api-key |
@@ -55,7 +60,7 @@
 
 ## Versioning Strategy
 
-URI versioning. `core-api` uses the `/api/v1/` prefix. `partner-portal`, `partner-receiver`, and `partner-bff` use the `/v1/` prefix. `POST /webhooks` on `partner-receiver` has no prefix, because Svix calls the registered URL.
+URI versioning. `core-api` uses the `/api/v1/` prefix. `partner-portal`, `partner-receiver`, and `partner-bff` use the `/v1/` prefix. `POST /webhooks` on `partner-receiver` has no prefix, because Svix calls the registered URL. `partner-site` serves a page and no versioned API, so its paths have no prefix.
 
 ## Full Specifications
 
@@ -65,5 +70,6 @@ URI versioning. `core-api` uses the `/api/v1/` prefix. `partner-portal`, `partne
 | partner-portal | `src/partner-portal/openapi.yaml` |
 | partner-receiver | `src/partner-receiver/openapi.yaml` |
 | partner-bff | `src/partner-bff/openapi.yaml` |
+| partner-site | `src/partner-site/openapi.yaml` |
 | webhook-dispatcher | `src/webhook-dispatcher/docs/interface-contract.md`. The component serves `/health` only and has no OpenAPI file |
 | api-events | `src/api-events/schemas/`, one JSON Schema per event type. The library has no HTTP endpoint |

@@ -16,6 +16,7 @@
 | Svix dispatch check | Follow the steps in [Svix dispatch check](#svix-dispatch-check) | CI and the cloud session have no AWS account and no Docker daemon (ADR-0013, ADR-0015) | webhook-dispatcher |
 | Partner portal check | Follow the steps in [Partner portal check](#partner-portal-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0018, ADR-0019) | partner-portal |
 | Partner receiver and BFF check | Follow the steps in [Partner receiver and BFF check](#partner-receiver-and-bff-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0019, ADR-0020) | partner-receiver, partner-bff |
+| Partner site check | Follow the steps in [Partner site check](#partner-site-check) | CI runs Chromium only, and the cloud session has no Docker daemon or desktop browser (ADR-0019, ADR-0024) | partner-site |
 
 ## EventBridge bus check
 
@@ -505,6 +506,99 @@ docker compose -f src/webhook-dispatcher/deploy/compose.yaml logs svix --tail 20
    ```
 
 2. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
+
+   ```sh
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
+   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
+   ```
+
+## Partner site check
+
+This check proves the partner site in Safari and in Chrome. The page lists the event that Svix delivered, and shows its payload.
+
+The check continues from the [Partner receiver and BFF check](#partner-receiver-and-bff-check). It needs that check's receiver and BFF running, with its one `product.created` message stored. Run this check after that check's Check part, and skip that check's Clean up.
+
+The check needs these:
+
+- The two terminals from the receiver and BFF check, and a third terminal at the repo root.
+- Safari and Chrome.
+
+Each step names its command and its expected output. No step writes a token or a secret to a file. The site holds no token, and the BFF keeps the read token server-side (ADR-0024).
+
+The site and the BFF stay on loopback. The BFF allows one CORS origin, so it gets the site origin `http://127.0.0.1:3500`.
+
+### Set up
+
+1. In the second terminal, stop the BFF that the receiver and BFF check started. Expected output: the shell reports job 2 as terminated.
+
+   ```sh
+   kill %2
+   ```
+
+2. In the same terminal, start the BFF again with the site origin. This terminal still holds the `RECEIVER_READ_TOKEN` export. Expected output: a log line with `Server listening` and port 3400.
+
+   ```sh
+   BFF_ALLOWED_ORIGIN=http://127.0.0.1:3500 RECEIVER_URL=http://127.0.0.1:3300 npm start --workspace @svix-webhooks-experiment/partner-bff
+   ```
+
+3. In the third terminal, start the site in the background against the BFF. Keep its default host. Expected output: a log line with `Server listening` and port 3500.
+
+   ```sh
+   SITE_BFF_URL=http://127.0.0.1:3400 npm start --workspace @svix-webhooks-experiment/partner-site &
+   ```
+
+### Run
+
+1. In the third terminal, read the site config. Expected output: JSON with `bffUrl` `http://127.0.0.1:3400` and the 11 event types.
+
+   ```sh
+   curl -sS http://127.0.0.1:3500/config.json
+   ```
+
+2. Read the BFF summary as the page does, with the site origin. Expected output: the header `access-control-allow-origin: http://127.0.0.1:3500`, then JSON with `total` 1.
+
+   ```sh
+   curl -sS -i -H 'Origin: http://127.0.0.1:3500' http://127.0.0.1:3400/v1/summary
+   ```
+
+3. Open `http://127.0.0.1:3500/` in Safari. Expected output: the **Partner webhooks** page with a **Summary** part and a **Webhooks** table.
+
+4. Open `http://127.0.0.1:3500/` in Chrome. Expected output: the same page as in Safari.
+
+### Check
+
+Do steps 1 to 3 in Safari, then in Chrome.
+
+1. Read the **Summary** part. Expected output: **Total** shows `1`, and the counts list shows `product.created: 1`.
+
+2. Read the **Webhooks** table. Expected output: one row with type `product.created`, resource `product`, and action `created`.
+
+3. Select **Open** on the row. Expected output: the **Detail** part shows the webhook id and the payload as indented JSON. The payload holds `"name": "Check product"`.
+
+4. In the second terminal, stop the BFF with Ctrl+C. Then select **Refresh** in Safari and in Chrome. Expected output: each page shows `The webhook service is not reachable.` and no rows.
+
+The check passes when the page in Safari and in Chrome lists the event with resource `product` and shows its payload.
+
+If the page shows `The webhook service is not reachable.` before step 4, open the browser console. A CORS error means that `BFF_ALLOWED_ORIGIN` does not match the site origin. Repeat set-up steps 1 and 2.
+
+### Clean up
+
+This clean-up replaces the clean-up of the receiver and BFF check.
+
+1. In the third terminal, stop the site. Expected output: the shell reports job 1 as done or terminated.
+
+   ```sh
+   kill %1
+   ```
+
+2. In the second terminal, stop the receiver. The BFF stopped in check step 4. Then unset the shell variables. Expected output: the shell reports job 1 as done or terminated.
+
+   ```sh
+   kill %1
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN RECEIVER_AUTH_TYPE
+   ```
+
+3. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
 
    ```sh
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v

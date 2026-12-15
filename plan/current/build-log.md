@@ -99,3 +99,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-601: src/partner-site/tests/unit/test-req-601-site-settings-and-headers.test.ts (2026-12-15T03:34:02Z)
 - In progress: U3-system-tests (2026-12-15T03:34:35Z)
 - In progress: U4-living-docs (2026-12-15T03:34:35Z)
+- RED: U4-living-docs (2026-12-15T03:39:02Z)
+- GREEN: U4-living-docs (2026-12-15T03:39:09Z)
+- Done: U4-living-docs (docs, primary, high, 2026-12-15T03:39:09Z)
+- Deviation: the site guide section continues from the receiver and BFF check, so REQ-606 now says so (2026-12-15T03:39:09Z)
+- Tests run: REQ-606: src/partner-site/tests/unit/test-req-606-mac-site-check.test.ts (2026-12-15T03:39:09Z)
