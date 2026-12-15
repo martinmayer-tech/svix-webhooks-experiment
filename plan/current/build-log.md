@@ -72,3 +72,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Done: P1 artifact set (content, primary, high). 6 requirements, ADR-0024, and the plan set (2026-12-15T03:26:02Z)
 - Complete: P1 (2026-12-15T03:26:02Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-15T03:26:10Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-scaffold (2026-12-15T03:26:20Z)
+- GREEN: U1-scaffold (2026-12-15T03:26:26Z)
+- Done: U1-scaffold (content, inline, none, 2026-12-15T03:26:26Z)
+- Tests run: U1: src/partner-site/tests/unit/test-u1-scaffold.test.ts (2026-12-15T03:26:29Z)
