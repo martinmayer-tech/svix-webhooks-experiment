@@ -29,11 +29,13 @@
 ## Engineering Layer
 - Stack: no change.
 - Components: none. The run edits project settings only.
+- Tracking: `.gitignore` ignores `.claude/*` but not `.claude/settings.json`, so a fresh clone carries the rule. Setup merges its hooks into the tracked file (ADR-0025).
 - Data ownership: no change.
 - Tests: a JSON parse check and a check of the rule text.
 
 ## Component Paths
 - .claude/settings.json
+- .gitignore
 - docs/
 - product.yml
 

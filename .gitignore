@@ -1,5 +1,6 @@
-# Agent tool config
-.claude/
+# Agent tool config. Git tracks only the settings file, for its allow rule (ADR-0025).
+.claude/*
+!.claude/settings.json
 CLAUDE.md
 
 # Reply-prefix misses log, written by the check-reply-prefix hook (0000342).
