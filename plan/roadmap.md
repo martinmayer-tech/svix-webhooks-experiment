@@ -19,8 +19,9 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 5 | 0000022-partner-portal | Partner portal for endpoint registration | `partner-portal` registers endpoints with None, Bearer, API key, or Basic auth | shipped | [#7](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/7) |
 | 6 | 0000023-partner-receiver-bff-site | Partner receiver and BFF | `partner-receiver` verifies and stores webhooks, and `partner-bff` serves them | shipped | [#8](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/8) |
 | 7 | 0000041-partner-site | Partner site | `partner-site` shows the received webhooks from `partner-bff`, with Playwright tests | shipped | [#9](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/9) |
-| 8 | 0000024-adot-cloudwatch-tracing | Tracing through ADOT to CloudWatch | Six services send OpenTelemetry traces through an ADOT collector to CloudWatch | planned | - |
-| 9 | 0000025-end-to-end-proof | End-to-end proof and Mac run guide | Playwright drives the full flow, and `docs/mac-run-guide.md` lists every check left for the Mac | planned | - |
+| 8 | 0000044-squash-merge-allow-rule | Squash merge allow rule | The agent merges each feature PR with no permission prompt, so the loop runs without a human gate | active | - |
+| 9 | 0000024-adot-cloudwatch-tracing | Tracing through ADOT to CloudWatch | Six services send OpenTelemetry traces through an ADOT collector to CloudWatch | planned | - |
+| 10 | 0000025-end-to-end-proof | End-to-end proof and Mac run guide | Playwright drives the full flow, and `docs/mac-run-guide.md` lists every check left for the Mac | planned | - |
 
 ## Change log
 
@@ -44,3 +45,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-14T06:02:37Z: 0000023-partner-receiver-bff-site set to shipped (PR 8 squashed into main).
 - 2026-12-15T03:15:25Z: 0000041-partner-site set to active (first planned row).
 - 2026-12-15T22:26:16Z: 0000041-partner-site set to shipped (PR 9 squashed into main).
+- 2026-12-16T21:12:37Z: 0000044-squash-merge-allow-rule added as row 8 (the human asked for an allow rule on the squash merge command).
+- 2026-12-16T21:12:41Z: 0000044-squash-merge-allow-rule set to active (first planned row).
