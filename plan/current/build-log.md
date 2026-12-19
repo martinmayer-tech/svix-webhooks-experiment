@@ -184,3 +184,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Verification: every criterion verified by execution, apart from REQ-806 AC-3, which needs live AWS credentials (2026-12-19T13:46:51Z)
 - Tests run: full suite: 641 passed, 0 failed (2026-12-19T13:46:51Z)
 - Complete: P3 (2026-12-19T13:46:59Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T13:47:14Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
