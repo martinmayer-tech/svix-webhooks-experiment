@@ -90,6 +90,37 @@ export function createConsumer(options: ConsumerOptions): Consumer {
     }
   }
 
+  /**
+   * Sends the valid events, counts each outcome, and deletes each message that need not return.
+   * Each event's Svix calls run in its process span, so each call is a child client span.
+   */
+  async function dispatch(valid: ValidEntry[], counts: BatchCounts): Promise<void> {
+    const spans = new Map<EventDetail, EventSpan>(
+      valid.map(({ message, event }) => [event, startProcessSpan(event, message.traceHeader)]),
+    );
+    let results: SendResult[];
+    try {
+      // The sender returns one result per event, in input order.
+      results = await sender.sendBatch(
+        valid.map((entry) => entry.event),
+        (event, work) => spans.get(event)?.run(work) ?? work(),
+      );
+    } catch (error) {
+      for (const span of spans.values()) span.end(true);
+      throw error;
+    }
+    for (const [index, { message, event }] of valid.entries()) {
+      const outcome: SendOutcome = results[index]?.outcome ?? 'failed';
+      counts[outcome] += 1;
+      spans.get(event)?.end(outcome === 'failed');
+      if (outcome === 'failed') {
+        logger.error({ id: event.id, type: event.type }, 'dispatch failed, message kept for retry');
+      } else {
+        await deleteMessage(message);
+      }
+    }
+  }
+
   async function runOnce(): Promise<BatchCounts> {
     const messages = await queue.receive(BATCH_SIZE, waitSeconds);
     if (messages.length === 0) {
@@ -108,31 +139,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
       }
     }
     if (valid.length > 0) {
-      // Each event's Svix calls run in its process span, so each call is a child client span.
-      const spans = new Map<EventDetail, EventSpan>(
-        valid.map(({ message, event }) => [event, startProcessSpan(event, message.traceHeader)]),
-      );
-      let results: SendResult[];
-      try {
-        // The sender returns one result per event, in input order.
-        results = await sender.sendBatch(
-          valid.map((entry) => entry.event),
-          (event, work) => spans.get(event)?.run(work) ?? work(),
-        );
-      } catch (error) {
-        for (const span of spans.values()) span.end(true);
-        throw error;
-      }
-      for (const [index, { message, event }] of valid.entries()) {
-        const outcome: SendOutcome = results[index]?.outcome ?? 'failed';
-        counts[outcome] += 1;
-        spans.get(event)?.end(outcome === 'failed');
-        if (outcome === 'failed') {
-          logger.error({ id: event.id, type: event.type }, 'dispatch failed, message kept for retry');
-        } else {
-          await deleteMessage(message);
-        }
-      }
+      await dispatch(valid, counts);
     }
     logger.info({ ...counts }, 'dispatch batch');
     return counts;
