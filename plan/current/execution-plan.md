@@ -70,7 +70,7 @@ The run adds no HTTP route, so it needs no OpenAPI spec. It adds these integrati
 
 | Interface | Direction | Operation | Feature |
 |-----------|-----------|-----------|---------|
-| OTLP/HTTP `POST {OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces` | each service to the collector | Protobuf span export from the OTLP/HTTP exporter | REQ-801 |
+| OTLP/HTTP `POST {OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces` | each service to the collector | OTLP JSON span export from the OTLP/HTTP exporter | REQ-801 |
 | Collector `otlphttp` export `POST {TRACE_SINK_URL}/v1/traces` | collector to the test sink | OTLP JSON, with no compression | REQ-805 |
 | EventBridge `PutEvents` entry `TraceHeader` | `core-api` to EventBridge | The publish span's X-Ray header | REQ-802 |
 | SQS `ReceiveMessage` with `MessageSystemAttributeNames: ['AWSTraceHeader']` | dispatcher to SQS | Returns `Attributes.AWSTraceHeader` | REQ-802 |

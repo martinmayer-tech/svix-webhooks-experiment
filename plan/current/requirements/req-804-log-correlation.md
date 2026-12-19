@@ -17,7 +17,8 @@ As an operator, I find a request's log lines by its trace id, so that logs and t
 
 ## Functional Requirements
 
-- In `onRequest`, `tracingPlugin` replaces `request.log` with a child logger that binds `trace_id` and `span_id`.
+- `tracingPlugin` wraps the instance's child logger factory, which binds `trace_id` and `span_id` before Fastify writes `incoming request`. A service registers it with `await app.register(tracingPlugin)` before its routes.
+- A route declared before the plugin loaded keeps Fastify's factory. For it, `onRequest` replaces `request.log` and `reply.log` with a child logger that binds both fields, so its `incoming request` line holds neither.
 - `trace_id` holds the 32 lowercase hex digits of the server span's trace id. `span_id` holds its 16 lowercase hex digits.
 - Fastify's `incoming request` and `request completed` lines carry both fields. So does each line a route writes through `request.log`.
 - The plugin adds no other log field. It never logs a header, a query string, or a body.

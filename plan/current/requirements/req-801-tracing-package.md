@@ -32,9 +32,11 @@ As an operator, I set one OTLP endpoint, so that each service sends spans under 
   - the undici instrumentation, so each `fetch` call makes a client span and sends `traceparent`
 - `tracingPlugin` makes one server span per Fastify request. Its name is `{method} {route template}`, or `{method}` alone for an unmatched route. It continues an incoming `traceparent`. A 5xx reply sets the span status to error.
 - An export filter keeps only allowlisted span attributes. The allowlist holds `service.name`, `http.request.method`, `http.route`, `http.response.status_code`, `server.address`, `server.port`, `event.type`, `event.id`, and `svix.message.id`. No header, query string, body, token, or secret reaches a span.
-- `toXrayHeader(context)` writes `Root=1-{8 hex}-{24 hex};Parent={16 hex};Sampled=1`. `fromXrayHeader(text)` returns a span context, or `undefined` for a missing or malformed header.
+- `toXrayHeader(context)` writes `Root=1-{8 hex}-{24 hex};Parent={16 hex};Sampled=1`. `Sampled` follows the span's sampled flag, so an unsampled span writes `Sampled=0`. `fromXrayHeader(text)` returns a span context, or `undefined` for a missing or malformed header.
 - When an export fails, the package logs one warning that names the endpoint origin. Further failures in a row log nothing. A request never waits on or fails from an export.
+- Each export, with its retries, gives up after 1 s. The OTLP/HTTP exporter sends OTLP JSON.
 - `handle.shutdown()` flushes the open batch and resolves within 2 s, even when the collector is down.
+- A second `startTracing` with tracing on in the same process throws, until `shutdown()` of the first handle resolves.
 
 ## Acceptance Criteria
 
