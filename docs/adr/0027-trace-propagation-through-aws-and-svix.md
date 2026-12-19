@@ -1,7 +1,7 @@
 ---
 title: "ADR 0027: Trace propagation through EventBridge, SQS, and Svix"
 summary: "W3C trace context carries traces over HTTP. The X-Ray header rides on the PutEvents TraceHeader, and AWS copies it to the SQS AWSTraceHeader attribute. Svix carries no trace header, so the receiver joins the flow by event id and Svix message id."
-status: "proposed"
+status: "accepted"
 component: "tracing"
 version: "0.8.0"
 ---

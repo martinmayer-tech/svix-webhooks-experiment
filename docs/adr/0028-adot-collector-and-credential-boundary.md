@@ -1,7 +1,7 @@
 ---
 title: "ADR 0028: ADOT collector from Docker Hub, with export to AWS on the Mac only"
 summary: "The ADOT Collector v0.51.0 runs from Docker Hub with two configs in src/tracing/collector/. CI and the cloud session export to a test sink. Only the Mac guide exports to CloudWatch, with the Mac's own AWS profile."
-status: "proposed"
+status: "accepted"
 component: "tracing"
 version: "0.8.0"
 ---

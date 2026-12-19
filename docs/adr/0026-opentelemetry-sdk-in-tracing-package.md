@@ -1,7 +1,7 @@
 ---
 title: "ADR 0026: OpenTelemetry JS SDK in a shared tracing package"
 summary: "A new tracing workspace package starts the OpenTelemetry trace SDK, makes server spans with a hand-written Fastify plugin, and traces fetch through the undici instrumentation. Each of the six services imports it."
-status: "proposed"
+status: "accepted"
 component: "tracing"
 version: "0.8.0"
 ---
