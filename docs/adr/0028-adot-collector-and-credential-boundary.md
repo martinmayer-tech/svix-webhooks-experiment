@@ -20,13 +20,13 @@ The north star asks for ADOT exporting to Amazon CloudWatch. ADR-0001 held traci
 
 ## Decision
 
-- The collector image is `amazon/aws-otel-collector:v0.51.0` from Docker Hub, pinned by tag.
+- The collector image is `amazon/aws-otel-collector:v0.51.0` from Docker Hub. The guide, CI, and the system test pin it by tag and digest (P3 S-002 and S-003).
 - `src/tracing/collector/cloudwatch.yaml` holds the `otlp` receiver on `0.0.0.0:4318`, `batch`, and the `awsxray` exporter. A published Docker port reaches the container's own interface, not its loopback. The Mac guide publishes the port on `127.0.0.1` only, so nothing beyond the Mac reaches it. The region comes from `AWS_REGION`. It indexes `event.id` and `svix.message.id`.
 - `src/tracing/collector/test.yaml` holds the same receiver and `batch`. Its `otlp_http` exporter sends JSON with no compression to `${env:TRACE_SINK_URL}`. v0.51.0 logs `"otlphttp" alias is deprecated; use "otlp_http" instead` for the old name, so the configs use `otlp_http`.
 - CI runs the collector with `test.yaml` on the host network, as ADR-0019 does for Svix. The REQ-805 system test reads the sink.
 - The cloud session and CI never send to AWS. No config, script, or workflow reads an AWS key.
 - The agent never uses the session's AWS variables.
-- Only the Mac guide runs `cloudwatch.yaml`. The collector reads the Mac's own profile through a read-only `~/.aws` mount.
+- Only the Mac guide runs `cloudwatch.yaml`. The collector gets keys for one Mac profile through an env file from `aws configure export-credentials`. It mounts no `~/.aws` folder, so it sees no other profile (P3 S-002).
 
 ## Alternatives Considered
 

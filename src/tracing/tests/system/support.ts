@@ -31,7 +31,7 @@ export const SERVICE_NAMES = [
   'partner-site',
 ] as const;
 
-const COLLECTOR_IMAGE = 'amazon/aws-otel-collector:v0.51.0';
+const COLLECTOR_IMAGE = 'amazon/aws-otel-collector:v0.51.0@sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d';
 const COLLECTOR_CONTAINER = 'ravintio-req805-collector';
 const COLLECTOR_CONFIG = fileURLToPath(new URL('../../collector/test.yaml', import.meta.url));
 

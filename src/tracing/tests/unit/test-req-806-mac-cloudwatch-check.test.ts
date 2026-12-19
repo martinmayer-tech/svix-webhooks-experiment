@@ -116,22 +116,22 @@ describe('req-806-mac-cloudwatch-check: AC-1 guide section', () => {
 describe('req-806-mac-cloudwatch-check: AC-2 collector config', () => {
   it('runs the pinned image with the CloudWatch config', () => {
     const command = collectorCommand();
-    expect(command).toContain(IMAGE);
+    expect(command).toMatch(new RegExp(`${IMAGE.replace(/\./g, '\\.')}@sha256:[0-9a-f]{64} `));
     expect(command).toContain(`--name ${CONTAINER}`);
     expect(command).toMatch(/src\/tracing\/collector\/cloudwatch\.yaml:\/etc\/otel\/cloudwatch\.yaml:ro/);
     expect(command).toMatch(/--config \/etc\/otel\/cloudwatch\.yaml$/);
   });
 
-  it('publishes port 4318 on loopback only and mounts ~/.aws read-only', () => {
+  it('publishes port 4318 on loopback only and mounts no AWS folder', () => {
     const command = collectorCommand();
     expect(command).toContain('-p 127.0.0.1:4318:4318');
     expect(command).not.toMatch(/--network host|-p 4318|0\.0\.0\.0:4318:/);
-    expect(command).toContain('-v ~/.aws:/home/aoc/.aws:ro');
+    expect(command).not.toContain('.aws');
   });
 
-  it('passes AWS_PROFILE and AWS_REGION from the shell, with no value on the command line', () => {
+  it('hands over the one profile through an env file and AWS_REGION from the shell, with no value on the command line', () => {
     const command = collectorCommand();
-    expect(command).toMatch(/-e AWS_PROFILE(\s|$)/);
+    expect(command).toContain('--env-file <(aws configure export-credentials --profile "$AWS_PROFILE" --format env-no-export)');
     expect(command).toMatch(/-e AWS_REGION(\s|$)/);
     expect(command).not.toMatch(/-e AWS_(PROFILE|REGION)=|-e AWS_(ACCESS|SECRET|SESSION)/);
   });

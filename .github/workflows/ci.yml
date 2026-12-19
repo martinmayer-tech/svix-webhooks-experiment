@@ -89,11 +89,11 @@ jobs:
         # Until then an export would fail and retry, but no service sends spans before the sink is up.
         # It reads no AWS value: test.yaml exports to the sink only (ADR-0028).
         run: |
-          docker pull amazon/aws-otel-collector:v0.51.0
+          docker pull amazon/aws-otel-collector:v0.51.0@sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d
           docker run -d --name adot-collector --network host \
             -e TRACE_SINK_URL=http://127.0.0.1:4319 \
             -v "$GITHUB_WORKSPACE/src/tracing/collector/test.yaml:/etc/otel/test.yaml:ro" \
-            amazon/aws-otel-collector:v0.51.0 --config /etc/otel/test.yaml
+            amazon/aws-otel-collector:v0.51.0@sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d --config /etc/otel/test.yaml
           for attempt in $(seq 1 30); do
             if curl -s -o /dev/null -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:4318/v1/traces; then exit 0; fi
             sleep 2

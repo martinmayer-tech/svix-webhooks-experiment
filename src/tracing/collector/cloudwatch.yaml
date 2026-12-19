@@ -1,6 +1,6 @@
 # ADOT Collector config for the Mac guide only (ADR-0028). It takes OTLP/HTTP and sends to AWS X-Ray,
-# which CloudWatch reads. The region comes from AWS_REGION, and the credentials come from the Mac's own
-# profile through a read-only ~/.aws mount. No config in this repo holds an AWS key.
+# which CloudWatch reads. The region comes from AWS_REGION. The credentials come from one Mac profile,
+# through an env file the guide pipes in. No config in this repo holds an AWS key.
 receivers:
   otlp:
     protocols:

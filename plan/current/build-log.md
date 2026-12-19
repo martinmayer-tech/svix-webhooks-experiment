@@ -178,3 +178,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-806 (U5): P3 S-002 and S-003. The guide hands the collector one profile through an env file, and every collector run pins the image by digest (2026-12-19T13:43:07Z)

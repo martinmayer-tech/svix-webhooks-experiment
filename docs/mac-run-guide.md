@@ -618,7 +618,7 @@ The check needs these:
 - A profile for a test AWS account in `~/.aws`. If the profile uses IAM Identity Center, run `aws sso login` first.
 - Four terminals at the repo root.
 
-Each step names its command and its expected output. No step writes a key, token, or secret to a file. The collector reads the Mac profile through a read-only mount of `~/.aws` (ADR-0028). Replace `{profile}` and `{region}` with your own values.
+Each step names its command and its expected output. No step writes a key, token, or secret to a file. The collector gets keys for the one profile through an env file that the shell pipes in and never writes to disk (ADR-0028). It sees no other profile. The guide pins the image by digest. Replace `{profile}` and `{region}` with your own values.
 
 Inside its container the collector listens on all interfaces. Docker publishes its port on the Mac's `127.0.0.1` only.
 
@@ -639,7 +639,7 @@ The profile needs the actions of the Svix dispatch check, and these.
 
    ```sh
    export AWS_PROFILE={profile}
-   docker run -d --name ravintio-cloudwatch-collector -p 127.0.0.1:4318:4318 -v ~/.aws:/home/aoc/.aws:ro -v "$(pwd)/src/tracing/collector/cloudwatch.yaml:/etc/otel/cloudwatch.yaml:ro" -e AWS_PROFILE -e AWS_REGION -e AWS_SDK_LOAD_CONFIG=1 amazon/aws-otel-collector:v0.51.0 --config /etc/otel/cloudwatch.yaml
+   docker run -d --name ravintio-cloudwatch-collector -p 127.0.0.1:4318:4318 --env-file <(aws configure export-credentials --profile "$AWS_PROFILE" --format env-no-export) -v "$(pwd)/src/tracing/collector/cloudwatch.yaml:/etc/otel/cloudwatch.yaml:ro" -e AWS_REGION amazon/aws-otel-collector:v0.51.0@sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d --config /etc/otel/cloudwatch.yaml
    sleep 5
    docker logs ravintio-cloudwatch-collector 2>&1 | grep -o 'Everything is ready.'
    ```

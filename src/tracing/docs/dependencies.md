@@ -37,6 +37,6 @@ Each service's unit tests import `@svix-webhooks-experiment/tracing/testing`. Th
 
 | Service | Use |
 |---------|-----|
-| ADOT Collector v0.51.0, `amazon/aws-otel-collector:v0.51.0` from Docker Hub | Takes OTLP/HTTP on port 4318 (ADR-0028) |
+| ADOT Collector v0.51.0, `amazon/aws-otel-collector:v0.51.0` from Docker Hub, pinned by digest | Takes OTLP/HTTP on port 4318 (ADR-0028) |
 | Svix server | The system test sends a real delivery through it (ADR-0015) |
 | AWS X-Ray, shown in CloudWatch | The Mac guide only, with the Mac's own profile |
