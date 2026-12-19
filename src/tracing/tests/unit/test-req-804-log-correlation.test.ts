@@ -116,6 +116,28 @@ describe('req-804-log-correlation: AC-2 route lines carry the same ids', () => {
   });
 });
 
+describe('req-804-log-correlation: a plugin registered after the routes', () => {
+  it('still binds the ids from onRequest on, for the route line and the request completed line', async () => {
+    handle = startTracing('core-api', { OTEL_EXPORTER_OTLP_ENDPOINT: ENDPOINT }, { exporter: new InMemorySpanExporter() });
+    const lines: LogLine[] = [];
+    const app = Fastify({ logger: { level: 'info', stream: lineStream(lines) } });
+    apps.push(app);
+    app.get('/runs', async (request) => {
+      request.log.info('route ran');
+      return { ran: true };
+    });
+    // Not awaited, as a synchronous buildApp would do. The route keeps Fastify's own logger factory.
+    void app.register(tracingPlugin);
+
+    await app.inject({ method: 'GET', url: '/runs', headers: { traceparent: TRACEPARENT } });
+
+    expect(lineWith(lines, 'incoming request')).not.toHaveProperty('trace_id');
+    const completed = lineWith(lines, 'request completed');
+    expect(completed.trace_id).toBe(TRACE_ID);
+    expect(lineWith(lines, 'route ran')).toMatchObject({ trace_id: TRACE_ID, span_id: completed.span_id });
+  });
+});
+
 describe('req-804-log-correlation: AC-3 tracing off keeps today\'s lines', () => {
   it('writes lines with the same keys as an app without the plugin, and no trace_id or span_id', async () => {
     handle = startTracing('core-api', {});

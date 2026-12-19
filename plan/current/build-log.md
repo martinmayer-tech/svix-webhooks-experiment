@@ -109,3 +109,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1-tracing-package (2026-12-19T12:38:56Z)
 - GREEN: U1-tracing-package (2026-12-19T12:42:20Z)
 - Rework: REQ-801 (U1-tracing-package): the shutdown flush logged a second warning, and the REQ-804 AC-1 test read the in-memory exporter after shutdown cleared it (2026-12-19T12:42:20Z)
+- Improve: REQ-804: cycle 2: no change worth making (2026-12-19T12:44:32Z)
+- Improve: REQ-801: cycle 1: no change worth making (2026-12-19T12:44:32Z)
