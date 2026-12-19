@@ -154,6 +154,10 @@ export function createOutbox(options: OutboxOptions): Outbox {
       log.info({ sent: batch.length - failed.length, failed: failed.length }, 'event batch sent');
 
       const retry = dropSpent(failed);
+      if (stopped) {
+        // close() aborted this call after it logged the events left, so their spans end here.
+        for (const queued of retry) queued.span.end(true);
+      }
       if (retry.length > 0) {
         // Failed events go back to the head, so write order holds.
         queue.unshift(...retry);

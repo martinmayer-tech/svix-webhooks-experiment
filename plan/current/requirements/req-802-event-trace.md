@@ -30,6 +30,7 @@ As an operator, I follow one trace from a `core-api` request to the dispatcher's
 - A missing or malformed header starts a new trace. The message is still sent.
 - The Svix calls for one event run inside that event's process span context. The undici instrumentation makes each call a child client span.
 - The process span ends after the outcome. A `failed` outcome sets status error.
+- Each Svix message id the API returns becomes a `svix message created` event on the process span, with `svix.message.id`. One event fans out to many applications, so each id is its own span event.
 
 ## Acceptance Criteria
 
