@@ -55,3 +55,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): services keep no trace state. A restart starts fresh, and CloudWatch keeps the traces [source: agent] (2026-12-19T12:15:39Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-19T12:15:39Z)
 - Adoption mode: standard-iterative. Signal: seven components in src/ beside eight archives (2026-12-19T12:15:39Z)
+- P0 exchange (default): Q: does tracing need a collector to start? / A: no. A service starts tracing only when the operator sets OTEL_EXPORTER_OTLP_ENDPOINT, so current tests run unchanged [source: good practice] (2026-12-19T12:15:48Z)
