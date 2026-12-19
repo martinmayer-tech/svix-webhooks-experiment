@@ -118,3 +118,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: toXrayHeader writes Sampled from the span's sampled flag. REQ-801 now says so. (2026-12-19T12:45:24Z)
 - Deviation: tracingPlugin binds the log ids through the child logger factory, so a service awaits its register before routes. REQ-804 now says so. (2026-12-19T12:45:24Z)
 - Deviation: each export gives up after 1 s, and a second startTracing with tracing on throws. REQ-801 now says so. (2026-12-19T12:45:24Z)
+- In progress: U2-event-trace (2026-12-19T12:45:58Z)
+- In progress: U3-partner-services (2026-12-19T12:45:58Z)
