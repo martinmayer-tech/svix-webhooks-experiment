@@ -65,12 +65,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T12:17:40Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T12:32:14Z` |
+| Wall clock | `14` |
+| Wall clock (s) | `874` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -87,3 +87,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: @opentelemetry/id-generator-aws-xray 3.0.1 latest at registry.npmjs.org (2026-12-19T12:19:54Z)
 - Version: amazon/aws-otel-collector v0.51.0 latest at hub.docker.com (2026-12-19T12:20:06Z)
 - ADR ids: the counter held 0025, which ADR-0025 already used. The agent reserved 0025 to 0028 and wrote ADR-0026 to ADR-0028 (2026-12-19T12:31:37Z)
+- Done: P1 artifact set (content, primary, high). 6 requirements, ADR-0026 to ADR-0028, the tracing manifest, and the plan set (2026-12-19T12:32:14Z)
+- Consistency check: clean (2026-12-19T12:32:14Z)
+- Complete: P1 (2026-12-19T12:32:14Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T12:32:14Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
