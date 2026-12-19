@@ -216,6 +216,8 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
       span.serviceName === 'partner-receiver' && span.attributes['event.id'] === eventId,
     );
     expect(delivery.name).toBe('POST /webhooks');
+    // The receiver sets these attributes after its checks and replies 204 once it stores the delivery.
+    expect(delivery.attributes['http.response.status_code']).toBe(204);
     expect(delivery.attributes['svix.message.id']).toMatch(/^msg_/);
 
     const read = await callJson<{ data: unknown[] }>(`${localUrl(PORTS.bff)}/v1/webhooks`);

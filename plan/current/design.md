@@ -62,7 +62,7 @@
 - Shutdown: each service flushes the exporter on `SIGTERM` and `SIGINT` within 2 s.
 - Collector configs in `src/tracing/collector/`:
   - `cloudwatch.yaml`: `otlp` receiver on `127.0.0.1:4318`, `batch`, and the `awsxray` exporter with the region from `AWS_REGION`.
-  - `test.yaml`: the same receiver and `batch`, and an `otlphttp` exporter with JSON and no compression to `${env:TRACE_SINK_URL}`.
+  - `test.yaml`: the same receiver and `batch`, and an `otlp_http` exporter with JSON and no compression to `${env:TRACE_SINK_URL}`.
 - Tests:
   - Vitest for settings, the plugin, the header helpers, the outbox `TraceHeader`, the SQS attribute read, and the log binding.
   - A system test in `src/tracing/tests/system/` uses the Playwright runner. It starts the collector container, a sink, and all six services with the existing fakes and the real Svix server. It drives a product create, a Svix delivery, and a BFF read.

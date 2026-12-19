@@ -71,7 +71,7 @@ The run adds no HTTP route, so it needs no OpenAPI spec. It adds these integrati
 | Interface | Direction | Operation | Feature |
 |-----------|-----------|-----------|---------|
 | OTLP/HTTP `POST {OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces` | each service to the collector | OTLP JSON span export from the OTLP/HTTP exporter | REQ-801 |
-| Collector `otlphttp` export `POST {TRACE_SINK_URL}/v1/traces` | collector to the test sink | OTLP JSON, with no compression | REQ-805 |
+| Collector `otlp_http` export `POST {TRACE_SINK_URL}/v1/traces` | collector to the test sink | OTLP JSON, with no compression | REQ-805 |
 | EventBridge `PutEvents` entry `TraceHeader` | `core-api` to EventBridge | The publish span's X-Ray header | REQ-802 |
 | SQS `ReceiveMessage` with `MessageSystemAttributeNames: ['AWSTraceHeader']` | dispatcher to SQS | Returns `Attributes.AWSTraceHeader` | REQ-802 |
 | Collector `awsxray` exporter | collector to AWS X-Ray, shown in CloudWatch | `PutTraceSegments` with the Mac profile | REQ-806 |
@@ -101,7 +101,7 @@ flowchart LR
     B[partner-bff] -->|fetch with traceparent| R
     P[partner-portal] -->|fetch, client span| S
     C & D & P & R & B & Site[partner-site] -->|OTLP/HTTP| O[ADOT collector]
-    O -->|otlphttp JSON in CI| K[test sink]
+    O -->|otlp_http JSON in CI| K[test sink]
     O -->|awsxray on the Mac| CW[CloudWatch]
 ```
 
@@ -113,8 +113,8 @@ REQ-805 judges the export path by the Playwright exit code. Pass signal: exit 0.
 |------|--------|-----------|
 | Collector, sink, and six services run, and every check holds | exit 0 | REQ-805 AC-1 to AC-3 |
 | `TRACE_COLLECTOR_URL` unset | the config throws, exit non-zero | REQ-805 AC-3 |
-| Collector not running | no span reaches the sink, the wait times out, exit non-zero | REQ-805 AC-1 |
-| A service fails to start | Playwright `webServer` fails, exit non-zero | REQ-805 AC-1 |
+| Collector not running | the spec starts its own collector container. If it does not answer within 60 s, exit non-zero | REQ-805 AC-1 |
+| A service fails to start | the spec's `beforeAll` fails with the service output, exit non-zero | REQ-805 AC-1 |
 | The CI collector step fails | the step fails before `System API tests`, so the job fails | REQ-805 AC-3 |
 
 No launcher in the chain exits 0 when it cannot run the test.

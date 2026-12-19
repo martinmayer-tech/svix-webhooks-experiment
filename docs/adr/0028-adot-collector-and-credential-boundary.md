@@ -22,7 +22,7 @@ The north star asks for ADOT exporting to Amazon CloudWatch. ADR-0001 held traci
 
 - The collector image is `amazon/aws-otel-collector:v0.51.0` from Docker Hub, pinned by tag.
 - `src/tracing/collector/cloudwatch.yaml` holds the `otlp` receiver on `127.0.0.1:4318`, `batch`, and the `awsxray` exporter. The region comes from `AWS_REGION`. It indexes `event.id` and `svix.message.id`.
-- `src/tracing/collector/test.yaml` holds the same receiver and `batch`. Its `otlphttp` exporter sends JSON with no compression to `${env:TRACE_SINK_URL}`.
+- `src/tracing/collector/test.yaml` holds the same receiver and `batch`. Its `otlp_http` exporter sends JSON with no compression to `${env:TRACE_SINK_URL}`. v0.51.0 logs `"otlphttp" alias is deprecated; use "otlp_http" instead` for the old name, so the configs use `otlp_http`.
 - CI runs the collector with `test.yaml` on the host network, as ADR-0019 does for Svix. The REQ-805 system test reads the sink.
 - The cloud session and CI never send to AWS. No config, script, or workflow reads an AWS key.
 - The agent never uses the session's AWS variables.
