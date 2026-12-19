@@ -96,14 +96,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T12:32:14Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T13:34:10Z` |
+| Wall clock | `61` |
+| Wall clock (s) | `3716` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `4` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `4` |
 | Notes | `none` |
 - In progress: U1-tracing-package (2026-12-19T12:32:25Z)
 - RED: U1-tracing-package (2026-12-19T12:38:56Z)
@@ -160,3 +160,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5-living-docs (docs, primary, high, 2026-12-19T13:30:42Z)
 - Tests run: REQ-806: src/tracing/tests/unit/test-req-806-mac-cloudwatch-check.test.ts 19 passed, and the REQ-407, REQ-507, and REQ-606 guide tests 8, 13, and 13 passed. Workspace unit tests: 572 passed, 0 failed (2026-12-19T13:30:42Z)
 - Deviation: the six service manifests set domainKnowledgePath to plan/current. Ship rewrites plan/current links to the archive path (2026-12-19T13:30:43Z)
+- Parallel batches: 4. Batch 2 ran U2 and U3 in parallel. U1, U4, and U5 each ran alone, as the concurrency plan sets (2026-12-19T13:34:10Z)
+- Tests run: full suite: 641 passed, 0 failed. 572 unit and 69 system, with req-805 read p95 2.9 ms and export delay p95 340 ms (2026-12-19T13:34:10Z)
+- Complete: P2 (2026-12-19T13:34:10Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T13:34:10Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
