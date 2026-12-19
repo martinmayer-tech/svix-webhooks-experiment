@@ -145,3 +145,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: tracing gains recordDeliveryAttributes and a ./testing export, so no service imports OpenTelemetry (ADR-0026) (2026-12-19T13:01:15Z)
 - In progress: U4-system-trace-flow (2026-12-19T13:01:38Z)
 - RED: U4-system-trace-flow (2026-12-19T13:07:50Z)
+- GREEN: U4-system-trace-flow (2026-12-19T13:09:26Z)

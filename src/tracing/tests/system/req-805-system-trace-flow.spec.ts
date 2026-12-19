@@ -272,20 +272,21 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
   });
 
   test('req-805-system-trace-flow AC-3: no span holds a secret or an attribute outside the allowlist', async () => {
-    // The scan waits until every create's delivery span has arrived, so the whole run is in the sink.
+    // The scan waits until every create's process and delivery spans have arrived, so the whole run is in the sink.
     await waitFor(
       async () => {
         const held = await spans();
         const eventIds = held
           .filter((span) => span.name === 'publish product.created' && created.some((entry) => entry.traceId === span.traceId))
           .map((span) => span.attributes['event.id']);
-        const delivered = new Set(
-          held.filter((span) => span.serviceName === 'partner-receiver').map((span) => span.attributes['event.id']),
-        );
-        return eventIds.length === created.length && eventIds.every((id) => delivered.has(id));
+        const idsOf = (serviceName: string) =>
+          new Set(held.filter((span) => span.serviceName === serviceName).map((span) => span.attributes['event.id']));
+        const processed = idsOf('webhook-dispatcher');
+        const delivered = idsOf('partner-receiver');
+        return eventIds.length === created.length && eventIds.every((id) => processed.has(id) && delivered.has(id));
       },
       SPAN_WAIT_MS,
-      'the sink holds the delivery span of every create',
+      'the sink holds the process and delivery spans of every create',
     );
 
     const held = await spans();
