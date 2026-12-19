@@ -33,6 +33,7 @@
 | [ADR-0025](adr/0025-squash-merge-allow-rule.md) | Allow rule for the agent squash merge | accepted |
 | [ADR-0026](adr/0026-opentelemetry-sdk-in-tracing-package.md) | OpenTelemetry JS SDK in a shared tracing package | proposed |
 | [ADR-0027](adr/0027-trace-propagation-through-aws-and-svix.md) | Trace propagation through EventBridge, SQS, and Svix | proposed |
+| [ADR-0028](adr/0028-adot-collector-and-credential-boundary.md) | ADOT collector from Docker Hub, with export to AWS on the Mac only | proposed |
 
 ## Status key
 
