@@ -76,9 +76,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T05:31:17Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T05:34:42Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `205` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -90,3 +90,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-allow-rule (content, inline, none, 2026-12-19T05:31:49Z)
 - Deviation: the U1 edit landed at fc4297c in P0, before its RED. RED ran the check against origin/main, and GREEN against HEAD (2026-12-19T05:31:49Z)
 - Tests run: REQ-701: the settings check script, AC-1 and AC-2 pass at HEAD (2026-12-19T05:31:49Z)
+- Tests run: full suite: 559 passed, 0 failed (2026-12-19T05:34:42Z)
+- Complete: P2 (2026-12-19T05:34:42Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T05:34:42Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
