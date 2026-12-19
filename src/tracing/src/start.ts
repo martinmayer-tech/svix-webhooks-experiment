@@ -74,6 +74,29 @@ function startProvider(serviceName: string, settings: TracingOn, options: Tracin
 }
 
 /**
+ * Registers the provider, the async hooks context manager, the W3C and X-Ray propagators, and
+ * the undici instrumentation for the whole process. Returns the function that undoes it.
+ */
+function registerGlobals(provider: TracerProvider): () => void {
+  context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
+  propagation.setGlobalPropagator(
+    new CompositePropagator({ propagators: [new W3CTraceContextPropagator(), new AWSXRayPropagator()] }),
+  );
+  trace.setGlobalTracerProvider(provider);
+  const unregisterInstrumentations = registerInstrumentations({
+    tracerProvider: provider,
+    // No header becomes a span attribute. The export filter would drop one anyway.
+    instrumentations: [new UndiciInstrumentation({ headersToSpanAttributes: { requestHeaders: [], responseHeaders: [] } })],
+  });
+  return () => {
+    unregisterInstrumentations();
+    trace.disable();
+    propagation.disable();
+    context.disable();
+  };
+}
+
+/**
  * Starts tracing for one service from `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_DISABLED`, and
  * `OTEL_BSP_SCHEDULE_DELAY` in `env`. With tracing on, it registers the tracer provider, the
  * async hooks context manager, the W3C and X-Ray propagators, and the undici instrumentation.
@@ -94,26 +117,15 @@ export function startTracing(
   if (isStarted) throw new Error('Tracing has already started in this process.');
 
   const provider = startProvider(serviceName, settings, options);
-  context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
-  propagation.setGlobalPropagator(
-    new CompositePropagator({ propagators: [new W3CTraceContextPropagator(), new AWSXRayPropagator()] }),
-  );
-  trace.setGlobalTracerProvider(provider);
-  const unregisterInstrumentations = registerInstrumentations({
-    tracerProvider: provider,
-    instrumentations: [new UndiciInstrumentation({ headersToSpanAttributes: { requestHeaders: [], responseHeaders: [] } })],
-  });
+  const unregisterGlobals = registerGlobals(provider);
   isStarted = true;
 
   let stopping: Promise<void> | undefined;
   const stop = async (): Promise<void> => {
-    unregisterInstrumentations();
     // A failed flush is an export failure, which warnOnFailure has already reported once.
     const flushed = provider.shutdown().catch(() => undefined);
     await Promise.race([flushed, sleep(SHUTDOWN_BUDGET_MILLIS)]);
-    trace.disable();
-    propagation.disable();
-    context.disable();
+    unregisterGlobals();
     isStarted = false;
   };
   return {
