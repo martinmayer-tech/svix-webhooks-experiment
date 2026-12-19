@@ -1,3 +1,4 @@
+import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
 import { createConsumer } from './consumer.js';
 import { registerEventTypes } from './registry.js';
@@ -10,6 +11,15 @@ async function main(): Promise<void> {
   let settings: DispatcherSettings;
   try {
     settings = loadDispatcherSettings(process.env);
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exit(1);
+  }
+
+  // Tracing starts before the first Svix call, so the undici instrumentation sees every call.
+  let tracing: Tracing;
+  try {
+    tracing = startTracing('webhook-dispatcher', process.env);
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);
@@ -42,6 +52,8 @@ async function main(): Promise<void> {
     shuttingDown = true;
     await consumer.stop();
     await app.close();
+    // The consumer has stopped, so every process span has ended before the flush.
+    await tracing.shutdown();
     process.exit(0);
   };
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {

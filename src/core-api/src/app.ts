@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import { createAuthHook } from './auth.js';
 import { createInMemoryCategoryStore, type CategoryStore } from './categories.js';
 import { CONTRACT_PATH, loadContract, routeSchema, type Operation } from './contract.js';
@@ -50,6 +51,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const schemaFor: SchemaFor = (method, path) => routeSchema(contract, method, path);
 
   const app = Fastify({ logger: options.logger ?? false });
+  // The plugin loads before any hook or route, so every request line carries the trace ids (REQ-804).
+  await app.register(tracingPlugin);
   app.setValidatorCompiler(contractValidator);
   const events =
     options.events ?? (options.publisher ? createEventSink(options.publisher, app.log) : createNoopSink());

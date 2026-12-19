@@ -12,6 +12,8 @@ export interface RecordedEntry {
   DetailType: string;
   Detail: string;
   EventBusName: string;
+  /** The X-Ray header the entry carried, when it carried one (ADR-0027). */
+  TraceHeader?: string;
   /** Milliseconds since the Unix epoch, from `Date.now()` in the fake process. */
   receivedAt: number;
 }
@@ -56,6 +58,10 @@ function checkPutEvents(body: unknown): string | undefined {
         return `Entries.${index}.${field} must be a non-empty string.`;
       }
     }
+    const traceHeader = (entry as Record<string, unknown>)['TraceHeader'];
+    if (traceHeader !== undefined && typeof traceHeader !== 'string') {
+      return `Entries.${index}.TraceHeader must be a string.`;
+    }
   }
   return undefined;
 }
@@ -97,8 +103,16 @@ export function createFakeEventBridge(): Server {
     const entries = (body as { Entries: Omit<RecordedEntry, 'EventId' | 'receivedAt'>[] }).Entries;
     const ids = entries.map((entry) => {
       const EventId = randomUUID();
-      const { Source, DetailType, Detail, EventBusName } = entry;
-      recorded.push({ EventId, Source, DetailType, Detail, EventBusName, receivedAt });
+      const { Source, DetailType, Detail, EventBusName, TraceHeader } = entry;
+      recorded.push({
+        EventId,
+        Source,
+        DetailType,
+        Detail,
+        EventBusName,
+        ...(TraceHeader === undefined ? {} : { TraceHeader }),
+        receivedAt,
+      });
       return { EventId };
     });
     send(response, 200, { FailedEntryCount: 0, Entries: ids }, JSON_1_1);

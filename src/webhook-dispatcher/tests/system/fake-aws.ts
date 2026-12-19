@@ -24,6 +24,8 @@ interface QueuedMessage {
   visibleAt: number;
   receiptHandle?: string;
   receiveCount: number;
+  /** The `PutEvents` entry's `TraceHeader`, returned as the `AWSTraceHeader` system attribute. */
+  traceHeader?: string;
 }
 
 function send(response: ServerResponse, status: number, body: unknown, contentType = 'application/json'): void {
@@ -46,20 +48,33 @@ function md5(text: string): string {
   return createHash('md5').update(text, 'utf8').digest('hex');
 }
 
+/** True when a receive names `AWSTraceHeader` or `All` in `MessageSystemAttributeNames`, as AWS reads it. */
+function asksForTraceHeader(names: unknown): boolean {
+  return Array.isArray(names) && (names.includes('AWSTraceHeader') || names.includes('All'));
+}
+
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Builds the fake. The queue lives in memory. */
 export function createFakeAws(): Server {
   const queue: QueuedMessage[] = [];
 
-  function enqueue(body: string): QueuedMessage {
+  function enqueue(body: string, traceHeader?: string): QueuedMessage {
     const now = Date.now();
-    const message: QueuedMessage = { MessageId: randomUUID(), Body: body, enqueuedAt: now, visibleAt: now, receiveCount: 0 };
+    const message: QueuedMessage = {
+      MessageId: randomUUID(),
+      Body: body,
+      enqueuedAt: now,
+      visibleAt: now,
+      receiveCount: 0,
+      ...(traceHeader === undefined ? {} : { traceHeader }),
+    };
     queue.push(message);
     return message;
   }
 
   // An EventBridge rule with an SQS target sends the whole event, not just its Detail.
+  // AWS copies the entry's TraceHeader to the message's AWSTraceHeader attribute (ADR-0027).
   function ruleTarget(entry: Record<string, string>, account: string, region: string): void {
     if (entry['Source'] !== 'core-api') return;
     enqueue(
@@ -74,6 +89,7 @@ export function createFakeAws(): Server {
         resources: [],
         detail: JSON.parse(entry['Detail'] ?? 'null') as unknown,
       }),
+      entry['TraceHeader'],
     );
   }
 
@@ -89,6 +105,10 @@ export function createFakeAws(): Server {
           awsError(response, JSON_1_1, 400, 'ValidationException', `Entries.${field} must be a non-empty string.`);
           return;
         }
+      }
+      if (entry['TraceHeader'] !== undefined && typeof entry['TraceHeader'] !== 'string') {
+        awsError(response, JSON_1_1, 400, 'ValidationException', 'Entries.TraceHeader must be a string.');
+        return;
       }
     }
     for (const entry of entries as Record<string, string>[]) ruleTarget(entry, '000000000000', 'eu-west-2');
@@ -119,11 +139,15 @@ export function createFakeAws(): Server {
       await sleep(POLL_STEP_MS);
       taken = takeVisible(max);
     }
+    const withTraceHeader = asksForTraceHeader(body['MessageSystemAttributeNames']);
     const Messages = taken.map((message) => ({
       MessageId: message.MessageId,
       ReceiptHandle: message.receiptHandle,
       MD5OfBody: md5(message.Body),
       Body: message.Body,
+      ...(withTraceHeader && message.traceHeader !== undefined
+        ? { Attributes: { AWSTraceHeader: message.traceHeader } }
+        : {}),
     }));
     send(response, 200, Messages.length > 0 ? { Messages } : {}, JSON_1_0);
   }

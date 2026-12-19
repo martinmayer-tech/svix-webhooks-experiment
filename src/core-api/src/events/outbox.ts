@@ -1,4 +1,5 @@
 import type { ApiEvent } from '@svix-webhooks-experiment/api-events';
+import { startPublishSpan, type EventSpan } from '@svix-webhooks-experiment/tracing';
 import type { PutEventsClient, PutEventsEntry, PutEventsResult } from './client.js';
 import type { EventSink } from './sink.js';
 
@@ -27,10 +28,11 @@ export type Outbox = EventSink & {
   size(): number;
 };
 
-/** An event in the outbox and the number of `PutEvents` calls that carried it. */
+/** An event in the outbox, the number of `PutEvents` calls that carried it, and its publish span. */
 interface QueuedEvent {
   event: ApiEvent;
   tries: number;
+  span: EventSpan;
 }
 
 // An unref'd timer never keeps the process alive on its own.
@@ -84,11 +86,13 @@ export function createOutbox(options: OutboxOptions): Outbox {
   let closing = false;
   let stopped = false;
 
-  const toEntry = ({ event }: QueuedEvent): PutEventsEntry => ({
+  // Each try sends the same header, so a retried entry stays in the trace of its first try.
+  const toEntry = ({ event, span }: QueuedEvent): PutEventsEntry => ({
     Source: 'core-api',
     DetailType: event.type,
     Detail: JSON.stringify(event),
     EventBusName: busName,
+    ...(span.xrayHeader === '' ? {} : { TraceHeader: span.xrayHeader }),
   });
 
   /** One `PutEvents` call. A call that runs past `callTimeoutMs` is aborted and counts as thrown. */
@@ -125,6 +129,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
       }
       const { id: eventId, type: eventType } = queued.event;
       log.error({ eventId, eventType }, `event dropped after ${maxTries} tries`);
+      queued.span.end(true);
       return false;
     });
   }
@@ -143,6 +148,9 @@ export function createOutbox(options: OutboxOptions): Outbox {
         queued.tries += 1;
       }
       const failed = await sendBatch(batch);
+      for (const queued of batch) {
+        if (!failed.includes(queued)) queued.span.end();
+      }
       log.info({ sent: batch.length - failed.length, failed: failed.length }, 'event batch sent');
 
       const retry = dropSpent(failed);
@@ -192,9 +200,11 @@ export function createOutbox(options: OutboxOptions): Outbox {
             { eventId: oldest.event.id, eventType: oldest.event.type },
             'event outbox full, oldest event dropped',
           );
+          oldest.span.end(true);
         }
       }
-      queue.push({ event, tries: 0 });
+      // The publish span starts here, under the request span that is active in the route.
+      queue.push({ event, tries: 0, span: startPublishSpan(event) });
       kick();
     },
 
@@ -215,6 +225,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
       inFlight?.abort();
       if (queue.length > 0) {
         log.error({ dropped: queue.length }, 'event outbox closed with events left');
+        for (const queued of queue) queued.span.end(true);
       }
     },
   };

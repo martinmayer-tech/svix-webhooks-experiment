@@ -1,12 +1,15 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { validateEvent } from '@svix-webhooks-experiment/api-events';
-import type { Sender, SendOutcome } from './sender.js';
+import { startProcessSpan, type EventSpan } from '@svix-webhooks-experiment/tracing';
+import type { Sender, SendOutcome, SendResult } from './sender.js';
 import type { EventDetail, Logger } from './types.js';
 
 export interface QueueMessage {
   messageId: string;
   receiptHandle: string;
   body: string;
+  /** The SQS `AWSTraceHeader` attribute, when the message carries one. */
+  traceHeader?: string;
 }
 
 export interface QueueApi {
@@ -105,11 +108,25 @@ export function createConsumer(options: ConsumerOptions): Consumer {
       }
     }
     if (valid.length > 0) {
-      // The sender returns one result per event, in input order.
-      const results = await sender.sendBatch(valid.map((entry) => entry.event));
+      // Each event's Svix calls run in its process span, so each call is a child client span.
+      const spans = new Map<EventDetail, EventSpan>(
+        valid.map(({ message, event }) => [event, startProcessSpan(event, message.traceHeader)]),
+      );
+      let results: SendResult[];
+      try {
+        // The sender returns one result per event, in input order.
+        results = await sender.sendBatch(
+          valid.map((entry) => entry.event),
+          (event, work) => spans.get(event)?.run(work) ?? work(),
+        );
+      } catch (error) {
+        for (const span of spans.values()) span.end(true);
+        throw error;
+      }
       for (const [index, { message, event }] of valid.entries()) {
         const outcome: SendOutcome = results[index]?.outcome ?? 'failed';
         counts[outcome] += 1;
+        spans.get(event)?.end(outcome === 'failed');
         if (outcome === 'failed') {
           logger.error({ id: event.id, type: event.type }, 'dispatch failed, message kept for retry');
         } else {
