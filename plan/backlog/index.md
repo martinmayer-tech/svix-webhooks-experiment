@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "13 backlog entries across 4 themes."
+summary: "14 backlog entries across 4 themes."
 ---
 # Backlog index
 
@@ -36,5 +36,6 @@ summary: "13 backlog entries across 4 themes."
 |----|-------|----------|--------|-------|
 | 0000040 | Harden the partner portal before production | medium | open | 2026-12-12 |
 | 0000042 | Harden the partner receiver and BFF before production | medium | open | 2026-12-13 |
+| 0000045 | Harden the tracing package before production | medium | open | 2026-12-19 |
 | 0000029 | Rate limit core-api | low | open | 2026-12-07 |
 | 0000043 | Harden the partner site before production | low | open | 2026-12-15 |
