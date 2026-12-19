@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T12:10:50Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T12:17:30Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `400` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -56,3 +56,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured. (2026-12-19T12:15:39Z)
 - Adoption mode: standard-iterative. Signal: seven components in src/ beside eight archives (2026-12-19T12:15:39Z)
 - P0 exchange (default): Q: does tracing need a collector to start? / A: no. A service starts tracing only when the operator sets OTEL_EXPORTER_OTLP_ENDPOINT, so current tests run unchanged [source: good practice] (2026-12-19T12:15:48Z)
+- Version: 0.8.0, a minor bump from 0.7.0. tracing starts at 0.8.0, and each changed service moves to 0.8.0 (2026-12-19T12:17:30Z)
+- Design confirmed: agent (2026-12-19T12:17:30Z)
+- Complete: P0 (2026-12-19T12:17:30Z)
