@@ -1,0 +1,114 @@
+# RAVINTIO Component Manifest
+id: "tracing"
+name: "Tracing"
+feature: "0000024-adot-cloudwatch-tracing"
+version: "0.8.0"
+status: "active"
+type: "library"
+domain: "observability"
+summary: "Starts the OpenTelemetry trace SDK for one service, makes Fastify server spans, and holds the ADOT collector configs."
+systemContext: "Each of the six services imports it and calls startTracing at start. Spans go over OTLP/HTTP to an ADOT collector, which exports to a test sink in CI and to CloudWatch on the Mac (ADR-0026, ADR-0028)."
+responsibilities:
+  - "Read OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, and stop the start on a bad value"
+  - "Start no SDK when the endpoint is unset or tracing is disabled"
+  - "Start the tracer provider with service.name, the X-Ray id generator, the batch processor, and the OTLP/HTTP exporter"
+  - "Register the W3C and X-Ray propagators and the undici instrumentation"
+  - "Make one server span per Fastify request and bind trace_id and span_id to the request logger"
+  - "Keep only allowlisted span attributes before export"
+  - "Read and write the X-Ray trace header"
+  - "Log one warning per run of failed exports, and flush on shutdown within 2 s"
+  - "Hold the collector configs test.yaml and cloudwatch.yaml"
+exceptions:
+  - "Must not hold or read an AWS credential"
+  - "Must not record a header, query string, body, token, or secret on a span"
+  - "Must not fail or delay a request because an export fails"
+purpose:
+  notResponsibleFor:
+    - "Building events or the PutEvents entry, which core-api owns"
+    - "Reading SQS messages and calling Svix, which webhook-dispatcher owns"
+    - "Checking deliveries and the receiver span attributes, which partner-receiver owns"
+    - "Storing or showing traces, which the ADOT collector and CloudWatch own"
+    - "Metrics, log export, and browser spans"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  # The library has no HTTP API. Its contract is its exports and the OTLP/HTTP export.
+  # Exported functions use type event, as api-events does for validateEvent.
+  apiSpec: "none"
+  inputs:
+    - name: "startTracing(serviceName, env)"
+      type: "event"
+      description: "Starts tracing for one service from the three OTEL_ variables, and returns a handle with shutdown()"
+    - name: "tracingPlugin"
+      type: "event"
+      description: "A Fastify plugin that makes the server span and binds trace_id and span_id"
+    - name: "fromXrayHeader(text)"
+      type: "event"
+      description: "Reads an X-Ray trace header into a span context"
+  outputs:
+    - name: "POST {OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces"
+      type: "http"
+      description: "OTLP/HTTP span export to the ADOT collector"
+    - name: "toXrayHeader(context)"
+      type: "event"
+      description: "Writes Root=1-{8 hex}-{24 hex};Parent={16 hex};Sampled=1"
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "The SDK start, the settings check, the plugin, the export filter, and the X-Ray header helpers"
+    - "The collector configs, the system test through a real collector, and the test sink"
+    - "Unit tests and docs"
+  outOfScope:
+    - "Metrics and log export to CloudWatch"
+    - "Trace context through Svix (ADR-0027)"
+    - "Browser spans and tracing inside the Svix server"
+    - "Any export to AWS from CI or the cloud session (ADR-0028)"
+  deferred: []
+risk:
+  level: "medium"
+  items:
+    - "0000024 R-001 a span leaks a token, secret, query string, or payload value"
+    - "0000024 R-002 the agent uses the session's AWS variables"
+    - "0000024 R-006 the OpenTelemetry packages drift apart"
+    - "0000024 R-007 ESM module patching fails under tsx"
+    - "0000024 R-010 a collector outage floods the logs"
+quality:
+  # Test counts, not line coverage. The repo has no coverage tool. P2 fills the counts.
+  testCoverage:
+    unit: 0
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks: []
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/current"
+metadata:
+  createdAt: "2026-12-19T12:26:58Z"
+  updatedAt: "2026-12-19T12:26:58Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-plan"
+  tool: "claude-code"
+  model: "primary tier"
