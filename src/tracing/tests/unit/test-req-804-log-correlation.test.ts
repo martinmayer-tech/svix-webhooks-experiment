@@ -43,6 +43,14 @@ async function appWith(options: { plugin: boolean; lines: LogLine[] }): Promise<
   return app;
 }
 
+async function waitFor(check: () => boolean, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error(`condition not met within ${timeoutMs} ms`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
 function lineWith(lines: LogLine[], msg: string): LogLine {
   const line = lines.find((each) => each.msg === msg);
   if (line === undefined) throw new Error(`no "${msg}" line in ${JSON.stringify(lines)}`);
@@ -58,12 +66,13 @@ afterEach(async () => {
 describe('req-804-log-correlation: AC-1 request lines carry the ids', () => {
   it('puts the traceparent trace id and the server span id on both request lines', async () => {
     const exporter = new InMemorySpanExporter();
-    handle = startTracing('core-api', { OTEL_EXPORTER_OTLP_ENDPOINT: ENDPOINT }, { exporter });
+    handle = startTracing('core-api', { OTEL_EXPORTER_OTLP_ENDPOINT: ENDPOINT, OTEL_BSP_SCHEDULE_DELAY: '10' }, { exporter });
     const lines: LogLine[] = [];
     const app = await appWith({ plugin: true, lines });
 
     await app.inject({ method: 'GET', url: '/health', headers: { traceparent: TRACEPARENT } });
-    await handle.shutdown();
+    // The in-memory exporter clears its spans on shutdown, so the test waits for the batch instead.
+    await waitFor(() => exporter.getFinishedSpans().length > 0, 2000);
 
     const [span] = exporter.getFinishedSpans();
     expect(span).toBeDefined();

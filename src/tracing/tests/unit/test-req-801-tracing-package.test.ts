@@ -236,6 +236,19 @@ describe('req-801-tracing-package: AC-2 server span with the allowlist', () => {
     }
   });
 
+  it('keeps the server span active in a handler that runs after a parsed body', async () => {
+    const app = await appWith({ plugin: true });
+    app.post('/events', async (request) => {
+      trace.getActiveSpan()?.setAttribute('event.id', (request.body as { id: string }).id);
+      return { ok: true };
+    });
+    await app.inject({ method: 'POST', url: '/events', payload: { id: 'evt-1' } });
+    await handle?.shutdown();
+
+    const [span] = sink!.spans().filter((each) => each.kind === SERVER_SPAN_KIND);
+    expect(span).toMatchObject({ name: 'POST /events', attributes: { 'event.id': 'evt-1' } });
+  });
+
   it('names a span for an unmatched route by its method alone', async () => {
     const app = await appWith({ plugin: true });
     const reply = await app.inject({ method: 'GET', url: '/no-such-route' });
