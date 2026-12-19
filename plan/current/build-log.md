@@ -137,3 +137,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-803: src/partner-portal/tests/unit/test-req-803-partner-services.test.ts, src/partner-receiver/tests/unit/test-req-803-partner-services.test.ts, src/partner-bff/tests/unit/test-req-803-partner-services.test.ts, src/partner-site/tests/unit/test-req-803-partner-services.test.ts (2026-12-19T12:57:32Z)
 - Deviation: the receiver imports @opentelemetry/api through the tracing package, not its own manifest. REQ-803 and the receiver quirks now say so. (2026-12-19T12:57:32Z)
 - Deviation: each partner buildApp stays synchronous and declares its routes in a plugin after tracingPlugin. REQ-803 now says so. (2026-12-19T12:57:32Z)
+- Rework: REQ-803 (U3-partner-services): the receiver and four tests imported OpenTelemetry packages their manifests omit, against ADR-0026 (2026-12-19T12:59:00Z)
+- RED: U3-partner-services (2026-12-19T12:59:00Z)
