@@ -122,3 +122,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - In progress: U3-partner-services (2026-12-19T12:45:58Z)
 - RED: U2-event-trace (2026-12-19T12:51:23Z)
 - GREEN: U2-event-trace (2026-12-19T12:52:50Z)
+- RED: U3-partner-services (2026-12-19T12:53:08Z)
