@@ -35,3 +35,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone of cb41776. Output at the scratchpad file baseline-0000024.log (2026-12-19T12:15:38Z)
+- Baseline: 493 unit and 66 system tests passed, exit 0. No failures (2026-12-19T12:15:38Z)
+- Backlog: 0000015 pulled in. Trace ids in logs join the brief. Its Kafka and Jaeger parts are moot under the north star (2026-12-19T12:15:38Z)
+- Backlog: 0000017 stays for row 10. 0000011 stays outside the roadmap. 0000030 and 0000038 need a pack change (2026-12-19T12:15:38Z)
+- Backlog: 0000029, 0000031 to 0000033, 0000037, 0000039, 0000040, 0000042, and 0000043 stay for the test rounds (ADR-0016) (2026-12-19T12:15:38Z)
+- Backlog review: 13 entries older than 5 days. Each still applies, so each stays (2026-12-19T12:15:38Z)
+- P0 exchange (problem): Q: what gap does row 9 close? / A: no service emits traces. The north star asks for ADOT to CloudWatch with traces from six services [source: plan/north-star.md] (2026-12-19T12:15:38Z)
+- P0 exchange (instrumentation): Q: how does each service make spans? / A: a shared tracing package starts the OpenTelemetry SDK and a Fastify plugin makes server spans. Undici instrumentation traces fetch [source: good practice, ADR-0009] (2026-12-19T12:15:38Z)
+- P0 exchange (propagation): Q: how does one trace cross EventBridge and SQS? / A: core-api sets the PutEvents TraceHeader in X-Ray format. AWS copies it to the SQS AWSTraceHeader attribute, and the dispatcher reads it [source: AWS EventBridge docs] (2026-12-19T12:15:38Z)
+- P0 exchange (Svix gap): Q: how does the receiver join the flow? / A: Svix sends no caller trace header. The dispatcher and receiver spans both carry event.id and the Svix message id [source: agent] (2026-12-19T12:15:38Z)
+- P0 exchange (collector): Q: how does the cloud prove the collector path? / A: a real ADOT collector exports through otlphttp to a test sink. The Mac guide runs the awsxray exporter to CloudWatch [source: ADR-0001, quality bar] (2026-12-19T12:15:38Z)
+- P0 exchange (credentials): Q: may the agent use the session AWS variables? / A: no. CLAUDE.md hard limit 6 forbids it. Only the Mac guide sends to CloudWatch [source: CLAUDE.md] (2026-12-19T12:15:38Z)
+- P0 exchange (NFR): Q: what targets? / A: with tracing on, the core-api read p95 stays under 100 ms. Spans reach the sink within 5 s at p95 [source: NFR-001, agent] (2026-12-19T12:15:38Z)
+- P0 exchange (size): Q: does row 9 fit the 8-point budget? / A: yes, at 8 points over five stories [source: product.yml releaseSize medium] (2026-12-19T12:15:38Z)
+- Scope Lock (happy path): a product create yields one trace from core-api through the dispatcher. The receiver span shares its event.id [source: agent] (2026-12-19T12:15:38Z)
+- Scope Lock (first-run path): with no OTLP endpoint set, each service starts as today and sends no span [source: agent] (2026-12-19T12:15:39Z)
+- Scope Lock (error path): when the collector is down, requests still succeed and the exporter drops spans with one warning [source: agent] (2026-12-19T12:15:39Z)
+- Scope Lock (cross-session continuity): services keep no trace state. A restart starts fresh, and CloudWatch keeps the traces [source: agent] (2026-12-19T12:15:39Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-19T12:15:39Z)
+- Adoption mode: standard-iterative. Signal: seven components in src/ beside eight archives (2026-12-19T12:15:39Z)

@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "14 backlog entries across 4 themes."
+summary: "13 backlog entries across 4 themes."
 ---
 # Backlog index
 
@@ -11,7 +11,6 @@ summary: "14 backlog entries across 4 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000011 | Consumer client that calls the REST API | medium | open | 2026-12-04 |
-| 0000015 | End-to-end tracing and correlated logging | medium | open | 2026-12-04 |
 | 0000017 | System API tests that prove the full flow | medium | open | 2026-12-04 |
 
 ## pack
