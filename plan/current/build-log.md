@@ -86,3 +86,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: @opentelemetry/propagator-aws-xray 3.0.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
 - Version: @opentelemetry/id-generator-aws-xray 3.0.1 latest at registry.npmjs.org (2026-12-19T12:19:54Z)
 - Version: amazon/aws-otel-collector v0.51.0 latest at hub.docker.com (2026-12-19T12:20:06Z)
+- ADR ids: the counter held 0025, which ADR-0025 already used. The agent reserved 0025 to 0028 and wrote ADR-0026 to ADR-0028 (2026-12-19T12:31:37Z)
