@@ -156,3 +156,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - In progress: U5-living-docs (2026-12-19T13:13:06Z)
 - RED: U5-living-docs (2026-12-19T13:19:28Z)
 - Deviation: cloudwatch.yaml listens on 0.0.0.0:4318 in the container, since a published port never reaches its loopback. The guide publishes 127.0.0.1 only. REQ-806, the design, and ADR-0028 now say so (2026-12-19T13:21:02Z)
+- GREEN: U5-living-docs (2026-12-19T13:29:23Z)
+- Done: U5-living-docs (docs, primary, high, 2026-12-19T13:30:42Z)
+- Tests run: REQ-806: src/tracing/tests/unit/test-req-806-mac-cloudwatch-check.test.ts 19 passed, and the REQ-407, REQ-507, and REQ-606 guide tests 8, 13, and 13 passed. Workspace unit tests: 572 passed, 0 failed (2026-12-19T13:30:42Z)
+- Deviation: the six service manifests set domainKnowledgePath to plan/current. Ship rewrites plan/current links to the archive path (2026-12-19T13:30:43Z)
