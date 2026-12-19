@@ -59,3 +59,30 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: 0.8.0, a minor bump from 0.7.0. tracing starts at 0.8.0, and each changed service moves to 0.8.0 (2026-12-19T12:17:30Z)
 - Design confirmed: agent (2026-12-19T12:17:30Z)
 - Complete: P0 (2026-12-19T12:17:30Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T12:17:40Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Version: @opentelemetry/api 1.10.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/sdk-trace 3.2.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/core 3.2.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/resources 3.2.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/context-async-hooks 3.2.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/semantic-conventions 1.45.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/exporter-trace-otlp-http 0.303.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/instrumentation 0.303.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/instrumentation-undici 0.37.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/propagator-aws-xray 3.0.0 latest at registry.npmjs.org (2026-12-19T12:19:53Z)
+- Version: @opentelemetry/id-generator-aws-xray 3.0.1 latest at registry.npmjs.org (2026-12-19T12:19:54Z)
+- Version: amazon/aws-otel-collector v0.51.0 latest at hub.docker.com (2026-12-19T12:20:06Z)
