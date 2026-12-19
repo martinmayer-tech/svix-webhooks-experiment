@@ -21,3 +21,5 @@ components:
     path: "src/partner-bff/component.yml"
   - id: "partner-site"
     path: "src/partner-site/component.yml"
+  - id: "tracing"
+    path: "src/tracing/component.yml"

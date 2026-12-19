@@ -23,6 +23,9 @@ flowchart LR
     Site[partner-site] --> A
     Br[Partner browser] --> Site
     Br --> B
+    C & D & W & R & B & Site --> T[tracing]
+    T --> K[ADOT collector]
+    K --> X[AWS X-Ray, shown in CloudWatch]
 ```
 
 ## Edges
@@ -46,3 +49,7 @@ flowchart LR
 | partner-site | api-events | Import | `EVENT_TYPES` |
 | Partner browser | partner-site | HTTP for the page, the script, and the config | `src/partner-site/openapi.yaml` |
 | Partner browser | partner-bff | REST that the site page sends from the site origin, with no credentials | `src/partner-bff/openapi.yaml` |
+| core-api, webhook-dispatcher, partner-portal, partner-receiver, partner-bff, partner-site | tracing | Import | `startTracing`, `tracingPlugin`, and the span helpers in `src/tracing/src/index.ts` |
+| tracing, inside each service | ADOT collector | OTLP JSON over HTTP, when `OTEL_EXPORTER_OTLP_ENDPOINT` holds a URL | `POST {endpoint}/v1/traces` |
+| ADOT collector | AWS X-Ray | `awsxray` exporter, on the Mac only | `src/tracing/collector/cloudwatch.yaml` |
+| core-api | Amazon EventBridge | `TraceHeader` on each `PutEvents` entry, with tracing on | The publish span's X-Ray header (ADR-0027) |
