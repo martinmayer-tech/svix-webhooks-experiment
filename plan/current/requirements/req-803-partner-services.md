@@ -18,13 +18,15 @@ As an operator, I see spans from the portal, the receiver, the BFF, and the site
 ## Functional Requirements
 
 - Each `server.ts` in `partner-portal`, `partner-receiver`, `partner-bff`, and `partner-site` calls `startTracing` with its component id before `buildApp`.
-- Each `buildApp` registers `tracingPlugin`. Each shutdown path calls `shutdown()` after `app.close()`.
+- Each `buildApp` registers `tracingPlugin`, then declares its routes in a plugin that shares the root scope, so `buildApp` stays synchronous. Each shutdown path calls `shutdown()` after `app.close()`.
 - A bad tracing value stops each start with exit code 1, as REQ-801 sets.
 - After the signature and schema checks pass, the receiver sets three attributes on the `POST /webhooks` server span:
   - `event.id` from the payload `id`
   - `event.type` from the payload `type`
   - `svix.message.id` from the `svix-id` header
 - A delivery that fails a check gets none of the three attributes. No unverified value reaches a span.
+- A repeat `svix-id` gets 204 before the schema check, so its span gets none of the three either.
+- The receiver reads the active span through `@opentelemetry/api`, which the tracing package pins and npm hoists. The receiver manifest does not name it.
 - The BFF's `fetch` to the receiver makes a client span and sends `traceparent`. The receiver's server span joins that trace.
 - The portal's Svix calls through the `svix` SDK make client spans under the portal request span.
 - No span holds the read token, the signing secret, a partner token, or the Svix token.

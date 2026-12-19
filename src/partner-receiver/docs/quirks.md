@@ -31,3 +31,11 @@ A `svix-id` already in the store gets 204 before the schema check runs. A repeat
 ## A wrong secret shows only 401
 
 A partner who copies the wrong signing secret sees 401 on every delivery. The reply never names the failed check. The partner compares `RECEIVER_SIGNING_SECRET` with the portal secret by hand.
+
+## A repeat delivery span carries no event attributes
+
+The receiver sets `event.id`, `event.type`, and `svix.message.id` on its `POST /webhooks` span only after the schema check passes. A repeat `svix-id` gets 204 before that check, so its span carries none of the three. Find a retry by its first delivery's `svix.message.id`.
+
+## The receiver imports the OpenTelemetry API through the tracing package
+
+The receiver calls `trace.getActiveSpan()` from `@opentelemetry/api`. Its manifest names only `@svix-webhooks-experiment/tracing`, which pins the API at 1.10.0, so npm hoists the one copy to the root. ADR-0026 says only the tracing package depends on OpenTelemetry. The REQ-803 unit tests in the four partner workspaces read `@opentelemetry/sdk-trace` and `@opentelemetry/api` the same way.
