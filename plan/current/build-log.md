@@ -169,13 +169,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T13:34:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T13:46:59Z` |
+| Wall clock | `12` |
+| Wall clock (s) | `769` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Rework: REQ-806 (U5): P3 S-002 and S-003. The guide hands the collector one profile through an env file, and every collector run pins the image by digest (2026-12-19T13:43:07Z)
+- Docs edit pass: a fresh subagent made 7 edits in 5 docs in 1 cycle, and prose-check exit 0 (2026-12-19T13:46:51Z)
+- Security review: a subagent found no Critical or High finding. P3 fixed S-002 and S-003, and backlog 0000045 holds the rest (2026-12-19T13:46:51Z)
+- Verification: every criterion verified by execution, apart from REQ-806 AC-3, which needs live AWS credentials (2026-12-19T13:46:51Z)
+- Tests run: full suite: 641 passed, 0 failed (2026-12-19T13:46:51Z)
+- Complete: P3 (2026-12-19T13:46:59Z)
