@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
+import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyServerOptions } from 'fastify';
 import type { SiteSettings } from './settings.js';
 
@@ -57,6 +58,18 @@ function registerErrorHandlers(app: FastifyInstance): void {
   );
 }
 
+/**
+ * Loads tracingPlugin, then declares the routes in a plugin that shares the root scope. Fastify
+ * builds a route's request logger from the factory in force when the route is declared, so the
+ * routes come after the plugin and the `incoming request` line carries the trace ids.
+ */
+function withTracing(app: FastifyInstance, declareRoutes: (app: FastifyInstance) => void): void {
+  void app.register(tracingPlugin);
+  void app.register(
+    Object.assign(async (scope: FastifyInstance) => declareRoutes(scope), { [Symbol.for('skip-override')]: true }),
+  );
+}
+
 /** Builds the site HTTP server. It serves the page, its script, and its config. */
 export function buildApp(options: AppOptions): FastifyInstance {
   const { bffOrigin } = options.settings;
@@ -79,15 +92,17 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const sendPage = (reply: FastifyReply, contentType: string, body: string) =>
     reply.header('content-security-policy', policy).type(contentType).send(body);
 
-  app.get('/health', async () => ({ status: 'ok' }));
+  withTracing(app, (app) => {
+    app.get('/health', async () => ({ status: 'ok' }));
 
-  app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
+    app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
 
-  app.get('/', async (_request, reply) => sendPage(reply, 'text/html; charset=utf-8', INDEX_HTML));
+    app.get('/', async (_request, reply) => sendPage(reply, 'text/html; charset=utf-8', INDEX_HTML));
 
-  app.get('/app.js', async (_request, reply) => sendPage(reply, 'text/javascript; charset=utf-8', APP_JS));
+    app.get('/app.js', async (_request, reply) => sendPage(reply, 'text/javascript; charset=utf-8', APP_JS));
 
-  app.get('/config.json', async () => config);
+    app.get('/config.json', async () => config);
+  });
 
   return app;
 }

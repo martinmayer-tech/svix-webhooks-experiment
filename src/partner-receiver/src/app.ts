@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { Writable } from 'node:stream';
+import { trace } from '@opentelemetry/api';
 import { EVENT_TYPES, validateEvent } from '@svix-webhooks-experiment/api-events';
+import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { Webhook } from 'svix';
 import { deliveryAuthOk, readTokenOk, singleHeader } from './auth.js';
@@ -248,6 +250,12 @@ function registerDeliveryRoute(
     if (store.has(svixId)) return reply.code(204).send();
 
     const payload = checkedPayload(raw);
+    // Only checked values reach the span: the verified svix-id and the schema-checked payload.
+    trace.getActiveSpan()?.setAttributes({
+      'event.id': payload.id,
+      'event.type': payload.type,
+      'svix.message.id': svixId,
+    });
     store.add(toStoredEvent(svixId, payload, now()));
     request.log.info({ svixId, eventType: payload.type }, 'delivery stored');
     return reply.code(204).send();
@@ -276,13 +284,27 @@ function registerReadRoutes(app: FastifyInstance, readToken: string, store: Even
   });
 }
 
+/**
+ * Loads tracingPlugin, then declares the routes in a plugin that shares the root scope. Fastify
+ * builds a route's request logger from the factory in force when the route is declared, so the
+ * routes come after the plugin and the `incoming request` line carries the trace ids.
+ */
+function withTracing(app: FastifyInstance, declareRoutes: (app: FastifyInstance) => void): void {
+  void app.register(tracingPlugin);
+  void app.register(
+    Object.assign(async (scope: FastifyInstance) => declareRoutes(scope), { [Symbol.for('skip-override')]: true }),
+  );
+}
+
 /** Builds the receiver HTTP server with one in-memory event store. */
 export function buildApp(options: AppOptions): FastifyInstance {
   const { settings } = options;
   const store = new EventStore(settings.maxEvents);
   const app = createServer(options);
-  registerPublicRoutes(app);
-  registerDeliveryRoute(app, settings, store, options.now ?? (() => new Date()));
-  registerReadRoutes(app, settings.readToken, store);
+  withTracing(app, (app) => {
+    registerPublicRoutes(app);
+    registerDeliveryRoute(app, settings, store, options.now ?? (() => new Date()));
+    registerReadRoutes(app, settings.readToken, store);
+  });
   return app;
 }
