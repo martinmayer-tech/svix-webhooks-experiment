@@ -61,7 +61,8 @@ function registerErrorHandlers(app: FastifyInstance): void {
 /**
  * Loads tracingPlugin, then declares the routes in a plugin that shares the root scope. Fastify
  * builds a route's request logger from the factory in force when the route is declared, so the
- * routes come after the plugin and the `incoming request` line carries the trace ids.
+ * routes come after the plugin and each request logger carries the trace ids. The site turns
+ * off the built-in request lines, so only lines written through `request.log` show them.
  */
 function withTracing(app: FastifyInstance, declareRoutes: (app: FastifyInstance) => void): void {
   void app.register(tracingPlugin);
