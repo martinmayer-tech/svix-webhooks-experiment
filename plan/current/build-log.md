@@ -35,3 +35,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone of fc4297c. Output at the scratchpad file baseline-0000044.log (2026-12-19T05:28:19Z)
+- Backlog: no entry serves row 8. Every entry stays for a later row or the test rounds (2026-12-19T05:28:19Z)
+- P0 exchange (problem): Q: what gap does row 8 close? / A: the permission prompt on each squash merge is a human gate. The north star has none [source: plan/north-star.md] (2026-12-19T05:28:19Z)
+- P0 exchange (scope): Q: how wide is the rule? / A: one command shape, the squash method on this repository's PRs [source: merge-guard] (2026-12-19T05:28:19Z)
+- P0 exchange (tracking): Q: how does a fresh clone get the rule? / A: git tracks .claude/settings.json through a negation rule in .gitignore [source: agent] (2026-12-19T05:28:19Z)
+- P0 exchange (size): Q: does row 8 fit the 8-point budget? / A: yes, at 1 point over one story [source: product.yml releaseSize] (2026-12-19T05:28:19Z)
+- Scope Lock (happy path): after a clean P3 and green CI, the agent squash-merges with no prompt [source: agent] (2026-12-19T05:28:19Z)
+- Scope Lock (first-run path): a fresh clone carries the tracked rule, and setup merges its hooks into it [source: agent] (2026-12-19T05:28:19Z)
+- Scope Lock (error path): if the session ignores repo allow rules, the prompt shows and the human grants the merge [source: agent] (2026-12-19T05:28:19Z)
+- Scope Lock (cross-session continuity): the rule lives in git, so every later session reads it [source: agent] (2026-12-19T05:28:19Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-19T05:28:19Z)
+- Adoption mode: standard-iterative. Signal: seven components in src/ beside seven archives (2026-12-19T05:28:19Z)
+- Version: 0.7.1, a patch bump from 0.7.0 (2026-12-19T05:28:19Z)
+- Deviation: .gitignore ignored all of .claude/, so the design gained .gitignore in its paths and ADR-0025 (2026-12-19T05:28:19Z)
+- Design confirmed: agent (2026-12-19T05:28:19Z)
