@@ -12,6 +12,22 @@
 | P3 Validate and Accept | 1 | primary | 1 | 97 | 0 |
 | P4 Ship | 0 | primary | 0 | 36 | 0 |
 
+- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
+
+# Build report - 0000044-squash-merge-allow-rule
+
+**Run speed:** standard
+
+## Phases
+
+| Phase | Agents | Model tier | Wall clock (min) | Wall clock (s) | Parallel batches |
+|-------|--------|------------|------------------|----------------|------------------|
+| P0 Discovery | 0 | primary | 3378 | 202716 | 0 |
+| P1 Plan | 0 | primary | 2 | 108 | 0 |
+| P2 Implement | 0 | primary | 3380 | 202827 | 0 |
+| P3 Validate and Accept | 1 | primary | 1 | 97 | 0 |
+| P4 Ship | 0 | primary | 0 | 36 | 0 |
+
 - The P0 and P2 times include a pause of about 2.3 days between sessions. Active work in this session took about 10 minutes.
 - The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
 
@@ -45,3 +61,22 @@ Stops: none. Rework: none.
 ## Inherited failures
 
 Inherited failures: none.
+
+## Workflow governance
+
+| Metric | Value | Threshold | Result |
+|--------|-------|-----------|--------|
+| Rework loops per requirement (highest) | 0 | 2 | ok |
+| `Blocked:` stops | 0 | 1 | ok |
+| Mid-pipeline design changes | 0 | 1 | ok |
+| Human corrections at gates | 0 | 2 | ok |
+| Longest CI run (seconds) | not measured | 420 | ok |
+
+Breaches: 0. The gate reports and does not block. Counts come from marker lines only.
+
+## Dispatch by class and tier
+
+| Class | Tier | Units | Rework |
+|-------|------|-------|--------|
+| content | inline | 1 | 0 |
+| unclassified | unclassified | 2 | 0 |
