@@ -26,7 +26,7 @@ As an operator, I see spans from the portal, the receiver, the BFF, and the site
   - `svix.message.id` from the `svix-id` header
 - A delivery that fails a check gets none of the three attributes. No unverified value reaches a span.
 - A repeat `svix-id` gets 204 before the schema check, so its span gets none of the three either.
-- The receiver reads the active span through `@opentelemetry/api`, which the tracing package pins and npm hoists. The receiver manifest does not name it.
+- The receiver sets its span attributes through `recordDeliveryAttributes` from the tracing package. No service imports an `@opentelemetry` package.
 - The BFF's `fetch` to the receiver makes a client span and sends `traceparent`. The receiver's server span joins that trace.
 - The portal's Svix calls through the `svix` SDK make client spans under the portal request span.
 - No span holds the read token, the signing secret, a partner token, or the Svix token.
