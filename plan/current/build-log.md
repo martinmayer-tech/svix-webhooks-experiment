@@ -154,3 +154,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: with no collector at TRACE_COLLECTOR_URL, the spec starts its own ADOT container and removes it by name. REQ-805 and the execution plan now say so (2026-12-19T13:12:21Z)
 - Deviation: the collector exporter is otlp_http, since v0.51.0 marks otlphttp as a deprecated alias. REQ-805, the design, the plan, and ADR-0028 now say so (2026-12-19T13:12:21Z)
 - In progress: U5-living-docs (2026-12-19T13:13:06Z)
+- RED: U5-living-docs (2026-12-19T13:19:28Z)
