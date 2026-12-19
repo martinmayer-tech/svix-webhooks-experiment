@@ -32,6 +32,7 @@
 | [ADR-0024](adr/0024-static-site-with-cross-origin-bff-calls.md) | Static site page with direct cross-origin BFF calls | accepted |
 | [ADR-0025](adr/0025-squash-merge-allow-rule.md) | Allow rule for the agent squash merge | accepted |
 | [ADR-0026](adr/0026-opentelemetry-sdk-in-tracing-package.md) | OpenTelemetry JS SDK in a shared tracing package | proposed |
+| [ADR-0027](adr/0027-trace-propagation-through-aws-and-svix.md) | Trace propagation through EventBridge, SQS, and Svix | proposed |
 
 ## Status key
 
