@@ -610,7 +610,7 @@ This clean-up replaces the clean-up of the receiver and BFF check.
 
 This check proves that the ADOT collector sends spans to AWS X-Ray, and that CloudWatch shows one trace across `core-api` and the dispatcher. The CI sink can't prove that.
 
-The check joins three checks. The [Svix dispatch check](#svix-dispatch-check) gives the real bus, rule, and queue. The [Partner receiver and BFF check](#partner-receiver-and-bff-check) and the [Partner site check](#partner-site-check) give the partner services. Each service sends spans to the collector on the Mac.
+The check joins three checks. The [Svix dispatch check](#svix-dispatch-check) gives the real EventBridge bus, rule, and SQS queues. The [Partner receiver and BFF check](#partner-receiver-and-bff-check) and the [Partner site check](#partner-site-check) give the partner services. Each service sends spans to the collector on the Mac.
 
 The check needs these:
 

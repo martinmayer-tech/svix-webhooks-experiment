@@ -31,7 +31,7 @@ npm test --workspace @svix-webhooks-experiment/tracing
 
 ## Run the system test
 
-The system test starts a test sink on port 4319, fake AWS on port 4030, and the six services on ports 3700 to 3705. It needs a real Svix server that may deliver to loopback.
+The system test starts a test sink on port 4319, fake AWS on port 4030, and the six services on ports 3700 to 3705. It needs a real Svix server that allows delivery to loopback.
 
 1. Start Svix as the [partner-receiver README](../../partner-receiver/docs/README.md) says.
 

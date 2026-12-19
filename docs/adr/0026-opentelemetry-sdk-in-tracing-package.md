@@ -30,9 +30,9 @@ The north star asks for traces from six services through ADOT. Each service is F
 - A hand-written Fastify plugin makes the server span from `onRequest` and `onResponse` hooks. It also binds `trace_id` and `span_id` to the request logger.
 - The undici instrumentation traces `fetch`. It hooks Node diagnostics channels, so it needs no module patching.
 - An export filter keeps allowlisted attributes only. The design list gains `server.address` and `server.port`, so a client span names its host.
-- Each export and the shutdown flush give up after 1 s, and `shutdown()` resolves within 2 s. A dead collector then never holds a stop.
+- Each export and the shutdown flush give up after 1 s, and `shutdown()` resolves within 2 s. A dead collector then never delays a service stop.
 - A second `startTracing` with tracing on throws. A process holds one global tracer provider, and a silent second start would replace it.
-- The package exports the event span helpers `startPublishSpan` and `startProcessSpan`, and `recordSvixMessageId` and `recordDeliveryAttributes`. So no service imports `@opentelemetry/api`.
+- The package exports the event span helpers `startPublishSpan` and `startProcessSpan`, and `recordSvixMessageId` and `recordDeliveryAttributes`. No service then needs to import `@opentelemetry/api`.
 - A `./testing` export gives the services' unit tests `SpanKind`, `InMemorySpanExporter`, and `ReadableSpan`. A tracing unit test fails if a service file imports an `@opentelemetry` package.
 
 ## Alternatives Considered

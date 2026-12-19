@@ -16,7 +16,7 @@ version: "0.8.0"
 
 ## Context
 
-One event crosses `core-api`, an EventBridge bus, an SQS queue, the dispatcher, Svix, and a partner receiver (ADR-0011, ADR-0013, ADR-0015). HTTP hops can carry a header. EventBridge takes an X-Ray header in the `PutEvents` `TraceHeader` field, and AWS copies it to the SQS `AWSTraceHeader` system attribute. Svix sends its own delivery headers and no caller trace header. CloudWatch reads traces through the `awsxray` exporter, which needs X-Ray trace ids.
+One event crosses `core-api`, an EventBridge bus, an SQS queue, the dispatcher, Svix, and a partner receiver (ADR-0011, ADR-0013, ADR-0015). HTTP hops can carry a header. EventBridge takes an X-Ray header in the `PutEvents` `TraceHeader` field, and AWS copies it to the SQS `AWSTraceHeader` system attribute. Svix sends its own delivery headers and no caller trace header. The `awsxray` exporter sends traces to X-Ray, which CloudWatch reads. The exporter needs X-Ray trace ids.
 
 ## Decision
 

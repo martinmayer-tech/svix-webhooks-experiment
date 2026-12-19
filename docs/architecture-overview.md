@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds six services and two libraries. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver checks and keeps each Svix delivery. The BFF serves the kept events, and the site page shows them in a browser. The second library, `tracing`, sends spans from all six services.
+The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds six services and two libraries. The first service, `core-api`, serves CRUD for products, categories, customers, and orders to partners. Each successful write also becomes an event on an Amazon EventBridge bus. The first library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver checks and keeps each Svix delivery. The BFF serves the kept events, and the site page shows them in a browser. The second library, `tracing`, sends spans from all six services.
 
 ## Components
 
@@ -56,7 +56,7 @@ Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the a
 
 The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json`, then calls the BFF from the browser across origins. It sends no credentials. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy lets the page call only the site and that BFF origin.
 
-Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to an ADOT collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). Svix carries no trace header, so a delivery starts a second trace, joined by `event.id`. Only the Mac guide exports to AWS (ADR-0028).
+Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to an ADOT collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). Svix carries no trace header, so a delivery starts a second trace. `event.id` joins the two. Only the Mac guide exports to AWS (ADR-0028).
 
 ## Data Ownership
 
