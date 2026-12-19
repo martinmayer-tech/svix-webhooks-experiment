@@ -57,10 +57,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 
 | Field | Value |
 |-------|-------|
-| Start | `2026-12-19T05:31:17Z` |
+| Start | `2026-12-19T05:29:29Z` |
 | End | `2026-12-19T05:31:17Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| Wall clock | `2` |
+| Wall clock (s) | `108` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -75,10 +75,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 
 | Field | Value |
 |-------|-------|
-| Start | `2026-12-19T05:31:17Z` |
+| Start | `2026-12-16T21:14:15Z` |
 | End | `2026-12-19T05:34:42Z` |
-| Wall clock | `3` |
-| Wall clock (s) | `205` |
+| Wall clock | `3380` |
+| Wall clock (s) | `202827` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -119,9 +119,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T05:36:26Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T05:37:02Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `36` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -129,3 +129,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Deviation: the version stays 0.7.0. The max-component-version policy derives it, and no component changed. The design said 0.7.1 (2026-12-19T05:36:42Z)
+- Complete: P4 (2026-12-19T05:37:02Z)
+- Deviation: P1 Start is the first P1 artifact commit, written while the P0 baseline ran. P2 Start is the U1 commit fc4297c in P0. P0 and P2 wall clocks include the pause between sessions (2026-12-19T05:37:31Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `3384` |
+| Total wall clock (s) | `203061` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
