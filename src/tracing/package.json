@@ -10,7 +10,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test:system": "playwright test"
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",

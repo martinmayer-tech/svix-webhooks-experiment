@@ -144,3 +144,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-803 rework: src/tracing/tests/unit/test-req-803-tracing-exports.test.ts and the four partner REQ-803 tests, 34 tracing and 422 partner unit tests passed (2026-12-19T13:01:15Z)
 - Deviation: tracing gains recordDeliveryAttributes and a ./testing export, so no service imports OpenTelemetry (ADR-0026) (2026-12-19T13:01:15Z)
 - In progress: U4-system-trace-flow (2026-12-19T13:01:38Z)
+- RED: U4-system-trace-flow (2026-12-19T13:07:50Z)
