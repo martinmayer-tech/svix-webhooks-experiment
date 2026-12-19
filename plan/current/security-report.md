@@ -3,7 +3,7 @@
 **Skill:** [validate-and-accept](../../.claude/skills/ravintio-validate-and-accept/SKILL.md)
 **Feature:** 0000044-squash-merge-allow-rule
 **Wave:** not waved
-**Version:** 0.7.1
+**Version:** 0.7.0
 
 > It is advisory - the review makes no code changes. All findings require human review before action.
 

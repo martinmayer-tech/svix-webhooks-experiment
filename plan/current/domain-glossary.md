@@ -2,7 +2,7 @@
 title: "Domain Glossary - Squash merge allow rule"
 summary: "Terms the squash merge allow rule run uses."
 status: "active"
-version: "0.7.1"
+version: "0.7.0"
 ---
 # Domain Glossary - Squash merge allow rule
 

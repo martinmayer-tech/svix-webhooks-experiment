@@ -2,13 +2,13 @@
 title: "Risk Register - Squash merge allow rule"
 summary: "Technical, operational, and security risks with their mitigations."
 status: "active"
-version: "0.7.1"
+version: "0.7.0"
 ---
 # Risk Register - Squash merge allow rule
 
 **Skill:** [plan](../../.claude/skills/ravintio-plan/SKILL.md)
 **Feature:** 0000044-squash-merge-allow-rule
-**Version:** 0.7.1
+**Version:** 0.7.0
 **Overall Risk Level:** low
 
 ## Risks

@@ -30,7 +30,7 @@
 | [ADR-0022](adr/0022-receiver-check-order.md) | Receiver check order, 204 for repeats, and 401 with no detail | accepted |
 | [ADR-0023](adr/0023-bff-loopback-without-sign-in.md) | BFF without user sign-in, bound to loopback with one CORS origin | accepted |
 | [ADR-0024](adr/0024-static-site-with-cross-origin-bff-calls.md) | Static site page with direct cross-origin BFF calls | accepted |
-| [ADR-0025](adr/0025-squash-merge-allow-rule.md) | Allow rule for the agent squash merge | proposed |
+| [ADR-0025](adr/0025-squash-merge-allow-rule.md) | Allow rule for the agent squash merge | accepted |
 
 ## Status key
 

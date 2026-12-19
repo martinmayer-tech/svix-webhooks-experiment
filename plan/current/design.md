@@ -4,7 +4,7 @@
 - Problem: the permission prompt on each squash merge puts a human gate in a loop that the north star runs without one.
 - Adoption mode: standard-iterative. Signal: seven components in `src/` beside seven archives.
 - Feature ID: 0000044-squash-merge-allow-rule
-- Version: 0.7.1, a patch bump from 0.7.0.
+- Version: 0.7.0, unchanged. The max-component-version policy derives it, and no component changed.
 - Discovery: see `plan/current/discovery.md`.
 
 ## Product Layer

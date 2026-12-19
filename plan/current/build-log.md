@@ -113,3 +113,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: P3 docs edit pass (content, primary, high). 1 cycle in a subagent, 2 edits in 1 file. prose-check exit 0 on 2 files (2026-12-19T05:36:19Z)
 - Security: low. S-001 and S-002 stay open at Low (2026-12-19T05:36:19Z)
 - Complete: P3 (2026-12-19T05:36:19Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T05:36:26Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Deviation: the version stays 0.7.0. The max-component-version policy derives it, and no component changed. The design said 0.7.1 (2026-12-19T05:36:42Z)

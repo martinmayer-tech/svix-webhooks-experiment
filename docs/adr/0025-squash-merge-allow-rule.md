@@ -1,9 +1,9 @@
 ---
 title: "ADR 0025: Allow rule for the agent squash merge"
 summary: "A tracked .claude/settings.json holds one allow rule for the squash merge command, so the agent merges with no permission prompt."
-status: "proposed"
+status: "accepted"
 component: "project"
-version: "0.7.1"
+version: "0.7.0"
 ---
 # ADR-0025 - Allow rule for the agent squash merge
 

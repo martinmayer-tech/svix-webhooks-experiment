@@ -2,7 +2,7 @@
 title: "Execution Plan - Squash merge allow rule"
 summary: "One allow rule in a tracked .claude/settings.json for the agent squash merge."
 status: "active"
-version: "0.7.1"
+version: "0.7.0"
 ---
 # Execution Plan - Squash merge allow rule
 

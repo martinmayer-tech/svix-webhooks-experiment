@@ -2,7 +2,7 @@
 title: "Requirement: REQ-701 - Squash merge allow rule"
 summary: "A tracked .claude/settings.json allows the one squash merge command shape, so the agent merges with no prompt."
 status: "active"
-version: "0.7.1"
+version: "0.7.0"
 ---
 # Requirement: REQ-701 - Squash merge allow rule
 
