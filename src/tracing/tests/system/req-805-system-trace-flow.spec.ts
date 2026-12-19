@@ -69,10 +69,16 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
     return found as SinkSpan;
   };
 
-  const startService = async (name: string, component: string, script: string, port: number, env: Record<string, string>) => {
+  /** Starts one service from `src/server.ts` of its component, or from `script` when given. */
+  const startService = async (
+    component: string,
+    port: number,
+    env: Record<string, string>,
+    { name = component, script = 'src/server.ts', healthPath = '/health' } = {},
+  ) => {
     const service = new ChildService(name, srcDir(component), script, { PORT: String(port), ...env });
     services.push(service);
-    await service.ready(`${localUrl(port)}${name === 'fake-aws' ? '/_health' : '/health'}`);
+    await service.ready(`${localUrl(port)}${healthPath}`);
   };
 
   /** Creates one product with a fresh `traceparent`, so the spec can find its server span. */
@@ -105,23 +111,26 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
     collector = await startCollector(sink.url);
 
     const fakeAwsUrl = localUrl(PORTS.fakeAws);
-    await startService('fake-aws', 'webhook-dispatcher', 'tests/system/fake-aws.ts', PORTS.fakeAws, {
-      FAKE_AWS_PORT: String(PORTS.fakeAws),
-    });
-    await startService('core-api', 'core-api', 'src/server.ts', PORTS.coreApi, {
+    await startService(
+      'webhook-dispatcher',
+      PORTS.fakeAws,
+      { FAKE_AWS_PORT: String(PORTS.fakeAws) },
+      { name: 'fake-aws', script: 'tests/system/fake-aws.ts', healthPath: '/_health' },
+    );
+    await startService('core-api', PORTS.coreApi, {
       CORE_API_KEYS: coreApiKey,
       EVENTS_PUBLISHER: 'eventbridge',
       EVENT_BUS_NAME: 'svix-webhooks-experiment-trace-test',
       EVENTBRIDGE_ENDPOINT: fakeAwsUrl,
     });
-    await startService('webhook-dispatcher', 'webhook-dispatcher', 'src/server.ts', PORTS.dispatcher, {
+    await startService('webhook-dispatcher', PORTS.dispatcher, {
       SQS_QUEUE_URL: `${fakeAwsUrl}/000000000000/svix-webhooks-experiment-trace-test`,
       SQS_ENDPOINT: fakeAwsUrl,
       SQS_WAIT_SECONDS: '1',
       SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
       SVIX_AUTH_TOKEN: svixToken,
     });
-    await startService('partner-portal', 'partner-portal', 'src/server.ts', PORTS.portal, {
+    await startService('partner-portal', PORTS.portal, {
       SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
       SVIX_AUTH_TOKEN: svixToken,
       PORTAL_OPERATOR_TOKEN: operatorToken,
@@ -149,26 +158,28 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
     expect(secret.status).toBe(200);
     secrets.push(secret.body.key);
 
-    await startService('partner-receiver', 'partner-receiver', 'src/server.ts', PORTS.receiver, {
+    await startService('partner-receiver', PORTS.receiver, {
       RECEIVER_SIGNING_SECRET: secret.body.key,
       RECEIVER_AUTH_TYPE: 'bearer',
       RECEIVER_AUTH_TOKEN: endpointToken,
       RECEIVER_READ_TOKEN: readToken,
       RECEIVER_MAX_EVENTS: '1000',
     });
-    await startService('partner-bff', 'partner-bff', 'src/server.ts', PORTS.bff, {
+    await startService('partner-bff', PORTS.bff, {
       RECEIVER_URL: localUrl(PORTS.receiver),
       RECEIVER_READ_TOKEN: readToken,
     });
-    await startService('partner-site', 'partner-site', 'src/server.ts', PORTS.site, {
+    await startService('partner-site', PORTS.site, {
       SITE_BFF_URL: localUrl(PORTS.bff),
     });
   });
 
+  // Each step runs even when an earlier one fails, so no process or container outlives the run.
   test.afterAll(async () => {
-    await Promise.all(services.map((service) => service.stop()));
+    await Promise.allSettled(services.map((service) => service.stop()));
     if (partnerAppId !== undefined) {
-      await fetch(svixUrl(`/app/${partnerAppId}/`), { method: 'DELETE', headers: bearer(required('TRACE_TEST_SVIX_TOKEN')) });
+      const svixAuth = bearer(required('TRACE_TEST_SVIX_TOKEN'));
+      await fetch(svixUrl(`/app/${partnerAppId}/`), { method: 'DELETE', headers: svixAuth }).catch(() => undefined);
     }
     await collector?.stop();
     await sink?.close();

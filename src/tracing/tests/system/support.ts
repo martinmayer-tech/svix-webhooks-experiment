@@ -200,7 +200,7 @@ export async function startCollector(sinkUrl: string): Promise<Collector> {
   } catch (error) {
     const logs = await run('docker', ['logs', COLLECTOR_CONTAINER]).catch(() => ({ stdout: '', stderr: '' }));
     await collector.stop();
-    throw new Error(`${(error as Error).message}\n${logs.stdout}${logs.stderr}`);
+    throw new Error(`${(error as Error).message}\n${logs.stdout}${logs.stderr}`, { cause: error });
   }
   return collector;
 }
