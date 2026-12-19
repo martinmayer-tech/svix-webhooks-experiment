@@ -61,7 +61,7 @@
 - Propagation: W3C `traceparent` on HTTP, plus the X-Ray header on `PutEvents` and SQS. Svix sends no caller trace header, so the receiver joins the flow by `event.id`.
 - Shutdown: each service flushes the exporter on `SIGTERM` and `SIGINT` within 2 s.
 - Collector configs in `src/tracing/collector/`:
-  - `cloudwatch.yaml`: `otlp` receiver on `127.0.0.1:4318`, `batch`, and the `awsxray` exporter with the region from `AWS_REGION`.
+  - `cloudwatch.yaml`: `otlp` receiver on `0.0.0.0:4318` in the container, published on the Mac's `127.0.0.1:4318` only, `batch`, and the `awsxray` exporter with the region from `AWS_REGION`.
   - `test.yaml`: the same receiver and `batch`, and an `otlp_http` exporter with JSON and no compression to `${env:TRACE_SINK_URL}`.
 - Tests:
   - Vitest for settings, the plugin, the header helpers, the outbox `TraceHeader`, the SQS attribute read, and the log binding.

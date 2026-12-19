@@ -155,3 +155,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the collector exporter is otlp_http, since v0.51.0 marks otlphttp as a deprecated alias. REQ-805, the design, the plan, and ADR-0028 now say so (2026-12-19T13:12:21Z)
 - In progress: U5-living-docs (2026-12-19T13:13:06Z)
 - RED: U5-living-docs (2026-12-19T13:19:28Z)
+- Deviation: cloudwatch.yaml listens on 0.0.0.0:4318 in the container, since a published port never reaches its loopback. The guide publishes 127.0.0.1 only. REQ-806, the design, and ADR-0028 now say so (2026-12-19T13:21:02Z)

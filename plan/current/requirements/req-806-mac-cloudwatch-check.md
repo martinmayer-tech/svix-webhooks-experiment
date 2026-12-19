@@ -20,8 +20,8 @@ As an operator, I run the CloudWatch check from the Mac guide, so that the AWS e
 - `docs/mac-run-guide.md` gains a `CloudWatch tracing check` section after the `Partner site check`, and a row in its check table.
 - The section holds the parts IAM actions, Set up, Run, Check, and Clean up, in that order. Each step that runs a command names its expected output.
 - The IAM part lists `xray:PutTraceSegments` and `xray:PutTelemetryRecords` for the collector. It lists `xray:GetTraceSummaries` and `xray:BatchGetTraces` for the reader.
-- `src/tracing/collector/cloudwatch.yaml` holds the `otlp` receiver on `127.0.0.1:4318`, the `batch` processor, and the `awsxray` exporter. The exporter reads its region from `AWS_REGION` and indexes `event.id` and `svix.message.id`.
-- The guide runs `amazon/aws-otel-collector:v0.51.0` with that config. It publishes port 4318 on `127.0.0.1` only and mounts `~/.aws` read-only with `AWS_PROFILE` and `AWS_REGION` set.
+- `src/tracing/collector/cloudwatch.yaml` holds the `otlp` receiver on `0.0.0.0:4318` inside the container, the `batch` processor, and the `awsxray` exporter. The exporter reads its region from `AWS_REGION` and indexes `event.id` and `svix.message.id`.
+- The guide runs `amazon/aws-otel-collector:v0.51.0` with that config. A published port reaches the container's own interface, not its loopback, so the receiver takes every interface in the container. The guide publishes port 4318 on `127.0.0.1` only and mounts `~/.aws` read-only with `AWS_PROFILE` and `AWS_REGION` set.
 - The set-up continues from the `Svix dispatch check`, which creates a real bus, rule, and queue. It adds `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318` to `core-api` and the dispatcher. It then adds the partner services from the receiver and site checks.
 - The run creates one product. The check reads the trace with `aws xray get-trace-summaries` filtered on `service("core-api")`, then reads its segments with `aws xray batch-get-traces`.
 - The check also opens the trace in the CloudWatch console under X-Ray traces.

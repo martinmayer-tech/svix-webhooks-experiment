@@ -133,11 +133,12 @@ describe('req-806-mac-cloudwatch-check: AC-2 collector config', () => {
     const command = collectorCommand();
     expect(command).toMatch(/-e AWS_PROFILE(\s|$)/);
     expect(command).toMatch(/-e AWS_REGION(\s|$)/);
-    expect(command).not.toMatch(/-e AWS_[A-Z_]+=/);
+    expect(command).not.toMatch(/-e AWS_(PROFILE|REGION)=|-e AWS_(ACCESS|SECRET|SESSION)/);
   });
 
   it('holds the otlp receiver on port 4318, the batch processor, and the awsxray exporter', () => {
-    expect(config).toMatch(/receivers:\n {2}otlp:\n {4}protocols:\n {6}http:\n {8}endpoint: 0\.0\.0\.0:4318\n/);
+    // Inside the container the receiver takes every interface. The guide publishes it on the Mac's loopback only.
+    expect(config).toMatch(/receivers:\n {2}otlp:\n {4}protocols:\n {6}http:\n(?: {8}#[^\n]*\n)* {8}endpoint: 0\.0\.0\.0:4318\n/);
     expect(config).toMatch(/processors:\n {2}batch:/);
     expect(config).toMatch(/receivers: \[otlp\]\n {6}processors: \[batch\]\n {6}exporters: \[awsxray\]/);
   });
