@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:12:41Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T05:31:17Z` |
+| Wall clock | `3378` |
+| Wall clock (s) | `202716` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -50,3 +50,43 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: 0.7.1, a patch bump from 0.7.0 (2026-12-19T05:28:19Z)
 - Deviation: .gitignore ignored all of .claude/, so the design gained .gitignore in its paths and ADR-0025 (2026-12-19T05:28:19Z)
 - Design confirmed: agent (2026-12-19T05:28:19Z)
+- Baseline: 493 unit and 66 system tests passed, exit 0. No failures (2026-12-19T05:31:17Z)
+- Complete: P0 (2026-12-19T05:31:17Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T05:31:17Z` |
+| End | `2026-12-19T05:31:17Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Done: P1 artifact set (content, primary, high). 1 requirement and the plan set. ADR-0025 written in P0 (2026-12-19T05:31:17Z)
+- Consistency check: clean (2026-12-19T05:31:17Z)
+- Complete: P1 (2026-12-19T05:31:17Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T05:31:17Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-allow-rule (2026-12-19T05:31:43Z)
+- GREEN: U1-allow-rule (2026-12-19T05:31:49Z)
+- Done: U1-allow-rule (content, inline, none, 2026-12-19T05:31:49Z)
+- Deviation: the U1 edit landed at fc4297c in P0, before its RED. RED ran the check against origin/main, and GREEN against HEAD (2026-12-19T05:31:49Z)
+- Tests run: REQ-701: the settings check script, AC-1 and AC-2 pass at HEAD (2026-12-19T05:31:49Z)
