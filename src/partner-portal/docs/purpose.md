@@ -11,6 +11,7 @@
 - Returning the Svix signing secret of an endpoint, and the 11 event type names.
 - Serving the portal page, the contract, and `GET /health`. The page sends a strict content security policy.
 - Reading the settings, and stopping the start on a bad value.
+- Starting tracing as `partner-portal` through the `tracing` package, with one server span per request and a client span for each Svix call (ADR-0026).
 
 ## Not responsible for
 
@@ -19,4 +20,4 @@
 - The event schemas and type names. `api-events` owns them.
 - Delivery, retries, and signing of webhooks. The Svix server owns them.
 - The partner receiver, BFF, and site. Roadmap row 6 adds them.
-- Tracing, partner self sign-up, and rate limiting.
+- Partner self sign-up and rate limiting.

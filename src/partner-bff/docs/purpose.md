@@ -11,10 +11,11 @@
 - Sending the read token only to the receiver, and allowing one CORS origin (ADR-0023).
 - Serving the contract and `GET /health`.
 - Reading the settings, and stopping the start on a bad value.
+- Starting tracing as `partner-bff` through the `tracing` package, with one server span per request and a client span with `traceparent` for each receiver call (ADR-0026).
 
 ## Not responsible for
 
 - Checking and keeping deliveries. `partner-receiver` owns that.
 - The event schemas. `api-events` owns them.
 - The partner site and user sign-in. Roadmap row 0000041 adds them.
-- Tracing and rate limiting.
+- Rate limiting.

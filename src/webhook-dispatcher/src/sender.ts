@@ -1,3 +1,4 @@
+import { recordSvixMessageId } from '@svix-webhooks-experiment/tracing';
 import type { EventDetail } from './types.js';
 import { isConflict } from './types.js';
 
@@ -9,7 +10,8 @@ export interface SvixMessage {
 
 export interface SvixMessageApi {
   listApplicationIds(): Promise<string[]>;
-  createMessage(appId: string, message: SvixMessage, idempotencyKey: string): Promise<void>;
+  /** Resolves with the Svix message id when the API returns one. */
+  createMessage(appId: string, message: SvixMessage, idempotencyKey: string): Promise<string | void>;
 }
 
 export type SendOutcome = 'sent' | 'skipped' | 'failed';
@@ -20,15 +22,21 @@ export interface SendResult {
   outcome: SendOutcome;
 }
 
+/** Runs one event's Svix calls in that event's context, such as its process span. */
+export type EventScope = <T>(event: EventDetail, work: () => Promise<T>) => Promise<T>;
+
 export interface Sender {
-  sendBatch(events: EventDetail[]): Promise<SendResult[]>;
+  sendBatch(events: EventDetail[], scope?: EventScope): Promise<SendResult[]>;
 }
+
+const noScope: EventScope = (_event, work) => work();
 
 /** Sends one event to one application. True when Svix accepted it or already holds the same event id. */
 async function sendToApp(api: SvixMessageApi, appId: string, event: EventDetail): Promise<boolean> {
   const message: SvixMessage = { eventType: event.type, eventId: event.id, payload: event };
   try {
-    await api.createMessage(appId, message, event.id);
+    const messageId = await api.createMessage(appId, message, event.id);
+    if (typeof messageId === 'string') recordSvixMessageId(messageId);
     return true;
   } catch (error) {
     return isConflict(error);
@@ -56,7 +64,7 @@ async function mapWithLimit<T, R>(items: T[], limit: number, work: (item: T) => 
 
 export function createSender(api: SvixMessageApi): Sender {
   return {
-    async sendBatch(events) {
+    async sendBatch(events, scope = noScope) {
       let appIds: string[];
       try {
         appIds = await api.listApplicationIds();
@@ -68,7 +76,9 @@ export function createSender(api: SvixMessageApi): Sender {
       }
       // One call per event and application. A retry after a failure meets 409 at the apps that accepted it.
       const pairs = events.flatMap((event) => appIds.map((appId) => ({ event, appId })));
-      const accepted = await mapWithLimit(pairs, MAX_IN_FLIGHT, ({ event, appId }) => sendToApp(api, appId, event));
+      const accepted = await mapWithLimit(pairs, MAX_IN_FLIGHT, ({ event, appId }) =>
+        scope(event, () => sendToApp(api, appId, event)),
+      );
       return events.map((event, index): SendResult => {
         const own = accepted.slice(index * appIds.length, (index + 1) * appIds.length);
         return { id: event.id, type: event.type, outcome: own.every(Boolean) ? 'sent' : 'failed' };

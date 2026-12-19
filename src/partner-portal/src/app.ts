@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
+import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import {
   authHeaders,
@@ -257,6 +258,18 @@ function sendPage(reply: FastifyReply, contentType: string, body: string) {
   return reply.headers(PAGE_HEADERS).type(contentType).send(body);
 }
 
+/**
+ * Loads tracingPlugin, then declares the routes in a plugin that shares the root scope. Fastify
+ * builds a route's request logger from the factory in force when the route is declared, so the
+ * routes come after the plugin and the `incoming request` line carries the trace ids.
+ */
+function withTracing(app: FastifyInstance, declareRoutes: (app: FastifyInstance) => void): void {
+  void app.register(tracingPlugin);
+  void app.register(
+    Object.assign(async (scope: FastifyInstance) => declareRoutes(scope), { [Symbol.for('skip-override')]: true }),
+  );
+}
+
 /** Builds the portal HTTP server. Every route checks its token before it reads the body. */
 export function buildApp(options: AppOptions): FastifyInstance {
   const { operatorToken, allowHttp } = options;
@@ -304,106 +317,108 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const operatorOnly = { onRequest: requireOperator };
   const partnerOnly = { onRequest: requirePartner };
 
-  // Public routes.
+  withTracing(app, (app) => {
+    // Public routes.
 
-  app.get('/health', async () => ({ status: 'ok' }));
+    app.get('/health', async () => ({ status: 'ok' }));
 
-  app.get('/', async (_request, reply) => sendPage(reply, 'text/html; charset=utf-8', INDEX_HTML));
+    app.get('/', async (_request, reply) => sendPage(reply, 'text/html; charset=utf-8', INDEX_HTML));
 
-  app.get('/app.js', async (_request, reply) => sendPage(reply, 'text/javascript; charset=utf-8', APP_JS));
+    app.get('/app.js', async (_request, reply) => sendPage(reply, 'text/javascript; charset=utf-8', APP_JS));
 
-  app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
+    app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
 
-  // Operator routes.
+    // Operator routes.
 
-  app.post('/v1/partners', operatorOnly, async (request, reply) => {
-    const name = partnerName(request.body);
-    const created = await svix.createApplication(name, {
-      kind: PARTNER_KIND,
-      tokenSha256: PENDING_HASH,
+    app.post('/v1/partners', operatorOnly, async (request, reply) => {
+      const name = partnerName(request.body);
+      const created = await svix.createApplication(name, {
+        kind: PARTNER_KIND,
+        tokenSha256: PENDING_HASH,
+      });
+      const issued = issuePartnerToken(created.id);
+      await svix.setApplicationMetadata(created.id, {
+        kind: PARTNER_KIND,
+        tokenSha256: issued.sha256,
+      });
+      return reply.code(201).send({
+        id: created.id,
+        name: created.name,
+        createdAt: created.createdAt.toISOString(),
+        token: issued.token,
+      });
     });
-    const issued = issuePartnerToken(created.id);
-    await svix.setApplicationMetadata(created.id, {
-      kind: PARTNER_KIND,
-      tokenSha256: issued.sha256,
+
+    app.get('/v1/partners', operatorOnly, async () => {
+      const apps = await svix.listApplications();
+      return { data: apps.filter(isPartner).map(partnerSummary) };
     });
-    return reply.code(201).send({
-      id: created.id,
-      name: created.name,
-      createdAt: created.createdAt.toISOString(),
-      token: issued.token,
+
+    app.post<{ Params: PartnerParams }>('/v1/partners/:partnerId/token', operatorOnly, async (request, reply) => {
+      const partner = await svix.getApplication(partnerIdOf(request.params.partnerId));
+      if (partner === undefined || !isPartner(partner)) throw notFound('The partner was not found.');
+      const issued = issuePartnerToken(partner.id);
+      await svix.setApplicationMetadata(partner.id, {
+        kind: PARTNER_KIND,
+        tokenSha256: issued.sha256,
+      });
+      return reply.send({ ...partnerSummary(partner), token: issued.token });
     });
-  });
 
-  app.get('/v1/partners', operatorOnly, async () => {
-    const apps = await svix.listApplications();
-    return { data: apps.filter(isPartner).map(partnerSummary) };
-  });
+    // Partner routes. The partner id comes only from the verified token.
 
-  app.post<{ Params: PartnerParams }>('/v1/partners/:partnerId/token', operatorOnly, async (request, reply) => {
-    const partner = await svix.getApplication(partnerIdOf(request.params.partnerId));
-    if (partner === undefined || !isPartner(partner)) throw notFound('The partner was not found.');
-    const issued = issuePartnerToken(partner.id);
-    await svix.setApplicationMetadata(partner.id, {
-      kind: PARTNER_KIND,
-      tokenSha256: issued.sha256,
+    app.get('/v1/event-types', partnerOnly, async () => ({
+      data: [...EVENT_TYPES],
+    }));
+
+    app.post('/v1/endpoints', partnerOnly, async (request, reply) => {
+      const partnerId = partnerOf(request);
+      const checked = checkEndpointInput(request.body, { allowHttp });
+      if (!checked.ok) throw invalid(checked.details);
+      const endpoint = await registerEndpoint(svix, partnerId, checked.value);
+      return reply.code(201).send(endpointView(endpoint));
     });
-    return reply.send({ ...partnerSummary(partner), token: issued.token });
-  });
 
-  // Partner routes. The partner id comes only from the verified token.
+    app.get('/v1/endpoints', partnerOnly, async (request) => {
+      const endpoints = await svix.listEndpoints(partnerOf(request));
+      return { data: endpoints.map(endpointView) };
+    });
 
-  app.get('/v1/event-types', partnerOnly, async () => ({
-    data: [...EVENT_TYPES],
-  }));
+    app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      return endpointView(await requireEndpoint(svix, partnerId, endpointId));
+    });
 
-  app.post('/v1/endpoints', partnerOnly, async (request, reply) => {
-    const partnerId = partnerOf(request);
-    const checked = checkEndpointInput(request.body, { allowHttp });
-    if (!checked.ok) throw invalid(checked.details);
-    const endpoint = await registerEndpoint(svix, partnerId, checked.value);
-    return reply.code(201).send(endpointView(endpoint));
-  });
+    app.put<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/auth', partnerOnly, async (request, reply) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const checked = checkAuth(request.body, '');
+      if (!checked.ok) throw invalid(checked.details);
+      const auth = checked.value;
+      const endpoint = await requireEndpoint(svix, partnerId, endpointId);
 
-  app.get('/v1/endpoints', partnerOnly, async (request) => {
-    const endpoints = await svix.listEndpoints(partnerOf(request));
-    return { data: endpoints.map(endpointView) };
-  });
+      // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
+      await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
+      const metadata = {
+        ...withoutAuthMetadata(endpoint.metadata),
+        ...authMetadata(auth),
+      };
+      await svix.setEndpointMetadata(partnerId, endpointId, metadata);
+      return reply.send(endpointView({ ...endpoint, metadata }));
+    });
 
-  app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request) => {
-    const { partnerId, endpointId } = endpointTarget(request);
-    return endpointView(await requireEndpoint(svix, partnerId, endpointId));
-  });
+    app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/secret', partnerOnly, async (request) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const key = await svix.getEndpointSecret(partnerId, endpointId);
+      if (key === undefined) throw notFound('The endpoint was not found.');
+      return { key };
+    });
 
-  app.put<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/auth', partnerOnly, async (request, reply) => {
-    const { partnerId, endpointId } = endpointTarget(request);
-    const checked = checkAuth(request.body, '');
-    if (!checked.ok) throw invalid(checked.details);
-    const auth = checked.value;
-    const endpoint = await requireEndpoint(svix, partnerId, endpointId);
-
-    // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
-    await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
-    const metadata = {
-      ...withoutAuthMetadata(endpoint.metadata),
-      ...authMetadata(auth),
-    };
-    await svix.setEndpointMetadata(partnerId, endpointId, metadata);
-    return reply.send(endpointView({ ...endpoint, metadata }));
-  });
-
-  app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/secret', partnerOnly, async (request) => {
-    const { partnerId, endpointId } = endpointTarget(request);
-    const key = await svix.getEndpointSecret(partnerId, endpointId);
-    if (key === undefined) throw notFound('The endpoint was not found.');
-    return { key };
-  });
-
-  app.delete<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request, reply) => {
-    const { partnerId, endpointId } = endpointTarget(request);
-    const deleted = await svix.deleteEndpoint(partnerId, endpointId);
-    if (!deleted) throw notFound('The endpoint was not found.');
-    return reply.code(204).send();
+    app.delete<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request, reply) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const deleted = await svix.deleteEndpoint(partnerId, endpointId);
+      if (!deleted) throw notFound('The endpoint was not found.');
+      return reply.code(204).send();
+    });
   });
 
   return app;

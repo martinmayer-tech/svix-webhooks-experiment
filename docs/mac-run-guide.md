@@ -17,6 +17,7 @@
 | Partner portal check | Follow the steps in [Partner portal check](#partner-portal-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0018, ADR-0019) | partner-portal |
 | Partner receiver and BFF check | Follow the steps in [Partner receiver and BFF check](#partner-receiver-and-bff-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0019, ADR-0020) | partner-receiver, partner-bff |
 | Partner site check | Follow the steps in [Partner site check](#partner-site-check) | CI runs Chromium only, and the cloud session has no Docker daemon or desktop browser (ADR-0019, ADR-0024) | partner-site |
+| CloudWatch tracing check | Follow the steps in [CloudWatch tracing check](#cloudwatch-tracing-check) | CI and the cloud session hold no AWS credential, so only the Mac exports spans to AWS (ADR-0027, ADR-0028) | tracing |
 
 ## EventBridge bus check
 
@@ -603,4 +604,151 @@ This clean-up replaces the clean-up of the receiver and BFF check.
    ```sh
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
    unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
+   ```
+
+## CloudWatch tracing check
+
+This check proves that the ADOT collector sends spans to AWS X-Ray, and that CloudWatch shows one trace across `core-api` and the dispatcher. The CI sink can't prove that.
+
+The check joins three checks. The [Svix dispatch check](#svix-dispatch-check) gives the real EventBridge bus, rule, and SQS queues. The [Partner receiver and BFF check](#partner-receiver-and-bff-check) and the [Partner site check](#partner-site-check) give the partner services. Each service sends spans to the collector on the Mac.
+
+The check needs these:
+
+- Everything that those three checks need.
+- A profile for a test AWS account in `~/.aws`. If the profile uses IAM Identity Center, run `aws sso login` first.
+- Four terminals at the repo root.
+
+Each step names its command and its expected output. No step writes a key, token, or secret to a file. The collector gets keys for the one profile through an env file that the shell pipes in and never writes to disk (ADR-0028). It sees no other profile. The guide pins the image by digest. Replace `{profile}` and `{region}` with your own values.
+
+Inside its container the collector listens on all interfaces. Docker publishes its port on the Mac's `127.0.0.1` only.
+
+### IAM actions
+
+The profile needs the actions of the Svix dispatch check, and these.
+
+| User | Actions |
+|------|---------|
+| The collector, in the run | `xray:PutTraceSegments`, `xray:PutTelemetryRecords` |
+| The reader, in the check | `xray:GetTraceSummaries`, `xray:BatchGetTraces` |
+
+### Set up
+
+1. In the first terminal, follow set-up steps 1 to 5 of the [Svix dispatch check](#svix-dispatch-check). They create the bus, both queues, the rule, and the target. Keep this terminal open, because it holds `QUEUE_URL` and `DLQ_URL`.
+
+2. In the first terminal, start the collector with the CloudWatch config. Expected output: a container id, then the log line `Everything is ready.`
+
+   ```sh
+   export AWS_PROFILE={profile}
+   docker run -d --name ravintio-cloudwatch-collector -p 127.0.0.1:4318:4318 --env-file <(aws configure export-credentials --profile "$AWS_PROFILE" --format env-no-export) -v "$(pwd)/src/tracing/collector/cloudwatch.yaml:/etc/otel/cloudwatch.yaml:ro" -e AWS_REGION amazon/aws-otel-collector:v0.51.0@sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d --config /etc/otel/cloudwatch.yaml
+   sleep 5
+   docker logs ravintio-cloudwatch-collector 2>&1 | grep -o 'Everything is ready.'
+   ```
+
+3. In the second, third, and fourth terminals, set the collector endpoint. Each service that starts in these terminals then sends spans. The command prints nothing.
+
+   ```sh
+   export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+   ```
+
+4. Follow the Set up part of the [Partner receiver and BFF check](#partner-receiver-and-bff-check) in the second terminal. Then follow its Run steps 1 to 6 in the third terminal. Skip its Run step 7. The portal, the receiver, and the BFF now run with tracing on.
+
+5. Follow set-up steps 1 to 3 of the [Partner site check](#partner-site-check). Use the third terminal as its second terminal, and the fourth as its third. The BFF and the site now run with tracing on.
+
+### Run
+
+1. In the fourth terminal, set the profile, the region, the queue, and the Svix token. Print `QUEUE_URL` in the first terminal and `SVIX_AUTH_TOKEN` in the second with `echo`. The command prints nothing.
+
+   ```sh
+   export AWS_PROFILE={profile}
+   export AWS_REGION={region}
+   export QUEUE_URL={queue-url}
+   export SVIX_AUTH_TOKEN={svix-token}
+   ```
+
+2. In the fourth terminal, start `core-api` in the background with the publisher on. Choose any `{api-key}`. Expected output: a log line with `event publisher ready`.
+
+   ```sh
+   CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment npm start --workspace @svix-webhooks-experiment/core-api &
+   ```
+
+3. Start the dispatcher in the background. Expected output: a log line with `Server listening` and port 3100.
+
+   ```sh
+   SQS_QUEUE_URL=$QUEUE_URL SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/webhook-dispatcher &
+   ```
+
+4. Create one product. Expected output: JSON with `"name":"Check product"`.
+
+   ```sh
+   curl -sS -X POST http://127.0.0.1:3000/api/v1/products -H 'x-api-key: {api-key}' -H 'content-type: application/json' -d '{"name":"Check product","price":{"amount":1000,"currency":"GBP"}}'
+   ```
+
+5. Wait one minute. X-Ray needs that long to index the spans. Expected output: the third terminal shows a receiver line with `delivery stored` and `product.created`.
+
+### Check
+
+Run each command in the first terminal.
+
+1. Find the trace of the product request. Expected output: one trace id, such as `1-6763f0a1-0123456789abcdef01234567`.
+
+   ```sh
+   export TRACE_ID=$(aws xray get-trace-summaries --start-time $(($(date +%s) - 900)) --end-time $(date +%s) --filter-expression 'service("core-api")' --query 'TraceSummaries[0].Id' --output text)
+   echo $TRACE_ID
+   ```
+
+2. List the segments of the trace and their annotations. Expected output: a `core-api` line and a `webhook-dispatcher` line. The `publish product.created` and `process product.created` lines show the same `event_id`. Note that value as `{event-id}`.
+
+   ```sh
+   aws xray batch-get-traces --trace-ids "$TRACE_ID" --query 'Traces[0].Segments[].Document' --output json | node -e 'const walk=(s,d)=>{console.log(" ".repeat(d)+s.name,JSON.stringify(s.annotations??{}));for(const c of s.subsegments??[])walk(c,d+2)};for(const t of JSON.parse(require("fs").readFileSync(0,"utf8")))walk(JSON.parse(t),0)'
+   ```
+
+3. Find the delivery trace of the receiver by the event id. Svix carries no trace header, so the delivery is a second trace (ADR-0027). Expected output: one trace id that differs from `TRACE_ID`.
+
+   ```sh
+   aws xray get-trace-summaries --start-time $(($(date +%s) - 900)) --end-time $(date +%s) --filter-expression 'service("partner-receiver") AND annotation.event_id = "{event-id}"' --query 'TraceSummaries[].Id' --output text
+   ```
+
+4. In the CloudWatch console for `{region}`, open **X-Ray traces**, then **Traces**. Open the trace whose id matches `TRACE_ID`. Expected output: the timeline shows the `core-api` segment and the `webhook-dispatcher` segment.
+
+The check passes when one trace id holds `core-api` and `webhook-dispatcher` segments, and the `partner-receiver` segment carries the same event id.
+
+If check step 1 prints `None`, read the collector log. An `AccessDeniedException` names a missing IAM action. Expected output: the last 20 collector log lines.
+
+```sh
+docker logs ravintio-cloudwatch-collector --tail 20
+```
+
+### Clean up
+
+1. In the fourth terminal, stop the site, `core-api`, and the dispatcher. Then unset the shell variables. Expected output: the shell reports each job as done or terminated.
+
+   ```sh
+   kill %1 %2 %3
+   unset AWS_PROFILE AWS_REGION QUEUE_URL SVIX_AUTH_TOKEN OTEL_EXPORTER_OTLP_ENDPOINT
+   ```
+
+2. In the third terminal, stop the BFF with Ctrl+C. Then stop the receiver and unset the shell variables. Expected output: the shell reports job 1 as done or terminated.
+
+   ```sh
+   kill %1
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN RECEIVER_AUTH_TYPE OTEL_EXPORTER_OTLP_ENDPOINT
+   ```
+
+3. In the second terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
+
+   ```sh
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
+   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP OTEL_EXPORTER_OTLP_ENDPOINT
+   ```
+
+4. In the first terminal, remove the collector. Then remove the target, the rule, both queues, and the bus, and unset the shell variables. Expected output: the container name `ravintio-cloudwatch-collector`, then no error.
+
+   ```sh
+   docker rm --force ravintio-cloudwatch-collector
+   aws events remove-targets --rule core-api-dispatch --event-bus-name svix-webhooks-experiment --ids dispatch-queue
+   aws events delete-rule --name core-api-dispatch --event-bus-name svix-webhooks-experiment
+   aws sqs delete-queue --queue-url "$QUEUE_URL"
+   aws sqs delete-queue --queue-url "$DLQ_URL"
+   aws events delete-event-bus --name svix-webhooks-experiment
+   unset AWS_PROFILE AWS_REGION QUEUE_URL QUEUE_ARN DLQ_URL DLQ_ARN TRACE_ID
    ```

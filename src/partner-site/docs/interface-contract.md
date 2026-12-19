@@ -60,6 +60,10 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message" } }`.
 
 Each request logs one line with the method, the route, and the status code only.
 
+## Spans
+
+With tracing on, the site sends a `{method} {route template}` server span for each request as `partner-site`. The span carries the method, the route, and the status code only. The page in the browser makes no span.
+
 ## Settings
 
 | Variable | Values | Default |
@@ -67,5 +71,8 @@ Each request logs one line with the method, the route, and the status code only.
 | `SITE_BFF_URL` | An `http` or `https` URL with no path, query, fragment, or credentials | Required |
 | `PORT` | 1 to 65535 | `3500` |
 | `HOST` | An address | `127.0.0.1` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
+| `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
+| `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
 A missing or bad value stops the start with exit code 1. The error names the variable. `src/settings.ts` exports `loadSettings`.

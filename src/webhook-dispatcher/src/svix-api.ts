@@ -41,7 +41,8 @@ export function createSvixApis(serverUrl: string, token: string): SvixApis {
     messages: {
       listApplicationIds: () => listApplicationIds(svix),
       async createMessage(appId, message, idempotencyKey) {
-        await svix.message.create(appId, toMessageIn(message), { idempotencyKey });
+        const created = await svix.message.create(appId, toMessageIn(message), { idempotencyKey });
+        return created.id;
       },
     },
   };

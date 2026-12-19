@@ -41,6 +41,18 @@ Delivery rules:
 - `app.close()` drains once more, with a 2 s limit.
 - Delivery is at least once. A consumer drops a repeat by `Detail.id`.
 - The log holds one line for each batch with the count sent and failed. It never holds an event body.
+- With tracing on, each event gets a publish span when the route enqueues it. Its X-Ray header rides on the entry as `TraceHeader`, and every try sends the same header (ADR-0027). With tracing off, the entry has no `TraceHeader`.
+
+## Spans
+
+With tracing on, `core-api` sends these spans as `core-api`.
+
+| Span | Attributes |
+|------|------------|
+| `{method} {route template}` server span for each request | `http.request.method`, `http.route`, `http.response.status_code` |
+| `publish {event type}` producer span for each event, under the request span | `event.type`, `event.id` |
+
+The publish span ends when `PutEvents` accepts the entry. It ends with error status when the drainer drops the event, the outbox drops it as the oldest, or `close()` leaves it unsent. Each request log line gains `trace_id` and `span_id`.
 
 ## Errors
 
@@ -69,12 +81,17 @@ The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ER
 | `EVENT_BUS_NAME` | with `eventbridge` | The EventBridge bus that receives the events. |
 | `AWS_REGION` | with `eventbridge` | The AWS region of the bus. |
 | `EVENTBRIDGE_ENDPOINT` | no | An `http` or `https` URL that replaces the SDK endpoint. The tests point it at the local fake. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no | The OTLP/HTTP collector URL, such as `http://127.0.0.1:4318`. Unset means tracing off. |
+| `OTEL_SDK_DISABLED` | no | `true` turns tracing off even with an endpoint. The default is `false`. |
+| `OTEL_BSP_SCHEDULE_DELAY` | no | The span batch delay, 1 to 60000 ms. The default is 500. |
 
 A bad publisher setting stops the start with exit code 1 and one line that names the variable. These values are bad:
 
 - An unknown `EVENTS_PUBLISHER`.
 - A missing `EVENT_BUS_NAME` or `AWS_REGION`.
 - An `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL.
+
+A bad `OTEL_` value also stops the start with exit code 1 and names the variable. The `tracing` package checks those three values (ADR-0026).
 
 The start log names the publisher. For `eventbridge`, it also names the bus and region.
 

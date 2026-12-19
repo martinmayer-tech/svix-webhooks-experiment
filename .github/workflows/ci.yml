@@ -18,6 +18,9 @@ jobs:
       # dies with the job. It is not a credential for any lasting system.
       SVIX_JWT_SECRET: ci-${{ github.run_id }}-${{ github.run_attempt }}-svix-test
       SVIX_SERVER_URL: http://127.0.0.1:8071
+      # The REQ-805 spec sends spans here. No job-wide OTEL_EXPORTER_OTLP_ENDPOINT is set, so the
+      # other workspaces' system tests run with tracing off. The spec sets the endpoint per service.
+      TRACE_COLLECTOR_URL: http://127.0.0.1:4318
     services:
       postgres:
         image: postgres:16
@@ -79,6 +82,24 @@ jobs:
           done
           echo "::error::Svix server did not report healthy within 120 s"
           docker logs svix
+          exit 1
+
+      - name: Start ADOT collector
+        # The collector forwards to the REQ-805 test sink on 127.0.0.1:4319, which the spec starts.
+        # Until then an export would fail and retry, but no service sends spans before the sink is up.
+        # It reads no AWS value: test.yaml exports to the sink only (ADR-0028).
+        run: |
+          docker pull amazon/aws-otel-collector:v0.51.0@sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d
+          docker run -d --name adot-collector --network host \
+            -e TRACE_SINK_URL=http://127.0.0.1:4319 \
+            -v "$GITHUB_WORKSPACE/src/tracing/collector/test.yaml:/etc/otel/test.yaml:ro" \
+            amazon/aws-otel-collector:v0.51.0@sha256:955e240b27d7fd3c7995fd937db4b963975948eb553f656d8c37a564e5b5e07d --config /etc/otel/test.yaml
+          for attempt in $(seq 1 30); do
+            if curl -s -o /dev/null -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:4318/v1/traces; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::ADOT collector receiver did not answer within 60 s"
+          docker logs adot-collector
           exit 1
 
       - name: System API tests

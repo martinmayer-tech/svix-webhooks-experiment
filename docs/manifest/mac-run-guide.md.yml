@@ -33,10 +33,17 @@ sections:
   - "Run"
   - "Check"
   - "Clean up"
+  - "CloudWatch tracing check"
+  - "IAM actions"
+  - "Set up"
+  - "Run"
+  - "Check"
+  - "Clean up"
 limits:
   # Raised from 1500: each check section repeats its own full set-up, so the guide grows with every check.
   # Raised from 2200 to 2800 for 0000041: the partner site check adds a fifth check section.
-  words: 2800
+  # Raised from 2800 to 3400 for 0000024: the CloudWatch tracing check adds a sixth check section.
+  words: 3400
   list_items: 40
 owner: ravintio-implement
 update_when: []

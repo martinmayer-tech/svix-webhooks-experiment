@@ -10,6 +10,7 @@
 - Deleting a queue message only after every send succeeds.
 - Reading the SQS and Svix settings, and stopping the start on a bad value (ADR-0013, ADR-0015).
 - Serving `GET /health`.
+- Starting tracing as `webhook-dispatcher`, with one process span per event under the SQS `AWSTraceHeader` and a client span per Svix call (ADR-0026).
 
 ## Not responsible for
 

@@ -19,3 +19,15 @@ The `Svix` client takes `requestTimeout` in milliseconds. The dispatcher sets 50
 ## One application list for each batch
 
 The sender lists every Svix application once per batch (R-007). It then sends with at most 8 calls in flight. A one-at-a-time loop let the delay grow with each partner, and an unbounded burst overloaded Svix. A later row can cache the list.
+
+## The Svix message id is a span event
+
+One event goes to every application, so one process span can create many Svix messages. Each message id goes on the process span as a `svix message created` event with `svix.message.id`. The process span has no `svix.message.id` attribute.
+
+## The application list makes its own trace
+
+`GET /api/v1/app/` runs once per batch, before any process span starts. Its client span starts a short root trace of its own. In CloudWatch, filter on `service("core-api")` to find the event traces.
+
+## Declare each route after the tracing plugin
+
+Each route sits in the plugin that `buildApp` registers after `tracingPlugin`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.

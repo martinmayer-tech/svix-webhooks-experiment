@@ -47,3 +47,7 @@ A partner token stays valid until the operator reissues it. A reissue overwrites
 ## One extra Svix read for each partner call
 
 Each partner route reads the application to fetch the token hash (ADR-0017). A partner list reads every Svix application page by page (R-008).
+
+## Declare each route after the tracing plugin
+
+Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.

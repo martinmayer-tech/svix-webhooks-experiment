@@ -1,0 +1,25 @@
+# ADOT Collector config for CI and the cloud session (ADR-0028). It takes OTLP/HTTP on loopback and
+# sends OTLP JSON with no compression to the REQ-805 test sink at TRACE_SINK_URL. It reads no AWS value.
+# `otlp_http` is the exporter name v0.51.0 takes without a deprecation warning. `otlphttp` is its old alias.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+
+processors:
+  batch:
+    timeout: 200ms
+
+exporters:
+  otlp_http:
+    endpoint: ${env:TRACE_SINK_URL}
+    encoding: json
+    compression: none
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp_http]

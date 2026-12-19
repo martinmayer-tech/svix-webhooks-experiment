@@ -1,0 +1,27 @@
+# ADOT Collector config for the Mac guide only (ADR-0028). It takes OTLP/HTTP and sends to AWS X-Ray,
+# which CloudWatch reads. The region comes from AWS_REGION. The credentials come from one Mac profile,
+# through an env file the guide pipes in. No config in this repo holds an AWS key.
+receivers:
+  otlp:
+    protocols:
+      http:
+        # A published Docker port reaches the container's own interface, not its loopback. The guide
+        # publishes 4318 on the Mac's 127.0.0.1 only, so nothing beyond the Mac reaches the receiver.
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 200ms
+
+exporters:
+  awsxray:
+    region: ${env:AWS_REGION}
+    # The operator joins an event's two traces by event.id, and finds one delivery by svix.message.id.
+    indexed_attributes: [event.id, svix.message.id]
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [awsxray]

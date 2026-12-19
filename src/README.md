@@ -13,3 +13,4 @@ See [plan/feature-structure.md](../plan/feature-structure.md) for the canonical 
 | [partner-receiver](partner-receiver/docs/purpose.md) | Checks and keeps each Svix delivery for one partner endpoint |
 | [partner-bff](partner-bff/docs/purpose.md) | Serves one partner's stored events as webhook views and a summary |
 | [partner-site](partner-site/docs/purpose.md) | Serves one partner's page, which shows the webhooks that arrived through the BFF |
+| [tracing](tracing/docs/purpose.md) | Starts OpenTelemetry tracing in each service, and holds the ADOT collector configs |

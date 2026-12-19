@@ -33,13 +33,19 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-005 system event flow | none | 2 |
 | NFR-001 and NFR-002 order latency and event delay | none | 1 |
 
+## Feature 0000024: ADOT tracing
+
+| Requirement | Unit tests (Vitest) | System API tests (Playwright) |
+|-------------|---------------------|-------------------------------|
+| REQ-802 event trace: the publish span, `TraceHeader`, and the fake | 6 | Covered by the `tracing` REQ-805 spec |
+
 REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 is a doc check in `docs/mac-run-guide.md` that no test covers.
 
 ## How to count
 
 - A grep for `it(` and `test(` at the start of a line, after any indent, counted each test. The files are `tests/unit/*.test.ts` and `tests/system/*.spec.ts`.
 - `describe` blocks, helper files, and skipped tests add nothing. The suites hold no `it.each` and no `test.each`.
-- `core-api` holds 51 unit tests and 38 system tests. `api-events` holds 3 more unit tests.
+- `core-api` holds 57 unit tests and 38 system tests. `api-events` holds 3 more unit tests.
 
 ## Commands
 

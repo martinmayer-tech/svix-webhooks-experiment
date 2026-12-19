@@ -35,3 +35,11 @@ The site has no user sign-in, and neither has the BFF. Keep the default `HOST` (
 ## A malformed URL gets the Fastify default reply
 
 Fastify answers a URL such as `/%zz` with its own 400 reply before any site route runs. That reply lacks `nosniff` and uses the Fastify error shape, not the `core-api` envelope. The reply is JSON, so a browser does not run it. Backlog entry 0000043 holds the fix.
+
+## The request line carries no trace ids
+
+The site turns off Fastify's built-in request lines and writes its own `request completed` line through `app.log`. That line carries no `trace_id` or `span_id`, even with tracing on. Only a line written through `request.log` carries them.
+
+## Declare each route after the tracing plugin
+
+Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.

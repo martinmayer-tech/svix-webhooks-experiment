@@ -6,6 +6,8 @@ export interface PutEventsEntry {
   DetailType: string;
   Detail: string;
   EventBusName: string;
+  /** The X-Ray header of the event's publish span. Absent when tracing is off (ADR-0027). */
+  TraceHeader?: string;
 }
 
 /** The answer to a `PutEvents` call. `Entries` keeps the order of the request. */

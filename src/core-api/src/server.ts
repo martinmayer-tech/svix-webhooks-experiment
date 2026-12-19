@@ -1,3 +1,4 @@
+import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
 import { loadPublisherSettings, type PublisherSettings } from './events/settings.js';
 
@@ -19,6 +20,15 @@ try {
   process.exit(1);
 }
 
+// Tracing starts before the app, so the first request already has a tracer. A bad OTEL_ value stops the start.
+let tracing: Tracing;
+try {
+  tracing = startTracing('core-api', process.env);
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
+}
+
 const port = Number(process.env['PORT'] ?? 3000);
 const host = process.env['HOST'] ?? '127.0.0.1';
 
@@ -34,7 +44,11 @@ app.log.info(
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    void app.close().then(() => process.exit(0));
+    // The outbox drains in app.close(), so its publish spans end before the flush.
+    void app
+      .close()
+      .then(() => tracing.shutdown())
+      .then(() => process.exit(0));
   });
 }
 

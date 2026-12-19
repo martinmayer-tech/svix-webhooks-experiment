@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000020-eventbridge-api-events"
-version: "0.3.0"
+feature: "0000024-adot-cloudwatch-tracing"
+version: "0.8.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -18,6 +18,7 @@ responsibilities:
   - "Emit one event per successful write, and none for a refused write (ADR-0010)"
   - "Own the in-memory outbox and the drainer that sends it to EventBridge in batches of 10, with retry and backoff (ADR-0010)"
   - "Read the EVENTS_PUBLISHER, EVENT_BUS_NAME, AWS_REGION, and EVENTBRIDGE_ENDPOINT settings, and stop the start on a bad value (ADR-0011)"
+  - "Start tracing as core-api from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and one publish span per event, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not send webhooks or call Svix"
@@ -104,6 +105,7 @@ contract:
   consumedBy: []
   consumes:
     - "api-events"
+    - "tracing"
   breakingChangePolicy: "requires-adr"
 data:
   ownsData: true
@@ -145,7 +147,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 51
+    unit: 57
     integration: 0
     e2e: 38
   techDebt:
@@ -157,13 +159,14 @@ quality:
     - "The EventBridge client sets maxAttempts to 1, so the drainer owns every retry (docs/quirks.md)"
     - "Id lookups compare by case, so an uppercase UUID finds no record (docs/quirks.md)"
     - "An empty body with a JSON content type returns 400 (docs/quirks.md)"
+    - "The publish span covers the outbox wait (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000020-eventbridge-api-events-2026-12-08"
+  domainKnowledgePath: "plan/_archive/0000024-adot-cloudwatch-tracing-2026-12-19"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-08T21:03:18Z"
+  updatedAt: "2026-12-19T13:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

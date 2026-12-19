@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { BffError, errorBody, eventNotFound, UpstreamError } from './errors.js';
 import { parseListQuery } from './list-query.js';
@@ -65,6 +66,18 @@ function registerCors(app: FastifyInstance, allowedOrigin: string | undefined): 
   });
 }
 
+/**
+ * Loads tracingPlugin, then declares the routes in a plugin that shares the root scope. Fastify
+ * builds a route's request logger from the factory in force when the route is declared, so the
+ * routes come after the plugin and the `incoming request` line carries the trace ids.
+ */
+function withTracing(app: FastifyInstance, declareRoutes: (app: FastifyInstance) => void): void {
+  void app.register(tracingPlugin);
+  void app.register(
+    Object.assign(async (scope: FastifyInstance) => declareRoutes(scope), { [Symbol.for('skip-override')]: true }),
+  );
+}
+
 /** Builds the BFF HTTP server. Every route is a GET and makes at most one receiver call. */
 export function buildApp(options: AppOptions): FastifyInstance {
   const { settings } = options;
@@ -78,35 +91,37 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerErrorHandlers(app);
   registerCors(app, settings.allowedOrigin);
 
-  app.get('/health', async () => ({ status: 'ok' }));
+  withTracing(app, (app) => {
+    app.get('/health', async () => ({ status: 'ok' }));
 
-  app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
+    app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
 
-  app.get('/v1/webhooks', async (request) => {
-    const query = parseListQuery(request.query);
-    const list = await receiver.listEvents('listWebhooks', query);
-    return {
-      data: list.data.map((event) => toWebhookView('listWebhooks', event)),
-      nextCursor: list.nextCursor,
-    };
-  });
+    app.get('/v1/webhooks', async (request) => {
+      const query = parseListQuery(request.query);
+      const list = await receiver.listEvents('listWebhooks', query);
+      return {
+        data: list.data.map((event) => toWebhookView('listWebhooks', event)),
+        nextCursor: list.nextCursor,
+      };
+    });
 
-  app.get<{ Params: { id: string } }>('/v1/webhooks/:id', async (request) => {
-    const { id } = request.params;
-    // An id outside the pattern cannot be stored, so the receiver is not asked.
-    if (!EVENT_ID_PATTERN.test(id)) throw eventNotFound();
-    const event = await receiver.readEvent('getWebhook', id);
-    if (event === undefined) throw eventNotFound();
-    return toWebhookView('getWebhook', event);
-  });
+    app.get<{ Params: { id: string } }>('/v1/webhooks/:id', async (request) => {
+      const { id } = request.params;
+      // An id outside the pattern cannot be stored, so the receiver is not asked.
+      if (!EVENT_ID_PATTERN.test(id)) throw eventNotFound();
+      const event = await receiver.readEvent('getWebhook', id);
+      if (event === undefined) throw eventNotFound();
+      return toWebhookView('getWebhook', event);
+    });
 
-  app.get('/v1/summary', async () => {
-    const list = await receiver.listEvents('getSummary', new URLSearchParams({ limit: '1' }));
-    return {
-      total: list.stats.total,
-      byEventType: list.stats.byEventType,
-      lastReceivedAt: list.data[0]?.receivedAt ?? null,
-    };
+    app.get('/v1/summary', async () => {
+      const list = await receiver.listEvents('getSummary', new URLSearchParams({ limit: '1' }));
+      return {
+        total: list.stats.total,
+        byEventType: list.stats.byEventType,
+        lastReceivedAt: list.data[0]?.receivedAt ?? null,
+      };
+    });
   });
 
   return app;

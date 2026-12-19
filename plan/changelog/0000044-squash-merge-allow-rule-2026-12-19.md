@@ -2,7 +2,7 @@
 
 **Feature:** Squash merge allow rule
 **Version:** 0.7.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#10](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/10). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
@@ -25,7 +25,7 @@ The north star merges each feature with no human gate. The permission prompt on 
 - Clean clone suite: lint and typecheck exit 0. 493 unit and 66 system tests passed.
 - REQ-701 check: AC-1 and AC-2 pass in a fresh clone.
 - Security: low. Two Low findings stay open (S-001 and S-002).
-- Not verifiable in P3: the merge with no prompt. The P4 merge of this PR tests it.
+- Not verifiable in P3: the merge with no prompt. The P4 squash of PR 10 then ran with no prompt, so US-001 holds.
 
 ## Skipped phases
 

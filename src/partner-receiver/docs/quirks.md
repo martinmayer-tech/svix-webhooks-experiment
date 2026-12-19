@@ -6,7 +6,7 @@ The design names the auth headers for redaction. The receiver also redacts `svix
 
 ## A request log line holds the method and the route only
 
-The default Fastify request entry holds the `Host` header, the client address, and the query string. A custom `serializers.req` function cuts it to the method and the route pattern, such as `/v1/events/:id`. A stored event line adds the `svix-id` and the event type. No line holds a header value, a secret, a token, or a body.
+The default Fastify request entry holds the `Host` header, the client address, and the query string. A custom `serializers.req` function cuts it to the method and the route pattern, such as `/v1/events/:id`. A stored event line adds the `svix-id` and the event type. With tracing on, each request line also holds `trace_id` and `span_id`. No line holds a header value, a secret, a token, or a body.
 
 ## An unknown or malformed event id gets 404
 
@@ -31,3 +31,15 @@ A `svix-id` already in the store gets 204 before the schema check runs. A repeat
 ## A wrong secret shows only 401
 
 A partner who copies the wrong signing secret sees 401 on every delivery. The reply never names the failed check. The partner compares `RECEIVER_SIGNING_SECRET` with the portal secret by hand.
+
+## A repeat delivery span carries no event attributes
+
+The receiver sets `event.id`, `event.type`, and `svix.message.id` on its `POST /webhooks` span only after the schema check passes. A repeat `svix-id` gets 204 before that check, so its span carries none of the three. Find a retry by its first delivery's `svix.message.id`.
+
+## The receiver sets span attributes through the tracing package
+
+The receiver calls `recordDeliveryAttributes` from `@svix-webhooks-experiment/tracing` after its checks. No receiver file imports an `@opentelemetry` package, as ADR-0026 sets. The REQ-803 unit tests read the in-memory exporter from `@svix-webhooks-experiment/tracing/testing`. A tracing unit test fails if any service file imports `@opentelemetry` directly.
+
+## Declare each route after the tracing plugin
+
+Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.
