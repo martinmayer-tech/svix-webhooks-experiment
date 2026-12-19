@@ -29,11 +29,11 @@ The north star merges each feature with no human gate. The auto-mode classifier 
 |--------|--------|
 | A tracked allow rule for one command shape | Chosen. It stops the prompt for that shape only. |
 | A wider rule, such as `Bash(gh api:*)` | Rejected. It allows any GitHub write. |
-| A different permission mode | Rejected. The human picks the mode, and it widens every command. |
+| A different permission mode | Rejected. It widens every command. The human picks the mode. |
 | GitHub auto-merge | Rejected. `pack-tests` always fails on 4 known tests, so it never fires. |
 | Keep a human grant per merge | Rejected. It is the gate the human asked to remove. |
 
 ## Consequences
 
-- Setup merges its hooks into the tracked file. A rerun of setup can change it, and that change shows in `git status`.
+- Setup merges its hooks into the tracked file. A rerun of setup can change it. `git status` then shows the change.
 - The settings file holds no secret and no machine path. A new secret in it would reach the repository.

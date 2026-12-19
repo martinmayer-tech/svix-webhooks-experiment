@@ -98,12 +98,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T05:34:42Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T05:36:19Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `97` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Tests run: clean clone full suite at P2 end covers P3: lint, typecheck, 493 unit, 66 system passed, exit 0. Baseline check: no new failure (2026-12-19T05:36:19Z)
+- Verification: 4 of 5 criteria verified by execution. The merge with no prompt waits for the P4 merge (2026-12-19T05:36:19Z)
+- Skipped: build (the stack declares no build script. Typecheck covers compilation) (2026-12-19T05:36:19Z)
+- Done: P3 docs edit pass (content, primary, high). 1 cycle in a subagent, 2 edits in 1 file. prose-check exit 0 on 2 files (2026-12-19T05:36:19Z)
+- Security: low. S-001 and S-002 stay open at Low (2026-12-19T05:36:19Z)
+- Complete: P3 (2026-12-19T05:36:19Z)
