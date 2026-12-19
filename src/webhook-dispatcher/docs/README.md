@@ -48,6 +48,10 @@ The system tests need Svix server v1.105.0 with PostgreSQL 16. The test run star
 
 The tests sign a Svix token from `SVIX_JWT_SECRET`. The repo holds no token and no secret.
 
+## Send spans
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` to an OTLP/HTTP collector, such as `http://127.0.0.1:4318`. The service then sends its spans as `webhook-dispatcher`, and each request log line carries `trace_id` and `span_id`. With the variable unset, the service sends no span. See [the tracing README](../../tracing/docs/README.md).
+
 ## Run the check against AWS
 
 The Mac run guide holds the steps for a real queue and rule. See [Svix dispatch check](../../../docs/mac-run-guide.md#svix-dispatch-check).

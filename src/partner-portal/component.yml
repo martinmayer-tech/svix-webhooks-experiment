@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000022-partner-portal"
-version: "0.5.0"
+feature: "0000024-adot-cloudwatch-tracing"
+version: "0.8.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -16,6 +16,7 @@ responsibilities:
   - "Return the Svix signing secret of an endpoint and the 11 event type names"
   - "Serve the portal page with a strict content security policy, the contract, and GET /health"
   - "Read the settings, and stop the start on a bad value"
+  - "Start tracing as partner-portal from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span for each Svix call, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
   - "Must not persist data to any database besides Svix through the Svix API"
   - "Must not return an auth secret or a token after creation"
@@ -27,7 +28,7 @@ purpose:
     - "The event schemas and type names, which api-events owns"
     - "Delivery, retries, and signing of webhooks, which the Svix server owns"
     - "The partner receiver, BFF, and site, which roadmap row 6 adds"
-    - "Tracing, partner self sign-up, and rate limiting"
+    - "Partner self sign-up and rate limiting"
 stack:
   language: "typescript"
   runtime: "node"
@@ -64,6 +65,7 @@ contract:
   consumedBy: []
   consumes:
     - "api-events"
+    - "tracing"
   breakingChangePolicy: "requires-adr"
 data:
   ownsData: true
@@ -78,7 +80,7 @@ scope:
     - "The CI change and the Mac guide steps"
   outOfScope:
     - "The receiver, BFF, and site, which roadmap row 6 adds"
-    - "Tracing, which roadmap row 7 adds"
+    - "Metrics and log export to CloudWatch"
     - "Partner self sign-up, passwords, and single sign-on"
     - "Rate limiting"
   deferred: []
@@ -97,7 +99,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 163
+    unit: 175
     integration: 0
     e2e: 6
   techDebt: []
@@ -108,13 +110,14 @@ quality:
     - "Svix blocks private delivery addresses unless SVIX_WHITELIST_SUBNETS allows them (docs/quirks.md)"
     - "An endpoint with auth headers starts disabled until its headers land (docs/quirks.md)"
     - "Svix rejects an empty eventTypes list, so the portal omits it to mean all event types (docs/quirks.md)"
+    - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000022-partner-portal-2026-12-12"
+  domainKnowledgePath: "plan/current"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
-  updatedAt: "2026-12-12T09:50:00Z"
+  updatedAt: "2026-12-19T13:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

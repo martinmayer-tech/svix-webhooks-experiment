@@ -12,10 +12,11 @@
 - Sending `x-content-type-options: nosniff` on every reply.
 - Serving the contract and `GET /health`.
 - Reading the settings, and stopping the start on a bad value.
+- Starting tracing as `partner-site` through the `tracing` package, with one server span per request (ADR-0026).
 
 ## Not responsible for
 
 - Reading the receiver and serving webhook views. `partner-bff` owns that.
 - Checking and keeping deliveries. `partner-receiver` owns that.
 - The event schemas. `api-events` owns them.
-- User sign-in, live updates, and tracing.
+- User sign-in and live updates.

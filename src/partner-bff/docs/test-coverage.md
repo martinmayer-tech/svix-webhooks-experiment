@@ -7,8 +7,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | Scaffold | 1 | none |
 | REQ-501 settings and health | 14 | Covered by the REQ-506 tests in `partner-receiver` |
 | REQ-505 BFF views | 56 | Covered by the REQ-506 tests in `partner-receiver` |
+| REQ-803 partner services: the BFF span and `traceparent` to the receiver | 4 | Covered by the `tracing` REQ-805 spec |
 
-The total is 71 unit tests in 2 files. The REQ-501 tests sit in `tests/unit/test-req-505-bff-views.test.ts` under their own `describe` name. The component has no integration tests and no system tests of its own.
+The total is 75 unit tests in 3 files. The REQ-501 tests sit in `tests/unit/test-req-505-bff-views.test.ts` under their own `describe` name. The component has no integration tests and no system tests of its own.
 
 ## Commands
 

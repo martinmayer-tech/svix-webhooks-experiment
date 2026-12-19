@@ -89,5 +89,12 @@ An endpoint with auth headers starts disabled. The portal writes its headers, th
 | `PORTAL_ALLOW_HTTP` | `true` or `false` | `false` |
 | `PORT` | 1 to 65535 | `3200` |
 | `HOST` | An address | `127.0.0.1` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
+| `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
+| `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
 A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value.
+
+## Spans
+
+With tracing on, the portal sends a `{method} {route template}` server span for each request as `partner-portal`. Each Svix call makes a child client span with `server.address` and `server.port`. No token, header, or body reaches a span. Each request log line gains `trace_id` and `span_id`.

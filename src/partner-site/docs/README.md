@@ -34,6 +34,10 @@ npx playwright install chromium
 npm run test:system --workspace @svix-webhooks-experiment/partner-site
 ```
 
+## Send spans
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` to an OTLP/HTTP collector, such as `http://127.0.0.1:4318`. The service then sends its spans as `partner-site`, and each request log line carries `trace_id` and `span_id`. With the variable unset, the service sends no span. See [the tracing README](../../tracing/docs/README.md).
+
 ## Run the check on the Mac
 
 For the steps, see [Partner site check in the Mac run guide](../../../docs/mac-run-guide.md#partner-site-check).

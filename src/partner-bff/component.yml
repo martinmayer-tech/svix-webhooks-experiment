@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000023-partner-receiver-bff-site"
-version: "0.6.0"
+feature: "0000024-adot-cloudwatch-tracing"
+version: "0.8.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -16,6 +16,7 @@ responsibilities:
   - "Send the read token only to the receiver, and allow one CORS origin from BFF_ALLOWED_ORIGIN (ADR-0023)"
   - "Serve the contract and GET /health"
   - "Read the settings, and stop the start on a bad value"
+  - "Start tracing as partner-bff from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span with traceparent for each receiver call, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
   - "Must not own or store data"
   - "Must not send the read token in a reply body or header"
@@ -25,7 +26,7 @@ purpose:
     - "Checking and keeping deliveries, which partner-receiver owns"
     - "The event schemas, which api-events owns"
     - "The partner site and user sign-in, which roadmap row 0000041 adds"
-    - "Tracing and rate limiting"
+    - "Rate limiting"
 stack:
   language: "typescript"
   runtime: "node"
@@ -59,6 +60,7 @@ contract:
   consumedBy: []
   consumes:
     - "api-events"
+    - "tracing"
     - "partner-receiver"
   breakingChangePolicy: "requires-adr"
 data:
@@ -74,7 +76,7 @@ scope:
     - "The Mac guide steps"
   outOfScope:
     - "The partner site and user sign-in, which roadmap row 0000041 adds"
-    - "Tracing, which roadmap row 8 adds"
+    - "Metrics and log export to CloudWatch"
     - "Caching or keeping events"
     - "Rate limiting"
   deferred: []
@@ -87,7 +89,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 71
+    unit: 75
     integration: 0
     e2e: 0
   techDebt: []
@@ -96,13 +98,14 @@ quality:
     - "Each reply sends Vary: Origin when BFF_ALLOWED_ORIGIN is set (docs/quirks.md)"
     - "Receiver stats outside the contract give 502 (docs/quirks.md)"
     - "The 2 s cap covers the receiver reply body as well as the headers (docs/quirks.md)"
+    - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000023-partner-receiver-bff-site-2026-12-13"
+  domainKnowledgePath: "plan/current"
 metadata:
   createdAt: "2026-12-13T03:59:00Z"
-  updatedAt: "2026-12-13T03:59:00Z"
+  updatedAt: "2026-12-19T13:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

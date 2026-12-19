@@ -27,3 +27,7 @@ A 404 from the receiver list route means a wrong `RECEIVER_URL`. The BFF answers
 ## Loopback is the only safe bind
 
 The BFF has no user sign-in. Any process on the same host can read the events through it. Keep the default `HOST` until roadmap row 0000041 adds sign-in (ADR-0023).
+
+## Declare each route after the tracing plugin
+
+Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.

@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000023-partner-receiver-bff-site"
-version: "0.6.0"
+feature: "0000024-adot-cloudwatch-tracing"
+version: "0.8.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -17,6 +17,7 @@ responsibilities:
   - "Serve stored events newest first, with paging, a type filter, and whole-store stats, behind the read token (ADR-0021)"
   - "Serve the contract and GET /health"
   - "Read the settings, and stop the start on a bad value"
+  - "Start tracing as partner-receiver from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request, with event.id, event.type, and svix.message.id on a stored delivery, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not log a header value, a secret, a token, or a body"
@@ -27,7 +28,7 @@ purpose:
     - "Delivery and retries, which the Svix server owns"
     - "The event schemas, which api-events owns"
     - "Webhook views and the summary for a site, which partner-bff owns"
-    - "The partner site, tracing, and rate limiting"
+    - "The partner site and rate limiting"
 stack:
   language: "typescript"
   runtime: "node"
@@ -61,6 +62,7 @@ contract:
   consumedBy: []
   consumes:
     - "api-events"
+    - "tracing"
   breakingChangePolicy: "requires-adr"
 data:
   ownsData: true
@@ -75,7 +77,7 @@ scope:
     - "The Mac guide steps"
   outOfScope:
     - "The partner site, which roadmap row 0000041 adds"
-    - "Tracing, which roadmap row 8 adds"
+    - "Metrics and log export to CloudWatch"
     - "Events kept across a restart, or any store beyond memory"
     - "Rate limiting"
   deferred: []
@@ -92,7 +94,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 112
+    unit: 118
     integration: 0
     e2e: 5
   techDebt: []
@@ -102,13 +104,16 @@ quality:
     - "A request log line holds only the method and the route (docs/quirks.md)"
     - "Each list reply carries stats over the whole store, whatever the filter (ADR-0021, docs/quirks.md)"
     - "Svix in a Compose container reaches the receiver only with HOST=0.0.0.0 (docs/quirks.md)"
+    - "A repeat delivery span carries no event attributes (docs/quirks.md)"
+    - "The receiver sets span attributes through the tracing package (docs/quirks.md)"
+    - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000023-partner-receiver-bff-site-2026-12-13"
+  domainKnowledgePath: "plan/current"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
-  updatedAt: "2026-12-13T03:55:00Z"
+  updatedAt: "2026-12-19T13:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

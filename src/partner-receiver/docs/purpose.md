@@ -12,6 +12,7 @@
 - Serving stored events newest first behind the read token. Each list reply carries counts over the whole store (ADR-0021).
 - Serving the contract and `GET /health`.
 - Reading the settings, and stopping the start on a bad value.
+- Starting tracing as `partner-receiver` through the `tracing` package, with one server span per request. A stored delivery adds `event.id`, `event.type`, and `svix.message.id` (ADR-0026).
 
 ## Not responsible for
 
@@ -19,4 +20,4 @@
 - Delivery and retries. The Svix server owns them.
 - The event schemas. `api-events` owns them.
 - Webhook views and the summary for a site. `partner-bff` owns them.
-- The partner site, tracing, and rate limiting.
+- The partner site and rate limiting.

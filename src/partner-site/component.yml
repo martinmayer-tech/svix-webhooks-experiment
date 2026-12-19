@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-site"
 name: "Partner Site"
-feature: "0000041-partner-site"
-version: "0.7.0"
+feature: "0000024-adot-cloudwatch-tracing"
+version: "0.8.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -17,6 +17,7 @@ responsibilities:
   - "Send x-content-type-options: nosniff on every reply"
   - "Serve the contract and GET /health"
   - "Read the settings, and stop the start on a bad value"
+  - "Start tracing as partner-site from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
   - "Must not own or store data"
   - "Must not hold a token or secret, or send credentials to the BFF"
@@ -26,7 +27,7 @@ purpose:
     - "Reading the receiver and serving webhook views, which partner-bff owns"
     - "Checking and keeping deliveries, which partner-receiver owns"
     - "The event schemas, which api-events owns"
-    - "User sign-in, live updates, and tracing"
+    - "User sign-in and live updates"
 stack:
   language: "typescript"
   runtime: "node"
@@ -60,6 +61,7 @@ contract:
   consumedBy: []
   consumes:
     - "api-events"
+    - "tracing"
     - "partner-bff"
   breakingChangePolicy: "requires-adr"
 data:
@@ -77,7 +79,7 @@ scope:
     - "User sign-in on the site or the BFF (ADR-0023)"
     - "Live updates with no reload"
     - "The full flow from core-api through Svix to the page, which roadmap row 9 builds"
-    - "Tracing, which roadmap row 8 adds"
+    - "Metrics and log export to CloudWatch"
     - "Any database or browser storage"
   deferred: []
 risk:
@@ -92,7 +94,7 @@ quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   # The Playwright counts are in the acceptance evidence.
   testCoverage:
-    unit: 52
+    unit: 54
     integration: 0
     e2e: 0
   techDebt: []
@@ -104,13 +106,15 @@ quality:
     - "The page drops a late reply from an older list request (docs/quirks.md)"
     - "Receipt times show as raw ISO strings (docs/quirks.md)"
     - "The page sends credentials omit (docs/quirks.md)"
+    - "The request completed line carries no trace ids (docs/quirks.md)"
+    - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000041-partner-site-2026-12-15"
+  domainKnowledgePath: "plan/current"
 metadata:
   createdAt: "2026-12-15T03:36:54Z"
-  updatedAt: "2026-12-15T03:36:54Z"
+  updatedAt: "2026-12-19T13:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

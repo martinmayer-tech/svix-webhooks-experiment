@@ -44,6 +44,10 @@ npm run test:system -w @svix-webhooks-experiment/partner-receiver
 
 `SVIX_JWT_SECRET` must match the Svix server. The repo holds no token and no secret.
 
+## Send spans
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` to an OTLP/HTTP collector, such as `http://127.0.0.1:4318`. The service then sends its spans as `partner-receiver`, and each request log line carries `trace_id` and `span_id`. With the variable unset, the service sends no span. See [the tracing README](../../tracing/docs/README.md).
+
 ## Run the check on the Mac
 
 For the steps, see [Partner receiver and BFF check in the Mac run guide](../../../docs/mac-run-guide.md#partner-receiver-and-bff-check).

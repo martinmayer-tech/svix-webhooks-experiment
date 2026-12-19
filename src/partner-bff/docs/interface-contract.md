@@ -65,5 +65,12 @@ A 502 logs one error line, `receiver call failed`, with the operation name and a
 | `BFF_ALLOWED_ORIGIN` | One origin with no path, such as `http://localhost:5173` | None, so no CORS header |
 | `PORT` | 1 to 65535 | `3400` |
 | `HOST` | An address | `127.0.0.1` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
+| `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
+| `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
 A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value. `src/settings.ts` exports `loadSettings`.
+
+## Spans
+
+With tracing on, the BFF sends a `{method} {route template}` server span for each request as `partner-bff`. Each receiver call makes a child client span and sends `traceparent`, so the receiver span joins the same trace. The read token never reaches a span. Each request log line gains `trace_id` and `span_id`.

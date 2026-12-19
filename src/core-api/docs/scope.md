@@ -9,12 +9,13 @@
 - API key auth.
 - One event per successful write, the in-memory outbox, the drainer, and the publisher settings.
 - A fake EventBridge endpoint for the system tests.
+- Tracing through the `tracing` package, with the `TraceHeader` on each `PutEvents` entry.
 
 ## Out of scope
 
 - Svix and the dispatcher, which roadmap row 4 adds.
 - A durable outbox that survives a restart.
 - EventBridge rules, targets, the schema registry, and infrastructure as code for the bus.
-- Tracing, which roadmap row 7 adds.
+- Metrics and log export to CloudWatch.
 - Payments, stock levels, and nested categories.
 - Order delete. Cancel takes its place.

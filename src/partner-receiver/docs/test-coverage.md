@@ -11,8 +11,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-504 event read API | 27 | Covered by the REQ-506 tests |
 | REQ-506 system receiver flow | none | 5 tests |
 | REQ-507 Mac receiver check | 13 | none |
+| REQ-803 partner services: the receiver span and its event attributes | 6 | Covered by the `tracing` REQ-805 spec |
 
-The total is 112 unit tests in 6 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 118 unit tests in 7 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## System tests
 

@@ -37,3 +37,7 @@ The drainer sends each event at least once (ADR-0010). A consumer can see one ev
 ## Events lost on a crash
 
 The outbox is in memory. A crash or a `SIGKILL` loses the queued events (ADR-0010). `SIGINT` and `SIGTERM` start a clean stop instead. `app.close()` drains once with a 2 s limit, so a clean stop loses nothing in a short queue. Backlog 0000037 holds the durable outbox.
+
+## The publish span covers the outbox wait
+
+The publish span starts when the route enqueues the event, not when `PutEvents` runs. Its length is the time in the outbox plus the call. A retried entry keeps the header of its first try, so every try stays in one trace.

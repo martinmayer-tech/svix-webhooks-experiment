@@ -13,6 +13,7 @@
 - One event per successful write, built to the schemas in `api-events` (ADR-0009).
 - The in-memory outbox and the drainer that sends events to EventBridge with retry (ADR-0010).
 - The four publisher settings and the check at start (ADR-0011).
+- Starting tracing as `core-api` through the `tracing` package, with one server span per request and one publish span per event (ADR-0026, ADR-0027).
 
 ## Not responsible for
 

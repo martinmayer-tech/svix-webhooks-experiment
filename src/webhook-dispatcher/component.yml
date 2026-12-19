@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000021-svix-webhook-dispatch"
-version: "0.4.0"
+feature: "0000024-adot-cloudwatch-tracing"
+version: "0.8.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -15,6 +15,7 @@ responsibilities:
   - "Delete a queue message only after every send succeeds"
   - "Read the SQS and Svix settings, and stop the start on a bad value (ADR-0015)"
   - "Serve GET /health"
+  - "Start tracing as webhook-dispatcher from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one process span per event under the SQS AWSTraceHeader and a client span per Svix call, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not write to Svix PostgreSQL except through the Svix API"
@@ -59,6 +60,7 @@ contract:
   consumedBy: []
   consumes:
     - "api-events"
+    - "tracing"
   breakingChangePolicy: "requires-adr"
 data:
   ownsData: false
@@ -73,7 +75,7 @@ scope:
     - "A Compose file for Svix on the Mac"
   outOfScope:
     - "Partner applications and endpoints, which roadmap row 5 adds"
-    - "Tracing, which roadmap row 7 adds"
+    - "Metrics and log export to CloudWatch"
     - "Infrastructure as code for the queue and the rule"
   deferred: []
 risk:
@@ -89,7 +91,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 33
+    unit: 37
     integration: 0
     e2e: 3
   techDebt: []
@@ -99,13 +101,16 @@ quality:
     - "The Svix client takes requestTimeout, set to 5000 ms (docs/quirks.md)"
     - "The fake AWS server ignores SigV4 and uses a 2 s visibility timeout (docs/quirks.md)"
     - "The sender lists every Svix application for each batch and keeps 8 calls in flight (R-007, docs/quirks.md)"
+    - "The Svix message id is a span event on the process span (docs/quirks.md)"
+    - "The application list makes its own short root trace each batch (docs/quirks.md)"
+    - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000021-svix-webhook-dispatch-2026-12-12"
+  domainKnowledgePath: "plan/current"
 metadata:
   createdAt: "2026-12-12T03:13:00Z"
-  updatedAt: "2026-12-12T03:25:20Z"
+  updatedAt: "2026-12-19T13:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

@@ -74,5 +74,14 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | `RECEIVER_MAX_EVENTS` | 1 to 100000 | `1000` |
 | `PORT` | 1 to 65535 | `3300` |
 | `HOST` | An address | `127.0.0.1` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
+| `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
+| `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
 A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value. `src/settings.ts` exports `loadSettings`.
+
+## Spans
+
+With tracing on, the receiver sends a `{method} {route template}` server span for each request as `partner-receiver`. A BFF call carries `traceparent`, so its span joins the BFF trace. A Svix delivery carries no trace header, so its span starts a new trace (ADR-0027).
+
+A stored delivery adds `event.id`, `event.type`, and `svix.message.id` to the `POST /webhooks` span. The receiver sets them only after the signature, auth, and schema checks pass. Each request log line gains `trace_id` and `span_id`.
