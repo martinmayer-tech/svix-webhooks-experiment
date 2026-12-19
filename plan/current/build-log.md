@@ -105,3 +105,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- In progress: U1-tracing-package (2026-12-19T12:32:25Z)
+- RED: U1-tracing-package (2026-12-19T12:38:56Z)
