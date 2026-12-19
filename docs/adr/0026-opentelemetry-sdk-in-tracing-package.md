@@ -30,6 +30,10 @@ The north star asks for traces from six services through ADOT. Each service is F
 - A hand-written Fastify plugin makes the server span from `onRequest` and `onResponse` hooks. It also binds `trace_id` and `span_id` to the request logger.
 - The undici instrumentation traces `fetch`. It hooks Node diagnostics channels, so it needs no module patching.
 - An export filter keeps allowlisted attributes only. The design list gains `server.address` and `server.port`, so a client span names its host.
+- Each export and the shutdown flush give up after 1 s, and `shutdown()` resolves within 2 s. A dead collector then never holds a stop.
+- A second `startTracing` with tracing on throws. A process holds one global tracer provider, and a silent second start would replace it.
+- The package exports the event span helpers `startPublishSpan` and `startProcessSpan`, and `recordSvixMessageId` and `recordDeliveryAttributes`. So no service imports `@opentelemetry/api`.
+- A `./testing` export gives the services' unit tests `SpanKind`, `InMemorySpanExporter`, and `ReadableSpan`. A tracing unit test fails if a service file imports an `@opentelemetry` package.
 
 ## Alternatives Considered
 
@@ -54,10 +58,13 @@ The north star asks for traces from six services through ADOT. Each service is F
 - One package holds every OpenTelemetry pin, so a version bump touches one manifest.
 - No loader hook, so `tsx` and plain Node behave the same.
 - The allowlist sits in one place for all six services.
+- No service manifest lists an OpenTelemetry package, so a service never pins its own copy.
 
 **Negative:**
 - The plugin covers Fastify routes only. A new framework needs its own hooks.
 - The package tracks span naming conventions by hand.
+- The package API grows with each span shape a service needs, such as the receiver's delivery attributes.
+- The package drops a batch whose export runs past 1 s.
 
 **Risks:**
 - The undici instrumentation may miss a `fetch` call from the `svix` SDK. U2 then wraps the call in a manual client span.

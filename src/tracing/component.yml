@@ -15,9 +15,10 @@ responsibilities:
   - "Register the W3C and X-Ray propagators and the undici instrumentation"
   - "Make one server span per Fastify request and bind trace_id and span_id to the request logger"
   - "Keep only allowlisted span attributes before export"
+  - "Make the publish and process spans of an event, and record the Svix message id and the delivery attributes"
   - "Read and write the X-Ray trace header"
-  - "Log one warning per run of failed exports, and flush on shutdown within 2 s"
-  - "Hold the collector configs test.yaml and cloudwatch.yaml"
+  - "Log one warning per run of failed exports, give up each export after 1 s, and flush on shutdown within 2 s"
+  - "Hold the collector configs test.yaml and cloudwatch.yaml, and the REQ-805 system test"
 exceptions:
   - "Must not hold or read an AWS credential"
   - "Must not record a header, query string, body, token, or secret on a span"
@@ -26,7 +27,7 @@ purpose:
   notResponsibleFor:
     - "Building events or the PutEvents entry, which core-api owns"
     - "Reading SQS messages and calling Svix, which webhook-dispatcher owns"
-    - "Checking deliveries and the receiver span attributes, which partner-receiver owns"
+    - "Checking deliveries, which partner-receiver owns"
     - "Storing or showing traces, which the ADOT collector and CloudWatch own"
     - "Metrics, log export, and browser spans"
 stack:
@@ -48,22 +49,31 @@ contract:
   # Exported functions use type event, as api-events does for validateEvent.
   apiSpec: "none"
   inputs:
-    - name: "startTracing(serviceName, env)"
+    - name: "startTracing(serviceName, env, options?)"
       type: "event"
-      description: "Starts tracing for one service from the three OTEL_ variables, and returns a handle with shutdown()"
+      description: "Starts tracing for one service from the three OTEL_ variables, and returns a handle with shutdown(). Throws on a bad value or a second start"
     - name: "tracingPlugin"
       type: "event"
       description: "A Fastify plugin that makes the server span and binds trace_id and span_id"
     - name: "fromXrayHeader(text)"
       type: "event"
       description: "Reads an X-Ray trace header into a span context"
+    - name: "startPublishSpan(event), startProcessSpan(event, traceHeader)"
+      type: "event"
+      description: "Start the producer span under the active span and the consumer span under the SQS AWSTraceHeader"
+    - name: "recordSvixMessageId(messageId), recordDeliveryAttributes(event, svixMessageId)"
+      type: "event"
+      description: "Record svix.message.id as a span event, and set event.id, event.type, and svix.message.id on the active span"
+    - name: "./testing"
+      type: "event"
+      description: "SpanKind, InMemorySpanExporter, and ReadableSpan for the services' unit tests"
   outputs:
     - name: "POST {OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces"
       type: "http"
-      description: "OTLP/HTTP span export to the ADOT collector"
+      description: "OTLP JSON span export over HTTP to the ADOT collector, with the allowlisted attributes only"
     - name: "toXrayHeader(context)"
       type: "event"
-      description: "Writes Root=1-{8 hex}-{24 hex};Parent={16 hex};Sampled=1"
+      description: "Writes Root=1-{8 hex}-{24 hex};Parent={16 hex};Sampled={0 or 1}"
   consumedBy: []
   consumes: []
   breakingChangePolicy: "requires-adr"
@@ -75,7 +85,7 @@ data:
   migrationPath: "none"
 scope:
   inScope:
-    - "The SDK start, the settings check, the plugin, the export filter, and the X-Ray header helpers"
+    - "The SDK start, the settings check, the plugin, the export filter, the event span helpers, and the X-Ray header helpers"
     - "The collector configs, the system test through a real collector, and the test sink"
     - "Unit tests and docs"
   outOfScope:
@@ -93,22 +103,32 @@ risk:
     - "0000024 R-007 ESM module patching fails under tsx"
     - "0000024 R-010 a collector outage floods the logs"
 quality:
-  # Test counts, not line coverage. The repo has no coverage tool. P2 fills the counts.
+  # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
+  # The Playwright counts are in the acceptance evidence.
   testCoverage:
-    unit: 0
+    unit: 53
     integration: 0
     e2e: 0
   techDebt: []
-  quirks: []
+  quirks:
+    - "One delivery makes two traces, joined by event.id (docs/quirks.md)"
+    - "The dispatcher records svix.message.id as a span event (docs/quirks.md)"
+    - "A service registers tracingPlugin before its routes, or its incoming request line lacks the ids (docs/quirks.md)"
+    - "Each export gives up after 1 s, and a second startTracing with tracing on throws (docs/quirks.md)"
+    - "OTLP goes as JSON, not protobuf (docs/quirks.md)"
+    - "The system spec starts its own children, not Playwright webServer (docs/quirks.md)"
+    - "TRACE_COLLECTOR_URL stays required, and the spec starts its own collector if none answers (docs/quirks.md)"
+    - "The Svix app list makes its own short root trace each batch (docs/quirks.md)"
+    - "The partner-site request completed line carries no trace ids (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
   domainKnowledgePath: "plan/current"
 metadata:
   createdAt: "2026-12-19T12:26:58Z"
-  updatedAt: "2026-12-19T12:26:58Z"
+  updatedAt: "2026-12-19T13:23:51Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
-  skill: "ravintio-plan"
+  skill: "ravintio-implement"
   tool: "claude-code"
   model: "primary tier"
