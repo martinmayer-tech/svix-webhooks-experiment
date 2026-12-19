@@ -21,7 +21,7 @@ As an operator, I rely on a system test through a real ADOT collector, so that t
 - `src/tracing/collector/test.yaml` holds the `otlp` receiver on `127.0.0.1:4318`, the `batch` processor, and an `otlphttp` exporter. The exporter sends JSON with no compression to `${env:TRACE_SINK_URL}`.
 - `src/tracing/tests/system/trace-sink.ts` is the test sink. It listens on `127.0.0.1:4319`, takes `POST /v1/traces` as OTLP JSON, and records each span with its arrival time. `GET /_spans` lists them, `DELETE /_spans` clears them, and `GET /_health` answers 200.
 - The config needs `TRACE_COLLECTOR_URL` and the Svix variables that the dispatcher tests need. A missing variable stops the run with an error that names it.
-- The config starts the sink, the dispatcher fake AWS server, and all six services with `OTEL_EXPORTER_OTLP_ENDPOINT` set to `TRACE_COLLECTOR_URL` and `OTEL_BSP_SCHEDULE_DELAY` `200`. The ports are 3002, 3101, 3201, 3301, 3401, 3501, and 4030, apart from the other workspaces.
+- The config starts the sink, the dispatcher fake AWS server, and all six services with `OTEL_EXPORTER_OTLP_ENDPOINT` set to `TRACE_COLLECTOR_URL` and `OTEL_BSP_SCHEDULE_DELAY` `200`. The services use ports 3700 to 3705 and the fake uses 4030, apart from the other workspaces.
 - The spec registers one partner and a Bearer endpoint through the portal. It points the endpoint at the receiver and reads the signing secret, as the REQ-506 receiver spec does.
 - The spec drives a product create, waits for the Svix delivery at the receiver, reads `GET /v1/webhooks` through the BFF, and loads the site page.
 - The spec waits on sink state, never on a fixed sleep.
