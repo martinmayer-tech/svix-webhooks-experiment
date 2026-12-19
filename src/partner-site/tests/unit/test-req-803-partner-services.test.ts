@@ -10,8 +10,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { SpanKind } from '@opentelemetry/api';
-import { InMemorySpanExporter, type ReadableSpan } from '@opentelemetry/sdk-trace';
+import { InMemorySpanExporter, SpanKind, type ReadableSpan } from '@svix-webhooks-experiment/tracing/testing';
 import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';

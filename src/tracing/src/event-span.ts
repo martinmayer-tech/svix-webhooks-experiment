@@ -64,3 +64,15 @@ export function startProcessSpan(event: TracedEvent, traceHeader: string | undef
 export function recordSvixMessageId(messageId: string): void {
   trace.getActiveSpan()?.addEvent('svix message created', { 'svix.message.id': messageId });
 }
+
+/**
+ * Sets the event id, the event type, and the Svix message id on the active span.
+ * The receiver calls it after its checks, so only verified values reach the span.
+ */
+export function recordDeliveryAttributes(event: TracedEvent, svixMessageId: string): void {
+  trace.getActiveSpan()?.setAttributes({
+    'event.id': event.id,
+    'event.type': event.type,
+    'svix.message.id': svixMessageId,
+  });
+}

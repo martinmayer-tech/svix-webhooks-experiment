@@ -139,3 +139,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: each partner buildApp stays synchronous and declares its routes in a plugin after tracingPlugin. REQ-803 now says so. (2026-12-19T12:57:32Z)
 - Rework: REQ-803 (U3-partner-services): the receiver and four tests imported OpenTelemetry packages their manifests omit, against ADR-0026 (2026-12-19T12:59:00Z)
 - RED: U3-partner-services (2026-12-19T12:59:00Z)
+- GREEN: U3-partner-services (2026-12-19T13:00:47Z)
+- Done: U3-partner-services (code, inline, none, 2026-12-19T13:01:15Z)
+- Tests run: REQ-803 rework: src/tracing/tests/unit/test-req-803-tracing-exports.test.ts and the four partner REQ-803 tests, 34 tracing and 422 partner unit tests passed (2026-12-19T13:01:15Z)
+- Deviation: tracing gains recordDeliveryAttributes and a ./testing export, so no service imports OpenTelemetry (ADR-0026) (2026-12-19T13:01:15Z)

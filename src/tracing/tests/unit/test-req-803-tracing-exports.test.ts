@@ -7,6 +7,13 @@ import { recordDeliveryAttributes, startTracing, type Tracing } from '../../src/
 import { InMemorySpanExporter, SpanKind } from '../../src/testing.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+/** Keeps its spans through shutdown, so the test reads them after the flush. */
+class KeepingExporter extends InMemorySpanExporter {
+  override shutdown(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
 const SERVICES = ['core-api', 'webhook-dispatcher', 'partner-portal', 'partner-receiver', 'partner-bff', 'partner-site'];
 
 function typeScriptFiles(dir: string): string[] {
@@ -36,7 +43,7 @@ describe('req-803-partner-services: services reach OpenTelemetry through the tra
   });
 
   it('recordDeliveryAttributes sets the event id, the event type, and the Svix message id on the active span', async () => {
-    const exporter = new InMemorySpanExporter();
+    const exporter = new KeepingExporter();
     tracing = startTracing('partner-receiver', { OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:4318' }, { exporter });
     const span = trace.getTracer('test').startSpan('POST /webhooks', { kind: SpanKind.SERVER });
     context.with(trace.setSpan(context.active(), span), () => {

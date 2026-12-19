@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { Writable } from 'node:stream';
-import { trace } from '@opentelemetry/api';
 import { EVENT_TYPES, validateEvent } from '@svix-webhooks-experiment/api-events';
-import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
+import { recordDeliveryAttributes, tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { Webhook } from 'svix';
 import { deliveryAuthOk, readTokenOk, singleHeader } from './auth.js';
@@ -251,11 +250,7 @@ function registerDeliveryRoute(
 
     const payload = checkedPayload(raw);
     // Only checked values reach the span: the verified svix-id and the schema-checked payload.
-    trace.getActiveSpan()?.setAttributes({
-      'event.id': payload.id,
-      'event.type': payload.type,
-      'svix.message.id': svixId,
-    });
+    recordDeliveryAttributes(payload, svixId);
     store.add(toStoredEvent(svixId, payload, now()));
     request.log.info({ svixId, eventType: payload.type }, 'delivery stored');
     return reply.code(204).send();
