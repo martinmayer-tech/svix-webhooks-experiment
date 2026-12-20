@@ -1,0 +1,123 @@
+# RAVINTIO Component Manifest
+id: "end-to-end"
+name: "End-to-end proof"
+feature: "0000025-end-to-end-proof"
+version: "0.9.0"
+status: "active"
+type: "test-suite"
+domain: "verification"
+summary: "Proves the whole webhook chain in one Playwright run, from a core-api write to a row in the partner site."
+systemContext: "A test-only workspace with no service and no data. Its EndToEndStack support runs fake AWS in the test process and starts the six services, four receivers, and four BFFs as child processes (ADR-0029). The specs drive the portal and site pages in Chromium. Its Vitest check keeps the Mac run guide coverage table complete."
+responsibilities:
+  - "Run fake AWS behind a recording front on 4040, and start up to 12 child processes on 3800 to 3830 with a filtered environment and the dummy AWS pair"
+  - "Register four endpoints, one per auth type, through the portal page"
+  - "Drive 12 core-api writes for all 11 event types and read them through four BFFs and the site page"
+  - "Prove that a rejected write, a deleted endpoint, and a stopped receiver each leave the other paths unchanged"
+  - "Measure the flow time p95 over 20 writes and scan every page, BFF reply, and process log for each run secret"
+  - "Check that the Mac run guide coverage table lists every north-star item and every Mac check"
+  - "Delete the run's Svix application and stop every process it started"
+exceptions:
+  - "Must not change any service or its data, or write except through a public API"
+  - "Must not pass an AWS_ or E2E_ value, or SVIX_JWT_SECRET, from the runner to a child process"
+  - "Must not turn tracing on in a child process"
+purpose:
+  notResponsibleFor:
+    - "Trace checks, which the tracing REQ-805 spec owns"
+    - "Single-hop system specs, which each service workspace owns"
+    - "Fake AWS itself, which webhook-dispatcher owns in its test folder"
+    - "Real AWS checks, which the Mac run guide owns"
+    - "Fixing a service bug that a spec finds, which goes to the backlog or a test round (ADR-0016)"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  # The suite serves no API. Its inputs are the public contracts it calls. Its outputs are pass signals.
+  apiSpec: "none"
+  inputs:
+    - name: "src/core-api/openapi.yaml"
+      type: "http"
+      description: "Catalogue, customer, and order writes that emit the 11 event types, and one rejected write"
+    - name: "src/partner-portal/openapi.yaml and the portal page"
+      type: "http"
+      description: "Partner create, sign-in, endpoint register and delete, and the signing secret read"
+    - name: "src/partner-bff/openapi.yaml"
+      type: "http"
+      description: "GET /v1/webhooks on each of four BFFs"
+    - name: "The partner site page"
+      type: "http"
+      description: "The webhook rows and the order detail in Chromium"
+    - name: "Svix API"
+      type: "http"
+      description: "DELETE /api/v1/app/{id}/ for the run's application at the end of each spec file"
+  outputs:
+    - name: "npm run test:system"
+      type: "event"
+      description: "Playwright exit code. Exit 0 only when every REQ-901 to REQ-903 check holds"
+    - name: "npm test"
+      type: "event"
+      description: "Vitest exit code for the REQ-904 guide check"
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "The support, the full-flow spec, the edge-case spec, and the flow time and secret checks"
+    - "The Mac run guide coverage table check"
+    - "The manifest and docs"
+  outOfScope:
+    - "Changes to any service"
+    - "Trace checks (REQ-805)"
+    - "Real AWS in CI or the cloud session (ADR-0028)"
+    - "A Docker Compose stack (ADR-0029)"
+  deferred: []
+risk:
+  level: "medium"
+  items:
+    - "0000025 R-001 twelve child processes make the suite slow or flaky in CI"
+    - "0000025 R-004 a secret leaks into a page, a BFF reply, or a service log"
+    - "0000025 R-005 a child process inherits a session AWS_ value"
+    - "0000025 R-007 the flow time p95 fails on a slow CI host"
+quality:
+  # Test counts, not line coverage. The repo has no coverage tool.
+  # See docs/test-coverage.md.
+  testCoverage:
+    unit: 10
+    integration: 0
+    e2e: 9
+  techDebt: []
+  quirks:
+    - "Children and Chromium inherit an allowlist of five runner keys, so no runner token or E2E_ secret reaches them (docs/quirks.md)"
+    - "Fake AWS runs in the test process behind a recording front on 4040, which yields each write's event id (docs/quirks.md)"
+    - "The secret scan also covers the Svix signing key, the bare signing secrets, and the encoded Basic credentials (docs/quirks.md)"
+    - "REQ-902 starts no partner site, since no edge case reads it (docs/quirks.md)"
+    - "The full flow needs 12 writes for 11 types, because ADR-0008 blocks deleting a customer that an order holds (docs/quirks.md)"
+    - "Each spec file starts its own stack, and the specs start their children themselves, not through Playwright webServer (docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/_archive/0000025-end-to-end-proof-2026-12-20"
+metadata:
+  createdAt: "2026-12-20T19:08:23Z"
+  updatedAt: "2026-12-20T19:27:00Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

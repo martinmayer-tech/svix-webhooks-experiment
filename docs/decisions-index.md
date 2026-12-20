@@ -34,6 +34,7 @@
 | [ADR-0026](adr/0026-opentelemetry-sdk-in-tracing-package.md) | OpenTelemetry JS SDK in a shared tracing package | accepted |
 | [ADR-0027](adr/0027-trace-propagation-through-aws-and-svix.md) | Trace propagation through EventBridge, SQS, and Svix | accepted |
 | [ADR-0028](adr/0028-adot-collector-and-credential-boundary.md) | ADOT collector from Docker Hub, with export to AWS on the Mac only | accepted |
+| [ADR-0029](adr/0029-end-to-end-test-workspace.md) | A test-only end-to-end workspace that starts every service as a child process | accepted |
 
 ## Status key
 

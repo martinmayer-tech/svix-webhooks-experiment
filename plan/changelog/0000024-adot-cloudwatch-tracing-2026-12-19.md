@@ -2,7 +2,7 @@
 
 **Feature:** ADOT and CloudWatch tracing
 **Version:** 0.8.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#11](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/11). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

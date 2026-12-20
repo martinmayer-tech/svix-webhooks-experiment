@@ -6,6 +6,7 @@ out_of_scope:
 sections:
   - "Before you start"
   - "Checks"
+  - "North-star coverage"
   - "EventBridge bus check"
   - "IAM actions"
   - "Set up"

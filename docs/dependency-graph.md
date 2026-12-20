@@ -26,7 +26,16 @@ flowchart LR
     C & D & W & R & B & Site --> T[tracing]
     T --> K[ADOT collector]
     K --> X[AWS X-Ray, shown in CloudWatch]
+    E2E[end-to-end, test only] -.-> C
+    E2E -.-> W
+    E2E -.-> B
+    E2E -.-> Site
+    E2E -.-> A
+    E2E -.-> D
+    E2E -.-> S
 ```
+
+Dotted edges are test-only calls. No runtime component calls `end-to-end`.
 
 ## Edges
 
@@ -53,3 +62,10 @@ flowchart LR
 | tracing, inside each service | ADOT collector | OTLP JSON over HTTP, when `OTEL_EXPORTER_OTLP_ENDPOINT` holds a URL | `POST {endpoint}/v1/traces` |
 | ADOT collector | AWS X-Ray | `awsxray` exporter, on the Mac only | `src/tracing/collector/cloudwatch.yaml` |
 | core-api | Amazon EventBridge | `TraceHeader` on each `PutEvents` entry, with tracing on | The publish span's X-Ray header (ADR-0027) |
+| end-to-end | core-api | REST, test only | `src/core-api/openapi.yaml` |
+| end-to-end | partner-portal | REST and the portal page in Chromium, test only | `src/partner-portal/openapi.yaml` |
+| end-to-end | partner-bff | REST to each of four BFFs, test only | `GET /v1/webhooks` in `src/partner-bff/openapi.yaml` |
+| end-to-end | partner-site | The site page in Chromium, test only | `src/partner-site/openapi.yaml` |
+| end-to-end | api-events | Import | `EVENT_TYPES` |
+| end-to-end | webhook-dispatcher | Import of a test file | Fake AWS in `src/webhook-dispatcher/tests/system/fake-aws.ts` |
+| end-to-end | Svix server | REST, test only | Application delete at the end of each spec file |

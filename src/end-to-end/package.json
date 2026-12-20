@@ -1,0 +1,11 @@
+{
+  "name": "@svix-webhooks-experiment/end-to-end",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:system": "playwright test"
+  }
+}

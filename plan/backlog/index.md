@@ -1,17 +1,10 @@
 ---
 title: "Backlog index"
-summary: "14 backlog entries across 4 themes."
+summary: "13 backlog entries across 3 themes."
 ---
 # Backlog index
 
 `node ravintio-north-star/scripts/backlog-index.mjs` writes this file, and CI checks it.
-
-## initiative
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000011 | Consumer client that calls the REST API | medium | open | 2026-12-04 |
-| 0000017 | System API tests that prove the full flow | medium | open | 2026-12-04 |
 
 ## pack
 
@@ -39,3 +32,4 @@ summary: "14 backlog entries across 4 themes."
 | 0000045 | Harden the tracing package before production | medium | open | 2026-12-19 |
 | 0000029 | Rate limit core-api | low | open | 2026-12-07 |
 | 0000043 | Harden the partner site before production | low | open | 2026-12-15 |
+| 0000046 | Harden the end-to-end suite | low | open | 2026-12-20 |
