@@ -98,3 +98,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1-full-flow (2026-12-20T19:16:23Z)
 - GREEN: U1-full-flow (2026-12-20T19:16:56Z)
+- Done: U1-full-flow (code, primary, high, 2026-12-20T19:18:24Z)
+- Tests run: REQ-901 and REQ-903: src/end-to-end/tests/system/req-901-full-flow.spec.ts (2026-12-20T19:18:24Z)
+- Deviation: REQ-901 child environments also drop E2E_ run secrets, and req-901-full-flow.md says so. (2026-12-20T19:18:24Z)
+- Deviation: REQ-901 fake AWS runs in the test process behind a recording front on 4040, which yields each write's event id. (2026-12-20T19:18:24Z)
+- Deviation: REQ-903 secret list adds the Svix signing key, bare signing secrets, and the encoded Basic credentials. (2026-12-20T19:18:24Z)
+- Measure: REQ-903 flow time p95 64 ms over 80 samples, largest 66 ms. The spec ran 6 passed in 6.0 s. (2026-12-20T19:18:24Z)

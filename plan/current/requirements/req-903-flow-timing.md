@@ -21,7 +21,7 @@ As a product owner, I see the time from a write to a stored event, so that I can
 - The flow time of one write runs from the end of its `core-api` reply to the first BFF read that lists its event id. The spec takes one sample per BFF per write.
 - The spec makes 20 sequential product creates. It polls all four BFFs every 50 ms until each lists the event, with a 30 s limit per write.
 - The spec logs the p95 and the largest sample per BFF, so the CI log shows the figure for a demo.
-- The secret list holds the `core-api` key, the portal operator token, the partner token, and the Svix token. It also holds the four signing secrets, the four read tokens, and the Bearer, API key, and Basic auth values.
+- The secret list holds the `core-api` key, the portal operator token, the partner token, the Svix token, and the Svix signing key. It also holds the four signing secrets, each with and without its `whsec_` prefix. It holds the four read tokens and the Bearer, API key, and Basic auth values. The Basic values are the password and the encoded header credentials.
 - The scan covers the text of every portal and site page the spec loaded, every BFF reply body, and the memory log of every process. A secret in any of them fails the run and names the source, never the value.
 - The `end-to-end` suite runs within 3 minutes in CI. The CI log shows the Playwright run time.
 
