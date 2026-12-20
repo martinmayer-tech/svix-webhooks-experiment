@@ -65,12 +65,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T19:02:46Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T19:11:11Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `505` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -80,3 +80,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - The plan runs U1 alone in batch 1, U2 and U3 together in batch 2, and the living docs unit U4 in batch 3 (2026-12-20T19:10:25Z)
 - U1 and U2 never share a batch, since both use ports 3800 to 3830 and 4040 (2026-12-20T19:10:25Z)
 - Deviation: the full flow needs 12 writes for the 11 types, since ADR-0008 blocks deleting a customer that an order holds. The brief and design now say so (2026-12-20T19:11:01Z)
+- Complete: P1 (2026-12-20T19:11:11Z)
