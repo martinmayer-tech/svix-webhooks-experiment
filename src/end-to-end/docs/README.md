@@ -13,7 +13,7 @@ npm test --workspace @svix-webhooks-experiment/end-to-end
 
 ## Run the system specs
 
-The specs start fake AWS on port 4040 and 12 child processes on ports 3800 to 3830. They need a real Svix server that allows delivery to loopback.
+The specs start fake AWS on port 4040 and up to 12 child processes on ports 3800 to 3830. They need a real Svix server that allows delivery to loopback.
 
 1. Start Svix as the [partner-receiver README](../../partner-receiver/docs/README.md) says.
 
@@ -34,6 +34,6 @@ A missing variable stops the run before any test starts, and the error names the
 
 ## Read the results
 
-The REQ-903 check logs the flow time p95 over all 80 samples, and the p95 and largest sample per BFF. A failed start shows the output of the child that failed. A secret scan finding names the source and never the value.
+The REQ-903 check logs the flow time p95 over all 80 samples. It also logs the p95 and the largest sample for each BFF. A failed start shows the output of the child that failed. A secret scan finding names the source and never the value.
 
 The ports, the settings, and the pass signals are in [interface-contract.md](interface-contract.md).

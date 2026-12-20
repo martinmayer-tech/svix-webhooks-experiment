@@ -1,6 +1,6 @@
 ---
 title: "ADR 0029: A test-only end-to-end workspace that starts every service as a child process"
-summary: "A new end-to-end workspace holds the full-flow and edge-case Playwright specs and the Mac guide check. Its support starts fake AWS, the six services, four receivers, and four BFFs as child processes with a filtered environment."
+summary: "A new end-to-end workspace holds the full-flow and edge-case Playwright specs and the Mac guide check. Its support runs fake AWS in the test process. It starts the six services, four receivers, and four BFFs as child processes with a filtered environment."
 status: "proposed"
 component: "end-to-end"
 version: "0.9.0"
@@ -28,7 +28,7 @@ The north star quality bar asks for Playwright tests of everything that can run 
 - Each spec file starts its own stack in `beforeAll` and stops it in `afterAll`. The suite holds two spec files, so it starts the stack twice.
 - The workspace takes ports 3800 to 3830 and 4040, which no other workspace uses.
 - Tracing stays off. REQ-805 owns the trace checks.
-- The plan names two new terms. "Flow time" is the time from a `core-api` reply to the first BFF read that lists the event. A "sentinel write" is a valid write after a fault, whose arrival bounds what each BFF received.
+- The plan names two new terms. "Flow time" is the time from a `core-api` reply to the first BFF read that lists the event. A "sentinel write" is a valid write after a fault. Once its event reaches a BFF, the spec checks the full list at that BFF.
 
 ## Alternatives Considered
 
@@ -55,7 +55,7 @@ The north star quality bar asks for Playwright tests of everything that can run 
 - A failed start shows the child's own output in the test report.
 
 **Negative:**
-- The suite starts 12 child processes twice, which adds CI time.
+- The suite starts its stack twice, with 12 child processes for REQ-901 and 11 for REQ-902. This adds CI time.
 - The support repeats part of the REQ-805 support, since the two suites need different ports and environments.
 - A change to fake AWS in the dispatcher workspace can break this suite.
 

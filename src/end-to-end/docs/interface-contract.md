@@ -18,7 +18,15 @@ Playwright runs with one worker and no retries. The CI `test:system` step runs t
 | `SVIX_SERVER_URL` | The base URL of the local Svix server. Required |
 | `SVIX_JWT_SECRET` | The secret that the Svix server signs tokens with. Required. The config signs a Svix token from it |
 
-`playwright.config.ts` throws before any test when a variable is unset, and the error names it. The config then makes each run secret once with `??=` as an `E2E_TEST_` variable. These are the Svix token, the `core-api` key, the operator token, the Bearer token, the API key, the Basic password, and four read tokens. Each value is new for each run.
+`playwright.config.ts` throws before any test when a variable is unset, and the error names it. The config then makes each run secret once with `??=` as an `E2E_TEST_` variable. Each value is new for each run. The run secrets are these:
+
+- the Svix token
+- the `core-api` key
+- the operator token
+- the Bearer token
+- the API key
+- the Basic password
+- four read tokens, one per receiver
 
 ## Contracts the suite calls
 

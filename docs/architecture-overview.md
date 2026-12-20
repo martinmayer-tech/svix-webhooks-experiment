@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds six services, two libraries, and one test-only workspace. The first service, `core-api`, serves partner CRUD for products, categories, customers, and orders. Each write also becomes an event on an Amazon EventBridge bus. The first library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and the endpoints inside them, with an auth option for each endpoint. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver checks and keeps each Svix delivery. The BFF serves the kept events, and the site page shows them in a browser. The second library, `tracing`, sends spans from all six services. The `end-to-end` workspace proves the whole chain.
+The goal is to prove Svix as the way partners register webhook callbacks for API events. The system holds six services, two libraries, and one test-only workspace. The first service, `core-api`, serves partner CRUD for products, categories, customers, and orders. Each write also becomes an event on an Amazon EventBridge bus. The first library, `api-events`, defines those events. The second service, `webhook-dispatcher`, reads those events from an SQS queue and creates one Svix message per event in every partner application. The third service, `partner-portal`, creates those partner applications and their endpoints, each with an auth option. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver checks and keeps each Svix delivery. The BFF serves the kept events, and the site page shows them in a browser. The second library, `tracing`, sends spans from all six services. The `end-to-end` workspace proves the whole chain.
 
 ## Components
 
@@ -49,17 +49,17 @@ flowchart LR
 
 `core-api` puts each event in an in-memory outbox and replies without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, and a consumer drops a repeat by `Detail.id`. With the default publisher `none`, `core-api` discards each event and calls no AWS service.
 
-An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It creates one message per event in each Svix application, with at most 8 calls in flight. It deletes a bad body at once, and a valid message only after every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher upserts the 11 event types in Svix.
+An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It creates one message per event in each Svix application, with at most 8 calls in flight. It deletes an invalid body at once. It deletes a valid message only after every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix.
 
-An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. The portal creates each endpoint off, writes its auth header, then turns it on. Svix sends the header with each delivery.
+An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. For an endpoint with auth, the portal creates it disabled, writes the auth header, then enables it. Svix sends the header with each delivery.
 
 Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the auth header, then the signature, then the repeat `svix-id`, then the schema (ADR-0022). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023). Each BFF call makes one receiver call at most.
 
 The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json`, then calls it across origins with no credentials. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy limits the page to the site and that BFF origin.
 
-Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to a collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). A delivery starts a second trace, which `event.id` joins. Only the Mac guide exports to AWS (ADR-0028).
+Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to a collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). Svix carries no trace header, so `event.id` joins the delivery trace to the first. Only the Mac guide exports to AWS (ADR-0028).
 
-The `end-to-end` suite is a test-only consumer of the public APIs (ADR-0029). It starts the chain as child processes and drives the pages in Chromium. Nothing calls it.
+The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts the chain as child processes and drives the pages in Chromium.
 
 ## Data Ownership
 

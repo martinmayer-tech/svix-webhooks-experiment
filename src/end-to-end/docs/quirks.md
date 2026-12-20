@@ -2,7 +2,7 @@
 
 ## Child environments drop the E2E_ variables
 
-Each child loses every `E2E_` variable, as well as each `AWS_`, `OTEL_`, and `TRACE_` variable and `SVIX_JWT_SECRET`. The config holds the run secrets in `E2E_TEST_` variables, so no child sees a secret it does not own. Each child gets only its own values, through the extra values the support passes. The plan named only `AWS_`, `OTEL_`, and `TRACE_` at first.
+Each child loses every `E2E_` variable and `SVIX_JWT_SECRET`. It also loses each `AWS_`, `OTEL_`, and `TRACE_` variable. The config holds the run secrets in `E2E_TEST_` variables, so no child sees a secret it does not own. The support passes each child only the values it needs. The plan named only `AWS_`, `OTEL_`, and `TRACE_` at first.
 
 ## Fake AWS runs in the test process
 
@@ -10,7 +10,7 @@ Fake AWS is the dispatcher's `tests/system/fake-aws.ts`. It runs inside the test
 
 ## The secret scan covers more than the plan named
 
-The scan holds 21 values. Beside the run secrets and the partner token, it holds the Svix signing key `SVIX_JWT_SECRET`. It holds each signing secret with and without its `whsec_` prefix. It also holds the Base64 Basic credentials that the receiver reads in the auth header.
+The scan holds 21 values. As well as the run secrets and the partner token, it holds the Svix signing key `SVIX_JWT_SECRET`. It holds each signing secret with and without its `whsec_` prefix. It also holds the Base64 Basic credentials that the receiver reads in the auth header.
 
 ## REQ-902 starts no partner site
 
@@ -22,4 +22,4 @@ ADR-0008 refuses to delete a customer that an order references. So the spec crea
 
 ## Each spec file starts its own stack
 
-The two spec files each start and stop a full stack, so the suite starts its children twice. They share the same ports, so Playwright runs them one after the other with one worker. The specs start their children themselves, not through Playwright `webServer`. `webServer` passes the whole runner environment to each command, and no child may inherit an `AWS_` value.
+The two spec files each start and stop their own stack, so the suite starts its children twice. They share the same ports, so Playwright runs them one after the other with one worker. The specs start their children themselves, not through Playwright `webServer`. `webServer` passes the whole runner environment to each command, and no child may inherit an `AWS_` value.
