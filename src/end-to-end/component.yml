@@ -7,7 +7,7 @@ status: "planned"
 type: "test-suite"
 domain: "verification"
 summary: "Proves the whole webhook chain in one Playwright run, from a core-api write to a row in the partner site."
-systemContext: "A test-only workspace with no service and no data. Its support starts fake AWS, the six services, four receivers, and four BFFs as child processes, then drives the portal and site pages in Chromium (ADR-0029). Its Vitest check keeps the Mac run guide coverage table complete."
+systemContext: "A test-only workspace with no service and no data. Its support starts fake AWS, the six services, four receivers, and four BFFs as child processes (ADR-0029). The specs drive the portal and site pages in Chromium. Its Vitest check keeps the Mac run guide coverage table complete."
 responsibilities:
   - "Start fake AWS on 4040 and 12 child processes on 3800 to 3830 with a filtered environment and the dummy AWS pair"
   - "Register four endpoints, one per auth type, through the portal page"
