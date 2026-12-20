@@ -1,0 +1,284 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { createServer, request as httpRequest, type IncomingMessage, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { createFakeAws } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
+
+/** The end-to-end ports, apart from every other workspace's system tests (ADR-0029). */
+export const PORTS = {
+  coreApi: 3800,
+  dispatcher: 3801,
+  portal: 3802,
+  site: 3830,
+  fakeAws: 4040,
+} as const;
+
+export type AuthType = 'none' | 'bearer' | 'apiKey' | 'basic';
+
+/** One partner path: its auth type, its receiver port, and the BFF port that reads it. */
+export interface PartnerPath {
+  authType: AuthType;
+  receiverPort: number;
+  bffPort: number;
+}
+
+/** Receiver 381n takes one auth type, and BFF 382n reads receiver 381n. */
+export const PATHS: readonly PartnerPath[] = [
+  { authType: 'none', receiverPort: 3810, bffPort: 3820 },
+  { authType: 'bearer', receiverPort: 3811, bffPort: 3821 },
+  { authType: 'apiKey', receiverPort: 3812, bffPort: 3822 },
+  { authType: 'basic', receiverPort: 3813, bffPort: 3823 },
+];
+
+/** The header that carries the API key, on the portal endpoint and the receiver alike. */
+export const API_KEY_HEADER = 'X-Partner-Key';
+export const BASIC_USERNAME = 'acme';
+
+export const localUrl = (port: number) => `http://127.0.0.1:${port}`;
+
+export const srcDir = (component: string) => fileURLToPath(new URL(`../../../${component}`, import.meta.url));
+
+export function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set. Run the tests through playwright.config.ts.`);
+  return value;
+}
+
+/** Polls until the check returns true, or fails after the timeout. */
+export async function waitFor(
+  check: () => Promise<boolean>,
+  timeoutMs: number,
+  label: string,
+  stepMs = 50,
+): Promise<void> {
+  const end = Date.now() + timeoutMs;
+  while (!(await check())) {
+    if (Date.now() > end) throw new Error(`${label}: not met within ${timeoutMs} ms`);
+    await new Promise((resolve) => setTimeout(resolve, stepMs));
+  }
+}
+
+export function p95(samples: number[]): number {
+  const sorted = [...samples].sort((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length * 0.95) - 1] ?? Number.NaN;
+}
+
+// These are not credentials. The AWS SDK needs a key pair to sign, and the fake ignores the signature.
+export const DUMMY_AWS = { AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', AWS_REGION: 'eu-west-2' } as const;
+
+/**
+ * True for a runner variable that no child may inherit: any AWS_, OTEL_, or TRACE_ value, the run's
+ * own E2E_ secrets, and the Svix signing key.
+ */
+function isWithheld(name: string): boolean {
+  return (
+    name.startsWith('AWS_') ||
+    name.startsWith('OTEL_') ||
+    name.startsWith('TRACE_') ||
+    name.startsWith('E2E_') ||
+    name === 'SVIX_JWT_SECRET'
+  );
+}
+
+/**
+ * Builds a child environment from a runner environment, without any withheld key. The filter reads
+ * key names only, so no AWS_ value is ever read. The dummy AWS pair and the extra values go on top.
+ * No OTEL_ value goes in, so tracing stays off in every child.
+ */
+export function childEnv(runner: NodeJS.ProcessEnv, extra: Record<string, string>): Record<string, string> {
+  const base: Record<string, string> = {};
+  for (const name of Object.keys(runner).filter((key) => !isWithheld(key))) {
+    const value = runner[name];
+    if (value !== undefined) base[name] = value;
+  }
+  return { ...base, ...DUMMY_AWS, HOST: '127.0.0.1', ...extra };
+}
+
+/** Every child a spec starts. A worker that exits early still kills them. */
+const liveChildren = new Set<ChildProcess>();
+process.once('exit', () => {
+  for (const child of liveChildren) child.kill('SIGKILL');
+});
+
+/** A process the spec starts. It keeps the output in memory, so a failed start can show it. */
+export class ChildService {
+  private readonly chunks: string[] = [];
+  private readonly child: ChildProcess;
+  private exited = false;
+
+  constructor(
+    readonly name: string,
+    cwd: string,
+    script: string,
+    env: Record<string, string>,
+  ) {
+    // `node --import tsx` runs the script in this one process, so a signal reaches the server itself.
+    this.child = spawn(process.execPath, ['--import', 'tsx', script], {
+      cwd,
+      env: childEnv(process.env, env),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    liveChildren.add(this.child);
+    this.child.stdout?.on('data', (chunk: Buffer) => this.chunks.push(chunk.toString('utf8')));
+    this.child.stderr?.on('data', (chunk: Buffer) => this.chunks.push(chunk.toString('utf8')));
+    this.child.on('exit', () => {
+      this.exited = true;
+      liveChildren.delete(this.child);
+    });
+  }
+
+  get running(): boolean {
+    return !this.exited;
+  }
+
+  output(): string {
+    return this.chunks.join('');
+  }
+
+  /** Waits until `healthUrl` answers 200, or fails with the process output. */
+  async ready(healthUrl: string): Promise<void> {
+    await waitFor(
+      async () => {
+        if (this.exited) throw new Error(`${this.name} exited before it was healthy:\n${this.output()}`);
+        try {
+          return (await fetch(healthUrl)).status === 200;
+        } catch {
+          return false;
+        }
+      },
+      30_000,
+      `${this.name} is healthy`,
+    ).catch((error: unknown) => {
+      throw new Error(`${(error as Error).message}\n${this.output()}`, { cause: error });
+    });
+  }
+
+  /** Stops this process by its own pid: SIGTERM, then SIGKILL after 5 s. */
+  async stop(): Promise<void> {
+    if (this.exited) return;
+    const gone = new Promise<void>((resolve) => this.child.once('exit', () => resolve()));
+    this.child.kill('SIGTERM');
+    const timer = setTimeout(() => this.child.kill('SIGKILL'), 5_000);
+    await gone;
+    clearTimeout(timer);
+  }
+}
+
+/** One event as `core-api` sent it in a `PutEvents` entry. */
+export interface PublishedEvent {
+  id: string;
+  type: string;
+  data: Record<string, unknown>;
+}
+
+/** `data.id`, or `data.order.id` for `order.status-changed`, as the BFF reads it. */
+export function subjectIdOf(event: { type: string; data: Record<string, unknown> }): string | undefined {
+  const subject = event.type === 'order.status-changed' ? event.data['order'] : event.data;
+  return typeof subject === 'object' && subject !== null ? ((subject as Record<string, unknown>)['id'] as string) : undefined;
+}
+
+export interface FakeAws {
+  url: string;
+  /** Every event `core-api` published, in arrival order. */
+  published: PublishedEvent[];
+  close(): Promise<void>;
+}
+
+async function readBody(request: IncomingMessage): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
+
+/** Records the events in a `PutEvents` body. Any other call passes through unread. */
+function recordPutEvents(target: string, body: Buffer, published: PublishedEvent[]): void {
+  if (target !== 'AWSEvents.PutEvents') return;
+  const entries = (JSON.parse(body.toString('utf8')) as { Entries?: { Detail?: string }[] }).Entries ?? [];
+  for (const entry of entries) {
+    if (entry.Detail !== undefined) published.push(JSON.parse(entry.Detail) as PublishedEvent);
+  }
+}
+
+const listen = (server: Server, port: number) =>
+  new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve());
+  });
+
+const close = (server: Server) =>
+  new Promise<void>((resolve) => {
+    server.closeAllConnections();
+    server.close(() => resolve());
+  });
+
+/**
+ * Runs the dispatcher's fake AWS in the test process on a free port, behind a front on `port`.
+ * The front records each event `core-api` publishes, so the spec knows each write's event id.
+ */
+export async function startFakeAws(port: number): Promise<FakeAws> {
+  const fake = createFakeAws();
+  await listen(fake, 0);
+  const fakePort = (fake.address() as AddressInfo).port;
+  const published: PublishedEvent[] = [];
+  const front = createServer((incoming, outgoing) => {
+    void readBody(incoming).then((body) => {
+      recordPutEvents(String(incoming.headers['x-amz-target'] ?? ''), body, published);
+      const forward = httpRequest(
+        { host: '127.0.0.1', port: fakePort, method: incoming.method, path: incoming.url, headers: incoming.headers },
+        (reply) => {
+          outgoing.writeHead(reply.statusCode ?? 502, reply.headers);
+          reply.pipe(outgoing);
+        },
+      );
+      forward.on('error', () => outgoing.writeHead(502).end());
+      forward.end(body);
+    });
+  });
+  await listen(front, port);
+  return {
+    url: localUrl(port),
+    published,
+    close: async () => {
+      await close(front);
+      await close(fake);
+    },
+  };
+}
+
+/** One JSON call with the reply status, parsed body, and raw body text. */
+export async function callJson<T>(
+  url: string,
+  init: { method?: string; headers?: Record<string, string>; body?: unknown } = {},
+): Promise<{ status: number; body: T; raw: string }> {
+  const response = await fetch(url, {
+    method: init.method ?? 'GET',
+    headers: { ...(init.body === undefined ? {} : { 'content-type': 'application/json' }), ...init.headers },
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+  const raw = await response.text();
+  return { status: response.status, body: (raw ? JSON.parse(raw) : undefined) as T, raw };
+}
+
+/**
+ * Scans text for the run's secrets. A finding names the source and never the value, so a failure
+ * report cannot leak a secret.
+ */
+export class SecretScan {
+  private readonly secrets: string[] = [];
+  readonly findings = new Set<string>();
+
+  add(...values: string[]): void {
+    for (const value of values) {
+      if (value.length < 8) throw new Error('A secret shorter than 8 characters makes the scan unreliable.');
+      this.secrets.push(value);
+    }
+  }
+
+  get size(): number {
+    return this.secrets.length;
+  }
+
+  scan(source: string, text: string): void {
+    if (this.secrets.some((secret) => text.includes(secret))) this.findings.add(source);
+  }
+}
