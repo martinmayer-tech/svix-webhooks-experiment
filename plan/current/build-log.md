@@ -121,3 +121,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 660 passed, 0 failed. 582 unit and 78 system tests in a clean clone (2026-12-20T19:31:22Z)
 - Parallel batches: 3. Batch 2 ran U2 and U3 in parallel. U1 and U4 each ran alone, as the concurrency plan sets (2026-12-20T19:31:22Z)
 - Complete: P2 (2026-12-20T19:31:22Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T19:31:22Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
