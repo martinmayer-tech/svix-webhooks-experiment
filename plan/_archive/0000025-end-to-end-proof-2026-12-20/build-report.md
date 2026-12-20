@@ -1,3 +1,19 @@
+# Build report - 0000025-end-to-end-proof
+
+**Run speed:** standard
+
+## Phases
+
+| Phase | Agents | Model tier | Wall clock (min) | Wall clock (s) | Parallel batches |
+|-------|--------|------------|------------------|----------------|------------------|
+| P0 Discovery | 0 | primary | 4 | 280 | 0 |
+| P1 Plan | 1 | primary | 8 | 505 | 0 |
+| P2 Implement | 4 | primary | 20 | 1210 | 3 |
+| P3 Validate and Accept | 2 | primary | 10 | 644 | 1 |
+| P4 Ship | 0 | primary | 0 | 35 | 0 |
+
+- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
+
 ## Phase notes
 
 - P0 pulled backlog entry 0000017 into the row and discarded 0000011. The baseline held 572 unit and 69 system tests, all passing.
@@ -31,3 +47,22 @@ Stops: none.
 ## Inherited failures
 
 Inherited failures: none.
+
+## Workflow governance
+
+| Metric | Value | Threshold | Result |
+|--------|-------|-----------|--------|
+| Rework loops per requirement (highest) | 1 (REQ-901) | 2 | ok |
+| `Blocked:` stops | 0 | 1 | ok |
+| Mid-pipeline design changes | 0 | 1 | ok |
+| Human corrections at gates | 0 | 2 | ok |
+| Longest CI run (seconds) | not measured | 420 | ok |
+
+Breaches: 0. The gate reports and does not block. Counts come from marker lines only.
+
+## Dispatch by class and tier
+
+| Class | Tier | Units | Rework |
+|-------|------|-------|--------|
+| code | primary | 2 | 1 |
+| docs | primary | 2 | 0 |
