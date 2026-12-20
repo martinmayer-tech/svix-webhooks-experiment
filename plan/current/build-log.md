@@ -59,3 +59,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (NFR): Q: what target? / A: write to BFF p95 under 5 s over 20 writes [source: agent, req-305 and req-506] (2026-12-20T19:01:15Z)
 - Design confirmed: agent (2026-12-20T19:02:38Z)
 - Complete: P0 (2026-12-20T19:02:38Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T19:02:46Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
