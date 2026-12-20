@@ -74,3 +74,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- ADR-0029 puts the full-flow proof in a test-only end-to-end workspace that starts each service as a child process (2026-12-20T19:07:18Z)
+- REQ-901 uses twelve writes for 11 types, since ADR-0008 refuses to delete a customer that an order references (2026-12-20T19:07:18Z)
