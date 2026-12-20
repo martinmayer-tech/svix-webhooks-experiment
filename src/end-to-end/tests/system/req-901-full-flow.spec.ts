@@ -109,9 +109,18 @@ test.describe('end-to-end full flow on one stack', () => {
 
   test.describe('req-901-full-flow: portal registration leads to every event in the site', () => {
     test('req-901-full-flow NFR-004: a child environment holds the dummy AWS pair and no runner AWS_ value', () => {
-      const runner = { PATH: '/usr/bin', AWS_SESSION_TOKEN: 'runner-session', OTEL_SERVICE_NAME: 'runner', E2E_TEST_X: 'run' };
+      const runner = {
+        PATH: '/usr/bin',
+        HOME: '/home/runner',
+        AWS_SESSION_TOKEN: 'runner-session',
+        OTEL_SERVICE_NAME: 'runner',
+        E2E_TEST_X: 'run',
+        GH_TOKEN: 'runner-gh',
+        NODE_OPTIONS: '--require /tmp/x.js',
+      };
       const built = childEnv(runner, { PORT: '3800' });
-      expect(built).toEqual({ PATH: '/usr/bin', ...DUMMY_AWS, HOST: '127.0.0.1', PORT: '3800' });
+      // Only allowlisted runner keys pass, so no token or loader option of the runner reaches a child.
+      expect(built).toEqual({ PATH: '/usr/bin', HOME: '/home/runner', ...DUMMY_AWS, HOST: '127.0.0.1', PORT: '3800' });
 
       // The live check reads key names only, and compares values to the dummy pair alone.
       const live = childEnv(process.env, {});

@@ -43,7 +43,7 @@ The suite writes only through these contracts. It reads no service store.
 
 ## Child environment
 
-Each child gets the runner environment without any `AWS_`, `OTEL_`, `TRACE_`, or `E2E_` variable, and without `SVIX_JWT_SECRET`. The filter reads key names only. The child then takes `AWS_ACCESS_KEY_ID=test`, `AWS_SECRET_ACCESS_KEY=test`, `AWS_REGION=eu-west-2`, and `HOST=127.0.0.1`. No child gets an OTLP endpoint, so tracing stays off.
+Each child and the Chromium browser inherit five runner keys only: `PATH`, `HOME`, `TMPDIR`, `LANG`, and `TZ`. The allowlist reads key names first, so the support reads no other runner value. The child then takes `AWS_ACCESS_KEY_ID=test`, `AWS_SECRET_ACCESS_KEY=test`, `AWS_REGION=eu-west-2`, and `HOST=127.0.0.1`. No child gets an OTLP endpoint, so tracing stays off.
 
 ## Ports
 

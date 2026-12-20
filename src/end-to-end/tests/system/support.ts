@@ -69,31 +69,27 @@ export function p95(samples: number[]): number {
 export const DUMMY_AWS = { AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', AWS_REGION: 'eu-west-2' } as const;
 
 /**
- * True for a runner variable that no child may inherit: any AWS_, OTEL_, or TRACE_ value, the run's
- * own E2E_ secrets, and the Svix signing key.
+ * The only runner keys a child or the browser may inherit. An allowlist keeps out every token,
+ * AWS_ value, OTEL_ value, loader option, and run secret, including ones no one has named yet.
  */
-function isWithheld(name: string): boolean {
-  return (
-    name.startsWith('AWS_') ||
-    name.startsWith('OTEL_') ||
-    name.startsWith('TRACE_') ||
-    name.startsWith('E2E_') ||
-    name === 'SVIX_JWT_SECRET'
-  );
-}
+const INHERITED_KEYS = new Set(['PATH', 'HOME', 'TMPDIR', 'LANG', 'TZ']);
 
-/**
- * Builds a child environment from a runner environment, without any withheld key. The filter reads
- * key names only, so no AWS_ value is ever read. The dummy AWS pair and the extra values go on top.
- * No OTEL_ value goes in, so tracing stays off in every child.
- */
-export function childEnv(runner: NodeJS.ProcessEnv, extra: Record<string, string>): Record<string, string> {
+/** Copies the allowlisted keys of a runner environment. It reads key names first, so no other value is read. */
+export function inheritedEnv(runner: NodeJS.ProcessEnv): Record<string, string> {
   const base: Record<string, string> = {};
-  for (const name of Object.keys(runner).filter((key) => !isWithheld(key))) {
+  for (const name of Object.keys(runner).filter((key) => INHERITED_KEYS.has(key))) {
     const value = runner[name];
     if (value !== undefined) base[name] = value;
   }
-  return { ...base, ...DUMMY_AWS, HOST: '127.0.0.1', ...extra };
+  return base;
+}
+
+/**
+ * Builds a child environment from the allowlisted runner keys. The dummy AWS pair and the extra values
+ * go on top. No OTEL_ value goes in, so tracing stays off in every child.
+ */
+export function childEnv(runner: NodeJS.ProcessEnv, extra: Record<string, string>): Record<string, string> {
+  return { ...inheritedEnv(runner), ...DUMMY_AWS, HOST: '127.0.0.1', ...extra };
 }
 
 /** Every child a spec starts. A worker that exits early still kills them. */
@@ -195,9 +191,14 @@ async function readBody(request: IncomingMessage): Promise<Buffer> {
 /** Records the events in a `PutEvents` body. Any other call passes through unread. */
 function recordPutEvents(target: string, body: Buffer, published: PublishedEvent[]): void {
   if (target !== 'AWSEvents.PutEvents') return;
-  const entries = (JSON.parse(body.toString('utf8')) as { Entries?: { Detail?: string }[] }).Entries ?? [];
-  for (const entry of entries) {
-    if (entry.Detail !== undefined) published.push(JSON.parse(entry.Detail) as PublishedEvent);
+  // A body that is not JSON passes through unrecorded. The fake behind the front answers it.
+  try {
+    const entries = (JSON.parse(body.toString('utf8')) as { Entries?: { Detail?: string }[] }).Entries ?? [];
+    for (const entry of entries) {
+      if (entry.Detail !== undefined) published.push(JSON.parse(entry.Detail) as PublishedEvent);
+    }
+  } catch {
+    return;
   }
 }
 
@@ -396,7 +397,7 @@ export class EndToEndStack {
     for (const path of PATHS) {
       const endpoint = endpoints.find((candidate) => candidate.url === endpointUrlOf(path));
       if (endpoint === undefined) throw new Error(`No endpoint for ${endpointUrlOf(path)}.`);
-      const secret = await callJson<{ key: string }>(portalUrl(`/v1/endpoints/${endpoint.id}/secret`), {
+      const secret = await callJson<{ key: string }>(portalUrl(`/v1/endpoints/${encodeURIComponent(endpoint.id)}/secret`), {
         headers: bearerHeader(this.partner?.token ?? ''),
       });
       if (secret.status !== 200) throw new Error(`The portal answered ${secret.status} to a secret read.`);
@@ -454,13 +455,19 @@ export class EndToEndStack {
 
   /** Stops every child, deletes the partner's Svix application, and closes fake AWS. Each step runs. */
   async stop(): Promise<void> {
+    let cleanup: string | undefined;
     await Promise.allSettled(this.services.map((service) => service.stop()));
     if (this.partner !== undefined) {
-      await fetch(svixUrl(`/app/${this.partner.id}/`), {
+      cleanup = await fetch(svixUrl(`/app/${encodeURIComponent(this.partner.id)}/`), {
         method: 'DELETE',
         headers: bearerHeader(required('E2E_TEST_SVIX_TOKEN')),
-      }).catch(() => undefined);
+      }).then(
+        (response) => (response.status === 204 || response.status === 404 ? undefined : `Svix answered ${response.status}`),
+        (error: unknown) => `Svix did not answer: ${String(error)}`,
+      );
     }
     await this.fakeAws?.close();
+    // A failed delete would leave the run's Svix application behind, so the run reports it.
+    if (cleanup !== undefined) throw new Error(`The Svix application delete failed. ${cleanup}.`);
   }
 }

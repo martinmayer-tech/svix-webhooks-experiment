@@ -42,6 +42,14 @@ for (const port of [3810, 3811, 3812, 3813]) {
 // The spec starts fake AWS and the twelve processes itself, not through `webServer`.
 // `webServer` passes the whole runner environment to each command, and no child may inherit an AWS_
 // value. Each receiver also needs its endpoint's signing secret, which exists only after registration.
+// Chromium gets the same short allowlist as each service child, so no runner AWS_ value or token reaches it.
+const BROWSER_KEYS = ['PATH', 'HOME', 'TMPDIR', 'LANG', 'TZ'];
+const browserEnv: Record<string, string> = {};
+for (const name of BROWSER_KEYS) {
+  const value = process.env[name];
+  if (value !== undefined) browserEnv[name] = value;
+}
+
 export default defineConfig({
   testDir: './tests/system',
   testMatch: '**/*.spec.ts',
@@ -49,6 +57,6 @@ export default defineConfig({
   retries: 0,
   timeout: 120_000,
   reporter: 'list',
-  use: { ...devices['Desktop Chrome'], trace: 'off' },
+  use: { ...devices['Desktop Chrome'], trace: 'off', launchOptions: { env: browserEnv } },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });

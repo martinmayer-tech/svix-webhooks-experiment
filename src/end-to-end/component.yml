@@ -103,7 +103,7 @@ quality:
     e2e: 9
   techDebt: []
   quirks:
-    - "Child environments drop the E2E_ run secrets and SVIX_JWT_SECRET, beside AWS_, OTEL_, and TRACE_ (docs/quirks.md)"
+    - "Children and Chromium inherit an allowlist of five runner keys, so no runner token or E2E_ secret reaches them (docs/quirks.md)"
     - "Fake AWS runs in the test process behind a recording front on 4040, which yields each write's event id (docs/quirks.md)"
     - "The secret scan also covers the Svix signing key, the bare signing secrets, and the encoded Basic credentials (docs/quirks.md)"
     - "REQ-902 starts no partner site, since no edge case reads it (docs/quirks.md)"

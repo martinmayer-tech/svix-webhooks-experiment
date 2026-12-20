@@ -1,8 +1,8 @@
 # end-to-end: quirks
 
-## Child environments drop the E2E_ variables
+## Child environments take an allowlist
 
-Each child loses every `E2E_` variable and `SVIX_JWT_SECRET`. It also loses each `AWS_`, `OTEL_`, and `TRACE_` variable. The config holds the run secrets in `E2E_TEST_` variables, so no child sees a secret it does not own. The support passes each child only the values it needs. The plan named only `AWS_`, `OTEL_`, and `TRACE_` at first.
+Each child and the Chromium browser inherit five runner keys only: `PATH`, `HOME`, `TMPDIR`, `LANG`, and `TZ`. So no runner token, `AWS_` value, loader option, or `E2E_` run secret reaches them. The support then passes each child only the values it needs. The plan named a denylist of `AWS_`, `OTEL_`, and `TRACE_`. The P3 security review found that a denylist let other runner tokens through.
 
 ## Fake AWS runs in the test process
 
