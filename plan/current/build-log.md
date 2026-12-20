@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T18:57:58Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T19:02:38Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `280` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -57,3 +57,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured. (2026-12-20T19:01:10Z)
 - Version: 0.9.0, a minor bump from 0.8.0. end-to-end starts at 0.9.0. No other component changes version (2026-12-20T19:01:10Z)
 - P0 exchange (NFR): Q: what target? / A: write to BFF p95 under 5 s over 20 writes [source: agent, req-305 and req-506] (2026-12-20T19:01:15Z)
+- Design confirmed: agent (2026-12-20T19:02:38Z)
+- Complete: P0 (2026-12-20T19:02:38Z)
