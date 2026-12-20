@@ -104,3 +104,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: REQ-901 fake AWS runs in the test process behind a recording front on 4040, which yields each write's event id. (2026-12-20T19:18:24Z)
 - Deviation: REQ-903 secret list adds the Svix signing key, bare signing secrets, and the encoded Basic credentials. (2026-12-20T19:18:24Z)
 - Measure: REQ-903 flow time p95 64 ms over 80 samples, largest 66 ms. The spec ran 6 passed in 6.0 s. (2026-12-20T19:18:24Z)
+- RED: U3-coverage-map (2026-12-20T19:20:22Z)
