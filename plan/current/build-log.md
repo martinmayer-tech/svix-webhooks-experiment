@@ -76,3 +76,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - ADR-0029 puts the full-flow proof in a test-only end-to-end workspace that starts each service as a child process (2026-12-20T19:07:18Z)
 - REQ-901 uses twelve writes for 11 types, since ADR-0008 refuses to delete a customer that an order references (2026-12-20T19:07:18Z)
+- The plan adds no OpenAPI spec, operational model, SLO file, cost model, or data contract, since the run adds no service, spend, or data (2026-12-20T19:08:30Z)
