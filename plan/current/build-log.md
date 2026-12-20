@@ -35,3 +35,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone suite started in the background, output in the scratchpad file baseline-0000025.log (2026-12-20T18:58:45Z)
