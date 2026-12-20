@@ -54,7 +54,7 @@
 - Flow in the full-flow spec:
   1. The operator API creates one partner. The partner signs in to the portal page and registers four endpoints, one per auth type.
   2. A `core-api` client makes writes that emit all 11 event types.
-  3. Each BFF lists one event per type. The site shows the 11 rows in Chromium, and the order detail shows the order fields.
+  3. Each BFF lists all 11 types. The site shows the 12 rows in Chromium, and the order detail shows the order fields.
 - Edge cases:
   - The partner deletes the API key endpoint in the portal page. A later write reaches the other three receivers only.
   - The suite stops the Basic receiver. A later write still reaches the None and Bearer receivers within the flow time target.

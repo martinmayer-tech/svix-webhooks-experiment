@@ -107,7 +107,7 @@ No service changes. Every service keeps its version.
 
 ## Scenario Paths
 
-**Happy path:** A partner signs in to the portal page and registers four endpoints, one per auth type. A client makes 11 `core-api` writes, one per event type. Each receiver stores 11 events. The site shows the 11 events, and the order detail shows its fields.
+**Happy path:** A partner signs in to the portal page and registers four endpoints, one per auth type. A client makes 12 `core-api` writes that cover the 11 event types. Each receiver stores 12 events. The site shows the 12 events, and the order detail shows its fields.
 
 **First-run path:** The spec creates its own partner, Svix application, and receivers. It removes the Svix application after the run.
 
@@ -117,8 +117,8 @@ No service changes. Every service keeps its version.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: A partner registers four endpoints in the portal page, one per auth type. Eleven `core-api` writes give each receiver one event per type.
-- [ ] AC-2: The site shows the 11 events in Chromium, and the order detail shows the order fields.
+- [ ] AC-1: A partner registers four endpoints in the portal page, one per auth type. Twelve `core-api` writes give each receiver every one of the 11 event types.
+- [ ] AC-2: The site shows the 12 events in Chromium, and the order detail shows the order fields.
 - [ ] AC-3: A deleted endpoint, a stopped receiver, and a rejected write each leave the other paths unchanged.
 - [ ] AC-4: The flow time p95 stays under 5 s, and no page, reply, or log line holds a secret.
 - [ ] AC-5: `docs/mac-run-guide.md` holds a table that maps each north-star item to its cloud specs and its Mac check. A test fails when a Mac check is missing from it.
