@@ -81,3 +81,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U1 and U2 never share a batch, since both use ports 3800 to 3830 and 4040 (2026-12-20T19:10:25Z)
 - Deviation: the full flow needs 12 writes for the 11 types, since ADR-0008 blocks deleting a customer that an order holds. The brief and design now say so (2026-12-20T19:11:01Z)
 - Complete: P1 (2026-12-20T19:11:11Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T19:11:12Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
