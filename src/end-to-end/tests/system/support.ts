@@ -447,6 +447,11 @@ export class EndToEndStack {
     );
   }
 
+  /** Starts the partner site against one BFF. That BFF must allow the site origin. */
+  async startSite(bffPort: number): Promise<ChildService> {
+    return this.startService('partner-site', PORTS.site, { SITE_BFF_URL: localUrl(bffPort) });
+  }
+
   /** Stops every child, deletes the partner's Svix application, and closes fake AWS. Each step runs. */
   async stop(): Promise<void> {
     await Promise.allSettled(this.services.map((service) => service.stop()));

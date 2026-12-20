@@ -4,39 +4,25 @@ import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import { expect, test, type Page } from '@playwright/test';
 import {
   API_KEY_HEADER,
+  AUTH_LABELS,
   BASIC_USERNAME,
-  ChildService,
   DUMMY_AWS,
+  EndToEndStack,
   PATHS,
   PORTS,
   SecretScan,
   callJson,
   childEnv,
+  coreApiUrl,
+  endpointUrlOf,
   localUrl,
   p95,
+  readTokenOf,
   required,
-  srcDir,
-  startFakeAws,
   subjectIdOf,
   waitFor,
-  type AuthType,
-  type FakeAws,
-  type PartnerPath,
+  type Webhook,
 } from './support.js';
-
-interface Webhook {
-  id: string;
-  eventId: string;
-  eventType: string;
-  subjectId: string;
-  data: Record<string, unknown>;
-}
-
-interface PortalEndpoint {
-  id: string;
-  url: string;
-  auth: { type: AuthType };
-}
 
 /** One `core-api` write and the event it should emit. */
 interface Write {
@@ -52,42 +38,18 @@ interface Order {
   total: unknown;
 }
 
-const coreApiUrl = (path: string) => `${localUrl(PORTS.coreApi)}${path}`;
-const portalUrl = (path: string) => `${localUrl(PORTS.portal)}${path}`;
-const svixUrl = (path: string) => `${required('SVIX_SERVER_URL').replace(/\/$/, '')}/api/v1${path}`;
-const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
-const endpointUrl = (path: PartnerPath) => `${localUrl(path.receiverPort)}/webhooks`;
-const readToken = (path: PartnerPath) => required(`E2E_TEST_READ_TOKEN_${path.receiverPort}`);
-
 const FLOW_WAIT_MS = 30_000;
 const TIMED_WRITES = 20;
 const FLOW_P95_LIMIT_MS = 5_000;
 const SITE_BFF_PORT = 3821;
 
-const AUTH_LABEL: Record<AuthType, string> = {
-  none: 'No auth',
-  bearer: 'Bearer token',
-  apiKey: `API key in ${API_KEY_HEADER}`,
-  basic: `Basic as ${BASIC_USERNAME}`,
-};
-
 test.describe.configure({ mode: 'serial' });
 
 test.describe('end-to-end full flow on one stack', () => {
-  const services: ChildService[] = [];
+  const stack = new EndToEndStack();
   const scan = new SecretScan();
   const writes: Write[] = [];
-  const signingSecrets = new Map<number, string>();
-  let fakeAws: FakeAws | undefined;
-  let partner: { id: string; token: string } | undefined;
   let order: Order | undefined;
-
-  /** Starts one service from `src/server.ts` of its component and waits for its health check. */
-  const startService = async (component: string, port: number, env: Record<string, string>, name = component) => {
-    const service = new ChildService(name, srcDir(component), 'src/server.ts', { PORT: String(port), ...env });
-    services.push(service);
-    await service.ready(`${localUrl(port)}/health`);
-  };
 
   /** One authorised `core-api` write. It records the write and the event it should emit. */
   const coreApi = async <T extends { id: string }>(
@@ -123,64 +85,26 @@ test.describe('end-to-end full flow on one stack', () => {
 
   test.beforeAll(async () => {
     test.setTimeout(120_000);
-    const svixToken = required('E2E_TEST_SVIX_TOKEN');
     const basicPassword = required('E2E_TEST_BASIC_PASSWORD');
     scan.add(
       required('E2E_TEST_CORE_API_KEY'),
       required('E2E_TEST_OPERATOR_TOKEN'),
-      svixToken,
+      required('E2E_TEST_SVIX_TOKEN'),
       required('SVIX_JWT_SECRET'),
       required('E2E_TEST_BEARER_TOKEN'),
       required('E2E_TEST_API_KEY'),
       basicPassword,
       Buffer.from(`${BASIC_USERNAME}:${basicPassword}`).toString('base64'),
-      ...PATHS.map(readToken),
+      ...PATHS.map(readTokenOf),
     );
-
-    fakeAws = await startFakeAws(PORTS.fakeAws);
-    const queueName = 'svix-webhooks-experiment-end-to-end';
-    await Promise.all([
-      startService('core-api', PORTS.coreApi, {
-        CORE_API_KEYS: required('E2E_TEST_CORE_API_KEY'),
-        EVENTS_PUBLISHER: 'eventbridge',
-        EVENT_BUS_NAME: queueName,
-        EVENTBRIDGE_ENDPOINT: fakeAws.url,
-      }),
-      startService('webhook-dispatcher', PORTS.dispatcher, {
-        SQS_QUEUE_URL: `${fakeAws.url}/000000000000/${queueName}`,
-        SQS_ENDPOINT: fakeAws.url,
-        SQS_WAIT_SECONDS: '1',
-        SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
-        SVIX_AUTH_TOKEN: svixToken,
-      }),
-      startService('partner-portal', PORTS.portal, {
-        SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
-        SVIX_AUTH_TOKEN: svixToken,
-        PORTAL_OPERATOR_TOKEN: required('E2E_TEST_OPERATOR_TOKEN'),
-        PORTAL_ALLOW_HTTP: 'true',
-      }),
-    ]);
-
-    const created = await callJson<{ id: string; token: string }>(portalUrl('/v1/partners'), {
-      method: 'POST',
-      headers: bearer(required('E2E_TEST_OPERATOR_TOKEN')),
-      body: { name: `End-to-end ${randomBytes(6).toString('hex')}` },
-    });
-    expect(created.status).toBe(201);
-    partner = created.body;
+    // `startCore` fails unless the portal answers 201 to the partner create.
+    const partner = await stack.startCore();
     scan.add(partner.token);
   });
 
-  // Each step runs even when an earlier one fails, so no process or Svix application outlives the run.
+  // `stop` runs each step even when an earlier one fails, so no process or Svix application outlives the run.
   test.afterAll(async () => {
-    await Promise.allSettled(services.map((service) => service.stop()));
-    if (partner !== undefined) {
-      await fetch(svixUrl(`/app/${partner.id}/`), {
-        method: 'DELETE',
-        headers: bearer(required('E2E_TEST_SVIX_TOKEN')),
-      }).catch(() => undefined);
-    }
-    await fakeAws?.close();
+    await stack.stop();
   });
 
   test.describe('req-901-full-flow: portal registration leads to every event in the site', () => {
@@ -200,18 +124,15 @@ test.describe('end-to-end full flow on one stack', () => {
 
     test('req-901-full-flow AC-1: four endpoints from the portal page', async ({ page }) => {
       test.setTimeout(120_000);
-      const token = partner?.token ?? '';
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
 
-      await page.goto(portalUrl('/'));
-      await page.getByLabel('Partner token').fill(token);
-      await page.getByRole('button', { name: 'Sign in' }).click();
+      await stack.signIn(page);
       await expect(page.locator('#endpoints')).toContainText('No endpoints yet.');
 
       const endpointItems = page.locator('#endpoints li[data-endpoint-id]');
       for (const [index, path] of PATHS.entries()) {
-        await page.getByLabel('Endpoint URL').fill(endpointUrl(path));
+        await page.getByLabel('Endpoint URL').fill(endpointUrlOf(path));
         await page.locator('#auth-type').selectOption(path.authType);
         if (path.authType === 'bearer') await page.locator('#bearer-token').fill(required('E2E_TEST_BEARER_TOKEN'));
         if (path.authType === 'apiKey') {
@@ -225,62 +146,22 @@ test.describe('end-to-end full flow on one stack', () => {
         await page.getByRole('button', { name: 'Register' }).click();
         await expect(endpointItems).toHaveCount(index + 1);
         await expect(page.locator('#message')).toHaveText('Endpoint registered.');
-        await expect(page.locator('#endpoints')).toContainText(`${endpointUrl(path)} (${AUTH_LABEL[path.authType]}`);
+        await expect(page.locator('#endpoints')).toContainText(`${endpointUrlOf(path)} (${AUTH_LABELS[path.authType]}`);
         await scanPage(`portal page after endpoint ${index + 1}`, page);
       }
       expect(errors).toEqual([]);
 
-      const listed = await callJson<{ data: PortalEndpoint[] }>(portalUrl('/v1/endpoints'), { headers: bearer(token) });
-      expect(listed.status).toBe(200);
-      expect(listed.body.data).toHaveLength(PATHS.length);
+      // `listEndpoints` and `readSigningSecrets` fail unless the portal answers 200 to each read.
+      const listed = await stack.listEndpoints();
+      expect(listed).toHaveLength(PATHS.length);
       for (const path of PATHS) {
-        const endpoint = listed.body.data.find((candidate) => candidate.url === endpointUrl(path));
-        expect(endpoint?.auth.type, endpointUrl(path)).toBe(path.authType);
-        const secret = await callJson<{ key: string }>(portalUrl(`/v1/endpoints/${endpoint?.id ?? ''}/secret`), {
-          headers: bearer(token),
-        });
-        expect(secret.status).toBe(200);
-        signingSecrets.set(path.receiverPort, secret.body.key);
-        scan.add(secret.body.key, secret.body.key.slice('whsec_'.length));
+        const endpoint = listed.find((candidate) => candidate.url === endpointUrlOf(path));
+        expect(endpoint?.auth.type, endpointUrlOf(path)).toBe(path.authType);
       }
+      for (const key of (await stack.readSigningSecrets()).values()) scan.add(key, key.slice('whsec_'.length));
 
-      const authEnv: Record<AuthType, Record<string, string>> = {
-        none: {},
-        bearer: { RECEIVER_AUTH_TOKEN: required('E2E_TEST_BEARER_TOKEN') },
-        apiKey: { RECEIVER_API_KEY_HEADER: API_KEY_HEADER, RECEIVER_API_KEY: required('E2E_TEST_API_KEY') },
-        basic: { RECEIVER_BASIC_USERNAME: BASIC_USERNAME, RECEIVER_BASIC_PASSWORD: required('E2E_TEST_BASIC_PASSWORD') },
-      };
-      await Promise.all(
-        PATHS.map((path) =>
-          startService(
-            'partner-receiver',
-            path.receiverPort,
-            {
-              RECEIVER_SIGNING_SECRET: signingSecrets.get(path.receiverPort) ?? '',
-              RECEIVER_AUTH_TYPE: path.authType,
-              RECEIVER_READ_TOKEN: readToken(path),
-              RECEIVER_MAX_EVENTS: '1000',
-              ...authEnv[path.authType],
-            },
-            `partner-receiver ${path.receiverPort}`,
-          ),
-        ),
-      );
-      await Promise.all(
-        PATHS.map((path) =>
-          startService(
-            'partner-bff',
-            path.bffPort,
-            {
-              RECEIVER_URL: localUrl(path.receiverPort),
-              RECEIVER_READ_TOKEN: readToken(path),
-              ...(path.bffPort === SITE_BFF_PORT ? { BFF_ALLOWED_ORIGIN: localUrl(PORTS.site) } : {}),
-            },
-            `partner-bff ${path.bffPort}`,
-          ),
-        ),
-      );
-      await startService('partner-site', PORTS.site, { SITE_BFF_URL: localUrl(SITE_BFF_PORT) });
+      await stack.startPartnerPaths({ siteBffPort: SITE_BFF_PORT });
+      await stack.startSite(SITE_BFF_PORT);
     });
 
     test('req-901-full-flow AC-2: every type at every receiver', async () => {
@@ -320,7 +201,7 @@ test.describe('end-to-end full flow on one stack', () => {
       expect(new Set(writes.map((write) => write.type))).toEqual(new Set(EVENT_TYPES));
 
       const published = (write: Write) =>
-        fakeAws?.published.find((event) => event.type === write.type && subjectIdOf(event) === write.subjectId);
+        stack.fakeAws?.published.find((event) => event.type === write.type && subjectIdOf(event) === write.subjectId);
       await waitFor(async () => writes.every((write) => published(write) !== undefined), FLOW_WAIT_MS, 'core-api publishes 12 events');
 
       for (const path of PATHS) {
@@ -417,8 +298,8 @@ test.describe('end-to-end full flow on one stack', () => {
     test('req-903-flow-timing AC-2: no secret in a page, reply, or log', () => {
       // Four signing secrets, each with and without its prefix, join the 12 start values and the partner token.
       expect(scan.size).toBe(21);
-      expect(services).toHaveLength(12);
-      for (const service of services) scan.scan(`${service.name} log`, service.output());
+      expect(stack.services).toHaveLength(12);
+      for (const service of stack.services) scan.scan(`${service.name} log`, service.output());
       expect([...scan.findings]).toEqual([]);
     });
   });
