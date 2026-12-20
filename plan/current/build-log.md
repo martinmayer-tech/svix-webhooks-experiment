@@ -116,3 +116,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Measure: REQ-902 ran 3 passed in 11.3 s. Both specs ran 9 passed in 17.5 s. (2026-12-20T19:22:56Z)
 - Refactor: REQ-901 starts its stack through EndToEndStack. Both specs pass, 9 tests in 17.0 s (2026-12-20T19:25:18Z)
 - RED: U4-living-docs (2026-12-20T19:25:32Z)
+- GREEN: U4-living-docs (2026-12-20T19:28:48Z)
+- Done: U4-living-docs (docs, primary, medium, 2026-12-20T19:28:48Z)
