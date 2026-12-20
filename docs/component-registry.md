@@ -14,3 +14,4 @@
 | partner-bff | [component.yml](../src/partner-bff/component.yml) | [purpose.md](../src/partner-bff/docs/purpose.md) | no. It reads events through the receiver API |
 | partner-site | [component.yml](../src/partner-site/component.yml) | [purpose.md](../src/partner-site/docs/purpose.md) | no. Its page reads webhooks through the BFF |
 | tracing | [component.yml](../src/tracing/component.yml) | [purpose.md](../src/tracing/docs/purpose.md) | no. Each process holds its spans until export |
+| end-to-end | [component.yml](../src/end-to-end/component.yml) | [purpose.md](../src/end-to-end/docs/purpose.md) | no. It writes only through public APIs |

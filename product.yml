@@ -23,3 +23,5 @@ components:
     path: "src/partner-site/component.yml"
   - id: "tracing"
     path: "src/tracing/component.yml"
+  - id: "end-to-end"
+    path: "src/end-to-end/component.yml"
