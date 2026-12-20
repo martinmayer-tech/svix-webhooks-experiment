@@ -127,13 +127,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T19:31:22Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T19:42:06Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `644` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Rework: REQ-901 (U1-full-flow): P3 S-001, S-002, S-007, S-008, and S-011. Children and Chromium get an allowlisted env, and Svix cleanup reports a failure (2026-12-20T19:37:48Z)
+- Docs edit pass: a fresh subagent made 18 edits in 6 docs over 2 cycles, and prose-check exit 0 (2026-12-20T19:42:06Z)
+- Security review: a subagent found no Critical or High finding. P3 fixed five findings, and backlog 0000046 holds the rest (2026-12-20T19:42:06Z)
+- Verification: every criterion verified by execution in Chromium and through the BFFs (2026-12-20T19:42:06Z)
+- Tests run: full suite: 660 passed, 0 failed (2026-12-20T19:42:06Z)
+- Complete: P3 (2026-12-20T19:42:06Z)
