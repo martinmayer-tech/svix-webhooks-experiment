@@ -24,6 +24,7 @@ The P3 security review of the tracing run found no critical or high issue. P3 fi
 - S-005, low: the export filter passes the span status message through, and undici writes `error.message` into it.
 - S-007, low: the OTLP exporter reads more `OTEL_EXPORTER_OTLP_*` variables than the docs name.
 - S-008, info: a malformed URL exports no span.
+- 0000025 P3 S-001, medium: the REQ-805 support builds each child environment from a denylist, so runner tokens reach the six services.
 
 S-006 joins backlog entry 0000042. S-009, S-010, and S-011 need no action.
 
@@ -34,6 +35,7 @@ S-006 joins backlog entry 0000042. S-009, S-010, and S-011 need no action.
 - Limit propagation to the project's own hosts.
 - Drop or truncate the status message in the export filter, and scan it in the system spec.
 - Name every `OTEL_EXPORTER_OTLP_*` variable in the docs, or strip the extra ones before start.
+- Build the REQ-805 child environment from an allowlist, as `src/end-to-end/tests/system/support.ts` does.
 
 ## Observable condition
 

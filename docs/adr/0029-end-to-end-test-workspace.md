@@ -1,7 +1,7 @@
 ---
 title: "ADR 0029: A test-only end-to-end workspace that starts every service as a child process"
 summary: "A new end-to-end workspace holds the full-flow and edge-case Playwright specs and the Mac guide check. Its support runs fake AWS in the test process. It starts the six services, four receivers, and four BFFs as child processes with a filtered environment."
-status: "proposed"
+status: "accepted"
 component: "end-to-end"
 version: "0.9.0"
 ---
