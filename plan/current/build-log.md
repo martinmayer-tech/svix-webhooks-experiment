@@ -110,3 +110,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-coverage-map (2026-12-20T19:22:05Z)
 - Tests run: REQ-904: src/end-to-end/tests/unit/test-req-904-mac-coverage-map.test.ts, plus the REQ-407, REQ-507, REQ-606, and REQ-806 guide tests. (2026-12-20T19:22:14Z)
 - Done: U3-coverage-map (docs, primary, medium, 2026-12-20T19:22:14Z)
+- Done: U2-edge-cases (code, primary, high, 2026-12-20T19:22:56Z)
+- Tests run: REQ-902: src/end-to-end/tests/system/req-902-edge-cases.spec.ts, src/end-to-end/tests/system/req-901-full-flow.spec.ts (2026-12-20T19:22:56Z)
+- Deviation: REQ-902 starts its stack without the partner site, since no edge case reads it. req-902-edge-cases.md says so. (2026-12-20T19:22:56Z)
+- Measure: REQ-902 ran 3 passed in 11.3 s. Both specs ran 9 passed in 17.5 s. (2026-12-20T19:22:56Z)

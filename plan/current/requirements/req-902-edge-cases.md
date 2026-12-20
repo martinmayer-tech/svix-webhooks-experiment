@@ -17,7 +17,7 @@ As a product owner, I see each fault leave the other paths unchanged, so that on
 
 ## Functional Requirements
 
-- The spec lives at `src/end-to-end/tests/system/req-902-edge-cases.spec.ts`. It starts its own stack through the REQ-901 support, on the same ports. Playwright runs the two specs one after the other with one worker.
+- The spec lives at `src/end-to-end/tests/system/req-902-edge-cases.spec.ts`. It starts its own stack through the REQ-901 support, on the same ports. The support's `EndToEndStack` starts it without the partner site, since no edge case reads the site. Playwright runs the two specs one after the other with one worker.
 - The spec registers four endpoints in the portal page, as REQ-901 does, and makes one product create as a warm-up write.
 - The faults run in this order: the rejected write, then the deleted endpoint, then the stopped receiver. Each fault leaves the stack in a state the next fault expects.
 - A sentinel write is a valid product create made after a fault. The spec reads each BFF until the sentinel event arrives. Each check then judges the events listed before it.

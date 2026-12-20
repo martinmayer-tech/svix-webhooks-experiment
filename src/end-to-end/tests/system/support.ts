@@ -1,6 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { createServer, request as httpRequest, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { createFakeAws } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
 
@@ -280,5 +282,180 @@ export class SecretScan {
 
   scan(source: string, text: string): void {
     if (this.secrets.some((secret) => text.includes(secret))) this.findings.add(source);
+  }
+}
+
+/** One endpoint as the portal API lists it. */
+export interface PortalEndpoint {
+  id: string;
+  url: string;
+  auth: { type: AuthType };
+}
+
+/** One event as a BFF lists it. */
+export interface Webhook {
+  id: string;
+  eventId: string;
+  eventType: string;
+  subjectId: string;
+  data: Record<string, unknown>;
+}
+
+export const coreApiUrl = (path: string) => `${localUrl(PORTS.coreApi)}${path}`;
+export const portalUrl = (path: string) => `${localUrl(PORTS.portal)}${path}`;
+export const svixUrl = (path: string) => `${required('SVIX_SERVER_URL').replace(/\/$/, '')}/api/v1${path}`;
+export const bearerHeader = (token: string) => ({ authorization: `Bearer ${token}` });
+export const endpointUrlOf = (path: PartnerPath) => `${localUrl(path.receiverPort)}/webhooks`;
+export const readTokenOf = (path: PartnerPath) => required(`E2E_TEST_READ_TOKEN_${path.receiverPort}`);
+
+/** The auth label the portal page shows beside each endpoint. */
+export const AUTH_LABELS: Record<AuthType, string> = {
+  none: 'No auth',
+  bearer: 'Bearer token',
+  apiKey: `API key in ${API_KEY_HEADER}`,
+  basic: `Basic as ${BASIC_USERNAME}`,
+};
+
+/**
+ * The end-to-end stack: fake AWS, `core-api`, the dispatcher, the portal, one partner, and one
+ * receiver and BFF per auth type. Each start step records what it started, so `stop` cleans up
+ * after a partial start too.
+ */
+export class EndToEndStack {
+  readonly services: ChildService[] = [];
+  readonly receivers = new Map<number, ChildService>();
+  readonly bffs = new Map<number, ChildService>();
+  readonly signingSecrets = new Map<number, string>();
+  fakeAws: FakeAws | undefined;
+  partner: { id: string; token: string } | undefined;
+
+  /** Starts one service from `src/server.ts` of its component and waits for its health check. */
+  async startService(component: string, port: number, env: Record<string, string>, name = component): Promise<ChildService> {
+    const service = new ChildService(name, srcDir(component), 'src/server.ts', { PORT: String(port), ...env });
+    this.services.push(service);
+    await service.ready(`${localUrl(port)}/health`);
+    return service;
+  }
+
+  /** Starts fake AWS, `core-api`, the dispatcher, and the portal, then creates one partner. */
+  async startCore(): Promise<{ id: string; token: string }> {
+    const svixToken = required('E2E_TEST_SVIX_TOKEN');
+    const fakeAws = await startFakeAws(PORTS.fakeAws);
+    this.fakeAws = fakeAws;
+    const queueName = 'svix-webhooks-experiment-end-to-end';
+    await Promise.all([
+      this.startService('core-api', PORTS.coreApi, {
+        CORE_API_KEYS: required('E2E_TEST_CORE_API_KEY'),
+        EVENTS_PUBLISHER: 'eventbridge',
+        EVENT_BUS_NAME: queueName,
+        EVENTBRIDGE_ENDPOINT: fakeAws.url,
+      }),
+      this.startService('webhook-dispatcher', PORTS.dispatcher, {
+        SQS_QUEUE_URL: `${fakeAws.url}/000000000000/${queueName}`,
+        SQS_ENDPOINT: fakeAws.url,
+        SQS_WAIT_SECONDS: '1',
+        SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
+        SVIX_AUTH_TOKEN: svixToken,
+      }),
+      this.startService('partner-portal', PORTS.portal, {
+        SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
+        SVIX_AUTH_TOKEN: svixToken,
+        PORTAL_OPERATOR_TOKEN: required('E2E_TEST_OPERATOR_TOKEN'),
+        PORTAL_ALLOW_HTTP: 'true',
+      }),
+    ]);
+    const created = await callJson<{ id: string; token: string }>(portalUrl('/v1/partners'), {
+      method: 'POST',
+      headers: bearerHeader(required('E2E_TEST_OPERATOR_TOKEN')),
+      body: { name: `End-to-end ${randomBytes(6).toString('hex')}` },
+    });
+    if (created.status !== 201) throw new Error(`The portal answered ${created.status} to the partner create.`);
+    this.partner = created.body;
+    return created.body;
+  }
+
+  /** Signs in to the portal page with the partner token. */
+  async signIn(page: Page): Promise<void> {
+    await page.goto(portalUrl('/'));
+    await page.getByLabel('Partner token').fill(this.partner?.token ?? '');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+  }
+
+  /** Lists the partner's endpoints through the portal API. */
+  async listEndpoints(): Promise<PortalEndpoint[]> {
+    const listed = await callJson<{ data: PortalEndpoint[] }>(portalUrl('/v1/endpoints'), {
+      headers: bearerHeader(this.partner?.token ?? ''),
+    });
+    if (listed.status !== 200) throw new Error(`The portal answered ${listed.status} to the endpoint list.`);
+    return listed.body.data;
+  }
+
+  /** Reads each endpoint's signing secret through the portal API, keyed by receiver port. */
+  async readSigningSecrets(): Promise<Map<number, string>> {
+    const endpoints = await this.listEndpoints();
+    for (const path of PATHS) {
+      const endpoint = endpoints.find((candidate) => candidate.url === endpointUrlOf(path));
+      if (endpoint === undefined) throw new Error(`No endpoint for ${endpointUrlOf(path)}.`);
+      const secret = await callJson<{ key: string }>(portalUrl(`/v1/endpoints/${endpoint.id}/secret`), {
+        headers: bearerHeader(this.partner?.token ?? ''),
+      });
+      if (secret.status !== 200) throw new Error(`The portal answered ${secret.status} to a secret read.`);
+      this.signingSecrets.set(path.receiverPort, secret.body.key);
+    }
+    return this.signingSecrets;
+  }
+
+  /** Starts one receiver per path with its signing secret, then one BFF per receiver. */
+  async startPartnerPaths(options: { siteBffPort?: number } = {}): Promise<void> {
+    const authEnv: Record<AuthType, Record<string, string>> = {
+      none: {},
+      bearer: { RECEIVER_AUTH_TOKEN: required('E2E_TEST_BEARER_TOKEN') },
+      apiKey: { RECEIVER_API_KEY_HEADER: API_KEY_HEADER, RECEIVER_API_KEY: required('E2E_TEST_API_KEY') },
+      basic: { RECEIVER_BASIC_USERNAME: BASIC_USERNAME, RECEIVER_BASIC_PASSWORD: required('E2E_TEST_BASIC_PASSWORD') },
+    };
+    await Promise.all(
+      PATHS.map(async (path) => {
+        const receiver = await this.startService(
+          'partner-receiver',
+          path.receiverPort,
+          {
+            RECEIVER_SIGNING_SECRET: this.signingSecrets.get(path.receiverPort) ?? '',
+            RECEIVER_AUTH_TYPE: path.authType,
+            RECEIVER_READ_TOKEN: readTokenOf(path),
+            RECEIVER_MAX_EVENTS: '1000',
+            ...authEnv[path.authType],
+          },
+          `partner-receiver ${path.receiverPort}`,
+        );
+        this.receivers.set(path.receiverPort, receiver);
+      }),
+    );
+    await Promise.all(
+      PATHS.map(async (path) => {
+        const bff = await this.startService(
+          'partner-bff',
+          path.bffPort,
+          {
+            RECEIVER_URL: localUrl(path.receiverPort),
+            RECEIVER_READ_TOKEN: readTokenOf(path),
+            ...(path.bffPort === options.siteBffPort ? { BFF_ALLOWED_ORIGIN: localUrl(PORTS.site) } : {}),
+          },
+          `partner-bff ${path.bffPort}`,
+        );
+        this.bffs.set(path.bffPort, bff);
+      }),
+    );
+  }
+
+  /** Stops every child, deletes the partner's Svix application, and closes fake AWS. Each step runs. */
+  async stop(): Promise<void> {
+    await Promise.allSettled(this.services.map((service) => service.stop()));
+    if (this.partner !== undefined) {
+      await fetch(svixUrl(`/app/${this.partner.id}/`), {
+        method: 'DELETE',
+        headers: bearerHeader(required('E2E_TEST_SVIX_TOKEN')),
+      }).catch(() => undefined);
+    }
+    await this.fakeAws?.close();
   }
 }
