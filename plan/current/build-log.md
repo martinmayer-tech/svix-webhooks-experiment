@@ -87,14 +87,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T19:11:12Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T19:31:22Z` |
+| Wall clock | `20` |
+| Wall clock (s) | `1210` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `4` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - RED: U1-full-flow (2026-12-20T19:16:23Z)
 - GREEN: U1-full-flow (2026-12-20T19:16:56Z)
@@ -118,3 +118,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4-living-docs (2026-12-20T19:25:32Z)
 - GREEN: U4-living-docs (2026-12-20T19:28:48Z)
 - Done: U4-living-docs (docs, primary, medium, 2026-12-20T19:28:48Z)
+- Tests run: full suite: 660 passed, 0 failed. 582 unit and 78 system tests in a clean clone (2026-12-20T19:31:22Z)
+- Parallel batches: 3. Batch 2 ran U2 and U3 in parallel. U1 and U4 each ran alone, as the concurrency plan sets (2026-12-20T19:31:22Z)
+- Complete: P2 (2026-12-20T19:31:22Z)
