@@ -40,3 +40,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog: 0000011 discarded. The north star asks for no consumer client, and the core-api contract tests prove the contract (2026-12-20T18:59:59Z)
 - Backlog: the other open entries stay for the test rounds (ADR-0016) or a pack change (2026-12-20T18:59:59Z)
 - Adoption mode: standard-iterative. Signal: eight components in src/ beside nine archives (2026-12-20T18:59:59Z)
+- Baseline: 572 unit and 69 system tests passed in a clean clone, exit 0. No failures (2026-12-20T19:00:52Z)
