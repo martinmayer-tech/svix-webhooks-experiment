@@ -105,3 +105,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: REQ-903 secret list adds the Svix signing key, bare signing secrets, and the encoded Basic credentials. (2026-12-20T19:18:24Z)
 - Measure: REQ-903 flow time p95 64 ms over 80 samples, largest 66 ms. The spec ran 6 passed in 6.0 s. (2026-12-20T19:18:24Z)
 - RED: U3-coverage-map (2026-12-20T19:20:22Z)
+- RED: U2-edge-cases (2026-12-20T19:21:23Z)
+- GREEN: U2-edge-cases (2026-12-20T19:21:39Z)
+- GREEN: U3-coverage-map (2026-12-20T19:22:05Z)

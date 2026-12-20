@@ -19,6 +19,19 @@
 | Partner site check | Follow the steps in [Partner site check](#partner-site-check) | CI runs Chromium only, and the cloud session has no Docker daemon or desktop browser (ADR-0019, ADR-0024) | partner-site |
 | CloudWatch tracing check | Follow the steps in [CloudWatch tracing check](#cloudwatch-tracing-check) | CI and the cloud session hold no AWS credential, so only the Mac exports spans to AWS (ADR-0027, ADR-0028) | tracing |
 
+## North-star coverage
+
+This table maps each north-star item to the specs that prove it in CI and to the Mac checks that cover it.
+
+| North-star item | Cloud specs | Mac check |
+|-----------------|-------------|-----------|
+| A complex CRUD OpenAPI that partners would use | `src/core-api/tests/system/req-001-products-crud.spec.ts`, `src/core-api/tests/system/req-002-list-pagination.spec.ts`, `src/core-api/tests/system/req-003-validation-errors.spec.ts`, `src/core-api/tests/system/req-004-api-key-auth.spec.ts`, `src/core-api/tests/system/req-005-contract-parity.spec.ts`, `src/core-api/tests/system/req-101-categories-crud.spec.ts`, `src/core-api/tests/system/req-102-product-category-link.spec.ts`, `src/core-api/tests/system/req-103-customers-crud.spec.ts`, `src/core-api/tests/system/req-104-orders-create-and-read.spec.ts`, `src/core-api/tests/system/req-105-order-status-machine.spec.ts`, `src/core-api/tests/system/req-106-referential-integrity.spec.ts`, `src/core-api/tests/system/req-107-contract-bodies.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | none, because the API needs no AWS account or Docker daemon |
+| A portal where partners register endpoints, with auth options for each endpoint | `src/partner-portal/tests/system/req-405-portal-page.spec.ts`, `src/partner-portal/tests/system/req-406-system-portal-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | [Partner portal check](#partner-portal-check) |
+| Each webhook has its own payload shape | `src/core-api/tests/system/req-201-system-event-flow.spec.ts`, `src/webhook-dispatcher/tests/system/req-305-system-dispatch-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts` | [Svix dispatch check](#svix-dispatch-check) |
+| A BFF service, a website, and a receiving API for each partner | `src/partner-receiver/tests/system/req-506-system-receiver-flow.spec.ts`, `src/partner-site/tests/system/req-602-summary-and-list.spec.ts`, `src/partner-site/tests/system/req-603-filter-paging-detail.spec.ts`, `src/partner-site/tests/system/req-604-empty-and-error-states.spec.ts`, `src/partner-site/tests/system/req-605-system-site-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | [Partner receiver and BFF check](#partner-receiver-and-bff-check), [Partner site check](#partner-site-check) |
+| One observability system that works with OpenTelemetry | `src/tracing/tests/system/req-805-system-trace-flow.spec.ts` | [CloudWatch tracing check](#cloudwatch-tracing-check) |
+| An event bus that carries the API events that become webhooks | `src/core-api/tests/system/req-201-system-event-flow.spec.ts`, `src/core-api/tests/system/nfr-201-event-delay.spec.ts`, `src/webhook-dispatcher/tests/system/req-305-system-dispatch-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | [EventBridge bus check](#eventbridge-bus-check) |
+
 ## EventBridge bus check
 
 This check proves that `core-api` delivers its events to a real Amazon EventBridge bus. The local fake in the system tests can't prove that.
