@@ -56,3 +56,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): every service holds its state in memory. A rerun starts from a fresh partner, and Svix keeps its own history [source: agent, north star limits] (2026-12-20T19:01:10Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-20T19:01:10Z)
 - Version: 0.9.0, a minor bump from 0.8.0. end-to-end starts at 0.9.0. No other component changes version (2026-12-20T19:01:10Z)
+- P0 exchange (NFR): Q: what target? / A: write to BFF p95 under 5 s over 20 writes [source: agent, req-305 and req-506] (2026-12-20T19:01:15Z)
