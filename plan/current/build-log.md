@@ -108,3 +108,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2-edge-cases (2026-12-20T19:21:23Z)
 - GREEN: U2-edge-cases (2026-12-20T19:21:39Z)
 - GREEN: U3-coverage-map (2026-12-20T19:22:05Z)
+- Tests run: REQ-904: src/end-to-end/tests/unit/test-req-904-mac-coverage-map.test.ts, plus the REQ-407, REQ-507, REQ-606, and REQ-806 guide tests. (2026-12-20T19:22:14Z)
+- Done: U3-coverage-map (docs, primary, medium, 2026-12-20T19:22:14Z)
