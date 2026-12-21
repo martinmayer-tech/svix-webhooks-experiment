@@ -13,6 +13,15 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 | `/api/v1/customers` and `/api/v1/customers/{id}` | HTTP | `x-api-key` |
 | `/api/v1/orders`, `/api/v1/orders/{id}`, and `/api/v1/orders/{id}/status` | HTTP | `x-api-key` |
 
+## Request edges
+
+- The contract version is 0.10.0.
+- Each id accepts a UUID in either case. A route hook lowercases the path `id`, the body `categoryId`, `customerId`, and `lines[].productId`, and the query `categoryId` and `customerId` (ADR-0030).
+- The hook runs after the schema check. A value that breaks `format: uuid` still gets 400 `VALIDATION_ERROR`.
+- Replies and events carry the stored lowercase id.
+- `Money.amount` and the `offset` query parameter take `maximum: 9007199254740991`. A larger value gets 400 `VALIDATION_ERROR` (M-004).
+- An empty body with `content-type: application/json` reads as no body. A bodyless `DELETE` with that header succeeds. A route that needs a body still gets 400 `VALIDATION_ERROR`.
+
 ## Outputs: events
 
 Each successful write enqueues one event. A refused write enqueues none. The drainer sends each event to EventBridge with `Source` `core-api`, `DetailType` equal to the event type, and `EventBusName` from `EVENT_BUS_NAME`. The event `Detail` follows the schema in `api-events` (ADR-0009, ADR-0010).
@@ -35,6 +44,7 @@ Delivery rules:
 
 - A route enqueues the event after the store write and before the response. It never waits for the bus.
 - The drainer sends up to 10 events per `PutEvents` call, in write order, with a 5 s call timeout.
+- A batch also holds at most 262,144 counted bytes. `entrySize` counts the UTF-8 bytes of `Source`, `DetailType`, and `Detail`, plus 14 for the time. The drainer closes a batch before the entry that would pass either limit. A batch always holds at least one entry (REQ-1102).
 - A thrown call retries the whole batch. If only some entries fail, only those entries retry.
 - Backoff starts at 200 ms and doubles. An event gets at most 5 tries. After the last try the drainer logs the event `id` and `type` at error level and drops the event.
 - The outbox holds at most 10,000 events. A full outbox drops the oldest.
@@ -58,7 +68,7 @@ The publish span ends when `PutEvents` accepts the entry. It ends with error sta
 
 Every error body is `{ "error": { "code", "message", "details" } }`. `details` appears when a request breaks the contract or names a missing reference. Each entry names the field at fault. The codes are:
 
-- `VALIDATION_ERROR` (400), or 422 for an order total above `Number.MAX_SAFE_INTEGER`.
+- `VALIDATION_ERROR` (400), or 422 for an order total above `Number.MAX_SAFE_INTEGER`. A body over the 1 MiB limit also gets 400. So does a body with a missing or unknown content type. The message is "The request cannot be read." The framework raises 413 or 415 there, and the handler maps both to 400 (ADR-0030).
 - `UNAUTHORIZED` (401).
 - `NOT_FOUND` (404).
 - `CONFLICT` (409): a duplicate slug or email, or a delete that orphans data (ADR-0008).

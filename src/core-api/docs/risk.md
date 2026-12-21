@@ -5,7 +5,7 @@
 | The routes drift from `openapi.yaml` | low | high | The parity test and the response validation in tests |
 | A timing leak in the key check | low | medium | SHA-256 digests compared with `crypto.timingSafeEqual` |
 | A restart loses all data | high | low | Accepted. The north star allows in-memory data |
-| An order total passes `Number.MAX_SAFE_INTEGER` | low | medium | Caps on line count and quantity, and a total check that returns 422 |
+| An order total passes `Number.MAX_SAFE_INTEGER` | low | medium | Caps on line count and quantity, a total check that returns 422, and the `Money.amount` maximum in the contract (M-004) |
 | Customer emails reach the logs | low | medium | The logger records no request bodies. A unit test checks the log of a customer create |
 | A reference check and its write interleave | low | low | No `await` sits between a check and its write |
 | A process exit or crash loses the events in the outbox (R-001) | medium | medium | `app.close()` drains once with a 2 s limit. ADR-0010 accepts the loss on a crash for a local proof |
@@ -15,5 +15,8 @@
 | An AWS credential lands in the repo or the test config (R-005) | low | high | The SDK default chain reads credentials on the Mac only. Tests use the dummy pair `test` and `test` against the fake. The P3 secret scan runs on the diff |
 | The SDK refuses to run in CI without credentials or a region (R-006) | medium | low | The Playwright config sets dummy static credentials and `eu-west-2` for the server process only |
 | A slow or hung EventBridge call stalls the drainer, so the outbox grows (R-007) | low | medium | Each call has a 5 s timeout. The outbox holds at most 10,000 events and logs a drop of the oldest at error level |
+| The id hook misses an id field, so one route still compares by case (0000047 R-002) | medium | low | REQ-1101 tests a path id and the body ids. `src/ids.ts` lists each id field |
+| The size split changes event order across batches (0000047 R-005) | low | low | The drainer closes a batch before the entry that would pass a limit. A retry goes back to the head. REQ-1102 AC-2 checks write order |
+| AWS counts a `PutEvents` entry differently from `entrySize` (0000047 A-001) | medium | low | A refused batch retries. The Mac bus check runs against a real bus |
 
-The R-numbers in the last seven rows come from the risk register of feature 0000020-eventbridge-api-events.
+The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1.

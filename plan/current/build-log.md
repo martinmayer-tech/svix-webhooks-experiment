@@ -119,3 +119,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-outbox-size (2026-12-21T04:22:48Z)
 - Tests run: REQ-1102: src/core-api/tests/unit/test-req-1102-core-api-outbox-size.test.ts (2026-12-21T04:23:42Z)
 - Done: U2-outbox-size (code, primary, high, 2026-12-21T04:23:42Z)
+- RED: U7-living-docs (2026-12-21T04:24:42Z)

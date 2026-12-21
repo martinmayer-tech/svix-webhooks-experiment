@@ -1,7 +1,7 @@
 ---
 title: "Migration proposal: Money amount maximum"
 summary: "Cap Money.amount at 9007199254740991, the largest whole number a JSON reader keeps exact."
-status: "proposed"
+status: "applied"
 version: "0.10.0"
 ---
 # Migration proposal: Money amount maximum
