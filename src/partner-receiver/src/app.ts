@@ -47,6 +47,10 @@ const BODY_LIMIT_BYTES = 256 * 1024;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 const CURSOR_MAX_LENGTH = 200;
+/** The EventId pattern for a svix-id and a read path id. ADR-0031 records the check. */
+const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+// Above the 128-character id limit, so a longer path id reaches the pattern check and gets 404, not 414.
+const MAX_PARAM_LENGTH = 1024;
 const REFUSED_MESSAGE = 'The request was refused.';
 const OPENAPI_YAML = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8');
 
@@ -187,7 +191,7 @@ function createServer(options: AppOptions): FastifyInstance {
         };
 
   // The size limit applies while the body is read, before any auth check runs.
-  const app = Fastify({ logger: logging, bodyLimit: BODY_LIMIT_BYTES });
+  const app = Fastify({ logger: logging, bodyLimit: BODY_LIMIT_BYTES, maxParamLength: MAX_PARAM_LENGTH });
 
   // The body is kept as raw text, so the signature covers the exact bytes Svix sent.
   // The built-in JSON parser would hand over a parsed object, so the defaults go first.
@@ -223,7 +227,8 @@ function registerPublicRoutes(app: FastifyInstance): void {
 
 /**
  * The Svix delivery route. No version prefix, because Svix calls the registered URL.
- * Check order after the body size: auth header, signature, repeat svix-id, schema. ADR-0022 records why.
+ * Check order after the body size: auth header, signature, svix-id pattern, repeat svix-id, schema.
+ * ADR-0022 records why, and ADR-0031 adds the pattern check.
  */
 function registerDeliveryRoute(
   app: FastifyInstance,
@@ -246,6 +251,10 @@ function registerDeliveryRoute(
     }
 
     const svixId = svixHeaders['svix-id'];
+    // The raw value stays out of the reply and the log.
+    if (!EVENT_ID_PATTERN.test(svixId)) {
+      throw invalid([{ field: 'svix-id', message: 'must match ^[A-Za-z0-9_-]{1,128}$' }]);
+    }
     if (store.has(svixId)) return reply.code(204).send();
 
     const payload = checkedPayload(raw);
@@ -273,7 +282,8 @@ function registerReadRoutes(app: FastifyInstance, readToken: string, store: Even
   });
 
   app.get<{ Params: EventParams }>('/v1/events/:id', { onRequest: requireReadToken }, async (request) => {
-    const event = store.get(request.params.id);
+    const { id } = request.params;
+    const event = EVENT_ID_PATTERN.test(id) ? store.get(id) : undefined;
     if (event === undefined) throw notFound();
     return event;
   });

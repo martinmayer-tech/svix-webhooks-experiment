@@ -100,3 +100,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U6-site-errors (2026-12-21T04:18:40Z)
 - Tests run: REQ-1105: src/partner-site/tests/unit/test-req-1105-site-client-errors.test.ts, src/partner-site/tests/unit (2026-12-21T04:18:41Z)
 - Done: U6-site-errors (code, primary, high, 2026-12-21T04:18:48Z)
+- RED: U5-bff-cursor (2026-12-21T04:18:59Z)
+- GREEN: U4-receiver-ids (2026-12-21T04:19:10Z)
+- Tests run: REQ-1104 (U4): src/partner-receiver/tests/unit/test-req-1104-receiver-bff-ids.test.ts, receiver unit suite 124 passed (2026-12-21T04:19:10Z) (2026-12-21T04:19:10Z)
+- Deviation: U4 raises Fastify maxParamLength to 1024. The default 100 gave 414 for long path ids, so AC-2 failed before the fix. (2026-12-21T04:19:14Z)
+- Done: U4-receiver-ids (code, primary, high, 2026-12-21T04:19:14Z)
