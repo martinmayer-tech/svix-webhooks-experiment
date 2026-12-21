@@ -23,8 +23,24 @@ function isLimit(value: string): boolean {
   return /^\d+$/.test(value) && limit >= LIMIT_MIN && limit <= LIMIT_MAX;
 }
 
+const CURSOR_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * The receiver cursor rule, copied from `decodeCursor` in `src/partner-receiver/src/store.ts`
+ * (ADR-0031). A cursor is base64url text of at most 200 characters that decodes to JSON
+ * `{ "s": n }`, with `n` a safe whole number of 1 or more. A change there needs the same change here.
+ */
 function isCursor(value: string): boolean {
-  return value.length >= 1 && value.length <= CURSOR_MAX_LENGTH;
+  if (value.length > CURSOR_MAX_LENGTH || !CURSOR_PATTERN.test(value)) return false;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+  } catch {
+    return false;
+  }
+  if (!isRecord(parsed)) return false;
+  const seq = parsed.s;
+  return typeof seq === 'number' && Number.isSafeInteger(seq) && seq >= 1;
 }
 
 interface QueryRule {
@@ -46,7 +62,7 @@ const QUERY_RULES: QueryRule[] = [
     name: 'cursor',
     isValid: isCursor,
     normalise: (value) => value,
-    message: `must be 1 to ${CURSOR_MAX_LENGTH} characters`,
+    message: `must be a cursor from a list reply, 1 to ${CURSOR_MAX_LENGTH} base64url characters`,
   },
   {
     name: 'eventType',

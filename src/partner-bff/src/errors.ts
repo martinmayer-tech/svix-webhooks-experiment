@@ -31,7 +31,8 @@ export class UpstreamError extends BffError {
 
 export const eventNotFound = (): BffError => new BffError(404, 'NOT_FOUND', 'No stored event has this id.');
 
-export const invalidRequest = (details: FieldError[]): BffError =>
+/** A contract break. Details are left out when the BFF cannot name the field, as for a receiver 400. */
+export const invalidRequest = (details?: FieldError[]): BffError =>
   new BffError(400, 'VALIDATION_ERROR', 'The request breaks the contract.', details);
 
 /** The core-api error envelope. */

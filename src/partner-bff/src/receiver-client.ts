@@ -1,4 +1,4 @@
-import { UpstreamError } from './errors.js';
+import { invalidRequest, UpstreamError } from './errors.js';
 import { type EventList, parseEventList, parseStoredEvent, type StoredEvent } from './webhook-view.js';
 
 /** A fetch-compatible call. Every receiver call goes through it, and it honours init.signal. */
@@ -8,7 +8,10 @@ export type FetchLike = (
 ) => Promise<Response>;
 
 export interface ReceiverClient {
-  /** One receiver list call. A 404 or any reply outside the contract is an upstream error. */
+  /**
+   * One receiver list call. A 400 is a VALIDATION_ERROR, in case the BFF query rules drift
+   * from the receiver's (ADR-0031). A 404 or any other reply outside the contract is an upstream error.
+   */
   listEvents(operation: string, query: URLSearchParams): Promise<EventList>;
   /** One receiver read call. Returns undefined when the receiver replies 404. */
   readEvent(operation: string, id: string): Promise<StoredEvent | undefined>;
@@ -48,8 +51,16 @@ export function createReceiverClient(receiverUrl: string, readToken: string, fet
     return url.href;
   }
 
-  /** One GET with the read token. Returns undefined on 404. A network fault, a timeout, or a bad reply throws. */
-  async function getJson(operation: string, path: string, query?: URLSearchParams): Promise<unknown> {
+  /**
+   * One GET with the read token. Returns undefined on 404. A network fault, a timeout, or a bad reply throws.
+   * With `refusedIsInvalid`, a receiver 400 throws VALIDATION_ERROR rather than an upstream error.
+   */
+  async function getJson(
+    operation: string,
+    path: string,
+    query?: URLSearchParams,
+    refusedIsInvalid = false,
+  ): Promise<unknown> {
     const signal = AbortSignal.timeout(RECEIVER_TIMEOUT_MS);
     let response: Response;
     try {
@@ -64,6 +75,7 @@ export function createReceiverClient(receiverUrl: string, readToken: string, fet
     if (response.status !== 200) {
       await discardBody(response);
       if (response.status === 404) return undefined;
+      if (response.status === 400 && refusedIsInvalid) throw invalidRequest();
       throw new UpstreamError(operation, `status ${response.status}`);
     }
     try {
@@ -75,7 +87,7 @@ export function createReceiverClient(receiverUrl: string, readToken: string, fet
 
   return {
     async listEvents(operation, query) {
-      const body = await getJson(operation, '/v1/events', query);
+      const body = await getJson(operation, '/v1/events', query, true);
       if (body === undefined) throw new UpstreamError(operation, 'status 404');
       return parseEventList(operation, body);
     },
