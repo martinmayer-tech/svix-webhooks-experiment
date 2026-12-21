@@ -164,6 +164,25 @@ export function checkAuth(body: unknown, field = 'auth'): Checked<AuthIn> {
   }
 }
 
+// Whitespace, control characters (U+0000 to U+001F, U+007F), and a backslash. The URL parser
+// strips or rewrites each of these, so the stored text would differ from what the partner sent.
+function hasUnsafeUrlText(raw: string): boolean {
+  for (const char of raw) {
+    const code = char.charCodeAt(0);
+    if (code <= 0x1f || code === 0x7f || char === '\\' || /\s/.test(char)) return true;
+  }
+  return false;
+}
+
+const URL_START = /^https?:\/\//i;
+
+/** True when the authority (between `//` and the next `/`, `?`, or `#`) holds an `@`. */
+function hasUserPart(raw: string): boolean {
+  const rest = raw.slice(raw.indexOf('//') + 2);
+  const end = rest.search(/[/?#]/);
+  return (end === -1 ? rest : rest.slice(0, end)).includes('@');
+}
+
 function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): string | undefined {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) {
     issues.push({
@@ -172,19 +191,32 @@ function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): strin
     });
     return undefined;
   }
+  if (hasUnsafeUrlText(raw)) {
+    issues.push({ field: 'url', message: 'must not hold whitespace, control characters, or a backslash' });
+    return undefined;
+  }
+  const schemeMessage = allowHttp ? 'must start with https:// or http://' : 'must start with https://';
+  if (!URL_START.test(raw)) {
+    issues.push({ field: 'url', message: schemeMessage });
+    return undefined;
+  }
+  // Credentials belong in `auth`. A user name or password in the URL would show in every reply.
+  if (hasUserPart(raw)) {
+    issues.push({ field: 'url', message: 'must not hold a user name or password; use auth' });
+    return undefined;
+  }
   let parsed: URL | undefined;
   try {
     parsed = new URL(raw);
   } catch {
     parsed = undefined;
   }
-  // Credentials belong in `auth`. A user name or password in the URL would show in every reply.
   if (parsed !== undefined && (parsed.username !== '' || parsed.password !== '')) {
     issues.push({ field: 'url', message: 'must not hold a user name or password; use auth' });
     return undefined;
   }
   const protocol = parsed?.protocol;
-  if (protocol === 'https:' || (allowHttp && protocol === 'http:')) return raw;
+  if (parsed !== undefined && (protocol === 'https:' || (allowHttp && protocol === 'http:'))) return parsed.href;
   issues.push({
     field: 'url',
     message: allowHttp ? 'must be an https or http URL' : 'must be an https URL',

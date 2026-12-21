@@ -109,3 +109,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5-bff-cursor (2026-12-21T04:19:24Z)
 - Tests run: REQ-1104 (U5): partner-bff test-req-1104-receiver-bff-ids, test-req-505-bff-views, 86 passed (2026-12-21T04:19:24Z) (2026-12-21T04:19:24Z)
 - Done: U5-bff-cursor (code, primary, high, 2026-12-21T04:19:30Z)
+- GREEN: U3-portal-url (2026-12-21T04:19:32Z)
+- Tests run: REQ-1103: src/partner-portal/tests/unit/test-req-1103-portal-url-check.test.ts (2026-12-21T04:19:32Z) (2026-12-21T04:19:32Z)
