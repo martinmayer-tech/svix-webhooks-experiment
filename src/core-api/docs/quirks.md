@@ -30,6 +30,16 @@ A custom parser replaces the Fastify JSON parser. It reads an empty body as no b
 
 Fastify answers 413 for a body over 1 MiB and 415 for a missing or unknown content type. The contract names neither status. The error handler maps both to 400 `VALIDATION_ERROR` with the message "The request cannot be read." (ADR-0030). Every other 4xx from Fastify keeps `BAD_REQUEST`.
 
+## Router errors skip the error handler
+
+Fastify's router raises three errors before any route or hook runs:
+
+- `FST_ERR_BAD_URL` (400) for a broken percent code, such as `/api/v1/categories/%E0%A4%A`.
+- `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 100 characters.
+- `FST_ERR_ASYNC_CONSTRAINT` (500).
+
+Fastify sends them to the `frameworkErrors` option, not to the error handler. `buildApp` passes each through `toErrorResponse`. The first two get 400 `VALIDATION_ERROR` "The request cannot be read.". The third gets 500 `INTERNAL_ERROR`. These replies come before the auth hook, so a caller with no key gets the 400 too.
+
 ## Batch size in bytes
 
 AWS refuses a `PutEvents` call over 256 KB. `entrySize` in `src/events/outbox.ts` counts each entry as the UTF-8 bytes of `Source`, `DetailType`, and `Detail`, plus 14 for the time. That rule is assumption A-001 of feature 0000047. A real bus may count more. A refused batch then retries, and the Mac bus check shows the gap.

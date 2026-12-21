@@ -32,13 +32,13 @@ Each BFF call sends `credentials: 'omit'`. The browser sends no cookie or auth h
 
 The site has no user sign-in, and neither has the BFF. Keep the default `HOST` (ADR-0023, ADR-0024).
 
-## A malformed URL gets the Fastify default reply
+## A malformed URL gets 404
 
-Fastify answers a URL such as `/%zz` with its own 400 reply before any site route runs. That reply lacks `nosniff` and uses the Fastify error shape, not the `core-api` envelope. The reply is JSON, so a browser does not run it. Backlog entry 0000043 holds the fix.
+Fastify's router raises a URL such as `/%zz` or `/%E0%A4%A` before any route or hook runs. It sends that error to the `frameworkErrors` option, not to the error handler. The site answers it there with 404 `NOT_FOUND` in the `core-api` envelope and sets `nosniff` itself, because the `onSend` hook does not run. It logs no error line.
 
 ## A request body error gets 404
 
-The site takes no request body. A `POST` with a malformed or empty JSON body raises a Fastify 4xx error before any route runs. The error handler maps any status from 400 to 499 to 404 `NOT_FOUND`, so a body error looks like an unknown route. The malformed URL case above does not reach this handler.
+The site takes no request body. A `POST` with a malformed or empty JSON body raises a Fastify 4xx error before any route runs. The error handler maps any status from 400 to 499 to 404 `NOT_FOUND`, so a body error looks like an unknown route. The malformed URL case above goes through `frameworkErrors` instead.
 
 ## The request line carries no trace ids
 

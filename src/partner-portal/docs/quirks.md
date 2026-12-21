@@ -22,7 +22,7 @@ A URL that holds a user name or password gets 400 that names `url`. A partner se
 
 ## The portal returns the normalised URL
 
-The portal stores `url.href` from the URL parser. A reply can differ from the text the partner sent. The host turns lowercase, and a bare host gains a trailing `/`. The parser strips or rewrites whitespace, control characters, and backslashes, so the portal refuses that text before it parses. `https:hooks.example` parses as a valid URL, so the portal also needs the `https://` start check.
+The portal stores `url.href` from the URL parser. A reply can differ from the text the partner sent. The host turns lowercase, and a bare host gains a trailing `/`. The parser strips or rewrites whitespace, control characters, and backslashes, so the portal refuses that text before it parses. `https:hooks.example` parses as a valid URL, so the portal also needs the `https://` start check. The parser percent-encodes non-ASCII text, so `é` becomes `%C3%A9` and the href can outgrow the raw text. The portal checks the 2048 cap on the raw text and again on the href.
 
 ## The Bearer scheme is case-insensitive
 

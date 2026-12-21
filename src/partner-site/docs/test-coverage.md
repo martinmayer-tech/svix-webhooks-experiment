@@ -12,15 +12,15 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-605 system site flow | none | `tests/system/req-605-system-site-flow.spec.ts` |
 | REQ-606 Mac site check | 13 | none |
 | REQ-803 partner services: the site span | 2 | Covered by the `tracing` REQ-805 spec |
-| REQ-1105 site client errors | 7 | none |
+| REQ-1105 site client errors | 8 | none |
 
-The total is 61 unit tests in 5 files. The unit files are these:
+The total is 62 unit tests in 5 files. The unit files are these:
 
 - `tests/unit/test-u1-scaffold.test.ts` checks the workspace dependencies and the contract routes.
 - `tests/unit/test-req-601-site-settings-and-headers.test.ts` checks the settings, the routes, the page policy, the config, and the static page.
 - `tests/unit/test-req-606-mac-site-check.test.ts` reads the site section of `docs/mac-run-guide.md`.
 - `tests/unit/test-req-803-partner-services.test.ts` checks the site server span and its log ids.
-- `tests/unit/test-req-1105-site-client-errors.test.ts` checks that a framework 4xx error gets 404 and no error-level line.
+- `tests/unit/test-req-1105-site-client-errors.test.ts` checks that a framework 4xx error and a path with a broken percent code get 404 and no error-level line.
 
 The system specs start a real receiver, a real BFF, and the site, then drive the page in Chromium. They feed events with signed deliveries straight to the receiver, so they need no Svix server. The total is 14 system tests in 4 specs. The component has no integration tests.
 

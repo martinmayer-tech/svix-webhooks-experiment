@@ -23,6 +23,7 @@ As an operator, I see a 404 for a bad request to the site, so that the logs show
 - A client error logs no line at error level. The request log line keeps the method, route, and status code, as REQ-601 sets.
 - Any other fault still gets 500 `INTERNAL_ERROR`, and its error line names the error type only.
 - Every reply keeps `x-content-type-options: nosniff`.
+- P3 rework: a path with a broken percent code, such as `/%E0%A4%A`, reaches the `frameworkErrors` option, not the error handler. It also gets 404 `NOT_FOUND` with nosniff and no error line.
 - The unit test lives at `src/partner-site/tests/unit/test-req-1105-site-client-errors.test.ts`.
 
 ## Acceptance Criteria

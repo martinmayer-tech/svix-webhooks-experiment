@@ -24,6 +24,7 @@ As a partner developer, I get the status the contract names for odd input, so th
 - B7: the `Offset` query parameter gains the same `maximum`. The pagination `offset` in a reply stays as it is.
 - 0000033: a JSON content-type parser reads an empty body as no body. A route with a required body still answers 400 `VALIDATION_ERROR` for it.
 - B6: the error handler maps a framework 413 or 415 to 400 `VALIDATION_ERROR` with the message "The request cannot be read.". REQ-003 sets that status. ADR-0030 records why the contract gains no 413 or 415.
+- P3 rework: a router error goes through the same map by the `frameworkErrors` option. Two cases get 400 `VALIDATION_ERROR` "The request cannot be read.". One is a path with a broken percent code, such as `/api/v1/categories/%E0%A4%A`. The other is a path part over 100 characters. Neither gets the raw Fastify body or 414.
 - The unit test lives at `src/core-api/tests/unit/test-req-1101-core-api-request-edges.test.ts`.
 - The system test lives at `src/core-api/tests/system/req-1101-core-api-request-edges.spec.ts`. It sends a `DELETE` with the header set to the running server, as backlog entry 0000033 asks.
 

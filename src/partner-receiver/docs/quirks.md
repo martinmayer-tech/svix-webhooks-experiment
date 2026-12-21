@@ -18,7 +18,7 @@ The default Fastify request entry holds the `Host` header, the client address, a
 
 ## The path id limit is 1024 characters
 
-Fastify sets `maxParamLength` to 100 by default. With that default, a longer path id gets 414 before any route code runs. The receiver raises the limit to 1024, so an id over 128 characters reaches the pattern check and gets 404. A path id over 1024 characters still gets 414 from Fastify.
+Fastify sets `maxParamLength` to 100 by default. With that default, a longer path id gets 414 before any route code runs. The receiver raises the limit to 1024 through `routerOptions`, since the top-level option fires the FSTDEP022 warning in Fastify 5. So an id over 128 characters reaches the pattern check and gets 404. A path id over 1024 characters still gets 414 from Fastify.
 
 ## Each list reply counts the whole store
 

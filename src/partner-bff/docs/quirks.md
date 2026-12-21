@@ -2,7 +2,7 @@
 
 ## An id outside the contract pattern gets 404 without a receiver call
 
-`GET /v1/webhooks/{id}` checks the id against `^[A-Za-z0-9_-]{1,128}$` first. An id outside that pattern can't name a stored event. The BFF answers 404 and makes no receiver call. The contract lists no 400 for this route.
+`GET /v1/webhooks/{id}` checks the id against `^[A-Za-z0-9_-]{1,128}$` first. An id outside that pattern can't name a stored event. The BFF answers 404 and makes no receiver call. The contract lists no 400 for this route. The BFF sets `routerOptions.maxParamLength` to 1024, as the receiver does. An id of 101 to 128 characters reaches the receiver, and an id over 128 gets 404, not Fastify's 414. A path id over 1024 characters still gets 414.
 
 ## Vary: Origin goes with the CORS header
 

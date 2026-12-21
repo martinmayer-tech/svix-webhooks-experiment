@@ -68,7 +68,7 @@ The publish span ends when `PutEvents` accepts the entry. It ends with error sta
 
 Every error body is `{ "error": { "code", "message", "details" } }`. `details` appears when a request breaks the contract or names a missing reference. Each entry names the field at fault. The codes are:
 
-- `VALIDATION_ERROR` (400), or 422 for an order total above `Number.MAX_SAFE_INTEGER`. A body over the 1 MiB limit also gets 400. So does a body with a missing or unknown content type. The message is "The request cannot be read." The framework raises 413 or 415 there, and the handler maps both to 400 (ADR-0030).
+- `VALIDATION_ERROR` (400), or 422 for an order total above `Number.MAX_SAFE_INTEGER`. A body over the 1 MiB limit also gets 400. So does a body with a missing or unknown content type. The message is "The request cannot be read." The framework raises 413 or 415 there, and the handler maps both to 400 (ADR-0030). A path with a broken percent code, or a path part over 100 characters, also gets this 400.
 - `UNAUTHORIZED` (401).
 - `NOT_FOUND` (404).
 - `CONFLICT` (409): a duplicate slug or email, or a delete that orphans data (ADR-0008).

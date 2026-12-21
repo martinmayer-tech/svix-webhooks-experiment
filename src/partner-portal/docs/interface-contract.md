@@ -55,7 +55,7 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and 
 
 ## Validation
 
-- `url` is absolute and holds at most 2048 characters. It uses `https`, or `http` when `PORTAL_ALLOW_HTTP` is `true`. A URL with a user name or password gets 400 that names `url`.
+- `url` is absolute and holds at most 2048 characters, both as sent and after parsing. It uses `https`, or `http` when `PORTAL_ALLOW_HTTP` is `true`. A URL with a user name or password gets 400 that names `url`.
 - `url` starts with `https://`, or `http://` when `PORTAL_ALLOW_HTTP` is `true`. The scheme check ignores case.
 - `url` text with whitespace, a control character, a backslash, or an `@` before the host gets 400 that names `url`. The Svix server gets no call (REQ-1103).
 - The portal stores, returns, and sends to Svix the parsed `url.href`, not the raw text. `https://Hooks.Example.COM` becomes `https://hooks.example.com/`.

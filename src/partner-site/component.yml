@@ -94,7 +94,7 @@ quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   # The Playwright counts are in the acceptance evidence.
   testCoverage:
-    unit: 61
+    unit: 62
     integration: 0
     e2e: 14
   techDebt: []
