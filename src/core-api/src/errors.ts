@@ -66,8 +66,9 @@ export function toErrorResponse(error: unknown): ErrorResponse {
   }
   const status = clientStatus(error);
   // Fastify answers 413 for a body over the limit and 415 for a body with no or an unknown content
-  // type. The contract names neither, so both read as an unreadable request (ADR-0030).
-  if (status === 400 || status === 413 || status === 415) {
+  // type, and its router answers 414 for a path part over the length cap. The contract names none
+  // of them, so each reads as an unreadable request (ADR-0030).
+  if (status === 400 || status === 413 || status === 414 || status === 415) {
     return {
       statusCode: 400,
       body: errorEnvelope('VALIDATION_ERROR', 'The request cannot be read.'),

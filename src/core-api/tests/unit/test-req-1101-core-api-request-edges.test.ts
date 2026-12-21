@@ -184,4 +184,16 @@ describe('req-1101-core-api-request-edges: fit odd input to the contract', () =>
     }
     expect(toErrorResponse({ statusCode: 405 }).body.error.code).toBe('BAD_REQUEST');
   });
+
+  it('a path with a broken percent code returns 400 VALIDATION_ERROR in the envelope', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/v1/categories/%E0%A4%A', headers });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'The request cannot be read.' } });
+  });
+
+  it('a path id over the router length cap returns 400 VALIDATION_ERROR, not 414', async () => {
+    const response = await app.inject({ method: 'GET', url: `/api/v1/categories/${'a'.repeat(101)}`, headers });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'The request cannot be read.' } });
+  });
 });

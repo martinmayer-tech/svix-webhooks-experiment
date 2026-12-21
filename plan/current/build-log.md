@@ -143,3 +143,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Rework: REQ-1105 (U6-site-errors): a broken percent code now gets the site 404 through frameworkErrors (2026-12-21T04:40:23Z)
+- Rework: REQ-1101 (U1-core-api-edges): frameworkErrors now maps a bad URL and a 414 to 400 VALIDATION_ERROR (2026-12-21T04:41:37Z)
