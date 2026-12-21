@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "13 backlog entries across 3 themes."
+summary: "10 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -18,9 +18,6 @@ summary: "13 backlog entries across 3 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000039 | Dispatch delay grows with the Svix application count | medium | open | 2026-12-12 |
-| 0000031 | core-api treats an uppercase UUID as a missing id | low | open | 2026-12-08 |
-| 0000032 | Money.amount has no maximum | low | open | 2026-12-08 |
-| 0000033 | A bodiless call with a JSON content type returns 400 | low | open | 2026-12-08 |
 | 0000037 | A durable event outbox that survives a restart | low | open | 2026-12-08 |
 
 ## security
