@@ -142,3 +142,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-1105 (U6-site-errors): a broken percent code now gets the site 404 through frameworkErrors (2026-12-21T04:40:23Z)

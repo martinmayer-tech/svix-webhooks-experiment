@@ -72,4 +72,13 @@ describe('req-1105-site-client-errors', () => {
       expect(typeof line.route).toBe('string');
     }
   });
+
+  it('a path with a broken percent code gets 404 and logs no error line', async () => {
+    const log = captureLog();
+    app = buildApp({ settings: SETTINGS, logger: { level: 'info', stream: log.stream } });
+    const reply = await app.inject({ method: 'GET', url: '/%E0%A4%A' });
+
+    expectNotFound(reply);
+    expect(log.lines.filter((line) => (line.level as number) >= ERROR_LEVEL)).toEqual([]);
+  });
 });

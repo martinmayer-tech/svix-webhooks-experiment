@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
-import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyServerOptions } from 'fastify';
+import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import type { SiteSettings } from './settings.js';
 
 export interface AppOptions {
@@ -73,6 +73,17 @@ function registerErrorHandlers(app: FastifyInstance): void {
 }
 
 /**
+ * Answers a router error, such as a path with a broken percent code. Fastify sends these to the
+ * `frameworkErrors` option before any route or hook runs, so the handler sets nosniff itself.
+ */
+function sendRouterError(_error: unknown, _request: FastifyRequest, reply: FastifyReply): void {
+  void reply
+    .code(404)
+    .header('x-content-type-options', 'nosniff')
+    .send(errorBody('NOT_FOUND', 'The route does not exist.'));
+}
+
+/**
  * Loads tracingPlugin, then declares the routes in a plugin that shares the root scope. Fastify
  * builds a route's request logger from the factory in force when the route is declared, so the
  * routes come after the plugin and each request logger carries the trace ids. The site turns
@@ -95,6 +106,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const app = Fastify({
     logger: loggerOption(options.logger),
     logController: new LogController({ disableRequestLogging: true }),
+    frameworkErrors: sendRouterError,
   });
   registerRequestLog(app);
   registerErrorHandlers(app);
