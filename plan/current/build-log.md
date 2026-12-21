@@ -112,3 +112,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-portal-url (2026-12-21T04:19:32Z)
 - Tests run: REQ-1103: src/partner-portal/tests/unit/test-req-1103-portal-url-check.test.ts (2026-12-21T04:19:32Z) (2026-12-21T04:19:32Z)
 - Done: U3-portal-url (code, primary, high, 2026-12-21T04:19:36Z)
+- GREEN: U1-core-api-edges (2026-12-21T04:20:42Z)
+- Tests run: REQ-1101: test-req-1101-core-api-request-edges.test.ts, req-1101-core-api-request-edges.spec.ts (2026-12-21T04:20:42Z) (2026-12-21T04:20:42Z)
+- Done: U1-core-api-edges (code, primary, high, 2026-12-21T04:20:48Z)

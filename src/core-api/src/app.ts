@@ -6,6 +6,7 @@ import { createInMemoryCategoryStore, type CategoryStore } from './categories.js
 import { CONTRACT_PATH, loadContract, routeSchema, type Operation } from './contract.js';
 import { createInMemoryCustomerStore, type CustomerStore } from './customers.js';
 import { errorEnvelope, toErrorResponse } from './errors.js';
+import { lowercaseIds } from './ids.js';
 import { createEventSink, type PublisherSettings } from './events/settings.js';
 import { createNoopSink, type EventSink } from './events/sink.js';
 import { createInMemoryOrderStore, type OrderStore } from './orders.js';
@@ -70,6 +71,23 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   app.addHook('onRequest', createAuthHook(apiKeys));
+  // preHandler runs after the schema check, so an id that breaks `format: uuid` still gets 400.
+  app.addHook('preHandler', async (request) => {
+    lowercaseIds(request);
+  });
+
+  // An empty JSON body reads as no body, so a bodyless DELETE with a JSON content type succeeds.
+  // A route with a required body still fails its schema check with 400 VALIDATION_ERROR.
+  const parseJson = app.getDefaultJsonParser('error', 'error');
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) => {
+    const text = body.toString();
+    if (text === '') {
+      done(null, undefined);
+      return;
+    }
+    parseJson(request, text, done);
+  });
   app.setErrorHandler((error, request, reply) => {
     const { statusCode, body } = toErrorResponse(error);
     if (statusCode === 500) {
