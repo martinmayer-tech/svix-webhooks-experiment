@@ -146,3 +146,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1101 (U1-core-api-edges): frameworkErrors now maps a bad URL and a 414 to 400 VALIDATION_ERROR (2026-12-21T04:41:37Z)
 - Rework: REQ-1104 (U4-receiver-ids): routerOptions now carries maxParamLength, so FSTDEP022 no longer fires (2026-12-21T04:42:19Z)
 - Rework: REQ-1104 (U5-bff-cursor): the BFF raises maxParamLength to 1024, so a 128-character id reaches the receiver (S-006) (2026-12-21T04:42:53Z)
+- Rework: REQ-1103 (U3-portal-url): the portal checks the parsed href against the 2048 cap (S-001) (2026-12-21T04:43:26Z)

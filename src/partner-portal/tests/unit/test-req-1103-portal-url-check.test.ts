@@ -128,3 +128,23 @@ describe('req-1103-portal-url-check: control characters and the http switch', ()
     await expectUrlRefused('http://127.0.0.1:3810/webhooks');
   });
 });
+
+describe('req-1103-portal-url-check: the stored URL length', () => {
+  const base = 'https://hooks.example.com/';
+
+  it('refuses a URL whose parsed form passes 2048 characters, though the raw text fits', async () => {
+    await start(false);
+    const raw = `${base}${'é'.repeat(400)}`;
+    expect(raw.length).toBeLessThanOrEqual(2048);
+    expect(new URL(raw).href.length).toBeGreaterThan(2048);
+    await expectUrlRefused(raw);
+  });
+
+  it('accepts a URL whose parsed form holds exactly 2048 characters', async () => {
+    await start(false);
+    const raw = `${base}${'a'.repeat(2048 - base.length)}`;
+    const res = await register(raw);
+    expect(res.statusCode).toBe(201);
+    expect((res.json() as { url: string }).url).toHaveLength(2048);
+  });
+});

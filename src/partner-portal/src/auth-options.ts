@@ -183,12 +183,12 @@ function hasUserPart(raw: string): boolean {
   return (end === -1 ? rest : rest.slice(0, end)).includes('@');
 }
 
+const URL_MAX_LENGTH = 2048;
+const URL_LENGTH_ISSUE: FieldError = { field: 'url', message: 'must be an absolute URL of 2048 characters or fewer' };
+
 function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): string | undefined {
-  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) {
-    issues.push({
-      field: 'url',
-      message: 'must be an absolute URL of 2048 characters or fewer',
-    });
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > URL_MAX_LENGTH) {
+    issues.push({ ...URL_LENGTH_ISSUE });
     return undefined;
   }
   if (hasUnsafeUrlText(raw)) {
@@ -216,7 +216,12 @@ function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): strin
     return undefined;
   }
   const protocol = parsed?.protocol;
-  if (parsed !== undefined && (protocol === 'https:' || (allowHttp && protocol === 'http:'))) return parsed.href;
+  if (parsed !== undefined && (protocol === 'https:' || (allowHttp && protocol === 'http:'))) {
+    // The parser percent-encodes non-ASCII text, so the stored href can outgrow the raw text.
+    if (parsed.href.length <= URL_MAX_LENGTH) return parsed.href;
+    issues.push({ ...URL_LENGTH_ISSUE });
+    return undefined;
+  }
   issues.push({
     field: 'url',
     message: allowHttp ? 'must be an https or http URL' : 'must be an https URL',
