@@ -36,7 +36,8 @@ As a partner, I get an event for every write, however large the order, so that n
 - [ ] AC-2: Split by bytes and by count
   - Given an outbox on a recording fake client
   - When the test queues 5 events of 100 KB each, and then 23 small events
-  - Then the calls carry 2, 2, 1, 10, 10, and 3 entries, in write order
+  - Then the calls carry 2, 2, 10, 10, and 4 entries, in write order
+  - And the third call holds the fifth large event and the first 9 small events
 - [ ] AC-3: The size rule counts bytes
   - Given one entry whose `Detail` holds the two-byte character `é`
   - When the size function counts it
