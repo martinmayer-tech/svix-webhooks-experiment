@@ -94,3 +94,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U6-site-errors (2026-12-21T04:18:20Z)
+- RED: U4-receiver-ids (2026-12-21T04:18:30Z)
+- RED: U3-portal-url (2026-12-21T04:18:32Z)
+- GREEN: U6-site-errors (2026-12-21T04:18:40Z)
+- Tests run: REQ-1105: src/partner-site/tests/unit/test-req-1105-site-client-errors.test.ts, src/partner-site/tests/unit (2026-12-21T04:18:41Z)
+- Done: U6-site-errors (code, primary, high, 2026-12-21T04:18:48Z)
