@@ -1,7 +1,7 @@
 ---
 title: "ADR 0031: receiver id check after the signature, and the BFF cursor rule"
 summary: "The receiver refuses a svix-id outside the EventId pattern after the signature check. The BFF copies the receiver's cursor decode rule and answers 400 for a bad cursor."
-status: "proposed"
+status: "accepted"
 component: "partner-receiver"
 version: "0.10.0"
 ---

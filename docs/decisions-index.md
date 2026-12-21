@@ -35,8 +35,8 @@
 | [ADR-0027](adr/0027-trace-propagation-through-aws-and-svix.md) | Trace propagation through EventBridge, SQS, and Svix | accepted |
 | [ADR-0028](adr/0028-adot-collector-and-credential-boundary.md) | ADOT collector from Docker Hub, with export to AWS on the Mac only | accepted |
 | [ADR-0029](adr/0029-end-to-end-test-workspace.md) | A test-only end-to-end workspace that starts every service as a child process | accepted |
-| [ADR-0030](adr/0030-core-api-fits-odd-input-to-its-contract.md) | core-api fits odd input to its contract at the boundary | proposed |
-| [ADR-0031](adr/0031-receiver-id-check-and-bff-cursor-rule.md) | Receiver id check after the signature, and the BFF cursor rule | proposed |
+| [ADR-0030](adr/0030-core-api-fits-odd-input-to-its-contract.md) | core-api fits odd input to its contract at the boundary | accepted |
+| [ADR-0031](adr/0031-receiver-id-check-and-bff-cursor-rule.md) | Receiver id check after the signature, and the BFF cursor rule | accepted |
 
 ## Status key
 

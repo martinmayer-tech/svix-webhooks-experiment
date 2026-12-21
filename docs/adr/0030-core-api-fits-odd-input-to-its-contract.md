@@ -1,7 +1,7 @@
 ---
 title: "ADR 0030: core-api fits odd input to its contract at the boundary"
 summary: "core-api lowercases ids before the stores read them and maps a framework 413 or 415 to 400 VALIDATION_ERROR. The contract gains no case pattern and no new status."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.10.0"
 ---
