@@ -61,12 +61,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-21T04:03:38Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-21T04:17:06Z` |
+| Wall clock | `13` |
+| Wall clock (s) | `808` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -78,3 +78,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the core-api contract version moves from 0.2.0 to 0.10.0 with the two limits (2026-12-21T04:15:21Z)
 - Test impact: U5 updates test-req-505-bff-views line 527, whose cursor breaks the new rule. No other test needs an edit (2026-12-21T04:15:21Z)
 - Units: batch 1 holds U1, U3, U4, U5, and U6. Batch 2 holds U2. Batch 3 holds U7 living docs (2026-12-21T04:15:21Z)
+- Complete: P1 (2026-12-21T04:17:06Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-21T04:17:13Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
