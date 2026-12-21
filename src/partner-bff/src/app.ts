@@ -17,6 +17,8 @@ export interface AppOptions {
 }
 
 const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+// Above the 128-character id limit, as in the receiver, so a longer path id reaches the pattern check, not 414.
+const MAX_PARAM_LENGTH = 1024;
 const REDACTED_PATHS = ['req.headers.authorization'];
 const OPENAPI_YAML = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8');
 
@@ -87,7 +89,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
     options.fetch ?? ((input, init) => fetch(input, init)),
   );
 
-  const app = Fastify({ logger: loggerOption(options.logger) });
+  const app = Fastify({
+    logger: loggerOption(options.logger),
+    routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
+  });
   registerErrorHandlers(app);
   registerCors(app, settings.allowedOrigin);
 

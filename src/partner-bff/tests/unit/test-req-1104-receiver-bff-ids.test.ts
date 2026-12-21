@@ -121,3 +121,17 @@ describe('req-1104-receiver-bff-ids: AC-3 the BFF checks the cursor', () => {
     expect((res.json() as ErrorBody).error.code).toBe('UPSTREAM_ERROR');
   });
 });
+
+describe('req-1104-receiver-bff-ids: the BFF read route takes a 128-character id', () => {
+  it('req-1104-receiver-bff-ids: a 128-character id reaches the receiver client, not 414', async () => {
+    const receiver = fakeReceiver(() => json(404, { error: { code: 'NOT_FOUND', message: 'none' } }));
+    const app = startBff(receiver);
+    const id = 'a'.repeat(128);
+
+    const res = await app.inject({ method: 'GET', url: `/v1/webhooks/${id}` });
+
+    expect(res.statusCode).toBe(404);
+    expect(receiver.calls).toHaveLength(1);
+    expect(receiver.calls[0]?.pathname).toBe(`/v1/events/${id}`);
+  });
+});
