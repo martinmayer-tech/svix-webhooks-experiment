@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000024-adot-cloudwatch-tracing"
-version: "0.8.0"
+feature: "0000047-test-round-1"
+version: "0.10.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -99,7 +99,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 175
+    unit: 196
     integration: 0
     e2e: 6
   techDebt: []
@@ -110,14 +110,15 @@ quality:
     - "Svix blocks private delivery addresses unless SVIX_WHITELIST_SUBNETS allows them (docs/quirks.md)"
     - "An endpoint with auth headers starts disabled until its headers land (docs/quirks.md)"
     - "Svix rejects an empty eventTypes list, so the portal omits it to mean all event types (docs/quirks.md)"
+    - "The portal stores and returns the parsed url.href, so a reply can differ from the sent text (REQ-1103, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000024-adot-cloudwatch-tracing-2026-12-19"
+  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
-  updatedAt: "2026-12-19T13:25:00Z"
+  updatedAt: "2026-12-21T04:30:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

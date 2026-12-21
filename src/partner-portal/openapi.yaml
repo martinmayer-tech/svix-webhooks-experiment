@@ -430,7 +430,11 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
-          description: An absolute https URL with no user name or password. http needs PORTAL_ALLOW_HTTP.
+          description: >-
+            An absolute URL that starts with https://, or http:// when PORTAL_ALLOW_HTTP is on. The scheme
+            ignores case. Text with whitespace, a control character, a backslash, or an @ before the host
+            gets 400 VALIDATION_ERROR. The portal stores, returns, and sends the normalised form, such as
+            https://hooks.example.com/ for https://Hooks.Example.COM.
         description:
           type: string
           maxLength: 200

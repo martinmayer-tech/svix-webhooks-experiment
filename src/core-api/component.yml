@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000024-adot-cloudwatch-tracing"
-version: "0.8.0"
+feature: "0000047-test-round-1"
+version: "0.10.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -13,10 +13,11 @@ responsibilities:
   - "Enforce the order status machine (ADR-0007)"
   - "Refuse missing references and orphaning deletes (ADR-0008)"
   - "Validate every request against the contract"
+  - "Lowercase each id before a store reads it, and map a framework 413 or 415 to 400 VALIDATION_ERROR (ADR-0030, REQ-1101)"
   - "Check the x-api-key header on every /api/v1/ route"
   - "Own the in-memory products, categories, customers, and orders stores"
   - "Emit one event per successful write, and none for a refused write (ADR-0010)"
-  - "Own the in-memory outbox and the drainer that sends it to EventBridge in batches of 10, with retry and backoff (ADR-0010)"
+  - "Own the in-memory outbox and the drainer that sends it to EventBridge in batches of at most 10 entries and 262,144 counted bytes, with retry and backoff (ADR-0010, REQ-1102)"
   - "Read the EVENTS_PUBLISHER, EVENT_BUS_NAME, AWS_REGION, and EVENTBRIDGE_ENDPOINT settings, and stop the start on a bad value (ADR-0011)"
   - "Start tracing as core-api from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and one publish span per event, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
@@ -117,7 +118,7 @@ data:
     - "customers (in-memory map)"
     - "orders (in-memory map)"
     - "outbox (in-memory queue)"
-  schemaVersion: "0.3.0"
+  schemaVersion: "0.10.0"
   migrationPath: "src/core-api/docs/migrations/"
 scope:
   inScope:
@@ -144,12 +145,15 @@ risk:
     - "0000020 R-005 an AWS credential lands in the repo or the test config"
     - "0000020 R-006 the SDK refuses to run in CI without credentials or a region"
     - "0000020 R-007 a hung EventBridge call stalls the drainer and the outbox grows"
+    - "0000047 R-002 the id hook misses an id field, so one route still compares by case"
+    - "0000047 R-005 the size split changes event order across batches"
+    - "0000047 A-001 AWS counts a PutEvents entry differently from entrySize"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 57
+    unit: 76
     integration: 0
-    e2e: 38
+    e2e: 41
   techDebt:
     - "No line coverage tool"
   quirks:
@@ -157,16 +161,18 @@ quality:
     - "Request bodies skip Ajv type coercion. Query and path values keep it (src/validator.ts)"
     - "Delivery is at least once. A consumer can see one event twice and drops a repeat by Detail.id (docs/quirks.md)"
     - "The EventBridge client sets maxAttempts to 1, so the drainer owns every retry (docs/quirks.md)"
-    - "Id lookups compare by case, so an uppercase UUID finds no record (docs/quirks.md)"
-    - "An empty body with a JSON content type returns 400 (docs/quirks.md)"
+    - "The stores compare ids by case, so a route hook lowercases each id first (ADR-0030, docs/quirks.md)"
+    - "An empty body with a JSON content type reads as no body (docs/quirks.md)"
+    - "Fastify 413 and 415 replies become 400 VALIDATION_ERROR (ADR-0030, docs/quirks.md)"
+    - "The drainer sizes each batch by the bytes AWS counts, from an assumed rule (docs/quirks.md)"
     - "The publish span covers the outbox wait (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000024-adot-cloudwatch-tracing-2026-12-19"
+  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-19T13:25:00Z"
+  updatedAt: "2026-12-21T04:30:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

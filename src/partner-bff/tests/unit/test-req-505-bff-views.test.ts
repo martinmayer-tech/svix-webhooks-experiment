@@ -524,14 +524,14 @@ describe('req-505-bff-views: receiver calls', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/v1/webhooks?limit=5&cursor=Y3Vyc29y&eventType=order.status-changed',
+      url: '/v1/webhooks?limit=5&cursor=eyJzIjoxfQ&eventType=order.status-changed',
     });
 
     expect(res.statusCode).toBe(200);
     expect(receiver.calls).toHaveLength(1);
     const forwarded = receiver.calls[0]?.url.searchParams;
     expect(forwarded?.get('limit')).toBe('5');
-    expect(forwarded?.get('cursor')).toBe('Y3Vyc29y');
+    expect(forwarded?.get('cursor')).toBe('eyJzIjoxfQ');
     expect(forwarded?.get('eventType')).toBe('order.status-changed');
   });
 

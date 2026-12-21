@@ -55,8 +55,10 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message" } }`.
 
 | Status | Code | When |
 |--------|------|------|
-| 404 | `NOT_FOUND` | The route does not exist |
+| 404 | `NOT_FOUND` | The route does not exist, or the framework raised a 4xx error, such as for a malformed or empty JSON body or a path with a broken percent code. The message is "The route does not exist." (REQ-1105) |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
+
+The site answers no 400. A framework 4xx error logs no line at error level. Any other fault logs one error line that names the error type only.
 
 Each request logs one line with the method, the route, and the status code only.
 

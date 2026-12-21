@@ -17,7 +17,7 @@
 | GET | /v1/partners | partner-portal | List partners with no token | operator token |
 | POST | /v1/partners/{partnerId}/token | partner-portal | Reissue a partner token | operator token |
 | GET | /v1/event-types | partner-portal | List the 11 event type names | partner token |
-| POST | /v1/endpoints | partner-portal | Register an endpoint with None, Bearer, API key, or Basic auth | partner token |
+| POST | /v1/endpoints | partner-portal | Register an endpoint with None, Bearer, API key, or Basic auth. The portal stores the normalised URL | partner token |
 | GET | /v1/endpoints | partner-portal | List the partner's endpoints | partner token |
 | GET | /v1/endpoints/{endpointId} | partner-portal | Read an endpoint | partner token |
 | DELETE | /v1/endpoints/{endpointId} | partner-portal | Delete an endpoint | partner token |

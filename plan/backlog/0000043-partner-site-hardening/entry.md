@@ -22,7 +22,7 @@ The P3 security review of `partner-site` found no critical, high, or medium issu
 - S-002, low: `SITE_BFF_URL` accepts `http:` for any host.
 - S-003, info: `HOST` takes any address with no warning.
 - S-005, info: an event id of `..` sends the detail call to another BFF path.
-- S-006, info: Fastify answers a malformed URL with its own reply, without `nosniff`.
+- S-006, info: Fastify answers a malformed URL with its own reply, without `nosniff`. Run 0000047 fixed this.
 - S-008, info: the page policy lacks Trusted Types.
 
 The review also found that the site raises the likelihood of 0000023 S-001, the BFF DNS rebinding gap. Backlog entry 0000042 holds that fix.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
-import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyServerOptions } from 'fastify';
+import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import type { SiteSettings } from './settings.js';
 
 export interface AppOptions {
@@ -47,8 +47,22 @@ function registerRequestLog(app: FastifyInstance): void {
   });
 }
 
+/** True for a framework error with a 4xx status, such as a malformed or empty JSON body. */
+function isClientError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('statusCode' in error)) return false;
+  const { statusCode } = error;
+  return typeof statusCode === 'number' && statusCode >= 400 && statusCode <= 499;
+}
+
+/**
+ * The site takes no request body and its contract lists only 404 as an error reply, so a
+ * framework client error gets the unknown-route 404 and no error-level line.
+ */
 function registerErrorHandlers(app: FastifyInstance): void {
   app.setErrorHandler((error: unknown, _request, reply) => {
+    if (isClientError(error)) {
+      return reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.'));
+    }
     app.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'request failed');
     return reply.code(500).send(errorBody('INTERNAL_ERROR', 'An internal error occurred.'));
   });
@@ -56,6 +70,17 @@ function registerErrorHandlers(app: FastifyInstance): void {
   app.setNotFoundHandler((_request, reply) =>
     reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.')),
   );
+}
+
+/**
+ * Answers a router error, such as a path with a broken percent code. Fastify sends these to the
+ * `frameworkErrors` option before any route or hook runs, so the handler sets nosniff itself.
+ */
+function sendRouterError(_error: unknown, _request: FastifyRequest, reply: FastifyReply): void {
+  void reply
+    .code(404)
+    .header('x-content-type-options', 'nosniff')
+    .send(errorBody('NOT_FOUND', 'The route does not exist.'));
 }
 
 /**
@@ -81,6 +106,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const app = Fastify({
     logger: loggerOption(options.logger),
     logController: new LogController({ disableRequestLogging: true }),
+    frameworkErrors: sendRouterError,
   });
   registerRequestLog(app);
   registerErrorHandlers(app);

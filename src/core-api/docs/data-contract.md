@@ -2,15 +2,15 @@
 title: "Data Contract: Core API"
 summary: "The shape of the data that core-api owns and holds in memory."
 status: "active"
-version: "0.3.0"
+version: "0.10.0"
 ---
 # Data Contract - Core API
 
 **Skill:** [implement](../../../.claude/skills/ravintio-implement/SKILL.md)
 **Component:** core-api
-**Feature:** 0000020-eventbridge-api-events
+**Feature:** 0000047-test-round-1
 **Owner:** core-api
-**Schema Version:** 0.3.0
+**Schema Version:** 0.10.0
 
 > This file defines the data that `core-api` owns. Each store is an in-memory `Map` per resource (ADR-0004). The outbox is an in-memory queue (ADR-0010). The component holds no tables.
 
@@ -24,7 +24,7 @@ version: "0.3.0"
 | name | string | no | none | 1 to 200 characters |
 | description | string | yes | none | up to 2000 characters |
 | sku | string | yes | none | `^[A-Z0-9-]{1,40}$` |
-| price.amount | integer | no | none | 0 or more, minor units |
+| price.amount | integer | no | none | 0 to 9007199254740991, minor units (M-004) |
 | price.currency | string | no | none | `^[A-Z]{3}$` |
 | categoryId | UUID v4 string | yes | none | names a stored category (ADR-0008) |
 | createdAt | ISO-8601 string | no | the time of create | set once |
@@ -77,9 +77,9 @@ version: "0.3.0"
 | lines[].productId | UUID v4 string | no | none | named a stored product at create |
 | lines[].name | string | no | the product name at create | snapshot |
 | lines[].quantity | integer | no | none | 1 to 1000 |
-| lines[].unitPrice | Money | no | the product price at create | snapshot |
+| lines[].unitPrice | Money | no | the product price at create | snapshot. `amount` at most 9007199254740991 |
 | lines[].lineTotal | Money | no | `unitPrice.amount` times `quantity` | derived |
-| total | Money | no | the sum of `lineTotal` | one currency, up to `Number.MAX_SAFE_INTEGER` |
+| total | Money | no | the sum of `lineTotal` | one currency. `amount` at most 9007199254740991, which is `Number.MAX_SAFE_INTEGER` |
 | createdAt | ISO-8601 string | no | the time of create | set once |
 | updatedAt | ISO-8601 string | no | the time of create | set on each update |
 
@@ -97,7 +97,7 @@ version: "0.3.0"
 | tries | integer | no | 0 | 0 to 5. The drainer adds 1 for each `PutEvents` call that carries the event |
 
 **Indexes:**
-- None. The queue keeps write order. The drainer takes the first 10 entries.
+- None. The queue keeps write order. The drainer takes entries from the head, up to 10 entries and 262,144 counted bytes.
 
 **Limits:**
 - At most 10,000 entries. A full outbox drops the oldest entry and logs its `id` and `type` at error level.
@@ -125,3 +125,4 @@ version: "0.3.0"
 | M-001 | 0.1.0 | Initial in-memory shape | applied | no |
 | M-002 | 0.2.0 | Add categories, customers, and orders, and an optional product `categoryId` | applied | no |
 | M-003 | 0.3.0 | Add the in-memory outbox | applied | no |
+| M-004 | 0.10.0 | Cap `Money.amount` at 9007199254740991 | applied | no |

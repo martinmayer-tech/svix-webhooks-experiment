@@ -10,7 +10,15 @@ The default Fastify request entry holds the `Host` header, the client address, a
 
 ## An unknown or malformed event id gets 404
 
-`GET /v1/events/{id}` answers 404 for any id that no stored event has. That includes an id outside the contract pattern. The route has no 400 reply, so a malformed id tells a caller nothing more than an unknown one.
+`GET /v1/events/{id}` answers 404 for any id that no stored event has. That includes an id outside the contract pattern. The route has no 400 reply, so a malformed id tells a caller nothing more than an unknown one. The route tests the id against `^[A-Za-z0-9_-]{1,128}$` before the store read (ADR-0031).
+
+## A delivery with an off-pattern svix-id gets 400
+
+`POST /webhooks` answers 400 for a signed delivery whose `svix-id` breaks the pattern. The read route answers 404 for the same id. The two replies differ because the read contract lists only 404. An unsigned delivery still gets the fixed 401, whatever its `svix-id`. The reply and the log never hold the raw id.
+
+## The path id limit is 1024 characters
+
+Fastify sets `maxParamLength` to 100 by default. With that default, a longer path id gets 414 before any route code runs. The receiver raises the limit to 1024 through `routerOptions`, since the top-level option fires the FSTDEP022 warning in Fastify 5. So an id over 128 characters reaches the pattern check and gets 404. A path id over 1024 characters still gets 414 from Fastify.
 
 ## Each list reply counts the whole store
 

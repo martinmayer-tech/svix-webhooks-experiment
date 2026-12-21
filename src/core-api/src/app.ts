@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import { createAuthHook } from './auth.js';
 import { createInMemoryCategoryStore, type CategoryStore } from './categories.js';
 import { CONTRACT_PATH, loadContract, routeSchema, type Operation } from './contract.js';
 import { createInMemoryCustomerStore, type CustomerStore } from './customers.js';
 import { errorEnvelope, toErrorResponse } from './errors.js';
+import { lowercaseIds } from './ids.js';
 import { createEventSink, type PublisherSettings } from './events/settings.js';
 import { createNoopSink, type EventSink } from './events/sink.js';
 import { createInMemoryOrderStore, type OrderStore } from './orders.js';
@@ -38,6 +39,18 @@ export function routeList(app: FastifyInstance): Operation[] {
   return routesByApp.get(app) ?? [];
 }
 
+/**
+ * Answers a router error in the error envelope. Fastify sends a broken percent code, an over-long
+ * path part, and an async constraint fault to `frameworkErrors`, not to the error handler.
+ */
+function sendRouterError(error: FastifyError, request: FastifyRequest, reply: FastifyReply): void {
+  const { statusCode, body } = toErrorResponse(error);
+  if (statusCode === 500) {
+    request.log.error(error);
+  }
+  void reply.code(statusCode).send(body);
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const apiKeys = options.apiKeys.filter((key) => key !== '');
   if (apiKeys.length === 0) {
@@ -50,7 +63,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const contract = loadContract();
   const schemaFor: SchemaFor = (method, path) => routeSchema(contract, method, path);
 
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    frameworkErrors: sendRouterError,
+  });
   // The plugin loads before any hook or route, so every request line carries the trace ids (REQ-804).
   await app.register(tracingPlugin);
   app.setValidatorCompiler(contractValidator);
@@ -70,6 +86,23 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   app.addHook('onRequest', createAuthHook(apiKeys));
+  // preHandler runs after the schema check, so an id that breaks `format: uuid` still gets 400.
+  app.addHook('preHandler', async (request) => {
+    lowercaseIds(request);
+  });
+
+  // An empty JSON body reads as no body, so a bodyless DELETE with a JSON content type succeeds.
+  // A route with a required body still fails its schema check with 400 VALIDATION_ERROR.
+  const parseJson = app.getDefaultJsonParser('error', 'error');
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) => {
+    const text = body.toString();
+    if (text === '') {
+      done(null, undefined);
+      return;
+    }
+    parseJson(request, text, done);
+  });
   app.setErrorHandler((error, request, reply) => {
     const { statusCode, body } = toErrorResponse(error);
     if (statusCode === 500) {

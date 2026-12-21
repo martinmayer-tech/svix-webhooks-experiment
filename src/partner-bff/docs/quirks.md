@@ -2,7 +2,7 @@
 
 ## An id outside the contract pattern gets 404 without a receiver call
 
-`GET /v1/webhooks/{id}` checks the id against `^[A-Za-z0-9_-]{1,128}$` first. An id outside that pattern can't name a stored event. The BFF answers 404 and makes no receiver call. The contract lists no 400 for this route.
+`GET /v1/webhooks/{id}` checks the id against `^[A-Za-z0-9_-]{1,128}$` first. An id outside that pattern can't name a stored event. The BFF answers 404 and makes no receiver call. The contract lists no 400 for this route. The BFF sets `routerOptions.maxParamLength` to 1024, as the receiver does. An id of 101 to 128 characters reaches the receiver, and an id over 128 gets 404, not Fastify's 414. A path id over 1024 characters still gets 414.
 
 ## Vary: Origin goes with the CORS header
 
@@ -23,6 +23,10 @@ The BFF answers 502 for a stored event with no `data.id`, or no `data.order.id` 
 ## A receiver 404 on the list gives 502
 
 A 404 from the receiver list route means a wrong `RECEIVER_URL`. The BFF answers 502, not 404.
+
+## A receiver 400 on a list call gives 400
+
+The BFF copies the receiver cursor rule from `decodeCursor` in `src/partner-receiver/src/store.ts` (ADR-0031). A change there needs the same change in `src/list-query.ts`. If the two rules drift, the receiver answers 400. The BFF then answers 400 `VALIDATION_ERROR` with no `details`, not 502. `GET /v1/summary` also uses the list call, so a receiver 400 there gives 400 too. A receiver 400 on a read call still gives 502.
 
 ## Loopback is the only safe bind
 

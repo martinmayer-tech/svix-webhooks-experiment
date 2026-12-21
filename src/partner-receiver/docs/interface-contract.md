@@ -16,13 +16,14 @@ The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `
 
 ## Delivery checks
 
-The receiver runs the checks in this order (ADR-0022):
+The receiver runs the checks in this order (ADR-0022, ADR-0031):
 
 1. A body over 256 KiB gets 413 before any check runs.
 2. The endpoint auth header. `RECEIVER_AUTH_TYPE` picks the header.
 3. The Svix signature over the raw body, with `svix-id`, `svix-timestamp`, and `svix-signature`. The SDK refuses a timestamp more than 5 minutes off.
-4. The repeat check. A `svix-id` already in the store gets 204 and changes nothing.
-5. The `api-events` schema check. A break gets 400 with the failing paths in `details`.
+4. The `svix-id` pattern `^[A-Za-z0-9_-]{1,128}$`. An id outside it gets 400 `VALIDATION_ERROR` with a `svix-id` detail. The store and the repeat set record nothing (REQ-1104).
+5. The repeat check. A `svix-id` already in the store gets 204 and changes nothing.
+6. The `api-events` schema check. A break gets 400 with the failing paths in `details`.
 
 A failed auth or signature check gets 401 with code `UNAUTHORIZED` and one fixed message. The reply never says which check failed. A missing `svix-` header also gets 401.
 
@@ -44,7 +45,7 @@ Both read routes need `Authorization: Bearer {RECEIVER_READ_TOKEN}`. A delivery 
 - `eventType` takes one of the 11 event types.
 - `nextCursor` is `null` on the last page.
 - `stats` holds `total` and `byEventType` over the whole store, whatever the filter (ADR-0021).
-- `GET /v1/events/{id}` takes the `svix-id`. An unknown or malformed id gets 404.
+- `GET /v1/events/{id}` takes the `svix-id`. An unknown id, or an id outside `^[A-Za-z0-9_-]{1,128}$`, gets 404. The route checks the pattern before the store read. A path id up to 1024 characters reaches that check.
 
 A stored event holds `id`, `eventId`, `eventType`, `occurredAt`, `receivedAt`, and `data`. See [data-contract.md](data-contract.md).
 
@@ -54,7 +55,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, or a bad list query. `details` names each field |
+| 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, a `svix-id` outside the pattern, or a bad list query. `details` names each field |
 | 401 | `UNAUTHORIZED` | An auth, signature, or read token check failed. The reply carries one fixed message |
 | 404 | `NOT_FOUND` | No stored event has the id, or the route does not exist |
 | 413 | `PAYLOAD_TOO_LARGE` | The body is over 256 KiB |
