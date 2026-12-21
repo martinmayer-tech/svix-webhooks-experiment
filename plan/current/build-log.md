@@ -120,3 +120,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1102: src/core-api/tests/unit/test-req-1102-core-api-outbox-size.test.ts (2026-12-21T04:23:42Z)
 - Done: U2-outbox-size (code, primary, high, 2026-12-21T04:23:42Z)
 - RED: U7-living-docs (2026-12-21T04:24:42Z)
+- GREEN: U7-living-docs (2026-12-21T04:29:52Z)
+- Tests run: U7: docs-check ship and check pass (2026-12-21T04:29:52Z)
+- Deviation: U7 also edits docs/architecture-overview.md, which the Writes column missed. docs-check ship needs it, and its check order and batch label were stale (2026-12-21T04:29:52Z)
+- Deviation: U7 sets partner-site e2e to 14 in component.yml, to match its 14 system tests. src/README.md needs no change (2026-12-21T04:29:52Z)
+- Done: U7-living-docs (docs, primary, medium, 2026-12-21T04:29:52Z)
