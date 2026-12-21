@@ -85,14 +85,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-21T04:17:13Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-21T04:32:37Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `924` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `7` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - RED: U6-site-errors (2026-12-21T04:18:20Z)
 - RED: U4-receiver-ids (2026-12-21T04:18:30Z)
@@ -125,3 +125,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: U7 also edits docs/architecture-overview.md, which the Writes column missed. docs-check ship needs it, and its check order and batch label were stale (2026-12-21T04:29:52Z)
 - Deviation: U7 sets partner-site e2e to 14 in component.yml, to match its 14 system tests. src/README.md needs no change (2026-12-21T04:29:52Z)
 - Done: U7-living-docs (docs, primary, medium, 2026-12-21T04:29:52Z)
+- Tests run: full suite: 723 passed, 0 failed (2026-12-21T04:32:37Z)
+- Complete: P2 (2026-12-21T04:32:37Z)
