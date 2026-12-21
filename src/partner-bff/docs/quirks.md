@@ -24,6 +24,10 @@ The BFF answers 502 for a stored event with no `data.id`, or no `data.order.id` 
 
 A 404 from the receiver list route means a wrong `RECEIVER_URL`. The BFF answers 502, not 404.
 
+## A receiver 400 on a list call gives 400
+
+The BFF copies the receiver cursor rule from `decodeCursor` in `src/partner-receiver/src/store.ts` (ADR-0031). A change there needs the same change in `src/list-query.ts`. If the two rules drift, the receiver answers 400. The BFF then answers 400 `VALIDATION_ERROR` with no `details`, not 502. `GET /v1/summary` also uses the list call, so a receiver 400 there gives 400 too. A receiver 400 on a read call still gives 502.
+
 ## Loopback is the only safe bind
 
 The BFF has no user sign-in. Any process on the same host can read the events through it. Keep the default `HOST` until roadmap row 0000041 adds sign-in (ADR-0023).

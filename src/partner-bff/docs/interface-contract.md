@@ -31,7 +31,7 @@ A view holds the stored event fields `id`, `eventId`, `eventType`, `occurredAt`,
 `GET /v1/webhooks` takes the receiver list query. The BFF checks it before the receiver call.
 
 - `limit` takes 1 to 100. The default is 20.
-- `cursor` takes 1 to 200 characters. The BFF passes it to the receiver unchanged.
+- `cursor` takes 1 to 200 base64url characters that decode to JSON `{ "s": n }`, with `n` a safe whole number of 1 or more. This is the receiver rule (ADR-0031). A cursor that breaks it gets 400 with a `cursor` detail and no receiver call. The BFF passes a valid cursor to the receiver unchanged.
 - `eventType` takes one of the 11 event types.
 - A repeated parameter gets 400.
 
@@ -49,10 +49,10 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field |
+| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a list call also gives 400, with no `details` |
 | 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, or the route does not exist |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
-| 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. The reply carries one fixed message |
+| 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. A receiver 400 on a read call also gives 502. The reply carries one fixed message |
 
 A 502 logs one error line, `receiver call failed`, with the operation name and a fixed reason. The line holds no receiver text, URL, or token.
 

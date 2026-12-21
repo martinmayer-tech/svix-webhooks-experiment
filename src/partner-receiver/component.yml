@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000024-adot-cloudwatch-tracing"
-version: "0.8.0"
+feature: "0000047-test-round-1"
+version: "0.10.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -11,6 +11,7 @@ systemContext: "A Fastify service that one partner runs beside the Svix server (
 responsibilities:
   - "Check the endpoint auth header that RECEIVER_AUTH_TYPE names, in constant time (ADR-0018, ADR-0022)"
   - "Verify the Svix signature and timestamp over the raw body with the svix SDK Webhook class (ADR-0022)"
+  - "Refuse a svix-id outside ^[A-Za-z0-9_-]{1,128}$ with 400 after the signature check (ADR-0031, REQ-1104)"
   - "Answer 204 for a repeat svix-id and change nothing (ADR-0022)"
   - "Check each new message against its api-events schema, and answer 400 with the failing paths"
   - "Keep at most RECEIVER_MAX_EVENTS events in memory, and drop the oldest first (ADR-0021)"
@@ -94,13 +95,15 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 118
+    unit: 124
     integration: 0
     e2e: 5
   techDebt: []
   quirks:
     - "The receiver also redacts svix-signature and svix-timestamp in logs (docs/quirks.md)"
     - "An unknown or malformed event id gets 404, and the read route has no 400 (docs/quirks.md)"
+    - "A signed delivery with an off-pattern svix-id gets 400, but a read with that id gets 404 (ADR-0031, docs/quirks.md)"
+    - "maxParamLength is 1024, so a path id over 128 characters gets 404, not 414 (docs/quirks.md)"
     - "A request log line holds only the method and the route (docs/quirks.md)"
     - "Each list reply carries stats over the whole store, whatever the filter (ADR-0021, docs/quirks.md)"
     - "Svix in a Compose container reaches the receiver only with HOST=0.0.0.0 (docs/quirks.md)"
@@ -110,10 +113,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000024-adot-cloudwatch-tracing-2026-12-19"
+  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
-  updatedAt: "2026-12-19T13:25:00Z"
+  updatedAt: "2026-12-21T04:30:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

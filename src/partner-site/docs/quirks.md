@@ -36,6 +36,10 @@ The site has no user sign-in, and neither has the BFF. Keep the default `HOST` (
 
 Fastify answers a URL such as `/%zz` with its own 400 reply before any site route runs. That reply lacks `nosniff` and uses the Fastify error shape, not the `core-api` envelope. The reply is JSON, so a browser does not run it. Backlog entry 0000043 holds the fix.
 
+## A request body error gets 404
+
+The site takes no request body. A `POST` with a malformed or empty JSON body raises a Fastify 4xx error before any route runs. The error handler maps each 400 to 499 status to 404 `NOT_FOUND`, so a body error looks like an unknown route. The malformed URL case above does not reach this handler.
+
 ## The request line carries no trace ids
 
 The site turns off Fastify's built-in request lines and writes its own `request completed` line through `app.log`. That line carries no `trace_id` or `span_id`, even with tracing on. Only a line written through `request.log` carries them.

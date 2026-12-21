@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000024-adot-cloudwatch-tracing"
-version: "0.8.0"
+feature: "0000047-test-round-1"
+version: "0.10.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -89,7 +89,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 75
+    unit: 86
     integration: 0
     e2e: 0
   techDebt: []
@@ -98,14 +98,15 @@ quality:
     - "Each reply sends Vary: Origin when BFF_ALLOWED_ORIGIN is set (docs/quirks.md)"
     - "Receiver stats outside the contract give 502 (docs/quirks.md)"
     - "The 2 s cap covers the receiver reply body as well as the headers (docs/quirks.md)"
+    - "The BFF copies the receiver cursor rule, and a receiver 400 on a list call gives 400 (ADR-0031, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000024-adot-cloudwatch-tracing-2026-12-19"
+  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
 metadata:
   createdAt: "2026-12-13T03:59:00Z"
-  updatedAt: "2026-12-19T13:25:00Z"
+  updatedAt: "2026-12-21T04:30:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
