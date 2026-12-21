@@ -111,3 +111,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5-bff-cursor (code, primary, high, 2026-12-21T04:19:30Z)
 - GREEN: U3-portal-url (2026-12-21T04:19:32Z)
 - Tests run: REQ-1103: src/partner-portal/tests/unit/test-req-1103-portal-url-check.test.ts (2026-12-21T04:19:32Z) (2026-12-21T04:19:32Z)
+- Done: U3-portal-url (code, primary, high, 2026-12-21T04:19:36Z)
