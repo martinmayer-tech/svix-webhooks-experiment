@@ -32,7 +32,7 @@ Fastify answers 413 for a body over 1 MiB and 415 for a missing or unknown conte
 
 ## Batch size in bytes
 
-AWS refuses a `PutEvents` call over 256 KB. `entrySize` in `src/events/outbox.ts` counts each entry as the UTF-8 bytes of `Source`, `DetailType`, and `Detail`, plus 14. That rule is assumption A-001 of feature 0000047. A real bus may count more. A refused batch then retries, and the Mac bus check shows the gap.
+AWS refuses a `PutEvents` call over 256 KB. `entrySize` in `src/events/outbox.ts` counts each entry as the UTF-8 bytes of `Source`, `DetailType`, and `Detail`, plus 14 for the time. That rule is assumption A-001 of feature 0000047. A real bus may count more. A refused batch then retries, and the Mac bus check shows the gap.
 
 ## At-least-once event delivery
 

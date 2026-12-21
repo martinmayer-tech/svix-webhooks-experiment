@@ -38,7 +38,7 @@ Fastify answers a URL such as `/%zz` with its own 400 reply before any site rout
 
 ## A request body error gets 404
 
-The site takes no request body. A `POST` with a malformed or empty JSON body raises a Fastify 4xx error before any route runs. The error handler maps each 400 to 499 status to 404 `NOT_FOUND`, so a body error looks like an unknown route. The malformed URL case above does not reach this handler.
+The site takes no request body. A `POST` with a malformed or empty JSON body raises a Fastify 4xx error before any route runs. The error handler maps any status from 400 to 499 to 404 `NOT_FOUND`, so a body error looks like an unknown route. The malformed URL case above does not reach this handler.
 
 ## The request line carries no trace ids
 
