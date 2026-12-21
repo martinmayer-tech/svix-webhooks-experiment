@@ -115,3 +115,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-core-api-edges (2026-12-21T04:20:42Z)
 - Tests run: REQ-1101: test-req-1101-core-api-request-edges.test.ts, req-1101-core-api-request-edges.spec.ts (2026-12-21T04:20:42Z)
 - Done: U1-core-api-edges (code, primary, high, 2026-12-21T04:20:48Z)
+- RED: U2-outbox-size (2026-12-21T04:22:28Z)
+- GREEN: U2-outbox-size (2026-12-21T04:22:48Z)
+- Tests run: REQ-1102: src/core-api/tests/unit/test-req-1102-core-api-outbox-size.test.ts (2026-12-21T04:23:42Z)
+- Done: U2-outbox-size (code, primary, high, 2026-12-21T04:23:42Z)

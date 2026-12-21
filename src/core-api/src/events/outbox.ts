@@ -28,11 +28,36 @@ export type Outbox = EventSink & {
   size(): number;
 };
 
+/** The AWS cap on the counted bytes of one `PutEvents` request (256 KB). */
+export const MAX_REQUEST_BYTES = 262_144;
+
+/** The fixed bytes AWS counts for an entry's `Time` field. */
+const TIME_BYTES = 14;
+
+/**
+ * The bytes AWS counts for one entry: the UTF-8 length of `Source`, `DetailType`, and `Detail`, plus 14 for the time.
+ * The entries carry no `Resources`. `EventBusName` and `TraceHeader` count nothing.
+ */
+export function entrySize(entry: PutEventsEntry): number {
+  return (
+    Buffer.byteLength(entry.Source, 'utf8') +
+    Buffer.byteLength(entry.DetailType, 'utf8') +
+    Buffer.byteLength(entry.Detail, 'utf8') +
+    TIME_BYTES
+  );
+}
+
 /** An event in the outbox, the number of `PutEvents` calls that carried it, and its publish span. */
 interface QueuedEvent {
   event: ApiEvent;
   tries: number;
   span: EventSpan;
+}
+
+/** A queued event and the entry the current try sends for it. */
+interface BatchItem {
+  queued: QueuedEvent;
+  entry: PutEventsEntry;
 }
 
 // An unref'd timer never keeps the process alive on its own.
@@ -110,11 +135,32 @@ export function createOutbox(options: OutboxOptions): Outbox {
     }
   }
 
+  /**
+   * Takes the next batch from the outbox head. It closes the batch before the entry that would pass
+   * `batchSize` entries or `MAX_REQUEST_BYTES`. A batch always holds at least one entry.
+   */
+  function takeBatch(): BatchItem[] {
+    const batch: BatchItem[] = [];
+    let bytes = 0;
+    for (const queued of queue) {
+      const entry = toEntry(queued);
+      const size = entrySize(entry);
+      if (batch.length === batchSize || (batch.length > 0 && bytes + size > MAX_REQUEST_BYTES)) {
+        break;
+      }
+      batch.push({ queued, entry });
+      bytes += size;
+    }
+    queue.splice(0, batch.length);
+    return batch;
+  }
+
   /** Sends one batch and returns the events that failed. A thrown call fails the whole batch. */
-  async function sendBatch(batch: QueuedEvent[]): Promise<QueuedEvent[]> {
+  async function sendBatch(taken: BatchItem[]): Promise<QueuedEvent[]> {
+    const batch = taken.map(({ queued }) => queued);
     let result: PutEventsResult;
     try {
-      result = await putEvents(batch.map(toEntry));
+      result = await putEvents(taken.map(({ entry }) => entry));
     } catch {
       return batch;
     }
@@ -143,11 +189,12 @@ export function createOutbox(options: OutboxOptions): Outbox {
   /** The drainer. It sends the outbox head in batches until the outbox is empty or closed. */
   async function drain(): Promise<void> {
     while (queue.length > 0 && !stopped) {
-      const batch = queue.splice(0, batchSize);
+      const taken = takeBatch();
+      const batch = taken.map(({ queued }) => queued);
       for (const queued of batch) {
         queued.tries += 1;
       }
-      const failed = await sendBatch(batch);
+      const failed = await sendBatch(taken);
       for (const queued of batch) {
         if (!failed.includes(queued)) queued.span.end();
       }
