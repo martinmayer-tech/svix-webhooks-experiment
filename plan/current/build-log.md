@@ -70,3 +70,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Decision: ADR-0030 proposed. core-api lowercases ids at the boundary and maps 413 and 415 to 400. One ADR holds both choices (2026-12-21T04:15:21Z)
+- Decision: ADR-0031 proposed. The receiver checks svix-id after the signature, and the BFF copies the receiver cursor rule (2026-12-21T04:15:21Z)
+- Conditional artefacts: openapi-spec.yaml for the two core-api limits, and migration proposal M-004 for the Money cap. No operational model, SLO, or cost model applies (2026-12-21T04:15:21Z)
+- Deviation: REQ-1103 also refuses text with no // after the scheme. The design list missed https:hooks.example, which brief AC-4 needs (2026-12-21T04:15:21Z)
+- Deviation: the REQ-1101 id hook also covers the query id filters, per backlog entry 0000031 (2026-12-21T04:15:21Z)
+- Deviation: the core-api contract version moves from 0.2.0 to 0.10.0 with the two limits (2026-12-21T04:15:21Z)
+- Test impact: U5 updates test-req-505-bff-views line 527, whose cursor breaks the new rule. No other test needs an edit (2026-12-21T04:15:21Z)
+- Units: batch 1 holds U1, U3, U4, U5, and U6. Batch 2 holds U2. Batch 3 holds U7 living docs (2026-12-21T04:15:21Z)
