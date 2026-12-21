@@ -4,7 +4,7 @@
 - Problem: round 1 of the test rounds found ten edge-case bugs in five components. A partner developer meets wrong statuses, a lost event, a dead link, or a false outage.
 - Adoption mode: standard-iterative. Signal: nine components in `src/` beside ten archives.
 - Feature ID: 0000047-test-round-1
-- Version: 0.10.0, a minor bump from 0.9.0. `core-api`, `partner-portal`, `partner-receiver`, `partner-bff`, and `partner-site` move to 0.10.0. The `max-component-version` policy then derives 0.10.0.
+- Version: 0.10.0, a minor bump from 0.9.0. `core-api`, `partner-portal`, `partner-receiver`, `partner-bff`, and `partner-site` move to 0.10.0. The `max-component-version` policy then derives 0.10.0. The `core-api` contract `info.version` moves from 0.2.0 to 0.10.0.
 - Discovery: see `plan/current/discovery.md`.
 
 ## Product Layer
@@ -25,7 +25,7 @@
 - Scalability target: not constrained. The outbox keeps its batch delay and its in-flight limit.
 - Security:
   - Auth: no change.
-  - The portal refuses URL text with whitespace, control characters, backslashes, or a user part. This closes a path for odd text to reach Svix and every view.
+  - The portal refuses URL text with whitespace, control characters, backslashes, a user part, or no `//` after the scheme. This closes a path for odd text to reach Svix and every view.
   - The receiver refuses an id outside its pattern, so no stored id needs escaping.
   - Data class: no change.
 - Data privacy: no change.
@@ -37,11 +37,11 @@
 - Fixes by component:
   - `core-api`:
     - B1: the outbox splits each batch by count, at most 10, and by request bytes, at most 256 KB. It counts each entry as AWS does: the UTF-8 bytes of source, detail type, detail, and resources, plus 14.
-    - 0000031: a route hook lowercases each path id and each body id field before the stores read them.
+    - 0000031: a route hook lowercases each path id, each body id field, and each query id filter before the stores read them.
     - 0000032 and B7: `Money.amount` and the `offset` query gain `maximum: 9007199254740991` in `openapi.yaml`.
     - 0000033: a JSON content-type parser reads an empty body as no body.
     - B6: the error handler maps 413 and 415 to 400 `VALIDATION_ERROR`, as REQ-003 sets.
-  - `partner-portal`, B3: `checkUrl` refuses whitespace, control characters, a backslash, and a user part. The portal stores and sends `url.href`.
+  - `partner-portal`, B3: `checkUrl` refuses whitespace, control characters, a backslash, a user part, and text with no `//` after the scheme. The portal stores and sends `url.href`.
   - `partner-receiver`, B4: `POST /webhooks` answers 400 for a `svix-id` outside `^[A-Za-z0-9_-]{1,128}$`. `GET /v1/events/{id}` answers 404 for an id outside it.
   - `partner-bff`, B2: the BFF decodes the cursor with the receiver's rule and answers 400 `VALIDATION_ERROR` that names `cursor`. A receiver 400 on a list call also maps to 400.
   - `partner-site`, B5: the error handler maps any 4xx framework error to 404 `NOT_FOUND`.
