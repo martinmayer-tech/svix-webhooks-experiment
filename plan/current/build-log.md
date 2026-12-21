@@ -105,3 +105,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1104 (U4): src/partner-receiver/tests/unit/test-req-1104-receiver-bff-ids.test.ts, receiver unit suite 124 passed (2026-12-21T04:19:10Z) (2026-12-21T04:19:10Z)
 - Deviation: U4 raises Fastify maxParamLength to 1024. The default 100 gave 414 for long path ids, so AC-2 failed before the fix. (2026-12-21T04:19:14Z)
 - Done: U4-receiver-ids (code, primary, high, 2026-12-21T04:19:14Z)
+- RED: U1-core-api-edges (2026-12-21T04:19:24Z)
+- GREEN: U5-bff-cursor (2026-12-21T04:19:24Z)
+- Tests run: REQ-1104 (U5): partner-bff test-req-1104-receiver-bff-ids, test-req-505-bff-views, 86 passed (2026-12-21T04:19:24Z) (2026-12-21T04:19:24Z)
+- Done: U5-bff-cursor (code, primary, high, 2026-12-21T04:19:30Z)
