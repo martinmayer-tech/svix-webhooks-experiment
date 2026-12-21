@@ -3,6 +3,7 @@
 // before the repeat check.
 
 import { randomBytes, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import type { FastifyInstance } from 'fastify';
 import { Webhook } from 'svix';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -139,6 +140,12 @@ describe('req-1104-receiver-bff-ids: receiver svix-id pattern on receipt', () =>
     expect(edge.statusCode).toBe(204);
     // Fastify's default maxParamLength of 100 would answer 414 here.
     expect((await read(receiver, `/v1/events/${'a'.repeat(128)}`)).statusCode).toBe(200);
+  });
+
+  it('sets the param length through routerOptions, so Fastify fires no FSTDEP022 warning', () => {
+    newReceiver();
+    const warnings = createRequire(import.meta.url)('fastify/lib/warnings.js') as { FSTDEP022: { emitted: boolean } };
+    expect(warnings.FSTDEP022.emitted).toBe(false);
   });
 });
 

@@ -191,7 +191,11 @@ function createServer(options: AppOptions): FastifyInstance {
         };
 
   // The size limit applies while the body is read, before any auth check runs.
-  const app = Fastify({ logger: logging, bodyLimit: BODY_LIMIT_BYTES, maxParamLength: MAX_PARAM_LENGTH });
+  const app = Fastify({
+    logger: logging,
+    bodyLimit: BODY_LIMIT_BYTES,
+    routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
+  });
 
   // The body is kept as raw text, so the signature covers the exact bytes Svix sent.
   // The built-in JSON parser would hand over a parsed object, so the defaults go first.
