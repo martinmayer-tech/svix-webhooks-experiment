@@ -35,3 +35,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone suite started in the background, output in the scratchpad file baseline-0000047.log (2026-12-21T03:53:00Z)
+- Baseline: 582 unit and 78 system tests passed in a clean clone, exit 0. No failures (2026-12-21T03:55:32Z)
