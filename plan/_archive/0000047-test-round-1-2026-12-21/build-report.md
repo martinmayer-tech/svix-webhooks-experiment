@@ -1,3 +1,19 @@
+# Build report - 0000047-test-round-1
+
+**Run speed:** standard
+
+## Phases
+
+| Phase | Agents | Model tier | Wall clock (min) | Wall clock (s) | Parallel batches |
+|-------|--------|------------|------------------|----------------|------------------|
+| P0 Discovery | 1 | primary | 10 | 650 | 0 |
+| P1 Plan | 1 | primary | 13 | 808 | 0 |
+| P2 Implement | 7 | primary | 15 | 924 | 3 |
+| P3 Validate and Accept | 3 | primary | 20 | 1206 | 2 |
+| P4 Ship | 0 | primary | 0 | 16 | 0 |
+
+- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
+
 ---
 title: "Build Report - 0000047-test-round-1"
 summary: "Agent notes on the phases, parallel work, self-corrections, and rework of test round 1."
@@ -45,3 +61,22 @@ Stops: none.
 ## Inherited failures
 
 Inherited failures: none.
+
+## Workflow governance
+
+| Metric | Value | Threshold | Result |
+|--------|-------|-----------|--------|
+| Rework loops per requirement (highest) | 3 (REQ-1104) | 2 | breach |
+| `Blocked:` stops | 0 | 1 | ok |
+| Mid-pipeline design changes | 0 | 1 | ok |
+| Human corrections at gates | 0 | 2 | ok |
+| Longest CI run (seconds) | not measured | 420 | ok |
+
+Breaches: 1. The gate reports and does not block. Counts come from marker lines only.
+
+## Dispatch by class and tier
+
+| Class | Tier | Units | Rework |
+|-------|------|-------|--------|
+| code | primary | 6 | 6 |
+| docs | primary | 1 | 0 |
