@@ -133,14 +133,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-21T04:32:44Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-21T04:52:50Z` |
+| Wall clock | `20` |
+| Wall clock (s) | `1206` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - Rework: REQ-1105 (U6-site-errors): a broken percent code now gets the site 404 through frameworkErrors (2026-12-21T04:40:23Z)
 - Rework: REQ-1101 (U1-core-api-edges): frameworkErrors now maps a bad URL and a 414 to 400 VALIDATION_ERROR (2026-12-21T04:41:37Z)
@@ -149,3 +149,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1103 (U3-portal-url): the portal checks the parsed href against the 2048 cap (S-001) (2026-12-21T04:43:26Z)
 - Deviation: REQ-1101 core-api also maps a 414 router error to 400 VALIDATION_ERROR, as ADR-0030 now records (2026-12-21T04:44:41Z)
 - Rework: REQ-1104 (U4-receiver-ids): the REQ-506 receipt test signed and stamped with two clock reads. One read now serves both (2026-12-21T04:49:33Z)
+- Docs edit pass: a fresh subagent made 4 edits in 3 docs over 2 cycles, and prose-check exit 0 (2026-12-21T04:52:50Z)
+- Security review: a subagent found no Critical, High, or Medium finding. P3 fixed S-001 and S-006, and backlog 0000052 holds the rest (2026-12-21T04:52:50Z)
+- Verification: every criterion verified by execution through the P0 probe scripts (2026-12-21T04:52:50Z)
+- Tests run: full suite: 730 passed, 0 failed (2026-12-21T04:52:50Z)
+- Complete: P3 (2026-12-21T04:52:50Z)
