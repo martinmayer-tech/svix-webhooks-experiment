@@ -26,7 +26,7 @@ The goal is to prove Svix as the way partners register webhook callbacks for API
 flowchart LR
     P[Partner client] -->|REST, x-api-key| C[core-api]
     C -->|imports types and schemas| A[api-events]
-    C -->|PutEvents, 10 per call| E[Amazon EventBridge bus]
+    C -->|PutEvents, 10 per call, 256 KB| E[Amazon EventBridge bus]
     E -->|rule: source core-api| Q[(SQS dispatch queue)]
     Q -->|5 failed receives| DLQ[(Dead-letter queue)]
     Q -->|ReceiveMessage, long poll| D[webhook-dispatcher]
@@ -53,7 +53,7 @@ An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher 
 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. For an endpoint with auth, the portal creates it disabled, writes the auth header, then enables it. Svix sends the header with each delivery.
 
-Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the auth header, then the signature, then the repeat `svix-id`, then the schema (ADR-0022). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023). Each BFF call makes one receiver call at most.
+Each partner runs one receiver and one BFF (ADR-0020). The receiver checks, in order, the auth header, signature, `svix-id` pattern, repeat `svix-id`, and schema (ADR-0022, ADR-0031). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023). Each BFF call makes one receiver call at most.
 
 The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json`, then calls it across origins with no credentials. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy limits the page to the site and that BFF origin.
 
