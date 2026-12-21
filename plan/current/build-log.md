@@ -148,3 +148,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1104 (U5-bff-cursor): the BFF raises maxParamLength to 1024, so a 128-character id reaches the receiver (S-006) (2026-12-21T04:42:53Z)
 - Rework: REQ-1103 (U3-portal-url): the portal checks the parsed href against the 2048 cap (S-001) (2026-12-21T04:43:26Z)
 - Deviation: REQ-1101 core-api also maps a 414 router error to 400 VALIDATION_ERROR, as ADR-0030 now records (2026-12-21T04:44:41Z)
+- Rework: REQ-1104 (U4-receiver-ids): the REQ-506 receipt test signed and stamped with two clock reads. One read now serves both (2026-12-21T04:49:33Z)

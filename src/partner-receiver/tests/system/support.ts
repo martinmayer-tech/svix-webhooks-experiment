@@ -158,13 +158,15 @@ export async function sendSvixMessage(request: APIRequestContext, appId: string,
 
 /** Sends one signed delivery straight to a receiver, with its right auth header. */
 export async function deliverSigned(handle: ReceiverHandle, svixId: string, body: string): Promise<{ status: number }> {
+  // One clock read signs and stamps the delivery, so a second boundary cannot split them.
+  const signedAt = new Date();
   const response = await fetch(`${handle.url}/webhooks`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       'svix-id': svixId,
-      'svix-timestamp': String(Math.floor(Date.now() / 1000)),
-      'svix-signature': new Webhook(handle.signingSecret).sign(svixId, new Date(), body),
+      'svix-timestamp': String(Math.floor(signedAt.getTime() / 1000)),
+      'svix-signature': new Webhook(handle.signingSecret).sign(svixId, signedAt, body),
       ...handle.deliveryHeaders,
     },
     body,
