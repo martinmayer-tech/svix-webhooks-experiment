@@ -29,7 +29,7 @@ Each fix can change the code or change the contract. A partner client builds aga
 - The contract keeps `format: uuid` with no case `pattern`. Replies and events carry the stored lowercase id.
 - The error handler maps a framework 413 or 415 to 400 `VALIDATION_ERROR` with the message "The request cannot be read.".
 - The contract gains no 413 or 415 reply. The 1 MiB body limit stays.
-- The contract changes only where a value has no safe meaning. `Money.amount` and the `offset` query gain `maximum: 9007199254740991`, the largest whole number a JSON reader keeps exact.
+- The contract changes only where a value has no safe meaning. `Money.amount` and the `offset` query gain `maximum: 9007199254740991`, the largest whole number a JSON reader keeps exact. Migration proposal M-004 at `src/core-api/docs/migrations/proposed-money-amount-maximum.md` records the `Money` change.
 
 ## Alternatives Considered
 
