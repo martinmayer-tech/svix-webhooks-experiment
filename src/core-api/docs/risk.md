@@ -18,5 +18,8 @@
 | The id hook misses an id field, so one route still compares by case (0000047 R-002) | medium | low | REQ-1101 tests a path id and the body ids. `src/ids.ts` lists each id field |
 | The size split changes event order across batches (0000047 R-005) | low | low | The drainer closes a batch before the entry that would pass a limit. A retry goes back to the head. REQ-1102 AC-2 checks write order |
 | AWS counts a `PutEvents` entry differently from `entrySize` (0000047 A-001) | medium | low | A refused batch retries. The Mac bus check runs against a real bus |
+| A client that sends `limit=1e1` or `offset=0x10` now gets 400 (0000048 R-004) | low | low | Accepted. The contract sets whole numbers, and the 400 names the field (ADR-0034) |
+| An event near 256 KB drops with no delivery where it once sent (0000048 R-005) | low | medium | AWS refuses such an entry anyway. The error line names the event id, type, and size |
+| The drop check counts an entry in a different way from the batch split (0000048 R-006) | low | low | Both use `entrySize`. REQ-1202 AC-3 sends an entry of exactly 262,144 bytes |
 
-The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1.
+The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1. Rows marked 0000048 come from feature 0000048-test-round-2.

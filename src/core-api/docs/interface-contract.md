@@ -19,6 +19,7 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 - Each id accepts a UUID in either case. A route hook lowercases the path `id`, the body `categoryId`, `customerId`, and `lines[].productId`, and the query `categoryId` and `customerId` (ADR-0030).
 - The hook runs after the schema check. A value that breaks `format: uuid` still gets 400 `VALIDATION_ERROR`.
 - Replies and events carry the stored lowercase id.
+- `limit` and `offset` accept decimal digits only. A `preValidation` hook reads the raw query text before Ajv coerces it. A value such as `1e1`, `0x10`, `Infinity`, or `-1` gets 400 `VALIDATION_ERROR` with one detail for the field. The hook checks each value of a repeated key (ADR-0034).
 - `Money.amount` and the `offset` query parameter take `maximum: 9007199254740991`. A larger value gets 400 `VALIDATION_ERROR` (M-004).
 - An empty body with `content-type: application/json` reads as no body. A bodyless `DELETE` with that header succeeds. A route that needs a body still gets 400 `VALIDATION_ERROR`.
 
@@ -47,6 +48,7 @@ Delivery rules:
 - A batch also holds at most 262,144 counted bytes. `entrySize` counts the UTF-8 bytes of `Source`, `DetailType`, and `Detail`, plus 14 for the time. The drainer closes a batch before the entry that would pass either limit. A batch always holds at least one entry (REQ-1102).
 - A thrown call retries the whole batch. If only some entries fail, only those entries retry.
 - Backoff starts at 200 ms and doubles. An event gets at most 5 tries. After the last try the drainer logs the event `id` and `type` at error level and drops the event.
+- An event whose entry alone passes 262,144 counted bytes never joins the outbox. The outbox drops it as it arrives and makes no AWS call. It logs `event dropped, entry over 262144 bytes` at error level (ADR-0034, REQ-1202). The line holds `eventId`, `eventType`, and `size`. An entry of exactly 262,144 bytes still sends.
 - The outbox holds at most 10,000 events. A full outbox drops the oldest.
 - `app.close()` drains once more, with a 2 s limit.
 - Delivery is at least once. A consumer drops a repeat by `Detail.id`.
@@ -62,7 +64,7 @@ With tracing on, `core-api` sends these spans as `core-api`.
 | `{method} {route template}` server span for each request | `http.request.method`, `http.route`, `http.response.status_code` |
 | `publish {event type}` producer span for each event, under the request span | `event.type`, `event.id` |
 
-The publish span ends when `PutEvents` accepts the entry. It ends with error status when the drainer drops the event, the outbox drops it as the oldest, or `close()` leaves it unsent. Each request log line gains `trace_id` and `span_id`.
+The publish span ends when `PutEvents` accepts the entry. It ends with error status when the drainer drops the event, the outbox drops it, or `close()` leaves it unsent. Each request log line gains `trace_id` and `span_id`.
 
 ## Errors
 

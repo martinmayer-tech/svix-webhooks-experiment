@@ -40,9 +40,17 @@ Fastify's router raises three errors before any route or hook runs:
 
 Fastify sends them to the `frameworkErrors` option, not to the error handler. `buildApp` passes each through `toErrorResponse`. The first two get 400 `VALIDATION_ERROR` "The request cannot be read.". The third gets 500 `INTERNAL_ERROR`. These replies come before the auth hook, so a caller with no key gets the 400 too.
 
+## Page numbers skip Ajv coercion
+
+Ajv reads query text with `Number`, so `limit=1e1` reads as 10 and `offset=0x10` reads as 16. A `preValidation` hook in `src/app.ts` runs before that coercion on the four list routes. It calls `pageNumberIssue` in `src/page-numbers.ts`, which passes only decimal digits with a safe whole value. The schema check then applies the contract bounds. A refusal gets 400 `VALIDATION_ERROR` with one detail for `limit` or `offset`. The detail never holds the raw value (ADR-0034).
+
 ## Batch size in bytes
 
 AWS refuses a `PutEvents` call over 256 KB. `entrySize` in `src/events/outbox.ts` counts each entry as the UTF-8 bytes of `Source`, `DetailType`, and `Detail`, plus 14 for the time. That rule is assumption A-001 of feature 0000047. A real bus may count more. A refused batch then retries, and the Mac bus check shows the gap.
+
+## An oversized event drops as it arrives
+
+`enqueue` counts the entry with `entrySize` after the publish span starts. An entry over 262,144 bytes can never send, so the outbox drops it at once. It logs `event dropped, entry over 262144 bytes` with `eventId`, `eventType`, and `size`, and ends the span with error status. The event never reaches a partner. Only that log line records it (ADR-0034).
 
 ## At-least-once event delivery
 
