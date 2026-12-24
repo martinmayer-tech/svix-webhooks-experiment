@@ -10,6 +10,7 @@ import { lowercaseIds } from './ids.js';
 import { createEventSink, type PublisherSettings } from './events/settings.js';
 import { createNoopSink, type EventSink } from './events/sink.js';
 import { createInMemoryOrderStore, type OrderStore } from './orders.js';
+import { LIST_ROUTES, pageNumberError, pageNumberIssue } from './page-numbers.js';
 import { createInMemoryStore, type ProductStore } from './store.js';
 import type { SchemaFor } from './routes/common.js';
 import { registerCategoryRoutes } from './routes/categories.js';
@@ -86,6 +87,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   app.addHook('onRequest', createAuthHook(apiKeys));
+  // preValidation runs before Ajv coerces the query, so it sees the raw page number text (REQ-1201).
+  app.addHook('preValidation', async (request) => {
+    if (request.method !== 'GET' || !LIST_ROUTES.has(request.routeOptions.url ?? '')) {
+      return;
+    }
+    const issue = pageNumberIssue(request.query);
+    if (issue) {
+      throw pageNumberError(issue);
+    }
+  });
   // preHandler runs after the schema check, so an id that breaks `format: uuid` still gets 400.
   app.addHook('preHandler', async (request) => {
     lowercaseIds(request);

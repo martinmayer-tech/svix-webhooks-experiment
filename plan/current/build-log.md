@@ -97,3 +97,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-portal-input-limits (2026-12-24T12:07:28Z)
 - Tests run: REQ-1203: src/partner-portal/tests/unit/test-req-1203-portal-input-limits.test.ts and the full portal unit suite (2026-12-24T12:07:28Z)
 - Done: U3-portal-input-limits (code, primary, high, 2026-12-24T12:07:28Z)
+- GREEN: U1-core-api-page-numbers (2026-12-24T12:07:34Z)
+- Tests run: REQ-1201: src/core-api/tests/unit/test-req-1201-core-api-page-numbers.test.ts, full core-api vitest suite, req-002 and req-1101 system specs (2026-12-24T12:07:34Z)
+- Done: U1-core-api-page-numbers (code, primary, high, 2026-12-24T12:07:34Z)
