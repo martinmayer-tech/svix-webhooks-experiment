@@ -38,7 +38,7 @@ Svix refuses to deliver to loopback and private addresses unless `SVIX_WHITELIST
 
 ## The portal refuses private hosts by text only
 
-With `PORTAL_ALLOW_HTTP` off, `checkUrl` passes the parsed `URL.hostname` to `isPrivateHost` in `src/private-hosts.ts`. ADR-0033 lists the ranges. The parser folds hex, whole-number, octal, and short IPv4 forms first, so one test meets them all. The check does no DNS lookup. A name that resolves to a private address still passes, and the Svix subnet blocklist refuses it at send time (R-001).
+With `PORTAL_ALLOW_HTTP` off, `checkUrl` passes the parsed `URL.hostname` to `isPrivateHost` in `src/private-hosts.ts`. ADR-0033 lists the ranges. The parser folds hex, whole-number, octal, and short IPv4 forms first, so one check covers them all. The check does no DNS lookup. A name that resolves to a private address still passes, and the Svix subnet blocklist refuses it at send time (R-001).
 
 ## One switch opens http and private hosts
 

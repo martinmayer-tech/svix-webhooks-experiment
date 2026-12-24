@@ -49,7 +49,7 @@ flowchart LR
 
 `core-api` puts each event in an in-memory outbox and replies without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, and a consumer drops a repeat by `Detail.id`. The default publisher `none` discards each event.
 
-An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It creates one message per event in each Svix application, with at most 8 calls in flight. It deletes an invalid body at once, and a valid one only after every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix.
+An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It creates one message per event in each Svix application, with at most 8 calls in flight. It deletes an invalid body at once. It keeps a valid message until every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix.
 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. For an endpoint with auth, the portal creates it disabled, writes the auth header, then enables it. Svix sends the header with each delivery.
 

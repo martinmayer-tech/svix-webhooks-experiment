@@ -22,7 +22,7 @@ Local runs and the system suites register `http://127.0.0.1` endpoints with `POR
 
 ## Decision
 
-- With `PORTAL_ALLOW_HTTP` off, `checkUrl` refuses a URL whose parsed host is a private host. It reads `URL.hostname` after the parser runs, so the hex, whole-number, octal, and short IPv4 forms all meet one test.
+- With `PORTAL_ALLOW_HTTP` off, `checkUrl` refuses a URL whose parsed host is a private host. It reads `URL.hostname` after the parser runs, so one check covers the hex, whole-number, octal, and short IPv4 forms.
 - The refused IPv4 ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, and `192.168.0.0/16`.
 - The refused IPv6 ranges are `::/96`, `fc00::/7`, and `fe80::/10`. An IPv4-mapped address meets the IPv4 test.
 - The name `localhost` and any name that ends in `.localhost` count as private, with or without a final dot.

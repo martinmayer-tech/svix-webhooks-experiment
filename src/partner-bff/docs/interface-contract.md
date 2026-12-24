@@ -49,7 +49,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a list call also gives 400, with no `details`. So does a path with a broken percent code |
+| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a list call also gives 400, with no `details`. A path with a broken percent code also gets 400 |
 | 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, the route does not exist, or a path part is over 1024 characters |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
 | 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. A receiver 400 on a read call also gives 502. The reply carries one fixed message |

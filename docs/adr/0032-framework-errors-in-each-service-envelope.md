@@ -48,7 +48,7 @@ Fastify sends these errors to the `frameworkErrors` option, not to the error han
 ## Consequences
 
 **Positive:**
-- Every reply of the four services matches its contract and carries `nosniff`.
+- Every router error reply of the four services matches its contract and carries `nosniff`.
 - No reply echoes a raw path.
 
 **Negative:**
