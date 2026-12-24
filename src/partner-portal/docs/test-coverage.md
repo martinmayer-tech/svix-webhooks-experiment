@@ -15,8 +15,10 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-407 Mac portal check | 8 | none |
 | REQ-803 partner services: the portal spans | 4 | Covered by the `tracing` REQ-805 spec |
 | REQ-1103 portal URL check | 21 | none |
+| REQ-1203 portal input limits | 39 | none |
+| REQ-1204 framework error envelopes: the portal part | 8 | none |
 
-The total is 196 unit tests in 9 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 243 unit tests in 11 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Latency
 

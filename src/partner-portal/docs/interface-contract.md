@@ -57,6 +57,9 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and 
 
 - `url` is absolute and holds at most 2048 characters, both as sent and after parsing. It uses `https`, or `http` when `PORTAL_ALLOW_HTTP` is `true`. A URL with a user name or password gets 400 that names `url`.
 - `url` starts with `https://`, or `http://` when `PORTAL_ALLOW_HTTP` is `true`. The scheme check ignores case.
+- With `PORTAL_ALLOW_HTTP` off, a `url` host in a loopback, private, shared, or link-local range gets 400 that names `url`. So does `localhost` or a name that ends in `.localhost` (ADR-0033, REQ-1203).
+- The IPv4 ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, and `192.168.0.0/16`. The IPv6 ranges are `::/96`, `fc00::/7`, `fe80::/10`, and an IPv4-mapped address in an IPv4 range.
+- The check reads the parsed host, so hex, whole-number, octal, and short IPv4 forms also get 400. It does no DNS lookup, so a name that resolves to a private address still passes.
 - `url` text with whitespace, a control character, a backslash, or an `@` before the host gets 400 that names `url`. The Svix server gets no call (REQ-1103).
 - The portal stores, returns, and sends to Svix the parsed `url.href`, not the raw text. `https://Hooks.Example.COM` becomes `https://hooks.example.com/`.
 - `eventTypes` is optional. It holds 1 to 11 unique names, each one of the 11 event types.
@@ -64,7 +67,8 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and 
 - `username` holds 1 to 128 visible ASCII characters with no colon.
 - `headerName` holds 1 to 64 characters. It starts with a letter and holds only letters, digits, and hyphens.
 - A reserved `headerName` gets 400. The reserved names are `Authorization`, `Content-Type`, `Content-Length`, `Host`, `User-Agent`, `Connection`, `Keep-Alive`, `Proxy-Authorization`, `TE`, `Trailer`, `Transfer-Encoding`, and `Upgrade`. Any name with a `svix-`, `x-svix-`, `webhook-`, or `x-amz-` prefix also gets 400.
-- A partner name holds 1 to 100 characters. An id in a path must look like `app_` or `ep_` followed by letters or digits.
+- A partner name holds 1 to 100 characters, and a `description` holds at most 200. Both count code points, as JSON Schema `maxLength` does, so an emoji counts as one character (REQ-1203).
+- An id in a path must look like `app_` or `ep_` followed by letters or digits.
 
 ## Errors
 
@@ -74,9 +78,17 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 |--------|------|------|
 | 400 | `VALIDATION_ERROR` | The request breaks the contract. `details` names each field |
 | 401 | `UNAUTHORIZED` | The token is missing, malformed, unknown, or wrong |
-| 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist |
+| 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist. A path part over 100 characters also gets 404 |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
 | 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only |
+
+Router errors come before any route or hook, so they also come before the token check (ADR-0032, REQ-1204):
+
+- A path with a broken percent code gets 400 `VALIDATION_ERROR` "The request cannot be read.".
+- A path part over 100 characters gets 404 `NOT_FOUND` "The route does not exist.". Fastify raises 414 there, and the portal maps it to 404.
+- Any other router error gets 500 `INTERNAL_ERROR`. The log line names the error code only.
+- Each of these replies and the not-found reply carry `X-Content-Type-Options: nosniff`.
+- No reply holds the raw path. The request log line names a refused path as `(router error)`.
 
 ## Write order on create
 
