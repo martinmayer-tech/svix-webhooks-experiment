@@ -26,12 +26,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-24T11:43:05Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-24T11:53:07Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `602` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -53,3 +53,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): every service keeps its state in memory, as before. No stored data changes shape [source: agent] (2026-12-24T11:52:07Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-24T11:52:07Z)
 - Version: 0.11.0, a minor bump from 0.10.0. core-api, the dispatcher, the portal, the receiver, and the BFF move to 0.11.0 (2026-12-24T11:52:07Z)
+- Design confirmed: agent (2026-12-24T11:53:07Z)
+- Complete: P0 (2026-12-24T11:53:07Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-24T11:53:07Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
