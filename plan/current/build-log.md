@@ -102,3 +102,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-core-api-page-numbers (code, primary, high, 2026-12-24T12:07:34Z)
 - Tests run: REQ-1204 (U5): src/partner-receiver/tests/unit/test-req-1204-framework-error-envelopes.test.ts, receiver suite 129 passed (2026-12-24T12:07:45Z)
 - Deviation: U5 keeps a refused router path out of the receiver request log line, which REQ-1204 requires. (2026-12-24T12:07:45Z)
+- Done: U5-receiver-framework-errors (code, primary, high, 2026-12-24T12:07:49Z)
