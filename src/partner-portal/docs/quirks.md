@@ -40,6 +40,14 @@ Svix refuses to deliver to loopback and private addresses unless `SVIX_WHITELIST
 
 With `PORTAL_ALLOW_HTTP` off, `checkUrl` passes the parsed `URL.hostname` to `isPrivateHost` in `src/private-hosts.ts`. ADR-0033 lists the ranges. The parser folds hex, whole-number, octal, and short IPv4 forms first, so one check covers them all. The check does no DNS lookup. A name that resolves to a private address still passes, and the Svix subnet blocklist refuses it at send time (R-001).
 
+## The portal refuses translation prefixes whole
+
+NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), 6to4 (`2002::/16`), Teredo (`2001::/32`), and SIIT (`::ffff:0:0:0/96`) addresses carry an IPv4 address inside. On a network with a translator, `[64:ff9b::7f00:1]` reaches `127.0.0.1`. The portal refuses each prefix whole and does not decode the IPv4 part, because no real webhook target lives there (ADR-0033). Teredo hides its client address under an XOR, so a decode would add code for no gain.
+
+## The check strips every final dot
+
+`URL.hostname` keeps final dots, so `localhost..` and `127.0.0.1..` reach the check as written. `isPrivateHost` strips every final dot before the name and IPv4 tests.
+
 ## One switch opens http and private hosts
 
 `PORTAL_ALLOW_HTTP=true` opens `http` URLs and also turns off the private host check. Local runs set it to register a loopback receiver. A deploy that sets it loses both checks (ADR-0033, R-003).
@@ -50,7 +58,11 @@ JSON Schema `maxLength` counts code points, but a JavaScript string length count
 
 ## Router errors skip the error handler
 
-Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 100 characters. These go to the `frameworkErrors` option before any route or hook runs. `sendRouterError` in `src/app.ts` maps them to 400 and 404, and sets `nosniff` itself (ADR-0032). The not-found handler sets `nosniff` too.
+Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 100 characters. These go to the `frameworkErrors` option before any route or hook runs. `sendRouterError` in `src/app.ts` maps them to 400 and 404, and sets `nosniff` itself (ADR-0032).
+
+## A root onSend hook sets nosniff
+
+A root `onSend` hook sets `X-Content-Type-Options: nosniff` on every reply, the page and the 401, 400, 404, 500, and 502 replies included. Fastify skips `onSend` for a router error, so `sendRouterError` still sets the header itself. The page keeps its `Content-Security-Policy` header.
 
 ## The request log line hides a refused path
 

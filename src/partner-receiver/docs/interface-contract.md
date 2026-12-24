@@ -71,7 +71,7 @@ Fastify's router refuses some paths before any route or hook runs. So these repl
 - Each of these replies carries `X-Content-Type-Options: nosniff`.
 - No reply holds the raw path. The request log line names a refused path as `(router error)`.
 
-Other replies carry no `nosniff` header. That is a known gap for the backlog.
+Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by a root `onSend` hook (ADR-0032).
 
 ## Settings
 

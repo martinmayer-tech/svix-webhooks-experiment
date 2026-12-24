@@ -16,9 +16,9 @@ Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `F
 
 A custom `req` serializer writes the Fastify request entry. For a path that the router refuses, it writes `(router error)` in place of the url. Any other path keeps its url and query (REQ-1204).
 
-## Only router error replies carry nosniff
+## Two places set nosniff
 
-The router error handler sets `X-Content-Type-Options: nosniff`. The other BFF replies carry no `nosniff` header. That is a known gap for the backlog.
+A root `onSend` hook sets `X-Content-Type-Options: nosniff` on every BFF reply. Fastify skips `onSend` for a router error, so the router error handler sets the header itself (ADR-0032). The CORS headers stay as they were: the CORS `onSend` hook and the router error handler both set them.
 
 ## Receiver stats outside the contract give 502
 

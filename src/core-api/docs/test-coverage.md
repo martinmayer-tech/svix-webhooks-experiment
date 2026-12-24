@@ -50,7 +50,7 @@ The repo has no line coverage tool. This file counts tests per requirement.
 
 | Requirement | Unit tests (Vitest) | System API tests (Playwright) |
 |-------------|---------------------|-------------------------------|
-| REQ-1201 core-api page numbers | 8 | none |
+| REQ-1201 core-api page numbers | 10 | none |
 | REQ-1202 core-api oversized event | 4 | none |
 
 REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 is a doc check in `docs/mac-run-guide.md` that no test covers.
@@ -59,7 +59,7 @@ REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 i
 
 - A grep for `it(` and `test(` at the start of a line, after any indent, counted each test. The files are `tests/unit/*.test.ts` and `tests/system/*.spec.ts`.
 - `describe` blocks, helper files, and skipped tests add nothing. The suites hold no `it.each` and no `test.each`.
-- `core-api` holds 88 unit tests and 41 system tests. `api-events` holds 3 more unit tests.
+- `core-api` holds 90 unit tests and 41 system tests. `api-events` holds 3 more unit tests.
 
 ## Commands
 
@@ -78,5 +78,5 @@ REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 i
 - REQ-004 start-up settings: the unit tests call `loadPublisherSettings` and the app builder with no process exit.
 - REQ-1101: the 2 MB body, the direct `lowercaseIds` check, and the 413 and 415 error map run in unit tests only. So do the router errors for a broken percent code and a path id over 100 characters.
 - REQ-1102: the system fake accepts any size. The unit tests use a fake client that refuses a call over 262,144 counted bytes.
-- REQ-1201: the unit tests send each refused form through `app.inject`. The system specs for paging still pass with plain digits.
+- REQ-1201: the unit tests send each refused form through `app.inject`, with GET and with HEAD. The system specs for paging still pass with plain digits.
 - REQ-1202: the system fake accepts any size. The unit tests read the log stream and count the client calls.

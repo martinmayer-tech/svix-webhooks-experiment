@@ -42,7 +42,7 @@ Fastify sends them to the `frameworkErrors` option, not to the error handler. `b
 
 ## Page numbers skip Ajv coercion
 
-Ajv reads query text with `Number`, so `limit=1e1` reads as 10 and `offset=0x10` reads as 16. A `preValidation` hook in `src/app.ts` runs before that coercion on the four list routes. It calls `pageNumberIssue` in `src/page-numbers.ts`, which passes only decimal digits with a safe whole value. The schema check then applies the contract bounds. A refusal gets 400 `VALIDATION_ERROR` with one detail for `limit` or `offset`. The detail never holds the raw value (ADR-0034).
+Ajv reads query text with `Number`, so `limit=1e1` reads as 10 and `offset=0x10` reads as 16. A `preValidation` hook in `src/app.ts` runs before that coercion on the four list routes. It runs for GET and for HEAD, since Fastify adds a HEAD route for each GET route and HEAD builds the same list. It calls `pageNumberIssue` in `src/page-numbers.ts`, which passes only decimal digits with a safe whole value. The schema check then applies the contract bounds. A refusal gets 400 `VALIDATION_ERROR` with one detail for `limit` or `offset`. The detail never holds the raw value (ADR-0034).
 
 ## Batch size in bytes
 

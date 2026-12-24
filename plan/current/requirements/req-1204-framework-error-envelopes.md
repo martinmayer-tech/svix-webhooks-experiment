@@ -25,6 +25,7 @@ As a partner developer, I get each service's error envelope for a bad URL or a l
   - any other router error gets 500 `INTERNAL_ERROR`, and its log line names the error code only
 - `webhook-dispatcher` adopts the `core-api` error envelope, as ADR-0032 sets. A bad URL gets 400 `VALIDATION_ERROR` with "The request cannot be read.". An unknown path gets 404 `NOT_FOUND` with "No such route.".
 - Every reply above carries `x-content-type-options: nosniff` and `content-type: application/json`. No body or log line holds the raw path.
+- Every other reply of the portal, the receiver, and the BFF carries `x-content-type-options: nosniff` too, set by a root `onSend` hook (security finding S-006).
 - The parameter limits stay as they are: 100 characters in the portal, and 1024 in the receiver and the BFF.
 - `GET /v1/events/{id}` in `src/partner-receiver/openapi.yaml` and `GET /v1/webhooks/{id}` in `src/partner-bff/openapi.yaml` gain a `400` reply that points to the existing `BadRequest` response. Each contract moves to version 0.11.0. `plan/current/openapi-spec.yaml` holds both contracts.
 - Each service holds its unit test at `tests/unit/test-req-1204-framework-error-envelopes.test.ts` in its own workspace.

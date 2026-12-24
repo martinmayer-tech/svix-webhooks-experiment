@@ -57,8 +57,9 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and 
 
 - `url` is absolute and holds at most 2048 characters, both as sent and after parsing. It uses `https`, or `http` when `PORTAL_ALLOW_HTTP` is `true`. A URL with a user name or password gets 400 that names `url`.
 - `url` starts with `https://`, or `http://` when `PORTAL_ALLOW_HTTP` is `true`. The scheme check ignores case.
-- With `PORTAL_ALLOW_HTTP` off, a `url` host in a loopback, private, shared, or link-local range gets 400 that names `url`. So does `localhost` or a name that ends in `.localhost` (ADR-0033, REQ-1203).
-- The IPv4 ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, and `192.168.0.0/16`. The IPv6 ranges are `::/96`, `fc00::/7`, `fe80::/10`, and an IPv4-mapped address in an IPv4 range.
+- With `PORTAL_ALLOW_HTTP` off, a `url` host in a loopback, private, shared, link-local, multicast, reserved, benchmark, or documentation range gets 400 that names `url`. So does `localhost` or a name that ends in `.localhost`, with any number of final dots (ADR-0033, REQ-1203).
+- The IPv4 ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, and `240.0.0.0/4`, which holds `255.255.255.255`.
+- The IPv6 ranges are `::/96`, `100::/64`, `fc00::/7`, `fe80::/10`, `fec0::/10`, `ff00::/8`, and an IPv4-mapped address in an IPv4 range. The translation prefixes `::ffff:0:0:0/96`, `64:ff9b::/96`, `64:ff9b:1::/48`, `2002::/16`, and `2001::/32` get 400 whole, whatever IPv4 address they carry.
 - The check reads the parsed host, so hex, whole-number, octal, and short IPv4 forms also get 400. It does no DNS lookup, so a name that resolves to a private address still passes.
 - `url` text with whitespace, a control character, a backslash, or an `@` before the host gets 400 that names `url`. The Svix server gets no call (REQ-1103).
 - The portal stores, returns, and sends to Svix the parsed `url.href`, not the raw text. `https://Hooks.Example.COM` becomes `https://hooks.example.com/`.
@@ -87,7 +88,7 @@ Router errors come before any route or hook, so they also come before the token 
 - A path with a broken percent code gets 400 `VALIDATION_ERROR` "The request cannot be read.".
 - A path part over 100 characters gets 404 `NOT_FOUND` "The route does not exist.". Fastify raises 414 there, and the portal maps it to 404.
 - Any other router error gets 500 `INTERNAL_ERROR`. The log line names the error code only.
-- Each of these replies and the not-found reply carry `X-Content-Type-Options: nosniff`.
+- Each of these replies carries `X-Content-Type-Options: nosniff`, as every other portal reply does (ADR-0032).
 - No reply holds the raw path. The request log line names a refused path as `(router error)`.
 
 ## Write order on create

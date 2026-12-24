@@ -23,9 +23,10 @@ Local runs and the system suites register `http://127.0.0.1` endpoints with `POR
 ## Decision
 
 - With `PORTAL_ALLOW_HTTP` off, `checkUrl` refuses a URL whose parsed host is a private host. It reads `URL.hostname` after the parser runs, so one check covers the hex, whole-number, octal, and short IPv4 forms.
-- The refused IPv4 ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, and `192.168.0.0/16`.
-- The refused IPv6 ranges are `::/96`, `fc00::/7`, and `fe80::/10`. An IPv4-mapped address meets the IPv4 test.
-- The name `localhost` and any name that ends in `.localhost` count as private, with or without a final dot.
+- The refused IPv4 ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, and `240.0.0.0/4`, which holds `255.255.255.255`.
+- The refused IPv6 ranges are `::/96`, `100::/64`, `fc00::/7`, `fe80::/10`, `fec0::/10`, and `ff00::/8`. An IPv4-mapped address meets the IPv4 test.
+- The check refuses each IPv6 translation prefix whole, whatever IPv4 address it carries: SIIT `::ffff:0:0:0/96`, NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 `2002::/16`, and Teredo `2001::/32`. No real webhook target lives in them (security finding S-001).
+- The name `localhost` and any name that ends in `.localhost` count as private, with any number of final dots. The check strips every final dot before the name and IPv4 tests (security finding S-004).
 - The metadata address `169.254.169.254` falls in the link-local range. The IPv6 form `fd00:ec2::254` falls in `fc00::/7`.
 - With `PORTAL_ALLOW_HTTP` on, the check does not run. One switch keeps local runs working with no new setting.
 - The check does no DNS lookup.
@@ -37,6 +38,8 @@ Local runs and the system suites register `http://127.0.0.1` endpoints with `POR
 | Resolve each name and test its addresses | Stops a name that points inside | A DNS call on every create, and the answer can change before Svix sends | The Svix subnet blocklist already guards names at send time |
 | A new `PORTAL_ALLOW_PRIVATE_HOSTS` switch | Opens loopback apart from http | Every local run and suite sets a second variable | Every local run that needs one needs both |
 | Refuse loopback only | Smallest change | A partner can still reach `10.x` or the metadata address | S-002 names private and metadata hosts |
+| Decode the IPv4 address inside each translation prefix and test it | A public IPv4 address behind NAT64 or 6to4 still passes | More code, and Teredo hides its client address under an XOR | No real webhook target uses these prefixes, so refusing them whole is simpler and safe |
+| Refuse only the private and loopback ranges, and let multicast, reserved, and documentation ranges pass | Fewer ranges to list | Svix would try to send to an address that no host can answer | Every IANA special-purpose range that is not public is refused |
 | Test the raw text with patterns | No parser step | Misses forms such as `0x7f000001` and `127.1` | The parser already folds every form |
 
 ## Affected Components
@@ -53,6 +56,7 @@ Local runs and the system suites register `http://127.0.0.1` endpoints with `POR
 
 **Negative:**
 - A name that resolves to a private address still passes.
+- A partner on a public host reached only through NAT64 or 6to4 must register its IPv4 address or a name.
 - A deploy that sets `PORTAL_ALLOW_HTTP` on also loses the host check.
 
 **Risks:**

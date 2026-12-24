@@ -24,9 +24,9 @@ Fastify sets `maxParamLength` to 100 by default. With that default, a longer pat
 
 Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 1024 characters. These go to the `frameworkErrors` option before any route or hook runs. `sendRouterError` in `src/app.ts` maps them to 400 and 404 in the receiver envelope, and sets `nosniff` itself (ADR-0032).
 
-## Only router error replies carry nosniff
+## Two places set nosniff
 
-The router error handler sets `X-Content-Type-Options: nosniff`. The other receiver replies carry no `nosniff` header. That is a known gap for the backlog.
+A root `onSend` hook sets `X-Content-Type-Options: nosniff` on every receiver reply. Fastify skips `onSend` for a router error, so the router error handler sets the header itself (ADR-0032).
 
 ## Each list reply counts the whole store
 

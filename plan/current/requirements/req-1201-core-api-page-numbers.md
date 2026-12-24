@@ -23,6 +23,7 @@ As a partner developer, I get 400 for a `limit` or `offset` that is not a whole 
 - Any other text gets 400 `VALIDATION_ERROR` with the message "The request breaks the contract.". The reply holds one detail whose `field` is `limit` or `offset`.
 - The refused forms include `Infinity`, `-Infinity`, `NaN`, `1e400`, `1e1`, `0x10`, `0b11`, `1.5`, a sign, a space, and 400 digits.
 - The contract bounds stay: `limit` from 1 to 100 and `offset` from 0 to 9007199254740991. A value outside them still gets 400 from the schema check.
+- The check runs for GET and for HEAD on the list routes. A refused HEAD gets status 400 with no body, and builds no list (security finding S-003).
 - A repeated key, such as `limit=1&limit=2`, keeps its present reply. The check reads each value of the key.
 - The contract text in `src/core-api/openapi.yaml` stays as it is.
 - The unit test lives at `src/core-api/tests/unit/test-req-1201-core-api-page-numbers.test.ts`.

@@ -22,9 +22,11 @@ As a partner, I can use emoji up to each stated length, and the portal refuses a
 - The endpoint description check in `src/partner-portal/src/auth-options.ts` counts code points. A description holds at most 200 code points.
 - A count of code points equals JSON Schema `maxLength`, so the checks match the contract. The URL limit of 2048 stays as it is.
 - With `PORTAL_ALLOW_HTTP` off, `checkUrl` refuses a URL whose parsed host is a private host, as ADR-0033 lists:
-  - IPv4 `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, and `192.168.0.0/16`
-  - IPv6 `::/96`, which holds `::`, `::1`, and the old IPv4-compatible forms, plus `fc00::/7`, `fe80::/10`, and an IPv4-mapped address in a refused IPv4 range
-  - the name `localhost` and any name that ends in `.localhost`, in any case and with or without a final dot
+  - IPv4 `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, and `240.0.0.0/4`
+  - IPv6 `::/96`, which holds `::`, `::1`, and the old IPv4-compatible forms
+  - IPv6 `100::/64`, `fc00::/7`, `fe80::/10`, `fec0::/10`, `ff00::/8`, and an IPv4-mapped address in a refused IPv4 range
+  - the IPv6 translation prefixes `::ffff:0:0:0/96`, `64:ff9b::/96`, `64:ff9b:1::/48`, `2002::/16`, and `2001::/32`, whole
+  - the name `localhost` and any name that ends in `.localhost`, in any case and with any number of final dots
 - The check reads the host after the URL parser runs. The parser turns `0x7f000001`, `2130706433`, `0177.0.0.1`, and `127.1` into `127.0.0.1`, so every IPv4 form meets the same test.
 - A refusal gets 400 `VALIDATION_ERROR` with a detail whose `field` is `url` and the message "must not name a loopback, private, or link-local host". The Svix fake gets no call.
 - With `PORTAL_ALLOW_HTTP` on, the private host check does not run. Local runs keep their `http://127.0.0.1` endpoints.

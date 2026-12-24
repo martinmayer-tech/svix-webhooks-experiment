@@ -197,7 +197,7 @@ Batch 1 runs one unit per workspace, with no shared file and no shared Vitest ru
 - U1: `page-numbers.ts` exports the check. A `preValidation` hook in `app.ts` runs it on each list route, before Ajv coerces the query. It reads `request.query` text for `limit` and `offset`, and each value of a repeated key.
 - U1: a refusal throws a validation error that `toErrorResponse` turns into 400 `VALIDATION_ERROR` with one detail for the field. If A-004 fails, U1 moves the check to `onRequest` and records the change.
 - U2: the size test sits in `enqueue`, after the publish span starts. A drop ends the span with an error and logs `event dropped, entry over 262144 bytes` with `eventId`, `eventType`, and `size`.
-- U3: `private-hosts.ts` exports one function that takes `URL.hostname` and returns true for a private host. It strips the IPv6 brackets and one final dot first. ADR-0033 lists the ranges.
+- U3: `private-hosts.ts` exports one function that takes `URL.hostname` and returns true for a private host. It strips the IPv6 brackets and every final dot first. ADR-0033 lists the ranges.
 - U3: `checkUrl` calls it after the parser runs and only when `allowHttp` is false. The name and description checks use `[...text].length`.
 - U3: the `url` description in `src/partner-portal/openapi.yaml` names the private host rule. The schema keeps `minLength`, `maxLength`, and type.
 - U4, U5, U6: each `frameworkErrors` handler maps status 400 to 400 `VALIDATION_ERROR` and status 414 to 404 `NOT_FOUND`. Any other status gets 500 `INTERNAL_ERROR` with a log line that names the error code only. Each reply sets `nosniff` itself, as `partner-site` does.

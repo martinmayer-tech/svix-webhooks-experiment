@@ -25,6 +25,7 @@ Fastify sends these errors to the `frameworkErrors` option, not to the error han
 - Each of the portal, the receiver, and the BFF passes a `frameworkErrors` handler. A bad URL gets 400 `VALIDATION_ERROR`. A path part over the limit gets 404 `NOT_FOUND`. Any other router error gets 500 `INTERNAL_ERROR`.
 - The dispatcher adopts the `core-api` envelope `{ "error": { "code", "message" } }`. It gains a `frameworkErrors` handler, an error handler, and a not-found handler.
 - Every such reply sets `nosniff` itself and never echoes the raw path.
+- Every other reply of the portal, the receiver, and the BFF carries `nosniff` too. A root `onSend` hook in each sets it, as the dispatcher does. Fastify skips `onSend` for a router error, so the router error handlers keep their own header (security finding S-006).
 - The two id read routes gain a `400` reply that points to the existing `BadRequest` response. This departs from the brief, which said no contract gains a status.
 - Each service keeps its own copy of the handler. No shared package appears.
 - The run names its new terms in the glossary: router error, private host, oversized entry, and decimal page number.
@@ -36,6 +37,7 @@ Fastify sends these errors to the `frameworkErrors` option, not to the error han
 | Answer a bad URL with 404, as the site does | No contract edit | A bad URL on a list route reads as a missing route, and the portal contract already lists 400 | The site lists only 404, but these services list 400 |
 | Keep 414 and add it to each contract | Keeps Fastify's status | Three contracts gain a status no client expects | 404 already fits, because no record has such an id |
 | A shared error package for all services | One handler in one place | A new package and a build link across five services | ADR-0020 keeps each pair apart, and each handler is a few lines |
+| Set `nosniff` on router error replies only | Smallest change | Ordinary 400, 401, 404, and 502 replies stay without the header | S-006 asks for the header on every reply, and one `onSend` hook covers them |
 | A dispatcher envelope of its own | No tie to `core-api` | A sixth envelope shape for one liveness route | Backlog 0000043 asks for the `core-api` shape |
 
 ## Affected Components
@@ -49,6 +51,7 @@ Fastify sends these errors to the `frameworkErrors` option, not to the error han
 
 **Positive:**
 - Every router error reply of the four services matches its contract and carries `nosniff`.
+- Every reply of the portal, the receiver, and the BFF carries `nosniff`, whatever its status.
 - No reply echoes a raw path.
 
 **Negative:**

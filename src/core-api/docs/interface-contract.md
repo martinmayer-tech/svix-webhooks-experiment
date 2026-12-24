@@ -19,7 +19,7 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 - Each id accepts a UUID in either case. A route hook lowercases the path `id`, the body `categoryId`, `customerId`, and `lines[].productId`, and the query `categoryId` and `customerId` (ADR-0030).
 - The hook runs after the schema check. A value that breaks `format: uuid` still gets 400 `VALIDATION_ERROR`.
 - Replies and events carry the stored lowercase id.
-- `limit` and `offset` accept decimal digits only. A `preValidation` hook reads the raw query text before Ajv coerces it. A value such as `1e1`, `0x10`, `Infinity`, or `-1` gets 400 `VALIDATION_ERROR` with one detail for the field. The hook checks each value of a repeated key (ADR-0034).
+- `limit` and `offset` accept decimal digits only. A `preValidation` hook reads the raw query text before Ajv coerces it, for GET and for HEAD. A refused HEAD gets status 400 with no body. A value such as `1e1`, `0x10`, `Infinity`, or `-1` gets 400 `VALIDATION_ERROR` with one detail for the field. The hook checks each value of a repeated key (ADR-0034).
 - `Money.amount` and the `offset` query parameter take `maximum: 9007199254740991`. A larger value gets 400 `VALIDATION_ERROR` (M-004).
 - An empty body with `content-type: application/json` reads as no body. A bodyless `DELETE` with that header succeeds. A route that needs a body still gets 400 `VALIDATION_ERROR`.
 
