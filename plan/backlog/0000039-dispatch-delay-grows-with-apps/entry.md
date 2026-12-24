@@ -18,6 +18,8 @@ theme: "quality"
 
 The dispatcher lists every Svix application and sends one message to each, with 8 calls in flight. The local Svix server now holds 49 applications, because system tests never delete theirs. The dispatch delay p95 rose from 734 ms to 1886 ms. The target is 2 s, so the next test run may breach it. A real partner count would reach the same limit.
 
+Run 0000048 measured it again on 2026-12-24. With 48 stale applications, REQ-305 AC-3 failed at 2003 ms. After the agent deleted them, the same test gave 343 ms.
+
 ## Suggested Action
 
 - Make each system test delete the Svix applications it creates.
