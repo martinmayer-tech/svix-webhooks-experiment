@@ -212,7 +212,9 @@ function partnerName(body: unknown): string {
     if (key !== 'name') issues.push({ field: key, message: 'is not allowed here' });
   }
   const name = body['name'];
-  if (typeof name !== 'string' || name.length < 1 || name.length > 100) {
+  // JSON Schema maxLength counts code points, not UTF-16 units.
+  const length = typeof name === 'string' ? [...name].length : 0;
+  if (typeof name !== 'string' || length < 1 || length > 100) {
     issues.push({ field: 'name', message: 'must be 1 to 100 characters' });
   }
   if (issues.length > 0 || typeof name !== 'string') throw invalid(issues);

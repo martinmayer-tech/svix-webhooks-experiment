@@ -88,3 +88,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U3-portal-input-limits (2026-12-24T12:06:18Z)
+- RED: U5-receiver-framework-errors (2026-12-24T12:06:33Z)
+- RED: U6-bff-framework-errors (2026-12-24T12:06:35Z)
+- RED: U1-core-api-page-numbers (2026-12-24T12:06:39Z)
+- RED: U7-dispatcher-framework-errors (2026-12-24T12:06:44Z)
+- GREEN: U5-receiver-framework-errors (2026-12-24T12:07:18Z)
+- GREEN: U3-portal-input-limits (2026-12-24T12:07:28Z)
+- Tests run: REQ-1203: src/partner-portal/tests/unit/test-req-1203-portal-input-limits.test.ts and the full portal unit suite (2026-12-24T12:07:28Z)
