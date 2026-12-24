@@ -122,3 +122,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1204 (U4): src/partner-portal/tests/unit/test-req-1204-framework-error-envelopes.test.ts and the portal suite, 243 passed (2026-12-24T12:10:07Z)
 - Deviation: U4 adds nosniff to the portal not-found handler, and redacts refused paths in the request log line. (2026-12-24T12:10:07Z)
 - Done: U4-portal-framework-errors (code, primary, high, 2026-12-24T12:10:08Z)
+- RED: U8-living-docs (2026-12-24T12:11:16Z)
+- GREEN: U8-living-docs (2026-12-24T12:16:41Z)
+- Tests run: U8: docs-check ship and check pass (2026-12-24T12:16:41Z)
+- Deviation: U8 leaves src/README.md unchanged, since no purpose line changed in this round (2026-12-24T12:16:41Z)
+- Done: U8-living-docs (docs, primary, medium, 2026-12-24T12:16:41Z)
