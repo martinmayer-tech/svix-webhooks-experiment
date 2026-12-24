@@ -1,4 +1,5 @@
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
+import { isPrivateHost } from './private-hosts.js';
 
 export type AuthIn =
   | { type: 'none' }
@@ -217,6 +218,11 @@ function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): strin
   }
   const protocol = parsed?.protocol;
   if (parsed !== undefined && (protocol === 'https:' || (allowHttp && protocol === 'http:'))) {
+    // The parser folds hex, whole-number, octal, and short IPv4 forms, so one test meets them all.
+    if (!allowHttp && isPrivateHost(parsed.hostname)) {
+      issues.push({ field: 'url', message: 'must not name a loopback, private, or link-local host' });
+      return undefined;
+    }
     // The parser percent-encodes non-ASCII text, so the stored href can outgrow the raw text.
     if (parsed.href.length <= URL_MAX_LENGTH) return parsed.href;
     issues.push({ ...URL_LENGTH_ISSUE });
@@ -231,7 +237,8 @@ function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): strin
 
 function checkDescription(raw: unknown, issues: FieldError[]): string {
   if (raw === undefined) return '';
-  if (typeof raw === 'string' && raw.length <= 200) return raw;
+  // JSON Schema maxLength counts code points, not UTF-16 units.
+  if (typeof raw === 'string' && [...raw].length <= 200) return raw;
   issues.push({
     field: 'description',
     message: 'must be text of 200 characters or fewer',

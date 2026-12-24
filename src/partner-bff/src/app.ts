@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, {
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from 'fastify';
 import { BffError, errorBody, eventNotFound, UpstreamError } from './errors.js';
 import { parseListQuery } from './list-query.js';
 import { createReceiverClient, type FetchLike } from './receiver-client.js';
@@ -20,13 +26,40 @@ const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 // Above the 128-character id limit, as in the receiver, so a longer path id reaches the pattern check, not 414.
 const MAX_PARAM_LENGTH = 1024;
 const REDACTED_PATHS = ['req.headers.authorization'];
+const ROUTER_ERROR_PATH = '(router error)';
 const OPENAPI_YAML = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8');
 
-/** Every logger redacts the inbound authorization header. */
+/** True when the router refuses the path: a broken percent code, or a part over the parameter limit. */
+function isRouterErrorPath(path: string): boolean {
+  if (path.split('/').some((part) => part.length > MAX_PARAM_LENGTH)) return true;
+  try {
+    decodeURIComponent(path);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** The Fastify request entry, except that a path the router refuses is never logged (REQ-1204). */
+function requestLogEntry(request: FastifyRequest) {
+  const path = request.url.split('?', 1)[0] ?? '';
+  const version = request.headers['accept-version'];
+  return {
+    method: request.method,
+    url: isRouterErrorPath(path) ? ROUTER_ERROR_PATH : request.url,
+    version: Array.isArray(version) ? version[0] : version,
+    host: request.host,
+    remoteAddress: request.ip,
+    remotePort: request.socket?.remotePort,
+  };
+}
+
+/** Every logger redacts the inbound authorization header and never logs a refused path. */
 function loggerOption(logger: AppOptions['logger']): FastifyServerOptions['logger'] {
   if (logger === false) return false;
-  if (logger === undefined) return { level: 'info', redact: REDACTED_PATHS };
-  return { level: logger.level, stream: logger.stream, redact: REDACTED_PATHS };
+  const base = { redact: REDACTED_PATHS, serializers: { req: requestLogEntry } };
+  if (logger === undefined) return { level: 'info', ...base };
+  return { level: logger.level, stream: logger.stream, ...base };
 }
 
 function statusOf(error: unknown): number | undefined {
@@ -57,15 +90,38 @@ function registerErrorHandlers(app: FastifyInstance): void {
 }
 
 /** CORS is one named origin, set by hand. Unset, no reply carries the header. */
+function setCorsHeaders(request: FastifyRequest, reply: FastifyReply, allowedOrigin: string | undefined): void {
+  if (allowedOrigin === undefined) return;
+  reply.header('vary', 'Origin');
+  if (request.headers.origin === allowedOrigin) {
+    reply.header('access-control-allow-origin', allowedOrigin);
+  }
+}
+
 function registerCors(app: FastifyInstance, allowedOrigin: string | undefined): void {
   if (allowedOrigin === undefined) return;
   app.addHook('onSend', async (request, reply, payload) => {
-    reply.header('vary', 'Origin');
-    if (request.headers.origin === allowedOrigin) {
-      reply.header('access-control-allow-origin', allowedOrigin);
-    }
+    setCorsHeaders(request, reply, allowedOrigin);
     return payload;
   });
+}
+
+/**
+ * Answers a router error in the error envelope (ADR-0032). Fastify sends a broken percent code and
+ * an over-long path part to `frameworkErrors` before any route or hook runs, so the handler sets
+ * nosniff and the CORS headers itself. No body or log line holds the raw path.
+ */
+function routerErrorHandler(allowedOrigin: string | undefined) {
+  return (error: FastifyError, request: FastifyRequest, reply: FastifyReply): void => {
+    const send = (status: number, code: string, message: string) => {
+      setCorsHeaders(request, reply, allowedOrigin);
+      void reply.code(status).header('x-content-type-options', 'nosniff').send(errorBody(code, message));
+    };
+    if (error.statusCode === 400) return send(400, 'VALIDATION_ERROR', 'The request cannot be read.');
+    if (error.statusCode === 414) return send(404, 'NOT_FOUND', 'The route does not exist.');
+    request.log.error({ errorCode: error.code }, 'router error');
+    return send(500, 'INTERNAL_ERROR', 'An internal error occurred.');
+  };
 }
 
 /**
@@ -92,6 +148,13 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const app = Fastify({
     logger: loggerOption(options.logger),
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
+    frameworkErrors: routerErrorHandler(settings.allowedOrigin),
+  });
+
+  // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
+  app.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('x-content-type-options', 'nosniff');
+    return payload;
   });
   registerErrorHandlers(app);
   registerCors(app, settings.allowedOrigin);

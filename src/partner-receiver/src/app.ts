@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { Writable } from 'node:stream';
 import { EVENT_TYPES, validateEvent } from '@svix-webhooks-experiment/api-events';
 import { recordDeliveryAttributes, tracingPlugin } from '@svix-webhooks-experiment/tracing';
-import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { Webhook } from 'svix';
 import { deliveryAuthOk, readTokenOk, singleHeader } from './auth.js';
 import type { ReceiverSettings } from './settings.js';
@@ -52,6 +52,8 @@ const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 // Above the 128-character id limit, so a longer path id reaches the pattern check and gets 404, not 414.
 const MAX_PARAM_LENGTH = 1024;
 const REFUSED_MESSAGE = 'The request was refused.';
+/** The log stand-in for a path the router refuses. */
+const ROUTER_ERROR_PATH = '(router error)';
 const OPENAPI_YAML = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8');
 
 /** A failure with a fixed code and status. Its message is safe to send. */
@@ -162,13 +164,40 @@ function toStoredEvent(svixId: string, payload: CheckedPayload, receivedAt: Date
   };
 }
 
+/** True when the router refuses the path: a broken percent code, or a part over the parameter limit. */
+function isRouterErrorPath(path: string): boolean {
+  if (path.split('/').some((part) => part.length > MAX_PARAM_LENGTH)) return true;
+  try {
+    decodeURIComponent(path);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * A request log entry holds the method and the route only. The default Fastify entry
- * also holds the Host header, the client address, and the query string.
+ * also holds the Host header, the client address, and the query string. A path the router
+ * refuses is never logged (REQ-1204).
  */
 function requestLogEntry(request: FastifyRequest): { method: string; url: string } {
   const path = request.url.split('?', 1)[0] ?? '';
-  return { method: request.method, url: request.routeOptions.url ?? path };
+  const unmatched = isRouterErrorPath(path) ? ROUTER_ERROR_PATH : path;
+  return { method: request.method, url: request.routeOptions.url ?? unmatched };
+}
+
+/**
+ * Answers a router error in the receiver envelope. Fastify sends a broken percent code and an
+ * over-long path part to `frameworkErrors` before any route or hook runs, so the handler sets
+ * nosniff itself. ADR-0032 sets the mapping. No reply or log line holds the raw path.
+ */
+function sendRouterError(error: FastifyError, request: FastifyRequest, reply: FastifyReply): void {
+  const send = (status: number, code: string, message: string) =>
+    void reply.code(status).header('x-content-type-options', 'nosniff').send(errorBody(code, message));
+  if (error.statusCode === 400) return send(400, 'VALIDATION_ERROR', 'The request cannot be read.');
+  if (error.statusCode === 414) return send(404, 'NOT_FOUND', 'The route does not exist.');
+  request.log.error({ code: error.code }, 'router error');
+  return send(500, 'INTERNAL_ERROR', 'An internal error occurred.');
 }
 
 /** Creates the Fastify instance with raw-text bodies, the error envelope, and redacted logs. */
@@ -195,6 +224,13 @@ function createServer(options: AppOptions): FastifyInstance {
     logger: logging,
     bodyLimit: BODY_LIMIT_BYTES,
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
+    frameworkErrors: sendRouterError,
+  });
+
+  // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
+  app.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('x-content-type-options', 'nosniff');
+    return payload;
   });
 
   // The body is kept as raw text, so the signature covers the exact bytes Svix sent.

@@ -2,7 +2,7 @@ openapi: 3.1.0
 x-service: partner-receiver
 info:
   title: partner-receiver
-  version: 0.6.0
+  version: 0.11.0
   description: Checks and keeps each Svix delivery for one partner, and serves the stored events to that partner's BFF.
 servers:
   - url: http://localhost:3300
@@ -104,6 +104,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StoredEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':

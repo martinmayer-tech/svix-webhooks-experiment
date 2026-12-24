@@ -12,8 +12,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-305 system dispatch flow | none | 3 |
 | NFR-001 dispatch delay | none | Covered by the REQ-305 tests |
 | REQ-802 event trace: `AWSTraceHeader`, the process span, and the Svix client spans | 4 | Covered by the `tracing` REQ-805 spec |
+| REQ-1204 framework error envelopes: the dispatcher part | 4 | none |
 
-The total is 37 unit tests in 6 files and 3 system tests in 1 file. The REQ-304 file builds 4 tests in a loop, one per required variable. A grep for `it(` finds 30 for that reason. The component has no integration tests.
+The total is 41 unit tests in 7 files and 3 system tests in 1 file. The REQ-304 file builds 4 tests in a loop, one per required variable. A grep for `it(` finds 38 for that reason. The component has no integration tests.
 
 ## Commands
 

@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000047-test-round-1"
-version: "0.10.0"
+feature: "0000048-test-round-2"
+version: "0.11.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -15,6 +15,7 @@ responsibilities:
   - "Answer 502 UPSTREAM_ERROR with a fixed message for a receiver fault, a reply outside the contract, or no reply within 2 s"
   - "Send the read token only to the receiver, and allow one CORS origin from BFF_ALLOWED_ORIGIN (ADR-0023)"
   - "Serve the contract and GET /health"
+  - "Answer each router error in the error envelope with nosniff and the CORS headers: 400 for a bad URL, 404 for a path part over 1024 characters (ADR-0032, REQ-1204)"
   - "Read the settings, and stop the start on a bad value"
   - "Start tracing as partner-bff from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span with traceparent for each receiver call, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
@@ -86,27 +87,31 @@ risk:
     - "0000023 R-001 the read token reaches a log line or a BFF reply"
     - "0000023 R-005 the BFF has no user sign-in, so any local caller reads the events"
     - "0000023 R-010 the summary reads stats from one list call, so a wrong count goes unseen"
+    - "0000048 R-007 a router error reply or log line echoes the raw path"
+    - "0000048 R-011 the read contract gains a 400 reply against the brief"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 87
+    unit: 98
     integration: 0
     e2e: 0
   techDebt: []
   quirks:
-    - "An id outside the contract pattern gets 404 without a receiver call (docs/quirks.md)"
+    - "An id outside the contract pattern gets 404 without a receiver call. The read route lists 400 only for a bad URL (ADR-0032, docs/quirks.md)"
     - "Each reply sends Vary: Origin when BFF_ALLOWED_ORIGIN is set (docs/quirks.md)"
     - "Receiver stats outside the contract give 502 (docs/quirks.md)"
     - "The 2 s cap covers the receiver reply body as well as the headers (docs/quirks.md)"
     - "The BFF copies the receiver cursor rule, and a receiver 400 on a list call gives 400 (ADR-0031, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
+    - "The request log line names a refused path as (router error) (REQ-1204, docs/quirks.md)"
+    - "Only router error replies carry nosniff. Other replies carry none, a known gap (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
+  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
 metadata:
   createdAt: "2026-12-13T03:59:00Z"
-  updatedAt: "2026-12-21T04:30:00Z"
+  updatedAt: "2026-12-24T12:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

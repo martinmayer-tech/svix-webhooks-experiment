@@ -36,6 +36,38 @@ A Svix fault logs one error line, `webhook service call failed`, with the operat
 
 Svix refuses to deliver to loopback and private addresses unless `SVIX_WHITELIST_SUBNETS` allows them. Tests set it to loopback. The Mac guide sets it to the address of `host.docker.internal`, because a Compose container has its own loopback. Both settings are test-only. Production keeps the Svix default (ADR-0019, R-006).
 
+## The portal refuses private hosts by text only
+
+With `PORTAL_ALLOW_HTTP` off, `checkUrl` passes the parsed `URL.hostname` to `isPrivateHost` in `src/private-hosts.ts`. ADR-0033 lists the ranges. The parser folds hex, whole-number, octal, and short IPv4 forms first, so one check covers them all. The check does no DNS lookup. A name that resolves to a private address still passes, and the Svix subnet blocklist refuses it at send time (R-001).
+
+## The portal refuses translation prefixes whole
+
+NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), 6to4 (`2002::/16`), Teredo (`2001::/32`), and SIIT (`::ffff:0:0:0/96`) addresses carry an IPv4 address inside. On a network with a translator, `[64:ff9b::7f00:1]` reaches `127.0.0.1`. The portal refuses each prefix whole and does not decode the IPv4 part, because no real webhook target lives there (ADR-0033). Teredo hides its client address under an XOR, so a decode would add code for no gain.
+
+## The check strips every final dot
+
+`URL.hostname` keeps final dots, so `localhost..` and `127.0.0.1..` reach the check as written. `isPrivateHost` strips every final dot before the name and IPv4 tests.
+
+## One switch opens http and private hosts
+
+`PORTAL_ALLOW_HTTP=true` opens `http` URLs and also turns off the private host check. Local runs set it to register a loopback receiver. A deploy that sets it loses both checks (ADR-0033, R-003).
+
+## Lengths count code points
+
+JSON Schema `maxLength` counts code points, but a JavaScript string length counts UTF-16 units. The name and description checks use `[...text].length`, so an emoji counts as one character. The URL cap still counts the raw text and the href.
+
+## Router errors skip the error handler
+
+Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 100 characters. These go to the `frameworkErrors` option before any route or hook runs. `sendRouterError` in `src/app.ts` maps them to 400 and 404, and sets `nosniff` itself (ADR-0032).
+
+## A root onSend hook sets nosniff
+
+A root `onSend` hook sets `X-Content-Type-Options: nosniff` on every reply, the page and the 401, 400, 404, 500, and 502 replies included. Fastify skips `onSend` for a router error, so `sendRouterError` still sets the header itself. The page keeps its `Content-Security-Policy` header.
+
+## The request log line hides a refused path
+
+A custom `req` serializer writes the Fastify request entry. For a path that the router refuses, it writes `(router error)` in place of the url. Any other path keeps its url and query (REQ-1204).
+
 ## Endpoints start disabled until headers land
 
 An endpoint with auth headers starts disabled. The portal writes the headers, then enables it. If either step fails, the portal deletes the endpoint and returns 502. A failed delete leaves the endpoint disabled, so no endpoint delivers without its auth. An endpoint with auth `none` starts enabled.

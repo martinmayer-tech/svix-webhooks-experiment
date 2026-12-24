@@ -2,11 +2,23 @@
 
 ## An id outside the contract pattern gets 404 without a receiver call
 
-`GET /v1/webhooks/{id}` checks the id against `^[A-Za-z0-9_-]{1,128}$` first. An id outside that pattern can't name a stored event. The BFF answers 404 and makes no receiver call. The contract lists no 400 for this route. The BFF sets `routerOptions.maxParamLength` to 1024, as the receiver does. An id of 101 to 128 characters reaches the receiver, and an id over 128 gets 404, not Fastify's 414. A path id over 1024 characters still gets 414.
+`GET /v1/webhooks/{id}` checks the id against `^[A-Za-z0-9_-]{1,128}$` first. An id outside that pattern can't name a stored event. The BFF answers 404 and makes no receiver call. The contract lists 400 for this route only for a path with a broken percent code (ADR-0032). The BFF sets `routerOptions.maxParamLength` to 1024, as the receiver does. An id of 101 to 128 characters reaches the receiver, and an id over 128 gets 404, not Fastify's 414. A path part over 1024 characters gets 414 from the router, and the router error handler maps it to 404.
 
 ## Vary: Origin goes with the CORS header
 
 When `BFF_ALLOWED_ORIGIN` holds a value, every reply carries `Vary: Origin`. Only a request from the allowed origin also gets `Access-Control-Allow-Origin`. A shared cache then never serves one origin's reply to another.
+
+## Router errors skip the error handler
+
+Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 1024 characters. These go to the `frameworkErrors` option before any route or hook runs. The handler in `src/app.ts` maps them to 400 and 404 in the BFF envelope. It sets `nosniff` and the CORS headers itself, and makes no receiver call (ADR-0032).
+
+## The request log line hides a refused path
+
+A custom `req` serializer writes the Fastify request entry. For a path that the router refuses, it writes `(router error)` in place of the url. Any other path keeps its url and query (REQ-1204).
+
+## Two places set nosniff
+
+A root `onSend` hook sets `X-Content-Type-Options: nosniff` on every BFF reply. Fastify skips `onSend` for a router error, so the router error handler sets the header itself (ADR-0032). The CORS headers stay as they were: the CORS `onSend` hook and the router error handler both set them.
 
 ## Receiver stats outside the contract give 502
 

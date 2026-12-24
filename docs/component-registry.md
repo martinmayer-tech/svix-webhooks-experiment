@@ -1,6 +1,6 @@
 # Component Registry
 
-> This doc lists each component in `src/` and links to its manifest and docs.
+> This doc lists each component in `src/` and links to its manifest and docs. Each manifest holds the component version and its feature id.
 
 ## Components
 

@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000047-test-round-1"
-version: "0.10.0"
+feature: "0000048-test-round-2"
+version: "0.11.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -14,10 +14,12 @@ responsibilities:
   - "Refuse missing references and orphaning deletes (ADR-0008)"
   - "Validate every request against the contract"
   - "Lowercase each id before a store reads it, and map a framework 413 or 415 to 400 VALIDATION_ERROR (ADR-0030, REQ-1101)"
+  - "Refuse a list limit or offset that is not decimal digits with 400 VALIDATION_ERROR, before the schema check (ADR-0034, REQ-1201)"
   - "Check the x-api-key header on every /api/v1/ route"
   - "Own the in-memory products, categories, customers, and orders stores"
   - "Emit one event per successful write, and none for a refused write (ADR-0010)"
   - "Own the in-memory outbox and the drainer that sends it to EventBridge in batches of at most 10 entries and 262,144 counted bytes, with retry and backoff (ADR-0010, REQ-1102)"
+  - "Drop an event whose entry alone passes 262,144 counted bytes as it arrives, with one error line (ADR-0034, REQ-1202)"
   - "Read the EVENTS_PUBLISHER, EVENT_BUS_NAME, AWS_REGION, and EVENTBRIDGE_ENDPOINT settings, and stop the start on a bad value (ADR-0011)"
   - "Start tracing as core-api from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and one publish span per event, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
@@ -148,10 +150,13 @@ risk:
     - "0000047 R-002 the id hook misses an id field, so one route still compares by case"
     - "0000047 R-005 the size split changes event order across batches"
     - "0000047 A-001 AWS counts a PutEvents entry differently from entrySize"
+    - "0000048 R-004 a client that sends limit=1e1 or offset=0x10 now gets 400"
+    - "0000048 R-005 an event near 256 KB drops with no delivery"
+    - "0000048 R-006 the drop check and the batch split count an entry in different ways"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 76
+    unit: 90
     integration: 0
     e2e: 41
   techDebt:
@@ -166,13 +171,15 @@ quality:
     - "Fastify 413 and 415 replies become 400 VALIDATION_ERROR (ADR-0030, docs/quirks.md)"
     - "The drainer sizes each batch by the bytes AWS counts, from an assumed rule (docs/quirks.md)"
     - "The publish span covers the outbox wait (docs/quirks.md)"
+    - "A preValidation hook reads the raw limit and offset text, since Ajv coerces 1e1 and 0x10 to numbers (ADR-0034, docs/quirks.md)"
+    - "An oversized event drops as it arrives and never reaches a partner. Only the log line records it (ADR-0034, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
+  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-21T04:30:00Z"
+  updatedAt: "2026-12-24T12:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

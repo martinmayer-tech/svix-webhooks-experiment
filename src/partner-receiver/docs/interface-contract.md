@@ -10,7 +10,7 @@ The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `
 | `getContract` | `GET /openapi.yaml` | anyone | 200 with this contract |
 | `receiveWebhook` | `POST /webhooks` | Svix | 204 for a new or repeat message. 400, 401, or 413 on a failed check |
 | `listEvents` | `GET /v1/events` | `partner-bff` | 200 with `data`, `nextCursor`, and `stats` |
-| `getEvent` | `GET /v1/events/{id}` | `partner-bff` | 200 with one stored event, or 404 |
+| `getEvent` | `GET /v1/events/{id}` | `partner-bff` | 200 with one stored event, 400 for a bad URL, or 404 |
 
 `POST /webhooks` has no version prefix, because Svix calls the registered URL.
 
@@ -55,11 +55,23 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, a `svix-id` outside the pattern, or a bad list query. `details` names each field |
+| 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, a `svix-id` outside the pattern, or a bad list query. `details` names each field. A path with a broken percent code also gets 400 |
 | 401 | `UNAUTHORIZED` | An auth, signature, or read token check failed. The reply carries one fixed message |
-| 404 | `NOT_FOUND` | No stored event has the id, or the route does not exist |
+| 404 | `NOT_FOUND` | No stored event has the id, the route does not exist, or a path part is over 1024 characters |
 | 413 | `PAYLOAD_TOO_LARGE` | The body is over 256 KiB |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
+
+## Router errors
+
+Fastify's router refuses some paths before any route or hook runs. So these replies also come before any check runs (ADR-0032, REQ-1204):
+
+- A path with a broken percent code gets 400 `VALIDATION_ERROR` "The request cannot be read.".
+- A path part over 1024 characters gets 404 `NOT_FOUND` "The route does not exist.". Fastify raises 414 there, and the receiver maps it to 404.
+- Any other router error gets 500 `INTERNAL_ERROR`. The log line names the error code only.
+- Each of these replies carries `X-Content-Type-Options: nosniff`.
+- No reply holds the raw path. The request log line names a refused path as `(router error)`.
+
+Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by a root `onSend` hook (ADR-0032).
 
 ## Settings
 

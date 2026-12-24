@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000047-test-round-1"
-version: "0.10.0"
+feature: "0000048-test-round-2"
+version: "0.11.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -13,6 +13,9 @@ responsibilities:
   - "Check each partner token in constant time and keep each partner inside their own application (ADR-0017)"
   - "Create, list, read, delete, and change the auth of endpoints, with None, Bearer, API key, or Basic auth as Svix headers (ADR-0018)"
   - "Start each endpoint that needs headers disabled, and enable it only after the headers land"
+  - "Refuse an endpoint URL whose parsed host is loopback, private, shared, link-local, or a localhost name, unless PORTAL_ALLOW_HTTP is on (ADR-0033, REQ-1203)"
+  - "Count a partner name and an endpoint description in code points, as JSON Schema maxLength does (REQ-1203)"
+  - "Answer each router error in the error envelope with nosniff, and keep a refused path out of every reply and log line (ADR-0032, REQ-1204)"
   - "Return the Svix signing secret of an endpoint and the 11 event type names"
   - "Serve the portal page with a strict content security policy, the contract, and GET /health"
   - "Read the settings, and stop the start on a bad value"
@@ -96,10 +99,14 @@ risk:
     - "0000022 R-007 the page runs injected script"
     - "0000022 R-008 partner listing grows with every Svix application"
     - "0000022 R-009 Svix returns a custom key header value to a Svix token holder"
+    - "0000048 R-001 a DNS name that resolves to a private address still passes the host check"
+    - "0000048 R-002 a run registers a loopback endpoint with PORTAL_ALLOW_HTTP off and gets 400"
+    - "0000048 R-003 a deploy turns PORTAL_ALLOW_HTTP on and so loses the private host check"
+    - "0000048 R-007 a router error reply or log line echoes the raw path"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 196
+    unit: 280
     integration: 0
     e2e: 6
   techDebt: []
@@ -112,13 +119,17 @@ quality:
     - "Svix rejects an empty eventTypes list, so the portal omits it to mean all event types (docs/quirks.md)"
     - "The portal stores and returns the parsed url.href, so a reply can differ from the sent text (REQ-1103, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
+    - "The private host check reads the parsed host and does no DNS lookup, so a name that resolves to a private address still passes (ADR-0033, docs/quirks.md)"
+    - "PORTAL_ALLOW_HTTP opens both http and private hosts (ADR-0033, docs/quirks.md)"
+    - "Router errors skip the error handler, so frameworkErrors maps them and sets nosniff itself (ADR-0032, docs/quirks.md)"
+    - "The request log line names a refused path as (router error) (REQ-1204, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
+  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
-  updatedAt: "2026-12-21T04:30:00Z"
+  updatedAt: "2026-12-24T12:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000024-adot-cloudwatch-tracing"
-version: "0.8.0"
+feature: "0000048-test-round-2"
+version: "0.11.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -15,6 +15,8 @@ responsibilities:
   - "Delete a queue message only after every send succeeds"
   - "Read the SQS and Svix settings, and stop the start on a bad value (ADR-0015)"
   - "Serve GET /health"
+  - "Answer every error, router errors included, in the core-api envelope with nosniff (ADR-0032, REQ-1204)"
+  - "Log the route template on each request line, never the raw path (REQ-1204)"
   - "Start tracing as webhook-dispatcher from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one process span per event under the SQS AWSTraceHeader and a client span per Svix call, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
   - "Must not persist data to any database"
@@ -88,10 +90,12 @@ risk:
     - "0000021 R-005 a partial fan-out failure resends to every application"
     - "0000021 R-006 a poison message cycles until the redrive policy moves it"
     - "0000021 R-007 the application list grows with partner count"
+    - "0000048 R-007 a router error reply or log line echoes the raw path"
+    - "0000048 R-008 a Fastify update renames a router error code"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 37
+    unit: 41
     integration: 0
     e2e: 3
   techDebt: []
@@ -104,13 +108,15 @@ quality:
     - "The Svix message id is a span event on the process span (docs/quirks.md)"
     - "The application list makes its own short root trace each batch (docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
+    - "A router error starts no server span, a known gap (docs/quirks.md)"
+    - "The request log line names the route template, and an unmatched request logs no url (REQ-1204, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000024-adot-cloudwatch-tracing-2026-12-19"
+  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
 metadata:
   createdAt: "2026-12-12T03:13:00Z"
-  updatedAt: "2026-12-19T13:25:00Z"
+  updatedAt: "2026-12-24T12:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

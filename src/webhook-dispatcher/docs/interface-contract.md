@@ -9,7 +9,19 @@ The component has no OpenAPI file. It serves one route and talks to SQS and Svix
 | `GET /health` | HTTP | none |
 | SQS dispatch queue | `ReceiveMessage` long poll, up to 10 messages, with `MessageSystemAttributeNames: ['AWSTraceHeader']` | AWS SDK default credential chain |
 
-`GET /health` returns 200 with `{ "status": "ok" }`.
+`GET /health` returns 200 with `{ "status": "ok" }`. Every HTTP reply carries `X-Content-Type-Options: nosniff`.
+
+## HTTP errors
+
+Errors use the `core-api` envelope: `{ "error": { "code", "message" } }` (ADR-0032).
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | A path with a broken percent code, or any other 4xx from Fastify. The message is "The request cannot be read." |
+| 404 | `NOT_FOUND` | The route does not exist, a path part is over 100 characters, or another router error. The message is "No such route." |
+| 500 | `INTERNAL_ERROR` | An unexpected fault. The log line `request failed` names the error class only |
+
+No reply holds the raw path. Each request log line names the route template, such as `/health`. An unmatched request logs no url (REQ-1204).
 
 Each queue body is an EventBridge event. The dispatcher accepts a body only when all of these hold:
 
@@ -59,7 +71,7 @@ With tracing on, the dispatcher sends these spans as `webhook-dispatcher`.
 | Client span for `GET /api/v1/app/` | None. It starts its own trace each batch | The same as the message call |
 | `GET /health` server span | An incoming `traceparent`, if any | `http.request.method`, `http.route`, `http.response.status_code` |
 
-A process span ends with error status when its event counts as failed. Each request log line gains `trace_id` and `span_id`.
+A process span ends with error status when its event counts as failed. A router error starts no server span. Each request log line gains `trace_id` and `span_id`.
 
 ## Settings
 

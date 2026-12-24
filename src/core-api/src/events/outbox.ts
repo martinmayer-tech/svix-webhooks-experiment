@@ -244,6 +244,18 @@ export function createOutbox(options: OutboxOptions): Outbox {
         log.error({ eventId: event.id, eventType: event.type }, 'event outbox closed, event dropped');
         return;
       }
+      // The publish span starts here, under the request span that is active in the route.
+      const queued: QueuedEvent = { event, tries: 0, span: startPublishSpan(event) };
+      // AWS refuses a request over `MAX_REQUEST_BYTES`, so an entry that size alone never joins the queue.
+      const size = entrySize(toEntry(queued));
+      if (size > MAX_REQUEST_BYTES) {
+        log.error(
+          { eventId: event.id, eventType: event.type, size },
+          `event dropped, entry over ${MAX_REQUEST_BYTES} bytes`,
+        );
+        queued.span.end(true);
+        return;
+      }
       if (queue.length >= capacity) {
         const oldest = queue.shift();
         if (oldest) {
@@ -254,8 +266,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
           oldest.span.end(true);
         }
       }
-      // The publish span starts here, under the request span that is active in the route.
-      queue.push({ event, tries: 0, span: startPublishSpan(event) });
+      queue.push(queued);
       kick();
     },
 
