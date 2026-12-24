@@ -28,6 +28,18 @@ One event goes to every application, so one process span can create many Svix me
 
 `GET /api/v1/app/` runs once per batch, before any process span starts. Its client span starts a short root trace of its own. In CloudWatch, filter on `service("core-api")` to find the event traces.
 
+## Router errors skip the error handler
+
+Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 100 characters. These go to the `frameworkErrors` option before any route or hook runs. `sendRouterError` in `src/app.ts` maps the 400 to 400 `VALIDATION_ERROR`, and every other router error to 404 `NOT_FOUND`. It sets `nosniff` itself, since the `onSend` hook never runs there (ADR-0032).
+
+## A router error starts no server span
+
+Fastify builds the logger for a router error with its default factory, not the tracing factory. So a router error starts no server span. This is a known gap.
+
+## The request log line names the route template
+
+A custom `req` serializer writes the method, the route template, the host name, and the client address. It never writes the raw path or the query. An unmatched request, such as a router error or an unknown path, logs no url (REQ-1204).
+
 ## Declare each route after the tracing plugin
 
 Each route sits in the plugin that `buildApp` registers after `tracingPlugin`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.
