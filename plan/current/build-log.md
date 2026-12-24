@@ -70,3 +70,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Deviation: the receiver and BFF id read routes gain a 400 reply, so a bad URL matches the contract (ADR-0032) (2026-12-24T11:59:30Z)
