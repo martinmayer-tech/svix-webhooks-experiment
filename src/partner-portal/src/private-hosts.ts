@@ -51,12 +51,23 @@ function ipv6Groups(host: string): number[] | undefined {
   return known === 8 ? head : undefined;
 }
 
+/** True when the leading groups equal `prefix`, group by group. */
+function startsWith(groups: number[], prefix: readonly number[]): boolean {
+  return prefix.every((group, index) => groups[index] === group);
+}
+
 function isPrivateIpv6(groups: number[]): boolean {
   const [first = 0] = groups;
   const leadingZeros = groups.slice(0, 6).every((group) => group === 0);
   if (leadingZeros) return true; // ::/96
   const mapped = groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
   if (mapped) return isPrivateIpv4((groups[6] ?? 0) * 0x10000 + (groups[7] ?? 0));
+  // Translation prefixes carry an IPv4 address inside. No real webhook target lives there, so each is refused whole.
+  if (startsWith(groups, [0, 0, 0, 0, 0xffff, 0])) return true; // ::ffff:0:0:0/96 (SIIT)
+  if (startsWith(groups, [0x64, 0xff9b, 0, 0, 0, 0])) return true; // 64:ff9b::/96 (NAT64)
+  if (startsWith(groups, [0x64, 0xff9b, 1])) return true; // 64:ff9b:1::/48 (local NAT64)
+  if (first === 0x2002) return true; // 2002::/16 (6to4)
+  if (startsWith(groups, [0x2001, 0])) return true; // 2001::/32 (Teredo)
   if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7
   return (first & 0xffc0) === 0xfe80; // fe80::/10
 }

@@ -146,3 +146,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-1203 (U3-portal-input-limits): refuse NAT64, 6to4, Teredo, and SIIT prefixes whole, per S-001 (2026-12-24T12:26:42Z)
