@@ -83,6 +83,28 @@ describe('req-1201-core-api-page-numbers: page numbers are decimal digits only',
     expect(response.statusCode, response.body).toBe(200);
   });
 
+  it('S-003: HEAD on every list route gets 400 for a refused page number', async () => {
+    for (const path of ['/api/v1/products', '/api/v1/categories', '/api/v1/customers', '/api/v1/orders']) {
+      for (const query of ['limit=Infinity', 'limit=1e1', 'offset=Infinity', 'limit=0x10']) {
+        const response = await app.inject({ method: 'HEAD', url: `${path}?${query}`, headers });
+        expect(response.statusCode, `HEAD ${path}?${query}`).toBe(400);
+        expect(response.body).toBe('');
+      }
+    }
+  });
+
+  it('S-003: HEAD builds no list past the cap', async () => {
+    const head = await app.inject({ method: 'HEAD', url: '/api/v1/categories?limit=Infinity', headers });
+    expect(head.statusCode).toBe(400);
+    const capped = await app.inject({ method: 'HEAD', url: '/api/v1/categories?limit=101', headers });
+    expect(capped.statusCode).toBe(400);
+    const get = await app.inject({ method: 'GET', url: '/api/v1/categories?limit=002', headers });
+    const ok = await app.inject({ method: 'HEAD', url: '/api/v1/categories?limit=002', headers });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.body).toBe('');
+    expect(Number(ok.headers['content-length'])).toBe(Buffer.byteLength(get.body));
+  });
+
   describe('pageNumberIssue', () => {
     it('passes decimal digits with a safe value and an absent field', () => {
       expect(pageNumberIssue({ limit: '005', offset: '0' })).toBeUndefined();

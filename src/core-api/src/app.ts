@@ -88,8 +88,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.addHook('onRequest', createAuthHook(apiKeys));
   // preValidation runs before Ajv coerces the query, so it sees the raw page number text (REQ-1201).
+  // Fastify adds a HEAD route for each GET route, and HEAD builds the same list, so both are checked.
   app.addHook('preValidation', async (request) => {
-    if (request.method !== 'GET' || !LIST_ROUTES.has(request.routeOptions.url ?? '')) {
+    if ((request.method !== 'GET' && request.method !== 'HEAD') || !LIST_ROUTES.has(request.routeOptions.url ?? '')) {
       return;
     }
     const issue = pageNumberIssue(request.query);
