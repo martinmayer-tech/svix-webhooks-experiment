@@ -1,7 +1,14 @@
-import type { ApiEvent } from '@svix-webhooks-experiment/api-events';
-import { startPublishSpan, type EventSpan } from '@svix-webhooks-experiment/tracing';
-import type { PutEventsClient, PutEventsEntry, PutEventsResult } from './client.js';
-import type { EventSink } from './sink.js';
+import type { ApiEvent } from "@svix-webhooks-experiment/api-events";
+import {
+  startPublishSpan,
+  type EventSpan,
+} from "@svix-webhooks-experiment/tracing";
+import type {
+  PutEventsClient,
+  PutEventsEntry,
+  PutEventsResult,
+} from "./client.js";
+import type { EventSink } from "./sink.js";
 
 /** The two log levels the drainer uses. Fastify's `app.log` meets it. */
 export interface EventLog {
@@ -40,9 +47,9 @@ const TIME_BYTES = 14;
  */
 export function entrySize(entry: PutEventsEntry): number {
   return (
-    Buffer.byteLength(entry.Source, 'utf8') +
-    Buffer.byteLength(entry.DetailType, 'utf8') +
-    Buffer.byteLength(entry.Detail, 'utf8') +
+    Buffer.byteLength(entry.Source, "utf8") +
+    Buffer.byteLength(entry.DetailType, "utf8") +
+    Buffer.byteLength(entry.Detail, "utf8") +
     TIME_BYTES
   );
 }
@@ -70,7 +77,12 @@ const unrefSleep = (ms: number) =>
  * Races `work` against a timer. If the timer fires first, the race settles with `onExpiry`.
  * It always clears the timer. An unref'd timer lets Node exit before the race settles.
  */
-async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T, unref = true): Promise<T> {
+async function withDeadline<T>(
+  work: Promise<T>,
+  ms: number,
+  onExpiry: () => T,
+  unref = true,
+): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const expiry = new Promise<T>((resolve, reject) => {
     timer = setTimeout(() => {
@@ -113,19 +125,23 @@ export function createOutbox(options: OutboxOptions): Outbox {
 
   // Each try sends the same header, so a retried entry stays in the trace of its first try.
   const toEntry = ({ event, span }: QueuedEvent): PutEventsEntry => ({
-    Source: 'core-api',
+    Source: "core-api",
     DetailType: event.type,
     Detail: JSON.stringify(event),
     EventBusName: busName,
-    ...(span.xrayHeader === '' ? {} : { TraceHeader: span.xrayHeader }),
+    ...(span.xrayHeader === "" ? {} : { TraceHeader: span.xrayHeader }),
   });
 
   /** One `PutEvents` call. A call that runs past `callTimeoutMs` is aborted and counts as thrown. */
-  async function putEvents(entries: PutEventsEntry[]): Promise<PutEventsResult> {
+  async function putEvents(
+    entries: PutEventsEntry[],
+  ): Promise<PutEventsResult> {
     const controller = new AbortController();
     inFlight = controller;
     try {
-      const call = client.putEvents(entries, { abortSignal: controller.signal });
+      const call = client.putEvents(entries, {
+        abortSignal: controller.signal,
+      });
       return await withDeadline(call, callTimeoutMs, () => {
         controller.abort();
         throw new Error(`PutEvents timed out after ${callTimeoutMs} ms`);
@@ -145,7 +161,10 @@ export function createOutbox(options: OutboxOptions): Outbox {
     for (const queued of queue) {
       const entry = toEntry(queued);
       const size = entrySize(entry);
-      if (batch.length === batchSize || (batch.length > 0 && bytes + size > MAX_REQUEST_BYTES)) {
+      if (
+        batch.length === batchSize ||
+        (batch.length > 0 && bytes + size > MAX_REQUEST_BYTES)
+      ) {
         break;
       }
       batch.push({ queued, entry });
@@ -164,7 +183,9 @@ export function createOutbox(options: OutboxOptions): Outbox {
     } catch {
       return batch;
     }
-    return batch.filter((_queued, index) => Boolean(result.Entries?.[index]?.ErrorCode));
+    return batch.filter((_queued, index) =>
+      Boolean(result.Entries?.[index]?.ErrorCode),
+    );
   }
 
   /** Logs and drops each failed event that has used its last try. Returns the events left to retry. */
@@ -174,7 +195,10 @@ export function createOutbox(options: OutboxOptions): Outbox {
         return true;
       }
       const { id: eventId, type: eventType } = queued.event;
-      log.error({ eventId, eventType }, `event dropped after ${maxTries} tries`);
+      log.error(
+        { eventId, eventType },
+        `event dropped after ${maxTries} tries`,
+      );
       queued.span.end(true);
       return false;
     });
@@ -198,7 +222,10 @@ export function createOutbox(options: OutboxOptions): Outbox {
       for (const queued of batch) {
         if (!failed.includes(queued)) queued.span.end();
       }
-      log.info({ sent: batch.length - failed.length, failed: failed.length }, 'event batch sent');
+      log.info(
+        { sent: batch.length - failed.length, failed: failed.length },
+        "event batch sent",
+      );
 
       const retry = dropSpent(failed);
       if (stopped) {
@@ -221,7 +248,10 @@ export function createOutbox(options: OutboxOptions): Outbox {
     draining = new Promise<void>((resolve) => setImmediate(resolve))
       .then(drain)
       .catch((error: unknown) => {
-        log.error({ err: error instanceof Error ? error.message : String(error) }, 'event drainer failed');
+        log.error(
+          { err: error instanceof Error ? error.message : String(error) },
+          "event drainer failed",
+        );
       })
       .finally(() => {
         draining = undefined;
@@ -241,7 +271,26 @@ export function createOutbox(options: OutboxOptions): Outbox {
   return {
     enqueue(event) {
       if (stopped) {
-        log.error({ eventId: event.id, eventType: event.type }, 'event outbox closed, event dropped');
+        log.error(
+          { eventId: event.id, eventType: event.type },
+          "event outbox closed, event dropped",
+        );
+        return;
+      }
+      // The publish span starts here, under the request span that is active in the route.
+      const queued: QueuedEvent = {
+        event,
+        tries: 0,
+        span: startPublishSpan(event),
+      };
+      // AWS refuses a request over `MAX_REQUEST_BYTES`, so an entry that size alone never joins the queue.
+      const size = entrySize(toEntry(queued));
+      if (size > MAX_REQUEST_BYTES) {
+        log.error(
+          { eventId: event.id, eventType: event.type, size },
+          `event dropped, entry over ${MAX_REQUEST_BYTES} bytes`,
+        );
+        queued.span.end(true);
         return;
       }
       if (queue.length >= capacity) {
@@ -249,13 +298,12 @@ export function createOutbox(options: OutboxOptions): Outbox {
         if (oldest) {
           log.error(
             { eventId: oldest.event.id, eventType: oldest.event.type },
-            'event outbox full, oldest event dropped',
+            "event outbox full, oldest event dropped",
           );
           oldest.span.end(true);
         }
       }
-      // The publish span starts here, under the request span that is active in the route.
-      queue.push({ event, tries: 0, span: startPublishSpan(event) });
+      queue.push(queued);
       kick();
     },
 
@@ -275,7 +323,10 @@ export function createOutbox(options: OutboxOptions): Outbox {
       stopped = true;
       inFlight?.abort();
       if (queue.length > 0) {
-        log.error({ dropped: queue.length }, 'event outbox closed with events left');
+        log.error(
+          { dropped: queue.length },
+          "event outbox closed with events left",
+        );
         for (const queued of queue) queued.span.end(true);
       }
     },
