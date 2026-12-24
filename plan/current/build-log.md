@@ -100,3 +100,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-core-api-page-numbers (2026-12-24T12:07:34Z)
 - Tests run: REQ-1201: src/core-api/tests/unit/test-req-1201-core-api-page-numbers.test.ts, full core-api vitest suite, req-002 and req-1101 system specs (2026-12-24T12:07:34Z)
 - Done: U1-core-api-page-numbers (code, primary, high, 2026-12-24T12:07:34Z)
+- Tests run: REQ-1204 (U5): src/partner-receiver/tests/unit/test-req-1204-framework-error-envelopes.test.ts, receiver suite 129 passed (2026-12-24T12:07:45Z)
+- Deviation: U5 keeps a refused router path out of the receiver request log line, which REQ-1204 requires. (2026-12-24T12:07:45Z)
