@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
-import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import {
   authHeaders,
   authMetadata,
@@ -55,6 +55,9 @@ const ENDPOINT_ID_PATTERN = /^ep_[A-Za-z0-9]{1,64}$/;
 // RFC 9110 makes the scheme name case-insensitive.
 const BEARER_PATTERN = /^Bearer +(\S+) *$/i;
 const REDACTED_PATHS = ['req.headers.authorization'];
+// Fastify's default parameter limit. A longer path part is a router error.
+const MAX_PARAM_LENGTH = 100;
+const ROUTER_ERROR_PATH = '(router error)';
 const PAGE_HEADERS = {
   'content-security-policy': "default-src 'self'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
@@ -256,6 +259,50 @@ function endpointTarget(request: FastifyRequest<{ Params: EndpointParams }>) {
   };
 }
 
+/** True when the router refuses the path: a broken percent code, or a part over the parameter limit. */
+function isRouterErrorPath(path: string): boolean {
+  if (path.split('/').some((part) => part.length > MAX_PARAM_LENGTH)) return true;
+  try {
+    decodeURIComponent(path);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** The Fastify request entry, except that a path the router refuses is never logged (REQ-1204). */
+function requestLogEntry(request: FastifyRequest) {
+  const path = request.url.split('?', 1)[0] ?? '';
+  const version = request.headers['accept-version'];
+  return {
+    method: request.method,
+    url: isRouterErrorPath(path) ? ROUTER_ERROR_PATH : request.url,
+    version: Array.isArray(version) ? version[0] : version,
+    host: request.host,
+    remoteAddress: request.ip,
+    remotePort: request.socket?.remotePort,
+  };
+}
+
+/**
+ * Answers a router error, such as a broken percent code or a path part over the parameter limit.
+ * Fastify sends these to `frameworkErrors` before any route or hook runs, so the handler sets
+ * nosniff itself. No reply or log line holds the raw path (ADR-0032).
+ */
+function sendRouterError(error: FastifyError, request: FastifyRequest, reply: FastifyReply): void {
+  void reply.header('x-content-type-options', 'nosniff');
+  if (error.statusCode === 400) {
+    void reply.code(400).send(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+    return;
+  }
+  if (error.statusCode === 414) {
+    void reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.'));
+    return;
+  }
+  request.log.error({ code: error.code }, 'router error');
+  void reply.code(500).send(errorBody('INTERNAL_ERROR', 'An internal error occurred.'));
+}
+
 function sendPage(reply: FastifyReply, contentType: string, body: string) {
   return reply.headers(PAGE_HEADERS).type(contentType).send(body);
 }
@@ -276,11 +323,11 @@ function withTracing(app: FastifyInstance, declareRoutes: (app: FastifyInstance)
 export function buildApp(options: AppOptions): FastifyInstance {
   const { operatorToken, allowHttp } = options;
   const svix = guarded(options.svix);
+  const logging = { level: 'info', redact: REDACTED_PATHS, serializers: { req: requestLogEntry } };
   const app = Fastify({
-    logger:
-      options.logStream === undefined
-        ? { level: 'info', redact: REDACTED_PATHS }
-        : { level: 'info', stream: options.logStream, redact: REDACTED_PATHS },
+    logger: options.logStream === undefined ? logging : { ...logging, stream: options.logStream },
+    routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
+    frameworkErrors: sendRouterError,
   });
 
   app.setErrorHandler((error: unknown, request, reply) => {
@@ -298,7 +345,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
 
   app.setNotFoundHandler((_request, reply) =>
-    reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.')),
+    reply.code(404).header('x-content-type-options', 'nosniff').send(errorBody('NOT_FOUND', 'The route does not exist.')),
   );
 
   const requireOperator = async (request: FastifyRequest): Promise<void> => {

@@ -118,3 +118,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-core-api-oversized-event (2026-12-24T12:09:16Z)
 - Tests run: REQ-1202: src/core-api/tests/unit/test-req-1202-core-api-oversized-event.test.ts and the full core-api suite, 88 passed (2026-12-24T12:09:16Z)
 - Done: U2-core-api-oversized-event (code, primary, high, 2026-12-24T12:09:16Z)
+- GREEN: U4-portal-framework-errors (2026-12-24T12:09:28Z)
+- Tests run: REQ-1204 (U4): src/partner-portal/tests/unit/test-req-1204-framework-error-envelopes.test.ts and the portal suite, 243 passed (2026-12-24T12:10:07Z)
+- Deviation: U4 adds nosniff to the portal not-found handler, and redacts refused paths in the request log line. (2026-12-24T12:10:07Z)
