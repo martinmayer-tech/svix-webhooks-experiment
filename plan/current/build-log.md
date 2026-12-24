@@ -61,14 +61,30 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-24T11:53:07Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-24T12:05:07Z` |
+| Wall clock | `12` |
+| Wall clock (s) | `720` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Deviation: the receiver and BFF id read routes gain a 400 reply, so a bad URL matches the contract (ADR-0032) (2026-12-24T11:59:30Z)
 - Deviation: the private host check also refuses the shared range 100.64.0.0/10 and localhost names (ADR-0033) (2026-12-24T12:04:38Z)
+- Complete: P1 (2026-12-24T12:05:07Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-24T12:05:07Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
