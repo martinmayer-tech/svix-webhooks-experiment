@@ -110,3 +110,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: a dispatcher router error starts no server span, since Fastify builds its logger with the default factory. (2026-12-24T12:08:04Z)
 - Deviation: the dispatcher request log names the route template, not the raw path, so U8 records the log shape. (2026-12-24T12:08:04Z)
 - Done: U7-dispatcher-framework-errors (code, primary, high, 2026-12-24T12:08:04Z)
+- RED: U4-portal-framework-errors (2026-12-24T12:08:39Z)
+- RED: U2-core-api-oversized-event (2026-12-24T12:08:46Z)
+- GREEN: U6-bff-framework-errors (2026-12-24T12:08:50Z)
+- Tests run: REQ-1204 (U6): src/partner-bff/tests/unit/test-req-1204-framework-error-envelopes.test.ts and the BFF unit suite, 94 passed (2026-12-24T12:08:50Z)

@@ -2,7 +2,7 @@ openapi: 3.1.0
 x-service: partner-bff
 info:
   title: partner-bff
-  version: 0.6.0
+  version: 0.11.0
   description: Reads one partner's receiver with the read token and serves webhook views and a summary for a site.
 servers:
   - url: http://localhost:3400
@@ -66,6 +66,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WebhookView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         '502':
