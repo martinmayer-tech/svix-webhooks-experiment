@@ -79,14 +79,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-24T12:05:07Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-24T12:20:52Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `945` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `8` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - RED: U3-portal-input-limits (2026-12-24T12:06:18Z)
 - RED: U5-receiver-framework-errors (2026-12-24T12:06:33Z)
@@ -128,3 +128,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: U8 leaves src/README.md unchanged, since no purpose line changed in this round (2026-12-24T12:16:41Z)
 - Done: U8-living-docs (docs, primary, medium, 2026-12-24T12:16:41Z)
 - Deviation: U8 also updates docs/api-index.md, outside its Writes column, because docs-check ship flagged it (2026-12-24T12:16:45Z)
+- Tests run: full suite: first run 803 passed, 1 failed. REQ-305 AC-3 measured 2003 ms with 48 stale Svix apps (2026-12-24T12:20:52Z)
+- Tests run: full suite: 804 passed, 0 failed after the agent cleared the stale Svix apps. REQ-305 p95 was 343 ms (2026-12-24T12:20:52Z)
+- Complete: P2 (2026-12-24T12:20:52Z)
