@@ -96,7 +96,7 @@ The north star asks the agent to test everything and explore edge cases for bugs
 
 ### Constraints
 - No database besides Svix's.
-- No contract gains a status or a field.
+- No contract gains a field. The receiver and BFF event read routes gain a 400 status (ADR-0032).
 
 ### Assumptions
 - Every local run that registers a loopback endpoint turns on `PORTAL_ALLOW_HTTP`. Impact if wrong: that run gets 400 on endpoint create, and its suite fails at once.

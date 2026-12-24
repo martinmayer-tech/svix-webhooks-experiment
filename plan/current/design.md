@@ -14,7 +14,7 @@
   - US-003: As a partner, I can use emoji up to each stated length, and the portal refuses a private host.
   - US-004: As a partner developer, I get each service's error envelope for a bad URL or a long path part.
 - Acceptance criteria confirmed: 6 (AC-1 to AC-6 in `feature-brief.md`)
-- Constraints: no database besides Svix's. No contract gains a status or a field.
+- Constraints: no database besides Svix's. No contract gains a field. The receiver and BFF event read routes gain a 400 status (ADR-0032).
 - Integrations: EventBridge `PutEvents` from `core-api`, and the Svix endpoint create from the portal.
 
 ## Architecture Layer
@@ -23,7 +23,7 @@
 - Scalability target: not constrained. The outbox keeps its batch delay and its in-flight limit.
 - Security:
   - Auth: no change.
-  - With `PORTAL_ALLOW_HTTP` off, the portal refuses loopback, private, link-local, and metadata hosts in every IPv4 and IPv6 form that the URL parser accepts. This stops a partner from pointing Svix at an internal address.
+  - With `PORTAL_ALLOW_HTTP` off, the portal refuses internal hosts and `localhost` names in every form the URL parser accepts. ADR-0033 lists the ranges. This stops a partner from pointing Svix at an internal address.
   - Framework error replies stop echoing the raw path and gain `nosniff`.
   - Data class: no change.
 - Data privacy: no change.
@@ -38,7 +38,7 @@
     - S-004: the outbox drops an entry over 262,144 bytes before it batches, and logs it once.
   - `partner-portal`:
     - C2: the partner name and the endpoint description limits count code points.
-    - S-002: `checkUrl` refuses a host in a loopback, private, link-local, or metadata range unless `PORTAL_ALLOW_HTTP` is on.
+    - S-002: `checkUrl` refuses a host in a loopback, private, shared, link-local, or metadata range, or a `localhost` name, unless `PORTAL_ALLOW_HTTP` is on.
     - C3 and C4: a bad URL gets 400 `VALIDATION_ERROR`, and a path part over the limit gets 404 `NOT_FOUND`, in the portal envelope.
   - `partner-receiver` and `partner-bff`, C3 and C4: a bad URL gets 400 `VALIDATION_ERROR`, and a path part over the limit gets 404 `NOT_FOUND`, in each envelope.
   - `webhook-dispatcher`, C3 and C5: a bad URL gets 400 and an unknown path gets 404, in the `core-api` error envelope.
