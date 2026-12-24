@@ -149,3 +149,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1203 (U3-portal-input-limits): refuse NAT64, 6to4, Teredo, and SIIT prefixes whole, per S-001 (2026-12-24T12:26:42Z)
 - Rework: REQ-1203 (U3-portal-input-limits): refuse multicast, reserved, benchmark, documentation ranges and repeated final dots, per S-004 (2026-12-24T12:27:11Z)
 - Rework: REQ-1201 (U1-core-api-page-numbers): check page numbers on HEAD list requests too, per S-003 (2026-12-24T12:27:53Z)
+- Rework: REQ-1204 (U5-receiver-framework-errors): set nosniff on every reply with an onSend hook, per S-006 (2026-12-24T12:29:02Z)
+- Rework: REQ-1204 (U6-bff-framework-errors): set nosniff on every reply with an onSend hook, per S-006 (2026-12-24T12:29:02Z)
+- Rework: REQ-1204 (U4-portal-framework-errors): set nosniff on every reply with an onSend hook, per S-006 (2026-12-24T12:29:02Z)

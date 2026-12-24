@@ -110,3 +110,19 @@ describe('req-1204-framework-error-envelopes: the contract lists the 400 reply',
     });
   });
 });
+
+describe('req-1204-framework-error-envelopes: S-006 every BFF reply carries nosniff', () => {
+  it.each([
+    ['an ordinary 404', '/no-such-route', 404],
+    ['a 400 for a bad limit', '/v1/webhooks?limit=abc', 400],
+    ['a 502 for a receiver fault', '/v1/webhooks', 502],
+    ['a 200 from /health', '/health', 200],
+  ])('sets nosniff on %s', async (_name, url, status) => {
+    const bff = startBff({ BFF_ALLOWED_ORIGIN: ORIGIN });
+    const reply = await bff.app.inject({ method: 'GET', url, headers: { origin: ORIGIN } });
+    expect(reply.statusCode).toBe(status);
+    expect(reply.headers['x-content-type-options']).toBe('nosniff');
+    expect(reply.headers['access-control-allow-origin']).toBe(ORIGIN);
+    expect(reply.headers.vary).toBe('Origin');
+  });
+});

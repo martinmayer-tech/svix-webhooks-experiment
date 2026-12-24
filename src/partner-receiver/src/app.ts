@@ -227,6 +227,12 @@ function createServer(options: AppOptions): FastifyInstance {
     frameworkErrors: sendRouterError,
   });
 
+  // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
+  app.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('x-content-type-options', 'nosniff');
+    return payload;
+  });
+
   // The body is kept as raw text, so the signature covers the exact bytes Svix sent.
   // The built-in JSON parser would hand over a parsed object, so the defaults go first.
   app.removeAllContentTypeParsers();

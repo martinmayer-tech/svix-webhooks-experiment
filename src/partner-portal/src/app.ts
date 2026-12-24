@@ -330,6 +330,12 @@ export function buildApp(options: AppOptions): FastifyInstance {
     frameworkErrors: sendRouterError,
   });
 
+  // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
+  app.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('x-content-type-options', 'nosniff');
+    return payload;
+  });
+
   app.setErrorHandler((error: unknown, request, reply) => {
     if (error instanceof UpstreamError) {
       request.log.error({ operation: error.operation, svixStatus: error.svixStatus }, 'webhook service call failed');

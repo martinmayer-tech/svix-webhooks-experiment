@@ -150,6 +150,12 @@ export function buildApp(options: AppOptions): FastifyInstance {
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     frameworkErrors: routerErrorHandler(settings.allowedOrigin),
   });
+
+  // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
+  app.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('x-content-type-options', 'nosniff');
+    return payload;
+  });
   registerErrorHandlers(app);
   registerCors(app, settings.allowedOrigin);
 

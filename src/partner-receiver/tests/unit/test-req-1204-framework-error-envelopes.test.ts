@@ -84,3 +84,18 @@ describe('req-1204-framework-error-envelopes: receiver router errors', () => {
     expect(route).toContain("'400':\n          $ref: '#/components/responses/BadRequest'");
   });
 });
+
+describe('req-1204-framework-error-envelopes: S-006 every receiver reply carries nosniff', () => {
+  it.each([
+    ['an ordinary 404', '/no-such-route', 'read', 404],
+    ['a 400 for a bad limit', '/v1/events?limit=abc', 'read', 400],
+    ['a 401 with no token', '/v1/events', 'none', 401],
+    ['a 200 from /health', '/health', 'none', 200],
+  ])('sets nosniff on %s', async (_name, url, auth, status) => {
+    const { app, readToken } = newReceiver();
+    const headers = auth === 'read' ? { authorization: `Bearer ${readToken}` } : {};
+    const reply = await app.inject({ method: 'GET', url, headers });
+    expect(reply.statusCode).toBe(status);
+    expect(reply.headers['x-content-type-options']).toBe('nosniff');
+  });
+});

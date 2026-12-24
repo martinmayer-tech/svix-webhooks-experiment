@@ -113,3 +113,25 @@ describe('req-1204-framework-error-envelopes: the existing hooks and headers sti
     expect(reply.headers['x-content-type-options']).toBe('nosniff');
   });
 });
+
+describe('req-1204-framework-error-envelopes: S-006 every portal reply carries nosniff', () => {
+  it.each([
+    ['an ordinary 404', 'GET', '/no-such-route', true, undefined, 404],
+    ['a 400 for a bad name', 'POST', '/v1/partners', true, { name: '' }, 400],
+    ['a 401 with no token', 'GET', '/v1/partners', false, undefined, 401],
+    ['a 200 from /health', 'GET', '/health', false, undefined, 200],
+  ] as const)('sets nosniff on %s', async (_name, method, url, auth, payload, status) => {
+    const portal = startPortal();
+    const headers = auth ? { authorization: `Bearer ${OPERATOR_TOKEN}` } : {};
+    const reply = await portal.app.inject({ method, url, headers, ...(payload === undefined ? {} : { payload }) });
+    expect(reply.statusCode).toBe(status);
+    expect(reply.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('keeps the page headers on the portal page', async () => {
+    const reply = await startPortal().app.inject({ method: 'GET', url: '/' });
+    expect(reply.statusCode).toBe(200);
+    expect(reply.headers['content-security-policy']).toBe("default-src 'self'; frame-ancestors 'none'");
+    expect(reply.headers['x-content-type-options']).toBe('nosniff');
+  });
+});
