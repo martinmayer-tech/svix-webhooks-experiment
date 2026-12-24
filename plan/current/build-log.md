@@ -71,3 +71,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Deviation: the receiver and BFF id read routes gain a 400 reply, so a bad URL matches the contract (ADR-0032) (2026-12-24T11:59:30Z)
+- Deviation: the private host check also refuses the shared range 100.64.0.0/10 and localhost names (ADR-0033) (2026-12-24T12:04:38Z)
