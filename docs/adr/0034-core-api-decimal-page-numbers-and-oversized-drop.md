@@ -1,7 +1,7 @@
 ---
 title: "ADR 0034: core-api reads page numbers as decimal digits and drops an oversized event at once"
 summary: "core-api checks the raw limit and offset text before the schema check, so only decimal digits pass. The outbox drops an event whose entry passes 262,144 bytes when it arrives, with one error line."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.11.0"
 ---

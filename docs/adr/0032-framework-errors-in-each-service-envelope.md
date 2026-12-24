@@ -1,7 +1,7 @@
 ---
 title: "ADR 0032: framework errors in each service envelope, and the dispatcher adopts the core-api envelope"
 summary: "The portal, the receiver, and the BFF map router errors to their own envelope: 400 for a bad URL and 404 for a long path part. The dispatcher answers in the core-api envelope. Two id read routes gain a 400 reply."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.11.0"
 ---

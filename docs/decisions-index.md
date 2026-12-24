@@ -37,9 +37,9 @@
 | [ADR-0029](adr/0029-end-to-end-test-workspace.md) | A test-only end-to-end workspace that starts every service as a child process | accepted |
 | [ADR-0030](adr/0030-core-api-fits-odd-input-to-its-contract.md) | core-api fits odd input to its contract at the boundary | accepted |
 | [ADR-0031](adr/0031-receiver-id-check-and-bff-cursor-rule.md) | Receiver id check after the signature, and the BFF cursor rule | accepted |
-| [ADR-0032](adr/0032-framework-errors-in-each-service-envelope.md) | Framework errors in each service envelope, and the dispatcher adopts the core-api envelope | proposed |
-| [ADR-0033](adr/0033-portal-private-host-check.md) | The portal refuses private endpoint hosts unless PORTAL_ALLOW_HTTP is on | proposed |
-| [ADR-0034](adr/0034-core-api-decimal-page-numbers-and-oversized-drop.md) | core-api reads page numbers as decimal digits and drops an oversized event at once | proposed |
+| [ADR-0032](adr/0032-framework-errors-in-each-service-envelope.md) | Framework errors in each service envelope, and the dispatcher adopts the core-api envelope | accepted |
+| [ADR-0033](adr/0033-portal-private-host-check.md) | The portal refuses private endpoint hosts unless PORTAL_ALLOW_HTTP is on | accepted |
+| [ADR-0034](adr/0034-core-api-decimal-page-numbers-and-oversized-drop.md) | core-api reads page numbers as decimal digits and drops an oversized event at once | accepted |
 
 ## Status key
 

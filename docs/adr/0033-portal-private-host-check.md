@@ -1,7 +1,7 @@
 ---
 title: "ADR 0033: the portal refuses private endpoint hosts unless PORTAL_ALLOW_HTTP is on"
 summary: "With PORTAL_ALLOW_HTTP off, the portal refuses an endpoint URL whose parsed host is loopback, private, shared, link-local, or a localhost name. The switch that opens http also opens these hosts for local runs."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.11.0"
 ---
