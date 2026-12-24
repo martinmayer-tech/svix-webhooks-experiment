@@ -6,19 +6,27 @@ The design names the auth headers for redaction. The receiver also redacts `svix
 
 ## A request log line holds the method and the route only
 
-The default Fastify request entry holds the `Host` header, the client address, and the query string. A custom `serializers.req` function cuts it to the method and the route pattern, such as `/v1/events/:id`. A stored event line adds the `svix-id` and the event type. With tracing on, each request line also holds `trace_id` and `span_id`. No line holds a header value, a secret, a token, or a body.
+The default Fastify request entry holds the `Host` header, the client address, and the query string. A custom `serializers.req` function cuts it to the method and the route pattern, such as `/v1/events/:id`. An unmatched request logs its path. A path that the router refuses logs `(router error)` in its place (REQ-1204). A stored event line adds the `svix-id` and the event type. With tracing on, each request line also holds `trace_id` and `span_id`. No line holds a header value, a secret, a token, or a body.
 
 ## An unknown or malformed event id gets 404
 
-`GET /v1/events/{id}` answers 404 for any id that no stored event has. That includes an id outside the contract pattern. The route has no 400 reply, so a malformed id tells a caller nothing more than an unknown one. The route tests the id against `^[A-Za-z0-9_-]{1,128}$` before the store read (ADR-0031).
+`GET /v1/events/{id}` answers 404 for any id that no stored event has. That includes an id outside the contract pattern. A malformed id tells a caller nothing more than an unknown one. The route lists 400 only for a path with a broken percent code, which the router refuses (ADR-0032). The route tests the id against `^[A-Za-z0-9_-]{1,128}$` before the store read (ADR-0031).
 
 ## A delivery with an off-pattern svix-id gets 400
 
-`POST /webhooks` answers 400 for a signed delivery whose `svix-id` breaks the pattern. The read route answers 404 for the same id. The two replies differ because the read contract lists only 404. An unsigned delivery still gets the fixed 401, whatever its `svix-id`. The reply and the log never hold the raw id.
+`POST /webhooks` answers 400 for a signed delivery whose `svix-id` breaks the pattern. The read route answers 404 for the same id. The two replies differ because the read contract keeps 404 for a malformed id. An unsigned delivery still gets the fixed 401, whatever its `svix-id`. The reply and the log never hold the raw id.
 
 ## The path id limit is 1024 characters
 
-Fastify sets `maxParamLength` to 100 by default. With that default, a longer path id gets 414 before any route code runs. The receiver raises the limit to 1024 through `routerOptions`, since the top-level option fires the FSTDEP022 warning in Fastify 5. So an id over 128 characters reaches the pattern check and gets 404. A path id over 1024 characters still gets 414 from Fastify.
+Fastify sets `maxParamLength` to 100 by default. With that default, a longer path id gets 414 before any route code runs. The receiver raises the limit to 1024 through `routerOptions`, since the top-level option fires the FSTDEP022 warning in Fastify 5. So an id over 128 characters reaches the pattern check and gets 404. A path part over 1024 characters gets 414 from the router, and the router error handler maps it to 404 (ADR-0032).
+
+## Router errors skip the error handler
+
+Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 1024 characters. These go to the `frameworkErrors` option before any route or hook runs. `sendRouterError` in `src/app.ts` maps them to 400 and 404 in the receiver envelope, and sets `nosniff` itself (ADR-0032).
+
+## Only router error replies carry nosniff
+
+The router error handler sets `X-Content-Type-Options: nosniff`. The other receiver replies carry no `nosniff` header. That is a known gap for the backlog.
 
 ## Each list reply counts the whole store
 

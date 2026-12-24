@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000047-test-round-1"
-version: "0.10.0"
+feature: "0000048-test-round-2"
+version: "0.11.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -17,6 +17,7 @@ responsibilities:
   - "Keep at most RECEIVER_MAX_EVENTS events in memory, and drop the oldest first (ADR-0021)"
   - "Serve stored events newest first, with paging, a type filter, and whole-store stats, behind the read token (ADR-0021)"
   - "Serve the contract and GET /health"
+  - "Answer each router error in the error envelope with nosniff: 400 for a bad URL, 404 for a path part over 1024 characters (ADR-0032, REQ-1204)"
   - "Read the settings, and stop the start on a bad value"
   - "Start tracing as partner-receiver from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request, with event.id, event.type, and svix.message.id on a stored delivery, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
@@ -92,19 +93,22 @@ risk:
     - "0000023 R-007 a body parser changes the bytes before Webhook.verify reads them"
     - "0000023 R-008 a cap eviction drops a svix-id, so a late retry lands again"
     - "0000023 R-009 a receiver restart empties the store"
+    - "0000048 R-007 a router error reply or log line echoes the raw path"
+    - "0000048 R-011 the read contract gains a 400 reply against the brief"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 125
+    unit: 129
     integration: 0
     e2e: 5
   techDebt: []
   quirks:
     - "The receiver also redacts svix-signature and svix-timestamp in logs (docs/quirks.md)"
-    - "An unknown or malformed event id gets 404, and the read route has no 400 (docs/quirks.md)"
+    - "An unknown or malformed event id gets 404. The read route lists 400 only for a bad URL (ADR-0032, docs/quirks.md)"
     - "A signed delivery with an off-pattern svix-id gets 400, but a read with that id gets 404 (ADR-0031, docs/quirks.md)"
-    - "maxParamLength is 1024, so a path id over 128 characters gets 404, not 414 (docs/quirks.md)"
-    - "A request log line holds only the method and the route (docs/quirks.md)"
+    - "maxParamLength is 1024, so a path id over 128 characters gets 404, and a path part over 1024 gets 404 from the router error handler (docs/quirks.md)"
+    - "A request log line holds only the method and the route, and names a refused path as (router error) (REQ-1204, docs/quirks.md)"
+    - "Only router error replies carry nosniff. Other replies carry none, a known gap (docs/quirks.md)"
     - "Each list reply carries stats over the whole store, whatever the filter (ADR-0021, docs/quirks.md)"
     - "Svix in a Compose container reaches the receiver only with HOST=0.0.0.0 (docs/quirks.md)"
     - "A repeat delivery span carries no event attributes (docs/quirks.md)"
@@ -113,10 +117,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
+  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
-  updatedAt: "2026-12-21T04:30:00Z"
+  updatedAt: "2026-12-24T12:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

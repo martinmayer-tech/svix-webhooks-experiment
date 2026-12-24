@@ -9,7 +9,7 @@ The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `
 | `getHealth` | `GET /health` | anyone | 200 `{ "status": "ok" }` |
 | `getContract` | `GET /openapi.yaml` | anyone | 200 with this contract |
 | `listWebhooks` | `GET /v1/webhooks` | a site | 200 with `data` and `nextCursor`. Views come newest first |
-| `getWebhook` | `GET /v1/webhooks/{id}` | a site | 200 with one view, or 404 |
+| `getWebhook` | `GET /v1/webhooks/{id}` | a site | 200 with one view, 400 for a bad URL, or 404 |
 | `getSummary` | `GET /v1/summary` | a site | 200 with `total`, `byEventType`, and `lastReceivedAt` |
 
 Every route is a `GET`. Each one makes at most one receiver call.
@@ -41,7 +41,7 @@ A view holds the stored event fields `id`, `eventId`, `eventType`, `occurredAt`,
 
 ## CORS
 
-`BFF_ALLOWED_ORIGIN` names one origin. A request from that origin gets `Access-Control-Allow-Origin` with it. Every reply then also carries `Vary: Origin`. Unset, the BFF sends neither header.
+`BFF_ALLOWED_ORIGIN` names one origin. A request from that origin gets `Access-Control-Allow-Origin` with it. Every reply then also carries `Vary: Origin`. Unset, the BFF sends neither header. A router error reply carries the same CORS headers as any other reply.
 
 ## Errors
 
@@ -49,12 +49,25 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a list call also gives 400, with no `details` |
-| 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, or the route does not exist |
+| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a list call also gives 400, with no `details`. So does a path with a broken percent code |
+| 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, the route does not exist, or a path part is over 1024 characters |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
 | 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. A receiver 400 on a read call also gives 502. The reply carries one fixed message |
 
 A 502 logs one error line, `receiver call failed`, with the operation name and a fixed reason. The line holds no receiver text, URL, or token.
+
+## Router errors
+
+Fastify's router refuses some paths before any route or hook runs. So these replies also come before any receiver call (ADR-0032, REQ-1204):
+
+- A path with a broken percent code gets 400 `VALIDATION_ERROR` "The request cannot be read.".
+- A path part over 1024 characters gets 404 `NOT_FOUND` "The route does not exist.". Fastify raises 414 there, and the BFF maps it to 404.
+- Any other router error gets 500 `INTERNAL_ERROR`. The log line names the error code only.
+- Each of these replies carries `X-Content-Type-Options: nosniff`.
+- Each of these replies carries `Vary: Origin` and the allowed origin, as other replies do.
+- No reply holds the raw path. The request log line names a refused path as `(router error)`.
+
+Other replies carry no `nosniff` header. That is a known gap for the backlog.
 
 ## Settings
 
