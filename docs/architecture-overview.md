@@ -47,9 +47,9 @@ flowchart LR
     K -->|awsxray, Mac only| X[AWS X-Ray and CloudWatch]
 ```
 
-`core-api` puts each event in an in-memory outbox and replies without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, and a consumer drops a repeat by `Detail.id`. With the default publisher `none`, `core-api` discards each event and calls no AWS service.
+`core-api` puts each event in an in-memory outbox and replies without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, and a consumer drops a repeat by `Detail.id`. The default publisher `none` discards each event.
 
-An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It creates one message per event in each Svix application, with at most 8 calls in flight. It deletes an invalid body at once. It deletes a valid message only after every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix.
+An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It creates one message per event in each Svix application, with at most 8 calls in flight. It deletes an invalid body at once, and a valid one only after every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix.
 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. For an endpoint with auth, the portal creates it disabled, writes the auth header, then enables it. Svix sends the header with each delivery.
 
@@ -58,6 +58,8 @@ Each partner runs one receiver and one BFF (ADR-0020). The receiver checks, in o
 The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json`, then calls it across origins with no credentials. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy limits the page to the site and that BFF origin.
 
 Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to a collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). Svix carries no trace header, so `event.id` joins the delivery trace to the first. Only the Mac guide exports to AWS (ADR-0028).
+
+Every service error uses the `core-api` envelope (ADR-0032).
 
 The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts the chain as child processes and drives the pages in Chromium.
 
