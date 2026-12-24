@@ -137,14 +137,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-24T12:20:56Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-24T12:34:21Z` |
+| Wall clock | `13` |
+| Wall clock (s) | `805` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - Rework: REQ-1203 (U3-portal-input-limits): refuse NAT64, 6to4, Teredo, and SIIT prefixes whole, per S-001 (2026-12-24T12:26:42Z)
 - Rework: REQ-1203 (U3-portal-input-limits): refuse multicast, reserved, benchmark, documentation ranges and repeated final dots, per S-004 (2026-12-24T12:27:11Z)
@@ -152,3 +152,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1204 (U5-receiver-framework-errors): set nosniff on every reply with an onSend hook, per S-006 (2026-12-24T12:29:02Z)
 - Rework: REQ-1204 (U6-bff-framework-errors): set nosniff on every reply with an onSend hook, per S-006 (2026-12-24T12:29:02Z)
 - Rework: REQ-1204 (U4-portal-framework-errors): set nosniff on every reply with an onSend hook, per S-006 (2026-12-24T12:29:02Z)
+- Docs edit pass: a fresh subagent made 5 edits in 5 docs over 2 cycles, and prose-check exit 0 (2026-12-24T12:34:21Z)
+- Security review: a subagent found no Critical or High finding. P3 fixed S-001, S-003, S-004, and S-006. Backlog 0000053 holds the rest (2026-12-24T12:34:21Z)
+- Verification: every criterion verified by execution through the round 2 probe scripts (2026-12-24T12:34:21Z)
+- Tests run: full suite: 851 passed, 0 failed (2026-12-24T12:34:21Z)
+- Complete: P3 (2026-12-24T12:34:21Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-24T12:34:21Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
