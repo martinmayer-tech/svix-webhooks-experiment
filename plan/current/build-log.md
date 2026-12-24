@@ -114,3 +114,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2-core-api-oversized-event (2026-12-24T12:08:46Z)
 - GREEN: U6-bff-framework-errors (2026-12-24T12:08:50Z)
 - Tests run: REQ-1204 (U6): src/partner-bff/tests/unit/test-req-1204-framework-error-envelopes.test.ts and the BFF unit suite, 94 passed (2026-12-24T12:08:50Z)
+- Done: U6-bff-framework-errors (code, primary, high, 2026-12-24T12:08:54Z)
+- GREEN: U2-core-api-oversized-event (2026-12-24T12:09:16Z)
+- Tests run: REQ-1202: src/core-api/tests/unit/test-req-1202-core-api-oversized-event.test.ts and the full core-api suite, 88 passed (2026-12-24T12:09:16Z)
+- Done: U2-core-api-oversized-event (code, primary, high, 2026-12-24T12:09:16Z)
