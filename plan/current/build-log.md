@@ -127,3 +127,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: U8: docs-check ship and check pass (2026-12-24T12:16:41Z)
 - Deviation: U8 leaves src/README.md unchanged, since no purpose line changed in this round (2026-12-24T12:16:41Z)
 - Done: U8-living-docs (docs, primary, medium, 2026-12-24T12:16:41Z)
+- Deviation: U8 also updates docs/api-index.md, outside its Writes column, because docs-check ship flagged it (2026-12-24T12:16:45Z)
