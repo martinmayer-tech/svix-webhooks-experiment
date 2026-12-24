@@ -7,6 +7,13 @@ const PRIVATE_IPV4: readonly (readonly [number, number])[] = [
   [0xa9fe0000, 16], // 169.254.0.0/16
   [0xac100000, 12], // 172.16.0.0/12
   [0xc0a80000, 16], // 192.168.0.0/16
+  [0xc0000000, 24], // 192.0.0.0/24
+  [0xc0000200, 24], // 192.0.2.0/24
+  [0xc6120000, 15], // 198.18.0.0/15
+  [0xc6336400, 24], // 198.51.100.0/24
+  [0xcb007100, 24], // 203.0.113.0/24
+  [0xe0000000, 4], // 224.0.0.0/4
+  [0xf0000000, 4], // 240.0.0.0/4, which holds 255.255.255.255
 ];
 
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
@@ -68,13 +75,16 @@ function isPrivateIpv6(groups: number[]): boolean {
   if (startsWith(groups, [0x64, 0xff9b, 1])) return true; // 64:ff9b:1::/48 (local NAT64)
   if (first === 0x2002) return true; // 2002::/16 (6to4)
   if (startsWith(groups, [0x2001, 0])) return true; // 2001::/32 (Teredo)
+  if (startsWith(groups, [0x100, 0, 0, 0])) return true; // 100::/64
   if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7
-  return (first & 0xffc0) === 0xfe80; // fe80::/10
+  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10
+  if ((first & 0xffc0) === 0xfec0) return true; // fec0::/10
+  return (first & 0xff00) === 0xff00; // ff00::/8
 }
 
 /**
- * True when `hostname` (as `URL.hostname` gives it) names a loopback, private, shared, or
- * link-local address, or a localhost name. It does no DNS lookup.
+ * True when `hostname` (as `URL.hostname` gives it) names a loopback, private, shared,
+ * link-local, multicast, reserved, or documentation address, or a localhost name. It does no DNS lookup.
  */
 export function isPrivateHost(hostname: string): boolean {
   let host = hostname.toLowerCase();
@@ -82,7 +92,7 @@ export function isPrivateHost(hostname: string): boolean {
     const groups = ipv6Groups(host.slice(1, -1));
     return groups !== undefined && isPrivateIpv6(groups);
   }
-  if (host.endsWith('.')) host = host.slice(0, -1);
+  while (host.endsWith('.')) host = host.slice(0, -1);
   if (host === 'localhost' || host.endsWith('.localhost')) return true;
   const value = ipv4Value(host);
   return value !== undefined && isPrivateIpv4(value);

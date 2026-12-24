@@ -131,7 +131,6 @@ describe('req-1203-portal-input-limits: private hosts', () => {
     '172.15.0.1',
     '192.169.0.1',
     '[2001:db8::1]',
-    '[fec0::1]',
     '[::1:0:0:1]',
     '[::ffff:808:808]',
     'hooks.example',
@@ -153,4 +152,33 @@ describe('req-1203-portal-input-limits: private hosts', () => {
   ])('S-001: an IPv6 translation form %s is private', (host) => {
     expect(isPrivateHost(host)).toBe(true);
   });
+
+  it.each([
+    '224.0.0.1',
+    '239.255.255.255',
+    '240.0.0.1',
+    '255.255.255.255',
+    '198.18.0.1',
+    '198.19.255.255',
+    '192.0.0.8',
+    '192.0.2.1',
+    '198.51.100.7',
+    '203.0.113.9',
+    '[fec0::1]',
+    '[feff::1]',
+    '[ff02::1]',
+    '[100::1]',
+    'localhost..',
+    'a.localhost...',
+    '127.0.0.1..',
+  ])('S-004: a special-purpose host %s is private', (host) => {
+    expect(isPrivateHost(host)).toBe(true);
+  });
+
+  it.each(['198.17.255.255', '198.20.0.1', '192.0.1.1', '223.255.255.255', '[100:0:0:1::]', '[2003::1]', '[64:ff9b:2::1]'])(
+    'S-001 and S-004: the edge host %s stays public',
+    (host) => {
+      expect(isPrivateHost(host)).toBe(false);
+    },
+  );
 });
