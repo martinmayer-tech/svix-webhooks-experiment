@@ -88,3 +88,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U5-bff-raw-errors (2026-12-25T09:27:38Z)
+- RED: U1-core-api-input-and-settings (2026-12-25T09:27:41Z)
+- RED: U3-portal-bounded-svix (2026-12-25T09:27:49Z)
+- GREEN: U5-bff-raw-errors (2026-12-25T09:27:58Z)
+- RED: U6-receiver-raw-errors (2026-12-25T09:28:02Z)
+- GREEN: U3-portal-bounded-svix (2026-12-25T09:28:05Z)
+- GREEN: U1-core-api-input-and-settings (2026-12-25T09:28:20Z)
+- Tests run: REQ-1405: src/partner-bff/tests/unit/test-req-1405-raw-http-errors.test.ts, full BFF suite 114 passed (2026-12-25T09:28:24Z)
+- Deviation: U5 answers a missing Host in an onRequest hook, since Node answers it before clientError fires (2026-12-25T09:28:24Z)
+- Done: U5-bff-raw-errors (code, primary, high, 2026-12-25T09:28:24Z)
