@@ -37,7 +37,7 @@ Svix v1.105.0 also refuses 11 API key header names that the portal accepts. The 
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Keep headers first and restore the old headers on failure | The design named it | The portal never holds the old secret values (ADR-0018) | It cannot be built without storing secrets |
+| Keep headers first and restore the old headers on failure | The design named it | The portal never holds the old secret values (ADR-0018) | The portal would have to store secrets |
 | Disable the endpoint after a failed auth change | Svix sends nothing wrong | The partner loses deliveries until a new change succeeds | A failed change should leave the old auth working |
 | Create the application with a known `uid` and write the hash in one call | One call, no undo | The token embeds the Svix id, so the id must exist first | It changes the token shape for every partner |
 | Hide a partner with a pending hash from the list | A leftover never shows | A leftover still exists in Svix, and a retry still duplicates it | The delete removes the cause |
@@ -56,7 +56,7 @@ Svix v1.105.0 also refuses 11 API key header names that the portal accepts. The 
 - A partner learns of a refused header name with 400 and a field name.
 
 **Negative:**
-- An auth change makes three Svix calls when the header write fails.
+- An auth change makes three Svix writes when the header write fails.
 - A metadata undo that also fails leaves the view on the new type while Svix sends the old header. The log line names the step.
 
 **Risks:**
