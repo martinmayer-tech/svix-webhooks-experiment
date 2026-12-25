@@ -1,7 +1,7 @@
 ---
 title: "ADR 0040: core-api body charset and settings rules"
 summary: "core-api decodes JSON bodies with a fatal UTF-8 decoder and accepts only a UTF-8 charset. It answers 404 for an unknown route before the body parser, and reads PORT and HOST by the rules of the other services."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.13.0"
 ---

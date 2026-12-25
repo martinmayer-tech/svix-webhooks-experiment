@@ -1,7 +1,7 @@
 ---
 title: "ADR 0039: raw HTTP client errors in each service envelope"
 summary: "The site, the BFF, and the receiver pass a Fastify clientErrorHandler. Malformed raw HTTP gets 400 VALIDATION_ERROR in the service envelope, with nosniff, Connection close, and no echo."
-status: "proposed"
+status: "accepted"
 component: "partner-site"
 version: "0.13.0"
 ---

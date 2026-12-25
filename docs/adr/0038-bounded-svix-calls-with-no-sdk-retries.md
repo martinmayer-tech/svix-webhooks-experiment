@@ -1,7 +1,7 @@
 ---
 title: "ADR 0038: bounded Svix calls with no SDK retries"
 summary: "The dispatcher and the portal build their Svix clients with numRetries 0 and a 5 s requestTimeout. A hung Svix call then fails within 6 s. SQS redelivery and the partner's own retry replace the SDK retries."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.13.0"
 ---
