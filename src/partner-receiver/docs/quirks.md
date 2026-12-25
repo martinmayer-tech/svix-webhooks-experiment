@@ -22,7 +22,7 @@ The SDK reads `svix-timestamp` with `parseInt`, so it accepts signed text such a
 
 ## The receiver checks the secret body at start
 
-A `whsec_` secret with a body that is not base64 once passed the start and failed at the first delivery. `loadSettings` now builds the SDK `Webhook` in a `try` block, so the same decoder that verifies a delivery checks the secret at start. A refusal throws a fixed message. The SDK message can echo part of the secret, so the receiver drops it (ADR-0037).
+A `whsec_` prefix check alone passes a body that is not base64. `buildApp` then fails with the SDK message. `loadSettings` builds the SDK `Webhook` in a `try` block, so the decoder that verifies a delivery checks the secret first. A refusal throws a fixed message. The SDK message can echo part of the secret, so the receiver drops it (ADR-0037).
 
 ## The path id limit is 1024 characters
 
