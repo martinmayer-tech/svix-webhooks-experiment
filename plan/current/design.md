@@ -45,9 +45,9 @@
   - `partner-portal`: the Svix client makes one try with a 5 s limit.
   - `partner-site`:
     - C1: a list or summary reply counts only while its own request is the latest.
-    - C2: an error state cancels any open detail request.
-    - C3: a client error handler answers in the site envelope with `nosniff`.
-  - `partner-bff` and `partner-receiver`: a client error handler answers in each envelope with `nosniff`.
+    - C2: an error state cancels every open summary, list, and detail request.
+    - C3: a client error handler answers 400 in the site envelope with `nosniff`. An oversized header gets 400, not 431.
+  - `partner-bff` and `partner-receiver`: a client error handler answers 400 in each envelope with `nosniff`.
 - Tests: one failing Vitest test per bug, written before the fix. C3 tests send raw bytes over a socket.
 - Dependency order: none between components. Each fix is local.
 - Data ownership: no change.
@@ -59,10 +59,8 @@
 - src/partner-site/
 - src/partner-bff/
 - src/partner-receiver/
-- src/README.md
 - docs/
 - product.yml
-- package-lock.json
 
 ## Scope
 - In: the nine fixes, the portal Svix time limit, a failing test for each, and the docs that describe the changed behaviour.
@@ -70,7 +68,7 @@
 - Deferred: nothing deferred.
 
 ## Assumptions
-- The Svix SDK takes a retry count of zero. Impact if wrong: the services wrap each call in their own time limit.
+- The Svix SDK takes a retry count of zero. P1 read SDK 2.11.2 and found `numRetries: 0` (ADR-0038). Impact if wrong: the services wrap each call in their own time limit.
 - SQS redelivery replaces the SDK retries. Impact if wrong: a brief Svix fault delays a delivery by one visibility timeout.
 
 ## Risks
