@@ -13,15 +13,15 @@
 | GET | /openapi.yaml | partner-portal | The served contract | none |
 | GET | / | partner-portal | The portal page | none |
 | GET | /app.js | partner-portal | The portal page script | none |
-| POST | /v1/partners | partner-portal | Create a partner and return its one-time token | operator token |
+| POST | /v1/partners | partner-portal | Create a partner and return its one-time token. A failed token write deletes that application | operator token |
 | GET | /v1/partners | partner-portal | List partners with no token | operator token |
 | POST | /v1/partners/{partnerId}/token | partner-portal | Reissue a partner token | operator token |
-| GET | /v1/event-types | partner-portal | List the 11 event type names | partner token |
+| GET | /v1/event-types | partner-portal | List the 11 event type names. A Svix fault gets 502 | partner token |
 | POST | /v1/endpoints | partner-portal | Register an endpoint with None, Bearer, API key, or Basic auth. The portal stores the normalised URL and refuses a private host | partner token |
 | GET | /v1/endpoints | partner-portal | List the partner's endpoints | partner token |
 | GET | /v1/endpoints/{endpointId} | partner-portal | Read an endpoint | partner token |
 | DELETE | /v1/endpoints/{endpointId} | partner-portal | Delete an endpoint | partner token |
-| PUT | /v1/endpoints/{endpointId}/auth | partner-portal | Replace the auth of an endpoint | partner token |
+| PUT | /v1/endpoints/{endpointId}/auth | partner-portal | Replace the auth of an endpoint. A failed header write restores the old metadata | partner token |
 | GET | /v1/endpoints/{endpointId}/secret | partner-portal | Read the Svix signing secret | partner token |
 | GET | /health | partner-receiver | Liveness check. Returns `{ "status": "ok" }` on port 3300 | none |
 | GET | /openapi.yaml | partner-receiver | The served contract | none |
@@ -32,7 +32,7 @@
 | GET | /openapi.yaml | partner-bff | The served contract | none |
 | GET | /v1/webhooks | partner-bff | List webhook views newest first | none, loopback only |
 | GET | /v1/webhooks/{id} | partner-bff | Read one webhook view. A bad URL gets 400 | none, loopback only |
-| GET | /v1/summary | partner-bff | Count stored events per event type, with `lastReceivedAt` | none, loopback only |
+| GET | /v1/summary | partner-bff | Count stored events per event type, with `lastReceivedAt`. A receiver 400 gets 502 | none, loopback only |
 | GET | /health | partner-site | Liveness check. Returns `{ "status": "ok" }` on port 3500 | none |
 | GET | /openapi.yaml | partner-site | The served contract | none |
 | GET | / | partner-site | The partner page, with the page policy | none, loopback only |
