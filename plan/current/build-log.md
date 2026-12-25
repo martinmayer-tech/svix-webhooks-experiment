@@ -35,3 +35,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: 770 unit and 81 system tests passed in a clean clone, exit 0 (2026-12-25T02:13:31Z)
