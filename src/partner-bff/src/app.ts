@@ -166,7 +166,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
     app.get('/v1/webhooks', async (request) => {
       const query = parseListQuery(request.query);
-      const list = await receiver.listEvents('listWebhooks', query);
+      const list = await receiver.listEvents('listWebhooks', query, true);
       return {
         data: list.data.map((event) => toWebhookView('listWebhooks', event)),
         nextCursor: list.nextCursor,
@@ -183,7 +183,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     });
 
     app.get('/v1/summary', async () => {
-      const list = await receiver.listEvents('getSummary', new URLSearchParams({ limit: '1' }));
+      const list = await receiver.listEvents('getSummary', new URLSearchParams({ limit: '1' }), false);
       return {
         total: list.stats.total,
         byEventType: list.stats.byEventType,

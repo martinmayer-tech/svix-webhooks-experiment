@@ -88,3 +88,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U4-bff-settings-and-summary (2026-12-25T02:33:01Z)
+- RED: U3-receiver-input-checks (2026-12-25T02:33:38Z)
+- GREEN: U4-bff-settings-and-summary (2026-12-25T02:33:48Z)
+- Tests run: REQ-1304: src/partner-bff/tests/unit/test-req-1304-bff-settings-and-summary.test.ts (2026-12-25T02:33:48Z)
+- Done: U4-bff-settings-and-summary (code, primary, high, 2026-12-25T02:33:48Z)

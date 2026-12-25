@@ -25,15 +25,17 @@ function required(env: Env, name: string): string {
 }
 
 // Errors name the variable only. They never echo a value, so a token cannot leak through one.
+// A user part is refused too (ADR-0037): every receiver call would fail with it.
 function absoluteHttpUrl(name: string, value: string): string {
-  let protocol: string | undefined;
+  let parsed: URL | undefined;
   try {
-    protocol = new URL(value).protocol;
+    parsed = new URL(value);
   } catch {
-    protocol = undefined;
+    parsed = undefined;
   }
-  if (protocol !== 'http:' && protocol !== 'https:') {
-    throw new Error(`${name} must be an absolute http or https URL.`);
+  const httpScheme = parsed?.protocol === 'http:' || parsed?.protocol === 'https:';
+  if (parsed === undefined || !httpScheme || parsed.username !== '' || parsed.password !== '') {
+    throw new Error(`${name} must be an absolute http or https URL with no user part.`);
   }
   return value;
 }
