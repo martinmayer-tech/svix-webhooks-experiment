@@ -104,3 +104,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-core-api-event-outbox (2026-12-25T02:35:42Z)
 - Tests run: REQ-1301: src/core-api/tests/unit/test-req-1301-core-api-event-outbox.test.ts, full core-api Vitest suite, nfr-201 and req-201 Playwright specs (2026-12-25T02:35:42Z)
 - Done: U1-core-api-event-outbox (code, primary, high, 2026-12-25T02:35:42Z)
+- RED: U5-living-docs (2026-12-25T02:36:30Z)
