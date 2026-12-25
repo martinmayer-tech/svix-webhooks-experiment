@@ -1,7 +1,7 @@
 ---
 title: "ADR 0035: core-api event order and event time"
 summary: "The outbox keeps write order in its queue only. A retried entry may reach EventBridge after later entries. Each event carries its record's write time, and a timed-out close counts the batch in flight."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.12.0"
 ---

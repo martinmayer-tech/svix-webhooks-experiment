@@ -1,7 +1,7 @@
 ---
 title: "ADR 0037: receiver secret and timestamp checks, and the BFF URL and summary rules"
 summary: "The receiver decodes its signing secret at start-up and checks the svix-timestamp pattern after the signature. The BFF refuses a receiver URL with a user part and maps a summary 400 from the receiver to 502."
-status: "proposed"
+status: "accepted"
 component: "partner-receiver"
 version: "0.12.0"
 ---

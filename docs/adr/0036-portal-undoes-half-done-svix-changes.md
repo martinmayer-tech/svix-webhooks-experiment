@@ -1,7 +1,7 @@
 ---
 title: "ADR 0036: the portal undoes half-done Svix changes and refuses the header names Svix refuses"
 summary: "An auth change writes the metadata first and puts it back if the header write fails. A failed onboarding deletes the new Svix application. The header check gains the names Svix v1.105.0 refuses."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.12.0"
 ---
