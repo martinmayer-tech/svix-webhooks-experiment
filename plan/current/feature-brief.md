@@ -39,7 +39,7 @@ The north star asks the agent to test everything and explore edge cases for bugs
 | `core-api` | microservice | existing | Refuses non-UTF-8 bodies, answers 404 for unknown routes, and checks `PORT` and `HOST` |
 | `webhook-dispatcher` | microservice | existing | Bounds each Svix call to 5 s, answers 404 for unknown routes, and survives any receive error |
 | `partner-portal` | microservice | existing | Bounds each Svix call to 5 s |
-| `partner-site` | microservice | existing | Drops late list and detail replies, and answers raw HTTP errors in its envelope |
+| `partner-site` | microservice | existing | Drops late replies, cancels open requests on an error, and answers raw HTTP errors with 400 in its envelope |
 | `partner-bff` | microservice | existing | Answers raw HTTP errors in its envelope |
 | `partner-receiver` | microservice | existing | Answers raw HTTP errors in its envelope |
 
@@ -122,8 +122,8 @@ The north star asks the agent to test everything and explore edge cases for bugs
 - [ ] AC-2: `core-api` binds to 127.0.0.1 for an empty `HOST`, and refuses a bad `PORT` or a used port with one line.
 - [ ] AC-3: A Svix call that never answers fails within 6 s in the dispatcher and the portal.
 - [ ] AC-4: The dispatcher answers 404 for an unknown route with any body, and its poll loop survives a non-Error rejection.
-- [ ] AC-5: The site drops a late list or detail reply after a newer request or an error.
-- [ ] AC-6: The site, the BFF, and the receiver answer malformed raw HTTP in their own envelope with `nosniff`.
+- [ ] AC-5: The site drops a late summary, list, or detail reply after a newer request or an error.
+- [ ] AC-6: The site, the BFF, and the receiver answer malformed raw HTTP with 400 in their own envelope with `nosniff`.
 
 ## Environment
 
