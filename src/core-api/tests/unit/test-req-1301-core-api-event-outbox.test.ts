@@ -127,7 +127,47 @@ describe('req-1301-core-api-event-outbox', () => {
       expect(remove.type).toBe('product.deleted');
       const deletedAt = Date.parse(remove.occurredAt);
       expect(deletedAt).toBeGreaterThanOrEqual(before);
-      expect(deletedAt).toBeLessThanOrEqual(after);
+      // The delete time follows the last write, which may run ahead of the clock.
+      const lastWrite = Math.max(after, ...rest.map((update) => Date.parse(update.occurredAt)));
+      expect(deletedAt).toBeLessThanOrEqual(lastWrite + 1);
+      for (const update of rest) {
+        expect(deletedAt).toBeGreaterThan(Date.parse(update.occurredAt));
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it.each([
+    { path: 'categories', type: 'category', payload: () => ({ name: 'c', slug: `s-${randomUUID()}` }), patch: { name: 'c2' } },
+    { path: 'customers', type: 'customer', payload: () => ({ name: 'c', email: `${randomUUID()}@example.com` }), patch: { name: 'c2' } },
+    { path: 'products', type: 'product', payload: () => ({ name: 'p', price: { amount: 1, currency: 'GBP' } }), patch: { name: 'p2' } },
+  ])('req-1301-core-api-event-outbox: AC-2 a $type delete time comes after its last write', async ({ path, type, payload, patch }) => {
+    const events: ApiEvent[] = [];
+    const sink: EventSink = { enqueue: (event) => events.push(event), close: async () => undefined };
+    const app = await buildApp({ apiKeys: [API_KEY], events: sink });
+    try {
+      for (let round = 0; round < 10; round++) {
+        events.length = 0;
+        const created = await app.inject({ method: 'POST', url: `/api/v1/${path}`, headers: HEADERS, payload: payload() });
+        expect(created.statusCode).toBe(201);
+        const { id } = created.json<{ id: string }>();
+        // Odd rounds delete straight after the create; even rounds run updates first.
+        if (round % 2 === 0) {
+          await Promise.all(
+            Array.from({ length: 50 }, () =>
+              app.inject({ method: 'PATCH', url: `/api/v1/${path}/${id}`, headers: HEADERS, payload: patch }),
+            ),
+          );
+        }
+        const deleted = await app.inject({ method: 'DELETE', url: `/api/v1/${path}/${id}`, headers: HEADERS });
+        expect(deleted.statusCode).toBe(204);
+        const remove = events.pop()!;
+        expect(remove.type).toBe(`${type}.deleted`);
+        for (const earlier of events) {
+          expect(Date.parse(remove.occurredAt)).toBeGreaterThan(Date.parse(earlier.occurredAt));
+        }
+      }
     } finally {
       await app.close();
     }

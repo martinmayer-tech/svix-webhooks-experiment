@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { CustomerCreate, CustomerStore, CustomerUpdate } from '../customers.js';
 import { newEvent, type EventSink } from '../events/sink.js';
 import type { OrderStore } from '../orders.js';
+import { laterThan } from '../store.js';
 import { conflict, notFound, pageBody, toRoute, type IdParams, type PageQuery, type SchemaFor } from './common.js';
 
 const CUSTOMERS = '/api/v1/customers';
@@ -69,14 +70,15 @@ export function registerCustomerRoutes(
     { schema: schemaFor('DELETE', CUSTOMER) },
     (request, reply) => {
       const { id } = request.params;
-      if (!customers.get(id)) {
+      const current = customers.get(id);
+      if (!current) {
         return reply.code(404).send(notFound('customer'));
       }
       if (orders.list({ limit: 1, offset: 0, customerId: id }).total > 0) {
         return reply.code(409).send(conflict('The customer still has orders.'));
       }
       customers.delete(id);
-      const deletedAt = new Date().toISOString();
+      const deletedAt = laterThan(current.updatedAt);
       events.enqueue(newEvent('customer.deleted', { id }, deletedAt));
       return reply.code(204).send();
     },

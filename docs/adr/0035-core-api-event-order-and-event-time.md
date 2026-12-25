@@ -27,7 +27,7 @@ Each event takes `new Date()` when the route builds it. A record's `updatedAt` m
 - The outbox keeps write order in its queue. It makes no promise about the order in which EventBridge or a consumer sees the entries.
 - A partial failure still retries only the failed entries. A retried entry may arrive after later entries.
 - This refines the order claim of ADR-0010. Its other rules stand.
-- `newEvent` takes the write time from the route. A create uses `createdAt`, an update or status change uses `updatedAt`, and a delete uses the time of the delete.
+- `newEvent` takes the write time from the route. A create uses `createdAt`, and an update or status change uses `updatedAt`. A delete uses `laterThan` of the record's `updatedAt`, so it sorts after every write to that record (S-001).
 - `close()` counts the batch in flight with the queue. One error line carries the full `dropped` count, and each event counts once.
 
 ## Alternatives Considered

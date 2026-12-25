@@ -26,7 +26,7 @@ As an operator, I see every lost event in the log and each event's write time, s
 - A2: one error line `event outbox closed with events left` carries `dropped` with the full count. No event counts twice.
 - A2: the publish span of each dropped event ends with error status, once.
 - A3: `newEvent` takes the write time from the route. A create event uses the record's `createdAt`. An update or status change uses its `updatedAt`.
-- A3: a delete event uses the time of the delete, read once in the route after the store delete.
+- A3: a delete event uses `laterThan(updatedAt)` of the record, read in the route before the store delete (S-001).
 - A3: the four routes `products`, `categories`, `customers`, and `orders` pass the time. No event shape changes.
 - The unit test lives at `src/core-api/tests/unit/test-req-1301-core-api-event-outbox.test.ts`.
 
@@ -41,7 +41,7 @@ As an operator, I see every lost event in the log and each event's write time, s
   - Given a `core-api` app with a sink that keeps each event
   - When the client creates a product, sends 300 concurrent PATCH calls to it, and deletes it
   - Then the create event's `occurredAt` equals `data.createdAt`, and each update event's `occurredAt` equals its `data.updatedAt`
-  - And the delete event's `occurredAt` falls between the times read before and after the DELETE call
+  - And the delete event's `occurredAt` is no earlier than the time read before the DELETE call and later than every update's `occurredAt`
 - [ ] AC-3: The docs match the retry order
   - Given an outbox whose first call fails entry 0 of 3 and accepts entries 1 and 2
   - When the outbox flushes

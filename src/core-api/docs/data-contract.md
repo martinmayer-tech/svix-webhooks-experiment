@@ -92,7 +92,7 @@ version: "0.10.0"
 |-------|------|----------|---------|------------|
 | event.id | UUID v4 string | no | `crypto.randomUUID()` | unique, the consumer's idempotency key |
 | event.type | string | no | none | one of the 11 `EVENT_TYPES` of `api-events` |
-| event.occurredAt | ISO-8601 string | no | the record write time: `createdAt` for a create, `updatedAt` for an update or status change, the delete time for a delete | set once |
+| event.occurredAt | ISO-8601 string | no | the record write time: `createdAt` for a create, `updatedAt` for an update or status change, a time later than the record's `updatedAt` for a delete, so a delete sorts after every write to that record | set once |
 | event.data | object | no | none | passes `validateEvent` for the event type |
 | tries | integer | no | 0 | 0 to 5. The drainer adds 1 for each `PutEvents` call that carries the event |
 

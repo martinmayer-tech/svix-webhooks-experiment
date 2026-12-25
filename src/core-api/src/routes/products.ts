@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { CategoryStore } from '../categories.js';
 import { newEvent, type EventSink } from '../events/sink.js';
-import type { ProductCreate, ProductStore, ProductUpdate } from '../store.js';
+import { laterThan, type ProductCreate, type ProductStore, type ProductUpdate } from '../store.js';
 import { missingReference, notFound, pageBody, toRoute, type IdParams, type PageQuery, type SchemaFor } from './common.js';
 
 const PRODUCTS = '/api/v1/products';
@@ -72,10 +72,12 @@ export function registerProductRoutes(
     { schema: schemaFor('DELETE', PRODUCT) },
     (request, reply) => {
       const { id } = request.params;
-      if (!products.delete(id)) {
+      const current = products.get(id);
+      if (!current) {
         return reply.code(404).send(notFound('product'));
       }
-      const deletedAt = new Date().toISOString();
+      products.delete(id);
+      const deletedAt = laterThan(current.updatedAt);
       events.enqueue(newEvent('product.deleted', { id }, deletedAt));
       return reply.code(204).send();
     },

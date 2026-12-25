@@ -126,3 +126,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 29 files checked against the code. 4 claims corrected and 3 style breaks fixed in 4 commits (2026-12-25T02:48:40Z)
+- RED: U1-core-api-event-outbox (2026-12-25T02:53:41Z)
+- GREEN: U1-core-api-event-outbox (2026-12-25T02:54:40Z)
+- Rework: REQ-1301 (U1-core-api-event-outbox): S-001 delete time now follows the last write (2026-12-25T02:54:40Z)
+- Tests run: REQ-1301: src/core-api/tests/unit/test-req-1301-core-api-event-outbox.test.ts (2026-12-25T02:54:40Z)
