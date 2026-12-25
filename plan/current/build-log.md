@@ -67,3 +67,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Check: Svix SDK 2.11.2 takes numRetries 0, so the services need no time limit wrapper (ADR-0038) (2026-12-25T09:25:15Z)
+- OpenAPI: no contract changes, so the run writes no openapi-spec.yaml (2026-12-25T09:25:15Z)
+- Deviation: the site error state cancels every open request, not only the detail one (REQ-1404) (2026-12-25T09:25:15Z)
+- Deviation: the design drops package-lock.json and src/README.md from Component Paths, since no unit edits them (2026-12-25T09:25:15Z)
+- Deviation: an oversized header gets 400 in the envelope, not 431, since no contract lists 431 (ADR-0039) (2026-12-25T09:25:15Z)
