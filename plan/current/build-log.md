@@ -58,12 +58,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T09:15:06Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T09:25:58Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `652` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -72,3 +72,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the site error state cancels every open request, not only the detail one (REQ-1404) (2026-12-25T09:25:15Z)
 - Deviation: the design drops package-lock.json and src/README.md from Component Paths, since no unit edits them (2026-12-25T09:25:15Z)
 - Deviation: an oversized header gets 400 in the envelope, not 431, since no contract lists 431 (ADR-0039) (2026-12-25T09:25:15Z)
+- Complete: P1 (2026-12-25T09:25:58Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T09:25:58Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
