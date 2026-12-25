@@ -97,3 +97,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1-core-api-event-outbox (2026-12-25T02:33:58Z)
 - GREEN: U3-receiver-input-checks (2026-12-25T02:34:10Z)
 - Tests run: REQ-1303: src/partner-receiver/tests/unit/test-req-1303-receiver-input-checks.test.ts (2026-12-25T02:34:10Z)
+- Done: U3-receiver-input-checks (code, primary, high, 2026-12-25T02:34:11Z)
