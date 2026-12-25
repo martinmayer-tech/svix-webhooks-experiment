@@ -27,6 +27,8 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 
 Each successful write enqueues one event. A refused write enqueues none. The drainer sends each event to EventBridge with `Source` `core-api`, `DetailType` equal to the event type, and `EventBusName` from `EVENT_BUS_NAME`. The event `Detail` follows the schema in `api-events` (ADR-0009, ADR-0010).
 
+Each event takes its `occurredAt` from the record write time (ADR-0035, REQ-1301). A create uses the record's `createdAt`. An update or a status change uses its `updatedAt`. A delete reads the clock once and uses that time.
+
 | Event type | Emitted by | `data` |
 |------------|-----------|--------|
 | `product.created` | `POST /api/v1/products` | The product |
@@ -44,13 +46,13 @@ Each successful write enqueues one event. A refused write enqueues none. The dra
 Delivery rules:
 
 - A route enqueues the event after the store write and before the response. It never waits for the bus.
-- The drainer sends up to 10 events per `PutEvents` call, in write order, with a 5 s call timeout.
+- The drainer takes up to 10 events from the queue head for each `PutEvents` call, with a 5 s call timeout. The queue keeps write order.
 - A batch also holds at most 262,144 counted bytes. `entrySize` counts the UTF-8 bytes of `Source`, `DetailType`, and `Detail`, plus 14 for the time. The drainer closes a batch before the entry that would pass either limit. A batch always holds at least one entry (REQ-1102).
-- A thrown call retries the whole batch. If only some entries fail, only those entries retry.
+- A thrown call retries the whole batch. If only some entries fail, only those entries retry. A retried entry may arrive after later entries, since EventBridge keeps no order. A consumer that needs order sorts by `occurredAt` (ADR-0035).
 - Backoff starts at 200 ms and doubles. An event gets at most 5 tries. After the last try the drainer logs the event `id` and `type` at error level and drops the event.
 - An event whose entry alone passes 262,144 counted bytes never joins the outbox. The outbox drops it as it arrives and makes no AWS call. It logs `event dropped, entry over 262144 bytes` at error level (ADR-0034, REQ-1202). The line holds `eventId`, `eventType`, and `size`. An entry of exactly 262,144 bytes still sends.
 - The outbox holds at most 10,000 events. A full outbox drops the oldest.
-- `app.close()` drains once more, with a 2 s limit.
+- `app.close()` drains once more, with a 2 s limit. If events remain, it logs `event outbox closed with events left` at error level. The `dropped` count holds the queued events and the batch whose call `close()` aborts (REQ-1301).
 - Delivery is at least once. A consumer drops a repeat by `Detail.id`.
 - The log holds one line for each batch with the count sent and failed. It never holds an event body.
 - With tracing on, each event gets a publish span when the route enqueues it. Its X-Ray header rides on the entry as `TraceHeader`, and every try sends the same header (ADR-0027). With tracing off, the entry has no `TraceHeader`.

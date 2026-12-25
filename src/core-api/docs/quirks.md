@@ -60,9 +60,13 @@ The drainer sends each event at least once (ADR-0010). A consumer can see one ev
 
 `src/events/client.ts` sets `maxAttempts: 1` on the EventBridge client (ADR-0011). The SDK default of 3 attempts would stack on the drainer retries. The drainer owns every retry, with backoff from 200 ms and a 5 s timeout for each call. A change to the retry count belongs in the drainer.
 
+## A retried entry may arrive late
+
+The queue keeps write order, and a retry goes back to the head. But a partial failure retries only the failed entries, so the entries after them may reach the bus first. EventBridge keeps no order between calls either. Each event carries its record write time in `occurredAt`, so a consumer that needs order sorts by that field (ADR-0035). Two writes in the same millisecond can carry the same time (0000049 R-002).
+
 ## Events lost on a crash
 
-The outbox is in memory. A crash or a `SIGKILL` loses the queued events (ADR-0010). `SIGINT` and `SIGTERM` start a clean stop instead. `app.close()` drains once with a 2 s limit, so a clean stop loses nothing in a short queue. Backlog 0000037 holds the durable outbox.
+The outbox is in memory. A crash or a `SIGKILL` loses the queued events (ADR-0010). `SIGINT` and `SIGTERM` start a clean stop instead. `app.close()` drains once with a 2 s limit, so a clean stop loses nothing in a short queue. If the limit passes, `close()` aborts the call in flight and logs the `dropped` count. That count holds the queue and the aborted batch, with no event in both (REQ-1301). Backlog 0000037 holds the durable outbox.
 
 ## The publish span covers the outbox wait
 

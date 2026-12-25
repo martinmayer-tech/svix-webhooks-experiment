@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000048-test-round-2"
-version: "0.11.0"
+feature: "0000049-test-round-3"
+version: "0.12.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -19,6 +19,7 @@ responsibilities:
   - "Own the in-memory products, categories, customers, and orders stores"
   - "Emit one event per successful write, and none for a refused write (ADR-0010)"
   - "Own the in-memory outbox and the drainer that sends it to EventBridge in batches of at most 10 entries and 262,144 counted bytes, with retry and backoff (ADR-0010, REQ-1102)"
+  - "Set each event occurredAt to its record write time, and count the aborted batch in the close log (ADR-0035, REQ-1301)"
   - "Drop an event whose entry alone passes 262,144 counted bytes as it arrives, with one error line (ADR-0034, REQ-1202)"
   - "Read the EVENTS_PUBLISHER, EVENT_BUS_NAME, AWS_REGION, and EVENTBRIDGE_ENDPOINT settings, and stop the start on a bad value (ADR-0011)"
   - "Start tracing as core-api from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and one publish span per event, and trace_id and span_id on request log lines (ADR-0026)"
@@ -153,10 +154,13 @@ risk:
     - "0000048 R-004 a client that sends limit=1e1 or offset=0x10 now gets 400"
     - "0000048 R-005 an event near 256 KB drops with no delivery"
     - "0000048 R-006 the drop check and the batch split count an entry in different ways"
+    - "0000049 R-001 a consumer trusted the old order claim and applies an older update last"
+    - "0000049 R-002 two writes in the same millisecond carry the same occurredAt"
+    - "0000049 R-003 the close count counts an event twice"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 90
+    unit: 93
     integration: 0
     e2e: 41
   techDebt:
@@ -172,14 +176,15 @@ quality:
     - "The drainer sizes each batch by the bytes AWS counts, from an assumed rule (docs/quirks.md)"
     - "The publish span covers the outbox wait (docs/quirks.md)"
     - "A preValidation hook reads the raw limit and offset text, since Ajv coerces 1e1 and 0x10 to numbers (ADR-0034, docs/quirks.md)"
+    - "A partial failure retries only the failed entries, so a retried entry may arrive after later entries. A consumer sorts by occurredAt (ADR-0035, docs/quirks.md)"
     - "An oversized event drops as it arrives and never reaches a partner. Only the log line records it (ADR-0034, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
+  domainKnowledgePath: "plan/_archive/0000049-test-round-3-2026-12-25"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-24T12:15:00Z"
+  updatedAt: "2026-12-25T02:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
