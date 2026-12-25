@@ -115,7 +115,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 319
+    unit: 321
     integration: 0
     e2e: 6
   techDebt: []

@@ -27,14 +27,22 @@ async function orUndefined<T>(call: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
+// Far above any real list. A Svix that never ends its pages fails the call instead of holding the request.
+const MAX_PAGES = 1000;
+
 // Svix pages with an iterator. Read every page, so no item is missed.
+// A repeated iterator or more than MAX_PAGES pages rejects, and the app maps that to 502 UPSTREAM_ERROR.
 async function readAll<T>(fetchPage: (iterator: string | null) => Promise<Page<T>>): Promise<T[]> {
   const items: T[] = [];
+  const seen = new Set<string>();
   let iterator: string | null = null;
-  for (;;) {
+  for (let pages = 1; ; pages += 1) {
     const page = await fetchPage(iterator);
     items.push(...page.data);
     if (page.done || page.iterator === null) return items;
+    if (seen.has(page.iterator)) throw new Error('Svix repeated a page iterator');
+    if (pages >= MAX_PAGES) throw new Error(`Svix gave more than ${MAX_PAGES} pages`);
+    seen.add(page.iterator);
     iterator = page.iterator;
   }
 }

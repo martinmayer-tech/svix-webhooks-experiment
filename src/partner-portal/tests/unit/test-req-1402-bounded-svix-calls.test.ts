@@ -121,3 +121,50 @@ describe('req-1402-bounded-svix-calls: portal Svix client', () => {
     TEST_TIMEOUT_MS,
   );
 });
+
+/** A Svix stand-in that never ends its application pages. `next` gives the iterator for page n. */
+async function startEndlessPages(next: (page: number) => string): Promise<{ url: string; requests: () => number }> {
+  let requests = 0;
+  const server = createHttpServer((request, response) => {
+    requests += 1;
+    request.resume();
+    const app = { id: `app_${requests}`, name: 'n', uid: null, rateLimit: null, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', metadata: {} };
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ data: [app], done: false, iterator: next(requests) }));
+  });
+  httpServer = server;
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as AddressInfo;
+  return { url: `http://127.0.0.1:${port}`, requests: () => requests };
+}
+
+describe('req-1402-bounded-svix-calls: portal page loop', () => {
+  it('a repeated iterator gives GET /v1/partners a 502 UPSTREAM_ERROR after two pages', async () => {
+    const svix = await startEndlessPages(() => 'same');
+    const app = buildApp({
+      svix: createPortalSvix(svix.url, SVIX_TOKEN),
+      operatorToken: OPERATOR_TOKEN,
+      allowHttp: false,
+      logStream: quietLogStream(),
+    });
+    apps.push(app);
+
+    const res = await app.inject({ method: 'GET', url: '/v1/partners', headers: { authorization: `Bearer ${OPERATOR_TOKEN}` } });
+
+    expect(res.statusCode).toBe(502);
+    expect((res.json() as { error: { code: string } }).error.code).toBe('UPSTREAM_ERROR');
+    expect(svix.requests()).toBe(2);
+  });
+
+  it(
+    'listApplications stops after 1000 pages',
+    async () => {
+      const svix = await startEndlessPages((page) => `it_${page}`);
+      const port = createPortalSvix(svix.url, SVIX_TOKEN);
+
+      await expect(port.listApplications()).rejects.toThrow(/1000 pages/);
+      expect(svix.requests()).toBe(1000);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

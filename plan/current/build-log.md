@@ -147,3 +147,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-dispatcher-svix-and-robustness (2026-12-25T09:54:24Z)
 - Rework: REQ-1402 (U2-dispatcher-svix-and-robustness): S-001 the Svix page loop stops on a repeated iterator (2026-12-25T09:54:24Z)
 - Tests run: REQ-1402: webhook-dispatcher test-req-1402-bounded-svix-calls.test.ts and the whole unit suite (2026-12-25T09:54:24Z)
+- RED: U3-portal-bounded-svix (2026-12-25T09:55:35Z)
+- GREEN: U3-portal-bounded-svix (2026-12-25T09:56:07Z)
+- Rework: REQ-1402 (U3-portal-bounded-svix): S-001 the Svix page loop stops on a repeated iterator (2026-12-25T09:56:07Z)
+- Tests run: REQ-1402: partner-portal test-req-1402-bounded-svix-calls.test.ts and the whole unit suite (2026-12-25T09:56:07Z)
+- Done: U3-portal-bounded-svix (code, primary, high, 2026-12-25T09:56:07Z)
