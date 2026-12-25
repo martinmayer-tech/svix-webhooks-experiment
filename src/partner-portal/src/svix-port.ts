@@ -22,6 +22,8 @@ export interface PortalSvix {
   /** Reads every page. */
   listApplications(): Promise<PartnerApp[]>;
   setApplicationMetadata(appId: string, metadata: Record<string, string>): Promise<void>;
+  /** Resolves to false when Svix answers 404. */
+  deleteApplication(appId: string): Promise<boolean>;
   createEndpoint(
     appId: string,
     input: {

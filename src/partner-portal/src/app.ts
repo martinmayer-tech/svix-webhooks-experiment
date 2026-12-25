@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
-import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, {
+  type FastifyBaseLogger,
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
+} from 'fastify';
 import {
   authHeaders,
   authMetadata,
@@ -58,6 +64,7 @@ const REDACTED_PATHS = ['req.headers.authorization'];
 // Fastify's default parameter limit. A longer path part is a router error.
 const MAX_PARAM_LENGTH = 100;
 const ROUTER_ERROR_PATH = '(router error)';
+const UNDO_FAILED_LINE = 'webhook service undo failed';
 const PAGE_HEADERS = {
   'content-security-policy': "default-src 'self'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
@@ -127,6 +134,7 @@ function guarded(svix: PortalSvix): PortalSvix {
     getApplication: (appId) => call('getApplication', () => svix.getApplication(appId)),
     listApplications: () => call('listApplications', () => svix.listApplications()),
     setApplicationMetadata: (appId, metadata) => call('setApplicationMetadata', () => svix.setApplicationMetadata(appId, metadata)),
+    deleteApplication: (appId) => call('deleteApplication', () => svix.deleteApplication(appId)),
     createEndpoint: (appId, input) => call('createEndpoint', () => svix.createEndpoint(appId, input)),
     listEndpoints: (appId) => call('listEndpoints', () => svix.listEndpoints(appId)),
     getEndpoint: (appId, endpointId) => call('getEndpoint', () => svix.getEndpoint(appId, endpointId)),
@@ -138,6 +146,19 @@ function guarded(svix: PortalSvix): PortalSvix {
     deleteEndpoint: (appId, endpointId) => call('deleteEndpoint', () => svix.deleteEndpoint(appId, endpointId)),
     getEndpointSecret: (appId, endpointId) => call('getEndpointSecret', () => svix.getEndpointSecret(appId, endpointId)),
   };
+}
+
+/**
+ * Runs the undo of a half-done Svix change (ADR-0036). A failed undo logs one line with the
+ * operation and the Svix status, never the Svix text, and the caller still rethrows the first error.
+ */
+async function undoQuietly(log: FastifyBaseLogger, undo: () => Promise<unknown>): Promise<void> {
+  try {
+    await undo();
+  } catch (error) {
+    const fields = error instanceof UpstreamError ? { operation: error.operation, svixStatus: error.svixStatus } : {};
+    log.error(fields, UNDO_FAILED_LINE);
+  }
 }
 
 function bearerToken(request: FastifyRequest): string | undefined {
@@ -392,10 +413,16 @@ export function buildApp(options: AppOptions): FastifyInstance {
         tokenSha256: PENDING_HASH,
       });
       const issued = issuePartnerToken(created.id);
-      await svix.setApplicationMetadata(created.id, {
-        kind: PARTNER_KIND,
-        tokenSha256: issued.sha256,
-      });
+      try {
+        await svix.setApplicationMetadata(created.id, {
+          kind: PARTNER_KIND,
+          tokenSha256: issued.sha256,
+        });
+      } catch (error) {
+        // A partner without its token hash would be listed yet unusable, and a retry would make a second one.
+        await undoQuietly(request.log, () => svix.deleteApplication(created.id));
+        throw error;
+      }
       return reply.code(201).send({
         id: created.id,
         name: created.name,
@@ -451,13 +478,19 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const auth = checked.value;
       const endpoint = await requireEndpoint(svix, partnerId, endpointId);
 
-      // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
-      await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
       const metadata = {
         ...withoutAuthMetadata(endpoint.metadata),
         ...authMetadata(auth),
       };
+      // Metadata goes first: the portal can restore old metadata, but never holds the old header secrets (ADR-0036).
       await svix.setEndpointMetadata(partnerId, endpointId, metadata);
+      try {
+        // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
+        await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
+      } catch (error) {
+        await undoQuietly(request.log, () => svix.setEndpointMetadata(partnerId, endpointId, endpoint.metadata));
+        throw error;
+      }
       return reply.send(endpointView({ ...endpoint, metadata }));
     });
 

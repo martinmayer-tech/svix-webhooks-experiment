@@ -30,6 +30,10 @@ export interface FakeSvix extends PortalSvix {
   isDisabled(appId: string, endpointId: string): boolean | undefined;
   /** Makes the next header write fail once. */
   failNextHeaderWrite(): void;
+  /** Makes the next endpoint metadata write fail once. */
+  failNextEndpointMetadataWrite(): void;
+  /** Makes the next application metadata write fail once. */
+  failNextApplicationMetadataWrite(): void;
   /** Makes the next endpoint delete fail once. */
   failNextDelete(): void;
   /** Makes the next enable (disabled set to false) fail once. */
@@ -80,6 +84,8 @@ export function createFakeSvix(): FakeSvix {
   let endpointSeq = 0;
   let headerWriteFails = false;
   let deleteFails = false;
+  let endpointMetadataWriteFails = false;
+  let applicationMetadataWriteFails = false;
   let enableFails = false;
   let down = false;
 
@@ -136,7 +142,17 @@ export function createFakeSvix(): FakeSvix {
 
     async setApplicationMetadata(appId: string, metadata: Record<string, string>): Promise<void> {
       guard();
-      requireApplication(appId).app.metadata = { ...metadata };
+      const stored = requireApplication(appId);
+      if (applicationMetadataWriteFails) {
+        applicationMetadataWriteFails = false;
+        throw new Error(`${SVIX_FAULT_SENTINEL}: application metadata write refused`);
+      }
+      stored.app.metadata = { ...metadata };
+    },
+
+    async deleteApplication(appId: string): Promise<boolean> {
+      guard();
+      return applications.delete(appId);
     },
 
     async createEndpoint(
@@ -183,7 +199,12 @@ export function createFakeSvix(): FakeSvix {
 
     async setEndpointMetadata(appId: string, endpointId: string, metadata: Record<string, string>): Promise<void> {
       guard();
-      requireEndpoint(appId, endpointId).record.metadata = { ...metadata };
+      const stored = requireEndpoint(appId, endpointId);
+      if (endpointMetadataWriteFails) {
+        endpointMetadataWriteFails = false;
+        throw new Error(`${SVIX_FAULT_SENTINEL}: endpoint metadata write refused`);
+      }
+      stored.record.metadata = { ...metadata };
     },
 
     async setEndpointHeaders(appId: string, endpointId: string, headers: Record<string, string>): Promise<void> {
@@ -249,6 +270,14 @@ export function createFakeSvix(): FakeSvix {
 
     failNextDelete(): void {
       deleteFails = true;
+    },
+
+    failNextEndpointMetadataWrite(): void {
+      endpointMetadataWriteFails = true;
+    },
+
+    failNextApplicationMetadataWrite(): void {
+      applicationMetadataWriteFails = true;
     },
 
     failNextEnable(): void {

@@ -98,3 +98,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-receiver-input-checks (2026-12-25T02:34:10Z)
 - Tests run: REQ-1303: src/partner-receiver/tests/unit/test-req-1303-receiver-input-checks.test.ts (2026-12-25T02:34:10Z)
 - Done: U3-receiver-input-checks (code, primary, high, 2026-12-25T02:34:11Z)
+- GREEN: U2-portal-svix-consistency (2026-12-25T02:34:47Z)
+- Tests run: REQ-1302: src/partner-portal/tests/unit/test-req-1302-portal-svix-consistency.test.ts and the full portal unit suite, 309 passed (2026-12-25T02:35:36Z)
+- Done: U2-portal-svix-consistency (code, primary, high, 2026-12-25T02:35:36Z)
