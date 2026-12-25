@@ -79,14 +79,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T09:25:58Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T09:43:37Z` |
+| Wall clock | `17` |
+| Wall clock (s) | `1059` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `7` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - RED: U5-bff-raw-errors (2026-12-25T09:27:38Z)
 - RED: U1-core-api-input-and-settings (2026-12-25T09:27:41Z)
@@ -125,3 +125,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: U7: docs-check ship and check pass (2026-12-25T09:40:25Z)
 - Deviation: U7 edits docs/component-registry.md outside its Writes, since docs-check ship flags it after the manifest edits (2026-12-25T09:40:25Z)
 - Done: U7-living-docs (docs, primary, medium, 2026-12-25T09:40:25Z)
+- Tests run: full suite: 968 passed, 0 failed. 887 unit and 81 system tests in a clean clone (2026-12-25T09:43:37Z)
+- Complete: P2 (2026-12-25T09:43:37Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T09:43:37Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
