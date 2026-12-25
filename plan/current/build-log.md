@@ -116,14 +116,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T02:44:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T03:01:33Z` |
+| Wall clock | `17` |
+| Wall clock (s) | `1021` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - Docs edit pass: 29 files checked against the code. 4 claims corrected and 3 style breaks fixed in 4 commits (2026-12-25T02:48:40Z)
 - RED: U1-core-api-event-outbox (2026-12-25T02:53:41Z)
@@ -138,3 +138,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-receiver-input-checks (2026-12-25T02:57:18Z)
 - Rework: REQ-1303 (U3-receiver-input-checks): S-007 a signing key under 24 bytes now stops the start (2026-12-25T02:57:18Z)
 - Tests run: REQ-1303: src/partner-receiver/tests/unit/test-req-1303-receiver-input-checks.test.ts (2026-12-25T02:57:18Z)
+- Security review: 1 medium, 6 low, and 1 informational finding. P3 fixed S-001, S-006, and S-007. Backlog 0000054 holds the rest (2026-12-25T03:01:33Z)
+- Verification: 6 of 6 brief criteria verified by probe reruns (2026-12-25T03:01:33Z)
+- Tests run: full suite: 915 passed, 0 failed. 834 unit and 81 system tests in a clean clone (2026-12-25T03:01:33Z)
+- Complete: P3 (2026-12-25T03:01:33Z)
