@@ -16,7 +16,7 @@ responsibilities:
   - "Send the read token only to the receiver, and allow one CORS origin from BFF_ALLOWED_ORIGIN (ADR-0023)"
   - "Serve the contract and GET /health"
   - "Answer each router error in the error envelope with nosniff and the CORS headers: 400 for a bad URL, 404 for a path part over 1024 characters (ADR-0032, REQ-1204)"
-  - "Read the settings, and stop the start on a bad value, a RECEIVER_URL with a user part included (ADR-0037, REQ-1304)"
+  - "Read the settings, and stop the start on a bad value, such as a RECEIVER_URL with a user part (ADR-0037, REQ-1304)"
   - "Answer 502 UPSTREAM_ERROR for a receiver 400 on the summary call, and 400 VALIDATION_ERROR for one on the webhook list (ADR-0037, REQ-1304)"
   - "Start tracing as partner-bff from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span with traceparent for each receiver call, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
