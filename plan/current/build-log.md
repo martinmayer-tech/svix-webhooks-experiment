@@ -133,14 +133,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T09:43:37Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T10:03:24Z` |
+| Wall clock | `19` |
+| Wall clock (s) | `1187` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - Docs edit pass: 33 files checked against the code. 3 claims corrected and 1 style break fixed in 3 commits (2026-12-25T09:46:38Z)
 - RED: U2-dispatcher-svix-and-robustness (2026-12-25T09:53:31Z)
@@ -162,3 +162,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1401 (U1-core-api-input-and-settings): S-003 HOST takes an IP or host name, and the start line omits it (2026-12-25T09:58:16Z)
 - Tests run: REQ-1401: core-api test-req-1401-core-api-input-and-settings.test.ts and the whole unit suite (2026-12-25T09:58:16Z)
 - Done: U1-core-api-input-and-settings (code, primary, high, 2026-12-25T09:58:16Z)
+- Security review: 2 low and 2 informational findings. P3 fixed S-001 to S-003, and ADR-0039 records S-004 (2026-12-25T10:03:24Z)
+- Verification: 6 of 6 brief criteria verified by probe reruns (2026-12-25T10:03:24Z)
+- Tests run: full suite: 977 passed, 0 failed. 896 unit and 81 system tests in a clean clone (2026-12-25T10:03:24Z)
+- Complete: P3 (2026-12-25T10:03:24Z)
