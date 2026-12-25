@@ -134,3 +134,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-portal-svix-consistency (2026-12-25T02:55:54Z)
 - Rework: REQ-1302 (U2-portal-svix-consistency): S-006 four proxy and request-control header names now get 400 (2026-12-25T02:55:54Z)
 - Tests run: REQ-1302: src/partner-portal/tests/unit/test-req-1302-portal-svix-consistency.test.ts (2026-12-25T02:55:54Z)
+- RED: U3-receiver-input-checks (2026-12-25T02:56:41Z)
+- GREEN: U3-receiver-input-checks (2026-12-25T02:57:18Z)
+- Rework: REQ-1303 (U3-receiver-input-checks): S-007 a signing key under 24 bytes now stops the start (2026-12-25T02:57:18Z)
+- Tests run: REQ-1303: src/partner-receiver/tests/unit/test-req-1303-receiver-input-checks.test.ts (2026-12-25T02:57:18Z)

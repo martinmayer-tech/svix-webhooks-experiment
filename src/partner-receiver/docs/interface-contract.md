@@ -78,7 +78,7 @@ Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by
 
 | Variable | Values | Default |
 |----------|--------|---------|
-| `RECEIVER_SIGNING_SECRET` | `whsec_` followed by a base64 key | Required |
+| `RECEIVER_SIGNING_SECRET` | `whsec_` followed by a base64 key of at least 24 bytes | Required |
 | `RECEIVER_AUTH_TYPE` | `none`, `bearer`, `apiKey`, or `basic` | Required |
 | `RECEIVER_AUTH_TOKEN` | The Bearer token | Required for `bearer` |
 | `RECEIVER_API_KEY_HEADER` | A header name of letters, digits, and hyphens | `X-API-Key` |
@@ -94,7 +94,7 @@ Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by
 
 A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value.
 
-At start, the receiver builds the SDK `Webhook` from `RECEIVER_SIGNING_SECRET`, which decodes the base64 body. A body the SDK refuses stops the start with the fixed message `RECEIVER_SIGNING_SECRET must be whsec_ followed by a base64 key.` The SDK message never reaches the error (ADR-0037, REQ-1303). `src/settings.ts` exports `loadSettings`.
+At start, the receiver builds the SDK `Webhook` from `RECEIVER_SIGNING_SECRET`, which decodes the base64 body. A body the SDK refuses stops the start with the fixed message `RECEIVER_SIGNING_SECRET must be whsec_ followed by a base64 key.` A key shorter than 24 bytes gets the same message (S-007). The SDK message never reaches the error (ADR-0037, REQ-1303). `src/settings.ts` exports `loadSettings`.
 
 ## Spans
 

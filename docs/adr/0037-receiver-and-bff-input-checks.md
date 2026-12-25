@@ -25,6 +25,7 @@ The BFF settings check accepts a `RECEIVER_URL` with a user part. Every call the
 ## Decision
 
 - The receiver `loadSettings` decodes the secret body with the SDK decoder. Any failure throws a fixed message that names `RECEIVER_SIGNING_SECRET` only.
+- A decoded key under 24 bytes throws the same message. Svix issues 24-byte keys, and the SDK accepts a one-byte key (S-007).
 - `POST /webhooks` checks the timestamp pattern after the signature and before the `svix-id` pattern. A miss gets 400 `VALIDATION_ERROR` that names `svix-timestamp`.
 - The check order becomes auth header, signature, timestamp pattern, `svix-id` pattern, repeat `svix-id`, and schema.
 - The BFF `loadSettings` refuses a `RECEIVER_URL` whose `username` or `password` is not empty.

@@ -10,7 +10,7 @@
 | A cap eviction drops a `svix-id`, so a late retry lands again (R-008) | low | low | Accepted for a proof. The default cap of 1000 outlasts the retry window of a test run |
 | A restart empties the store (R-009) | medium | low | Svix keeps each message and can resend it |
 | The secret check or its error echoes part of the signing secret (0000049 R-007) | low | high | The message is fixed text. REQ-1303 AC-1 asserts that no message holds the refused body |
-| The SDK decoder refuses a secret that Svix issues (0000049 R-008) | low | medium | The check calls the same decoder the receiver uses to verify. Svix issues standard base64 keys |
+| The SDK decoder refuses a secret that Svix issues (0000049 R-008) | low | medium | The check calls the same decoder the receiver uses to verify. Svix issues standard base64 keys of 24 bytes, the minimum the check takes |
 | The timestamp check refuses a real Svix delivery (0000049 R-009) | low | medium | Svix sends whole seconds as digits. The end-to-end suite delivers through real Svix |
 
 Rows marked 0000049 come from feature 0000049-test-round-3. The other R-numbers come from feature 0000023.

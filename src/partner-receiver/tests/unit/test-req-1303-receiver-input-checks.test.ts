@@ -119,14 +119,39 @@ describe('req-1303-receiver-input-checks: AC-1 a bad secret body stops the start
     });
   }
 
-  it('AC-1: accepts a whsec_ secret with a valid base64 body', () => {
+  // Svix issues 24-byte keys, and every fixture uses one. A shorter key is open to a guess (S-007).
+  for (const [label, bad] of [
+    ['a 1-byte key', 'whsec_AA=='],
+    ['another 1-byte key', 'whsec_AQ=='],
+    ['a 3-byte key', 'whsec_AAAA'],
+    ['a 23-byte key', `whsec_${Buffer.alloc(23, 0x41).toString('base64')}`],
+  ] as const) {
+    it(`AC-1: refuses ${label} with the fixed message and no echo`, () => {
+      let message = '';
+      try {
+        loadSettings({
+          RECEIVER_SIGNING_SECRET: bad,
+          RECEIVER_AUTH_TYPE: 'none',
+          RECEIVER_READ_TOKEN: randomBytes(24).toString('base64url'),
+        });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message).toBe(SECRET_MESSAGE);
+      expect(message).not.toContain(bad.slice('whsec_'.length));
+    });
+  }
+
+  it('AC-1: accepts a whsec_ secret with a 24-byte base64 key', () => {
+    const secret = `whsec_${Buffer.alloc(24, 0x41).toString('base64')}`;
     const settings = loadSettings({
-      RECEIVER_SIGNING_SECRET: 'whsec_AAAA',
+      RECEIVER_SIGNING_SECRET: secret,
       RECEIVER_AUTH_TYPE: 'none',
       RECEIVER_READ_TOKEN: randomBytes(24).toString('base64url'),
     });
 
-    expect(settings.signingSecret).toBe('whsec_AAAA');
+    expect(settings.signingSecret).toBe(secret);
   });
 });
 

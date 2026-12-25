@@ -20,6 +20,7 @@ As an operator, I see a named error for a bad signing secret, and the receiver r
 - This requirement fixes probe findings C1 and C2.
 - C1: `loadSettings` decodes the body after `whsec_` with the decoder the Svix SDK uses (ADR-0037).
 - C1: an empty body, a letter outside the base64 set, or a bad padding length throws one error. Its message is "RECEIVER_SIGNING_SECRET must be whsec_ followed by a base64 key.".
+- C1: a decoded key under 24 bytes throws the same error. Svix issues 24-byte keys (S-007).
 - C1: the error never holds any part of the secret or the SDK message. The start stops on it, as for every other bad setting.
 - C2: `POST /webhooks` checks `svix-timestamp` against `^[0-9]{1,12}$` after the signature check and before the `svix-id` pattern check.
 - C2: a value outside the pattern gets 400 `VALIDATION_ERROR` with one detail, `field` `svix-timestamp` and message "must match ^[0-9]{1,12}$". The store keeps nothing.
@@ -31,7 +32,7 @@ As an operator, I see a named error for a bad signing secret, and the receiver r
 
 - [ ] AC-1: A bad secret body stops the start
   - Given receiver settings that are valid apart from the signing secret
-  - When `loadSettings` reads `RECEIVER_SIGNING_SECRET` as each of `whsec_`, `whsec_!!!!`, and `whsec_AA`
+  - When `loadSettings` reads `RECEIVER_SIGNING_SECRET` as each of `whsec_`, `whsec_!!!!`, `whsec_AA`, and a key of 1, 3, or 23 bytes
   - Then each call throws the fixed message that names `RECEIVER_SIGNING_SECRET`
   - And no message holds `!` or `AA` or any SDK text
 - [ ] AC-2: A signed odd timestamp gets 400

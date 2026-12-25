@@ -24,6 +24,8 @@ The SDK reads `svix-timestamp` with `parseInt`, so it accepts signed text such a
 
 A `whsec_` prefix check alone passes a body that is not base64. `buildApp` then fails with the SDK message. `loadSettings` builds the SDK `Webhook` in a `try` block, so the decoder that verifies a delivery checks the secret first. A refusal throws a fixed message. The SDK message can echo part of the secret, so the receiver drops it (ADR-0037).
 
+The SDK accepts a key of any length, even one byte. A probe forged a delivery against a one-byte key in 43 tries. Svix issues 24-byte keys, so `loadSettings` refuses a shorter key with the same fixed message (S-007).
+
 ## The path id limit is 1024 characters
 
 Fastify sets `maxParamLength` to 100 by default. With that default, a longer path id gets 414 before any route code runs. The receiver raises the limit to 1024 through `routerOptions`, since the top-level option fires the FSTDEP022 warning in Fastify 5. So an id over 128 characters reaches the pattern check and gets 404. A path part over 1024 characters gets 414 from the router, and the router error handler maps it to 404 (ADR-0032).
