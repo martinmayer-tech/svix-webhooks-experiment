@@ -166,3 +166,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Verification: 6 of 6 brief criteria verified by probe reruns (2026-12-25T10:03:24Z)
 - Tests run: full suite: 977 passed, 0 failed. 896 unit and 81 system tests in a clean clone (2026-12-25T10:03:24Z)
 - Complete: P3 (2026-12-25T10:03:24Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T10:03:37Z` |
+| End | `2026-12-25T10:03:38Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 1. One P3 rework on 3 requirements for 3 security findings (2026-12-25T10:03:38Z)
+- Complete: P4 (2026-12-25T10:03:38Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `65` |
+| Total wall clock (s) | `3903` |
+| Total agents spawned | `14` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `3` |
+| Primary tier agent calls | `14` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
