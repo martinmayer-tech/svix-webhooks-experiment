@@ -16,16 +16,17 @@ The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `
 
 ## Delivery checks
 
-The receiver runs the checks in this order (ADR-0022, ADR-0031):
+The receiver runs the checks in this order (ADR-0022, ADR-0031, ADR-0037):
 
 1. A body over 256 KiB gets 413 before any check runs.
 2. The endpoint auth header. `RECEIVER_AUTH_TYPE` picks the header.
 3. The Svix signature over the raw body, with `svix-id`, `svix-timestamp`, and `svix-signature`. The SDK refuses a timestamp more than 5 minutes off.
-4. The `svix-id` pattern `^[A-Za-z0-9_-]{1,128}$`. An id outside it gets 400 `VALIDATION_ERROR` with a `svix-id` detail. The store and the repeat set record nothing (REQ-1104).
-5. The repeat check. A `svix-id` already in the store gets 204 and changes nothing.
-6. The `api-events` schema check. A break gets 400 with the failing paths in `details`.
+4. The `svix-timestamp` pattern `^[0-9]{1,12}$`. A signed timestamp outside it, such as a leading `+`, trailing letters, or a decimal part, gets 400 `VALIDATION_ERROR` with a `svix-timestamp` detail. The store records nothing (REQ-1303).
+5. The `svix-id` pattern `^[A-Za-z0-9_-]{1,128}$`. An id outside it gets 400 `VALIDATION_ERROR` with a `svix-id` detail. The store and the repeat set record nothing (REQ-1104).
+6. The repeat check. A `svix-id` already in the store gets 204 and changes nothing.
+7. The `api-events` schema check. A break gets 400 with the failing paths in `details`.
 
-A failed auth or signature check gets 401 with code `UNAUTHORIZED` and one fixed message. The reply never says which check failed. A missing `svix-` header also gets 401.
+A failed auth or signature check gets 401 with code `UNAUTHORIZED` and one fixed message. The reply never says which check failed. A missing `svix-` header also gets 401. An unsigned delivery gets 401, whatever its timestamp. No reply or log line holds the raw timestamp or id.
 
 | `RECEIVER_AUTH_TYPE` | Header the receiver checks |
 |----------------------|----------------------------|
@@ -55,7 +56,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, a `svix-id` outside the pattern, or a bad list query. `details` names each field. A path with a broken percent code also gets 400 |
+| 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, a `svix-timestamp` or `svix-id` outside its pattern, or a bad list query. `details` names each field. A path with a broken percent code also gets 400 |
 | 401 | `UNAUTHORIZED` | An auth, signature, or read token check failed. The reply carries one fixed message |
 | 404 | `NOT_FOUND` | No stored event has the id, the route does not exist, or a path part is over 1024 characters |
 | 413 | `PAYLOAD_TOO_LARGE` | The body is over 256 KiB |
@@ -77,7 +78,7 @@ Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by
 
 | Variable | Values | Default |
 |----------|--------|---------|
-| `RECEIVER_SIGNING_SECRET` | A `whsec_` secret | Required |
+| `RECEIVER_SIGNING_SECRET` | `whsec_` followed by a base64 key | Required |
 | `RECEIVER_AUTH_TYPE` | `none`, `bearer`, `apiKey`, or `basic` | Required |
 | `RECEIVER_AUTH_TOKEN` | The Bearer token | Required for `bearer` |
 | `RECEIVER_API_KEY_HEADER` | A header name of letters, digits, and hyphens | `X-API-Key` |
@@ -91,7 +92,9 @@ Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
-A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value. `src/settings.ts` exports `loadSettings`.
+A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value.
+
+At start, the receiver builds the SDK `Webhook` from `RECEIVER_SIGNING_SECRET`, which decodes the base64 body. A body the SDK refuses stops the start with the fixed message `RECEIVER_SIGNING_SECRET must be whsec_ followed by a base64 key.` The SDK message never reaches the error (ADR-0037, REQ-1303). `src/settings.ts` exports `loadSettings`.
 
 ## Spans
 

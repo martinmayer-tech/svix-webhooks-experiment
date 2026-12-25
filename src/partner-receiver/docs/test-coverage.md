@@ -14,8 +14,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-803 partner services: the receiver span and its event attributes | 6 | Covered by the `tracing` REQ-805 spec |
 | REQ-1104 receiver and BFF ids: the `svix-id` and read id checks | 7 | none. The REQ-506 tests send real Svix ids that pass the check |
 | REQ-1204 framework error envelopes: the receiver part | 8 | none |
+| REQ-1303 receiver input checks | 10 | none. The REQ-506 tests send real Svix timestamps that pass the check |
 
-The total is 133 unit tests in 9 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 143 unit tests in 10 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## System tests
 
