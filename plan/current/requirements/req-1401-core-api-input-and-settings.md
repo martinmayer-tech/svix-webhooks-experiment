@@ -22,6 +22,7 @@ As an operator, I trust that `core-api` refuses unreadable text, binds to loopba
 - A1: a byte run that is not valid UTF-8 gets 400 `VALIDATION_ERROR`, as an unreadable request.
 - A1: after that refusal, the store keeps no record and the outbox gets no event.
 - A1: the parser reads the `charset` parameter of `Content-Type`. It accepts no parameter, `utf-8`, and `utf8`, in any case (ADR-0040).
+- A1: the parser strips quotes from the charset value, so `charset="utf-8"` passes too.
 - A1: any other charset, such as `iso-8859-1`, `latin1`, or `utf-16`, gets the same 400 reply.
 - A1: an empty body still reads as no body, as REQ-1101 sets.
 - A3: an `onRequest` hook answers 404 `NOT_FOUND` with `No such route.` for a request that matches no route. It runs after the key check, so the body parser never runs.
