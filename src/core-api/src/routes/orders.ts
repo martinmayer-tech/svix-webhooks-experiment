@@ -112,7 +112,7 @@ export function registerOrderRoutes(
       lines: orderLines,
       total: { amount, currency: first.product.price.currency },
     });
-    events.enqueue(newEvent('order.created', order));
+    events.enqueue(newEvent('order.created', order, order.createdAt));
     return reply.code(201).send(order);
   });
 
@@ -146,7 +146,7 @@ export function registerOrderRoutes(
       if (!updated) {
         return reply.code(404).send(notFound('order'));
       }
-      events.enqueue(newEvent('order.status-changed', { order: updated, previousStatus, status }));
+      events.enqueue(newEvent('order.status-changed', { order: updated, previousStatus, status }, updated.updatedAt));
       return updated;
     },
   );

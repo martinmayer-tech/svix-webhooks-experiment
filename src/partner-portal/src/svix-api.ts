@@ -78,6 +78,15 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
     async setApplicationMetadata(appId, metadata) {
       await svix.application.patch(appId, { metadata });
     },
+    async deleteApplication(appId) {
+      try {
+        await svix.application.delete(appId);
+        return true;
+      } catch (error) {
+        if (isNotFound(error)) return false;
+        throw error;
+      }
+    },
     async createEndpoint(appId, input) {
       const endpoint = await svix.endpoint.create(appId, {
         url: input.url,

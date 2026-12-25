@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000048-test-round-2"
-version: "0.11.0"
+feature: "0000049-test-round-3"
+version: "0.12.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -16,7 +16,8 @@ responsibilities:
   - "Send the read token only to the receiver, and allow one CORS origin from BFF_ALLOWED_ORIGIN (ADR-0023)"
   - "Serve the contract and GET /health"
   - "Answer each router error in the error envelope with nosniff and the CORS headers: 400 for a bad URL, 404 for a path part over 1024 characters (ADR-0032, REQ-1204)"
-  - "Read the settings, and stop the start on a bad value"
+  - "Read the settings, and stop the start on a bad value, such as a RECEIVER_URL with a user part (ADR-0037, REQ-1304)"
+  - "Answer 502 UPSTREAM_ERROR for a receiver 400 on the summary call, and 400 VALIDATION_ERROR for one on the webhook list (ADR-0037, REQ-1304)"
   - "Start tracing as partner-bff from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span with traceparent for each receiver call, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
   - "Must not own or store data"
@@ -92,7 +93,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 98
+    unit: 105
     integration: 0
     e2e: 0
   techDebt: []
@@ -101,17 +102,19 @@ quality:
     - "Each reply sends Vary: Origin when BFF_ALLOWED_ORIGIN is set (docs/quirks.md)"
     - "Receiver stats outside the contract give 502 (docs/quirks.md)"
     - "The 2 s cap covers the receiver reply body as well as the headers (docs/quirks.md)"
-    - "The BFF copies the receiver cursor rule, and a receiver 400 on a list call gives 400 (ADR-0031, docs/quirks.md)"
+    - "The BFF copies the receiver cursor rule, and a receiver 400 on the webhook list gives 400 (ADR-0031, docs/quirks.md)"
+    - "A receiver 400 on the summary call gives 502, since it sends a fixed query (ADR-0037, docs/quirks.md)"
+    - "A RECEIVER_URL with a user name or password stops the start (ADR-0037, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
     - "The request log line names a refused path as (router error) (REQ-1204, docs/quirks.md)"
-    - "Only router error replies carry nosniff. Other replies carry none, a known gap (docs/quirks.md)"
+    - "A root onSend hook sets nosniff, and the router error handler sets it itself (ADR-0032, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
+  domainKnowledgePath: "plan/_archive/0000049-test-round-3-2026-12-25"
 metadata:
   createdAt: "2026-12-13T03:59:00Z"
-  updatedAt: "2026-12-24T12:15:00Z"
+  updatedAt: "2026-12-25T02:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

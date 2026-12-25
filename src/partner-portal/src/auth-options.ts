@@ -34,22 +34,37 @@ const DEFAULT_HEADER_NAME = 'X-API-Key';
 const SECRET_PATTERN = /^[!-~]{1,512}$/;
 const USERNAME_PATTERN = /^[!-9;-~]{1,128}$/;
 const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
-// Svix v1.105.0 refuses several of these. The rest are hop-by-hop headers that a proxy may drop.
+// Svix v1.105.0 refuses several of these, including every name from 'age' to 'warning' (ADR-0036).
+// The rest are hop-by-hop or request-control headers that a proxy may drop or act on (S-006).
 const RESERVED_HEADERS = new Set([
+  'age',
   'authorization',
+  'cache-control',
   'connection',
+  'content-encoding',
+  'content-language',
   'content-length',
+  'content-location',
   'content-type',
+  'expect',
+  'expires',
   'host',
+  'http2-settings',
   'keep-alive',
+  'max-forwards',
+  'pragma',
+  'proxy-authenticate',
   'proxy-authorization',
+  'proxy-connection',
   'te',
   'trailer',
   'transfer-encoding',
   'upgrade',
   'user-agent',
+  'warning',
 ]);
-const RESERVED_PREFIXES = ['svix-', 'x-svix-', 'webhook-', 'x-amz-'];
+// Svix v1.105.0 refuses 'x-amzn-' names too (ADR-0036).
+const RESERVED_PREFIXES = ['svix-', 'x-svix-', 'webhook-', 'x-amz-', 'x-amzn-'];
 const SECRET_MESSAGE = 'must be 1 to 512 visible ASCII characters, with no spaces';
 const MAX_EVENT_TYPES = 11;
 

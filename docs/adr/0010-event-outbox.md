@@ -63,3 +63,7 @@ A write must not fail or slow down when EventBridge is slow or down. The north s
 - ADR-0004 - related-to
 - ADR-0009 - related-to
 - ADR-0011 - related-to
+
+## Revision
+
+Refined by ADR-0035. The outbox keeps write order in its queue only. A retried entry may reach EventBridge after later entries.

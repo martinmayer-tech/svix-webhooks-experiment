@@ -14,7 +14,9 @@ A probe of Svix v1.105.0 showed that it masks only `Authorization` and `X-Api-Ke
 
 ## Svix refuses some header names
 
-Svix v1.105.0 refuses `Transfer-Encoding`, `Proxy-Authorization`, `Keep-Alive`, `TE`, `Upgrade`, `Content-Type`, `Content-Length`, `User-Agent`, and `X-Amz-*` headers. The portal returns 400 for these names, and for `Connection`, `Trailer`, `Host`, and the `svix-`, `x-svix-`, and `webhook-` prefixes. That way the partner gets a clear error and not a 502.
+Svix v1.105.0 refuses `Transfer-Encoding`, `Proxy-Authorization`, `Keep-Alive`, `TE`, `Upgrade`, `Content-Type`, `Content-Length`, `User-Agent`, and `X-Amz-*` headers. A probe of about 100 names found nine more: `Age`, `Cache-Control`, `Content-Encoding`, `Content-Language`, `Content-Location`, `Expires`, `Pragma`, `Proxy-Authenticate`, and `Warning`. It also found the `X-Amzn-*` prefix (ADR-0036).
+
+The portal returns 400 for all of these names. It also returns 400 for `Connection`, `Trailer`, `Host`, and the `svix-`, `x-svix-`, and `webhook-` prefixes. The same goes for `Proxy-Connection`, `Http2-Settings`, `Max-Forwards`, and `Expect`. That way the partner gets a clear error and not a 502. A proxy may drop or act on those four, so a delivery could lose its auth header or draw a 417 (S-006). A name outside the probe list can still get 502 (0000049 A-001).
 
 ## The portal rejects credentials in a URL
 
@@ -71,6 +73,18 @@ A custom `req` serializer writes the Fastify request entry. For a path that the 
 ## Endpoints start disabled until headers land
 
 An endpoint with auth headers starts disabled. The portal writes the headers, then enables it. If either step fails, the portal deletes the endpoint and returns 502. A failed delete leaves the endpoint disabled, so no endpoint delivers without its auth. An endpoint with auth `none` starts enabled.
+
+## An auth change writes metadata first
+
+`PUT .../auth` writes the endpoint metadata, then the headers. The portal can write the old metadata back, but it never holds the old header secrets. So a failed header write restores the old metadata, and the old headers stay in Svix. A failed metadata write leaves both as they were (ADR-0036).
+
+If the restore also fails, the view shows the new auth type while Svix still sends the old header. The portal logs `webhook service undo failed` with the operation and the Svix status. The partner can repeat the change (0000049 R-004).
+
+## A failed onboarding deletes the new application
+
+Onboarding creates the Svix application with a pending hash, then writes the token hash. If that write fails, the portal deletes the application and returns 502. A partner with no token hash would show in the list but could never act, and a retry would make a second one (ADR-0036).
+
+If the delete also fails, the portal logs `webhook service undo failed`. The pending partner stays listed but holds no valid token (0000049 R-005).
 
 ## An empty event type list fails
 

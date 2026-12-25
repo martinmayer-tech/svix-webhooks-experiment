@@ -92,12 +92,12 @@ version: "0.10.0"
 |-------|------|----------|---------|------------|
 | event.id | UUID v4 string | no | `crypto.randomUUID()` | unique, the consumer's idempotency key |
 | event.type | string | no | none | one of the 11 `EVENT_TYPES` of `api-events` |
-| event.occurredAt | ISO-8601 string | no | the time of the write | set once |
+| event.occurredAt | ISO-8601 string | no | the record write time: `createdAt` for a create, `updatedAt` for an update or status change, a time later than the record's `updatedAt` for a delete, so a delete sorts after every write to that record | set once |
 | event.data | object | no | none | passes `validateEvent` for the event type |
 | tries | integer | no | 0 | 0 to 5. The drainer adds 1 for each `PutEvents` call that carries the event |
 
 **Indexes:**
-- None. The queue keeps write order. The drainer takes entries from the head, up to 10 entries and 262,144 counted bytes.
+- None. The queue keeps write order. The drainer takes entries from the head, up to 10 entries and 262,144 counted bytes. A partial failure retries only the failed entries. A retried entry may arrive after later entries, because EventBridge keeps no order (ADR-0035).
 
 **Limits:**
 - At most 10,000 entries. A full outbox drops the oldest entry and logs its `id` and `type` at error level.
@@ -115,7 +115,7 @@ version: "0.10.0"
 - Only `core-api` writes this data. `api-events` owns the event shapes and holds no data.
 - Every stored `categoryId` and `customerId` names a stored record.
 - An order's `total` equals the sum of its line totals.
-- The outbox keeps write order, and a retry puts failed events back at the head.
+- The queue keeps write order, and a retry puts failed events back at the head. A retried entry may arrive after later entries, so a consumer that needs order sorts by `occurredAt` (ADR-0035).
 - A refused write adds no outbox entry.
 
 ## Migration History

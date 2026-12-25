@@ -16,6 +16,16 @@ The default Fastify request entry holds the `Host` header, the client address, a
 
 `POST /webhooks` answers 400 for a signed delivery whose `svix-id` breaks the pattern. The read route answers 404 for the same id. The two replies differ because the read contract keeps 404 for a malformed id. An unsigned delivery still gets the fixed 401, whatever its `svix-id`. The reply and the log never hold the raw id.
 
+## The timestamp check runs after the signature
+
+The SDK reads `svix-timestamp` with `parseInt`, so it accepts signed text such as `+1766630400`, `1766630400abc`, or `1766630400.9` as a number. The receiver tests the header against `^[0-9]{1,12}$` after the signature passes and before the `svix-id` check. A miss gets 400 with a `svix-timestamp` detail. An unsigned delivery still gets the fixed 401 first, so the 400 tells a forger nothing (ADR-0037).
+
+## The receiver checks the secret body at start
+
+A `whsec_` prefix check alone passes a body that is not base64. `buildApp` then fails with the SDK message. `loadSettings` builds the SDK `Webhook` in a `try` block, so the decoder that verifies a delivery checks the secret first. A refusal throws a fixed message. The SDK message can echo part of the secret, so the receiver drops it (ADR-0037).
+
+The SDK accepts a key of any length, even one byte. A probe forged a delivery against a one-byte key in 43 tries. Svix issues 24-byte keys, so `loadSettings` refuses a shorter key with the same fixed message (S-007).
+
 ## The path id limit is 1024 characters
 
 Fastify sets `maxParamLength` to 100 by default. With that default, a longer path id gets 414 before any route code runs. The receiver raises the limit to 1024 through `routerOptions`, since the top-level option fires the FSTDEP022 warning in Fastify 5. So an id over 128 characters reaches the pattern check and gets 404. A path part over 1024 characters gets 414 from the router, and the router error handler maps it to 404 (ADR-0032).

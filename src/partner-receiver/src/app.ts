@@ -49,6 +49,9 @@ const MAX_LIMIT = 100;
 const CURSOR_MAX_LENGTH = 200;
 /** The EventId pattern for a svix-id and a read path id. ADR-0031 records the check. */
 const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+/** The contract pattern for svix-timestamp. The SDK reads the header with parseInt. ADR-0037 records the check. */
+const TIMESTAMP_PATTERN = /^[0-9]{1,12}$/;
 // Above the 128-character id limit, so a longer path id reaches the pattern check and gets 404, not 414.
 const MAX_PARAM_LENGTH = 1024;
 const REFUSED_MESSAGE = 'The request was refused.';
@@ -267,8 +270,8 @@ function registerPublicRoutes(app: FastifyInstance): void {
 
 /**
  * The Svix delivery route. No version prefix, because Svix calls the registered URL.
- * Check order after the body size: auth header, signature, svix-id pattern, repeat svix-id, schema.
- * ADR-0022 records why, and ADR-0031 adds the pattern check.
+ * Check order after the body size: auth header, signature, svix-timestamp pattern, svix-id pattern,
+ * repeat svix-id, schema. ADR-0022 records why, ADR-0031 adds the id check, and ADR-0037 the timestamp check.
  */
 function registerDeliveryRoute(
   app: FastifyInstance,
@@ -290,8 +293,11 @@ function registerDeliveryRoute(
       throw refused();
     }
 
+    // The raw values stay out of the reply and the log.
+    if (!TIMESTAMP_PATTERN.test(svixHeaders['svix-timestamp'])) {
+      throw invalid([{ field: 'svix-timestamp', message: 'must match ^[0-9]{1,12}$' }]);
+    }
     const svixId = svixHeaders['svix-id'];
-    // The raw value stays out of the reply and the log.
     if (!EVENT_ID_PATTERN.test(svixId)) {
       throw invalid([{ field: 'svix-id', message: 'must match ^[A-Za-z0-9_-]{1,128}$' }]);
     }

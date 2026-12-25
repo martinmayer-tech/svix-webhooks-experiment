@@ -93,7 +93,9 @@ async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T, 
 
 /**
  * The in-memory outbox and its drainer. A route enqueues and returns at once.
- * The drainer sends batches to EventBridge in write order and retries a failure with backoff.
+ * The drainer takes batches from the queue in write order and retries a failure with backoff.
+ * A partial failure retries only the failed entries, so a retried entry may reach EventBridge
+ * after later entries (ADR-0035).
  */
 export function createOutbox(options: OutboxOptions): Outbox {
   const { client, busName, log } = options;
@@ -108,6 +110,8 @@ export function createOutbox(options: OutboxOptions): Outbox {
   const queue: QueuedEvent[] = [];
   let draining: Promise<void> | undefined;
   let inFlight: AbortController | undefined;
+  // The batch the drainer is sending. close() counts it with the queue, and no event sits in both.
+  let inFlightBatch: QueuedEvent[] = [];
   let closing = false;
   let stopped = false;
 
@@ -194,19 +198,23 @@ export function createOutbox(options: OutboxOptions): Outbox {
       for (const queued of batch) {
         queued.tries += 1;
       }
-      const failed = await sendBatch(taken);
+      inFlightBatch = batch;
+      const failed = await sendBatch(taken).finally(() => {
+        inFlightBatch = [];
+      });
       for (const queued of batch) {
         if (!failed.includes(queued)) queued.span.end();
       }
       log.info({ sent: batch.length - failed.length, failed: failed.length }, 'event batch sent');
 
-      const retry = dropSpent(failed);
       if (stopped) {
-        // close() aborted this call after it logged the events left, so their spans end here.
-        for (const queued of retry) queued.span.end(true);
+        // close() aborted this call and counted its events in `dropped`, so their spans end here, once.
+        for (const queued of failed) queued.span.end(true);
+        return;
       }
+      const retry = dropSpent(failed);
       if (retry.length > 0) {
-        // Failed events go back to the head, so write order holds.
+        // Failed events go back to the head. Later entries may already have reached EventBridge.
         queue.unshift(...retry);
         await sleep(backoffMs(retry));
       }
@@ -284,9 +292,11 @@ export function createOutbox(options: OutboxOptions): Outbox {
       // A ref'd deadline holds the process until the final drain ends. `closeTimeoutMs` caps the wait.
       await withDeadline(flush(), closeTimeoutMs, () => undefined, false);
       stopped = true;
+      // The drainer ends the spans of the aborted batch. close() ends the spans of the queue.
+      const dropped = queue.length + inFlightBatch.length;
       inFlight?.abort();
-      if (queue.length > 0) {
-        log.error({ dropped: queue.length }, 'event outbox closed with events left');
+      if (dropped > 0) {
+        log.error({ dropped }, 'event outbox closed with events left');
         for (const queued of queue) queued.span.end(true);
       }
     },

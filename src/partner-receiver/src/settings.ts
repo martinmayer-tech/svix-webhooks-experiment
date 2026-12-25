@@ -1,3 +1,5 @@
+import { Webhook } from 'svix';
+
 export type AuthType = 'none' | 'bearer' | 'apiKey' | 'basic';
 
 export interface ReceiverSettings {
@@ -18,6 +20,8 @@ type Env = Record<string, string | undefined>;
 
 const AUTH_TYPES: readonly AuthType[] = ['none', 'bearer', 'apiKey', 'basic'];
 const SIGNING_SECRET_PREFIX = 'whsec_';
+// Svix issues 24-byte keys. A shorter key is open to a guess (S-007).
+const SIGNING_KEY_MIN_BYTES = 24;
 const READ_TOKEN_MIN_LENGTH = 32;
 const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
 
@@ -53,6 +57,18 @@ export function loadSettings(env: Env): ReceiverSettings {
   const signingSecret = required(env, 'RECEIVER_SIGNING_SECRET');
   if (!signingSecret.startsWith(SIGNING_SECRET_PREFIX)) {
     throw new Error(`RECEIVER_SIGNING_SECRET must start with ${SIGNING_SECRET_PREFIX}.`);
+  }
+  // The SDK decodes the body as the verify step does. Its message echoes a letter, so it is dropped (ADR-0037).
+  // A key shorter than SIGNING_KEY_MIN_BYTES gets the same message.
+  let keyBytes = 0;
+  try {
+    new Webhook(signingSecret);
+    keyBytes = Buffer.from(signingSecret.slice(SIGNING_SECRET_PREFIX.length), 'base64').length;
+  } catch {
+    // keyBytes stays 0, so the check below throws.
+  }
+  if (keyBytes < SIGNING_KEY_MIN_BYTES) {
+    throw new Error(`RECEIVER_SIGNING_SECRET must be ${SIGNING_SECRET_PREFIX} followed by a base64 key.`);
   }
 
   const rawAuthType = required(env, 'RECEIVER_AUTH_TYPE');

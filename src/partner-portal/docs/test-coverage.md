@@ -17,8 +17,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1103 portal URL check | 21 | none |
 | REQ-1203 portal input limits | 71 | none |
 | REQ-1204 framework error envelopes: the portal part | 13 | none |
+| REQ-1302 portal and Svix consistency | 29 | none |
 
-The total is 280 unit tests in 11 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 309 unit tests in 12 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Latency
 

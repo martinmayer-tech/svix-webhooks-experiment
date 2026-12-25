@@ -39,6 +39,8 @@ A view holds the stored event fields `id`, `eventId`, `eventType`, `occurredAt`,
 
 `GET /v1/summary` makes one receiver list call with `limit` 1. `total` and `byEventType` come from the receiver `stats`. `lastReceivedAt` is the `receivedAt` of the newest event, or `null` for an empty store.
 
+The summary sends a fixed query, so a receiver 400 there means the receiver broke its contract. The BFF answers 502 `UPSTREAM_ERROR` (ADR-0037, REQ-1304).
+
 ## CORS
 
 `BFF_ALLOWED_ORIGIN` names one origin. A request from that origin gets `Access-Control-Allow-Origin` with it. Every reply then also carries `Vary: Origin`. Unset, the BFF sends neither header. A router error reply carries the same CORS headers as any other reply.
@@ -49,10 +51,10 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a list call also gives 400, with no `details`. A path with a broken percent code also gets 400 |
+| 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a `GET /v1/webhooks` call also gives 400, with no `details`. A path with a broken percent code also gets 400 |
 | 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, the route does not exist, or a path part is over 1024 characters |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
-| 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. A receiver 400 on a read call also gives 502. The reply carries one fixed message |
+| 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. A receiver 400 on a read call or a summary call also gives 502. The reply carries one fixed message |
 
 A 502 logs one error line, `receiver call failed`, with the operation name and a fixed reason. The line holds no receiver text, URL, or token.
 
@@ -73,7 +75,7 @@ Every other BFF reply carries `X-Content-Type-Options: nosniff` too, set by a ro
 
 | Variable | Values | Default |
 |----------|--------|---------|
-| `RECEIVER_URL` | An absolute http or https URL | Required |
+| `RECEIVER_URL` | An absolute http or https URL with no user name or password | Required |
 | `RECEIVER_READ_TOKEN` | 32 or more characters | Required |
 | `BFF_ALLOWED_ORIGIN` | One origin with no path, such as `http://localhost:5173` | None, so no CORS header |
 | `PORT` | 1 to 65535 | `3400` |
@@ -82,7 +84,7 @@ Every other BFF reply carries `X-Content-Type-Options: nosniff` too, set by a ro
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
-A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value. `src/settings.ts` exports `loadSettings`.
+A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value. A bad `RECEIVER_URL` gets `RECEIVER_URL must be an absolute http or https URL with no user part.` (ADR-0037, REQ-1304). The BFF keeps a valid URL as given, path and port included. `src/settings.ts` exports `loadSettings`.
 
 ## Spans
 

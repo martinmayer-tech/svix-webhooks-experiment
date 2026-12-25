@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000048-test-round-2"
-version: "0.11.0"
+feature: "0000049-test-round-3"
+version: "0.12.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -16,6 +16,10 @@ responsibilities:
   - "Refuse an endpoint URL whose parsed host is loopback, private, shared, link-local, or a localhost name, unless PORTAL_ALLOW_HTTP is on (ADR-0033, REQ-1203)"
   - "Count a partner name and an endpoint description in code points, as JSON Schema maxLength does (REQ-1203)"
   - "Answer each router error in the error envelope with nosniff, and keep a refused path out of every reply and log line (ADR-0032, REQ-1204)"
+  - "Refuse the nine further header names and the x-amzn- prefix that Svix v1.105.0 refuses, with 400 (ADR-0036, REQ-1302)"
+  - "Refuse Proxy-Connection, Http2-Settings, Max-Forwards, and Expect as header names, with 400 (S-006, REQ-1302)"
+  - "Write endpoint metadata before headers on an auth change, and restore the old metadata when the header write fails (ADR-0036, REQ-1302)"
+  - "Delete a new partner application when its token hash write fails, and log a failed undo as webhook service undo failed (ADR-0036, REQ-1302)"
   - "Return the Svix signing secret of an endpoint and the 11 event type names"
   - "Serve the portal page with a strict content security policy, the contract, and GET /health"
   - "Read the settings, and stop the start on a bad value"
@@ -103,10 +107,13 @@ risk:
     - "0000048 R-002 a run registers a loopback endpoint with PORTAL_ALLOW_HTTP off and gets 400"
     - "0000048 R-003 a deploy turns PORTAL_ALLOW_HTTP on and so loses the private host check"
     - "0000048 R-007 a router error reply or log line echoes the raw path"
+    - "0000049 R-004 a metadata restore also fails, so the view shows the new auth type while Svix sends the old header"
+    - "0000049 R-005 an application delete also fails after a failed onboarding, so a pending partner stays listed"
+    - "0000049 R-006 Svix refuses a header name outside the probe list, so the partner still gets 502"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 280
+    unit: 317
     integration: 0
     e2e: 6
   techDebt: []
@@ -123,13 +130,15 @@ quality:
     - "PORTAL_ALLOW_HTTP opens both http and private hosts (ADR-0033, docs/quirks.md)"
     - "Router errors skip the error handler, so frameworkErrors maps them and sets nosniff itself (ADR-0032, docs/quirks.md)"
     - "The request log line names a refused path as (router error) (REQ-1204, docs/quirks.md)"
+    - "An auth change writes metadata first, since the portal can restore metadata but never holds the old header secrets (ADR-0036, docs/quirks.md)"
+    - "A failed onboarding deletes the new Svix application, and a failed undo logs webhook service undo failed (ADR-0036, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
+  domainKnowledgePath: "plan/_archive/0000049-test-round-3-2026-12-25"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
-  updatedAt: "2026-12-24T12:15:00Z"
+  updatedAt: "2026-12-25T02:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

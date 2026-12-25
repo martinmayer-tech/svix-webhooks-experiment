@@ -53,13 +53,19 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1201 core-api page numbers | 10 | none |
 | REQ-1202 core-api oversized event | 4 | none |
 
+## Feature 0000049: test round 3
+
+| Requirement | Unit tests (Vitest) | System API tests (Playwright) |
+|-------------|---------------------|-------------------------------|
+| REQ-1301 core-api event outbox | 3 | none |
+
 REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 is a doc check in `docs/mac-run-guide.md` that no test covers.
 
 ## How to count
 
 - A grep for `it(` and `test(` at the start of a line, after any indent, counted each test. The files are `tests/unit/*.test.ts` and `tests/system/*.spec.ts`.
 - `describe` blocks, helper files, and skipped tests add nothing. The suites hold no `it.each` and no `test.each`.
-- `core-api` holds 90 unit tests and 41 system tests. `api-events` holds 3 more unit tests.
+- `core-api` holds 93 unit tests and 41 system tests. `api-events` holds 3 more unit tests.
 
 ## Commands
 
@@ -80,3 +86,4 @@ REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 i
 - REQ-1102: the system fake accepts any size. The unit tests use a fake client that refuses a call over 262,144 counted bytes.
 - REQ-1201: the unit tests send each refused form through `app.inject`, with GET and with HEAD. The system specs for paging still pass with plain digits.
 - REQ-1202: the system fake accepts any size. The unit tests read the log stream and count the client calls.
+- REQ-1301: the system tests can't stall a call past the close limit or script a partial failure. The unit tests drive a fake client and read the log stream.

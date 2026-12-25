@@ -15,5 +15,8 @@
 | A run registers a loopback endpoint with `PORTAL_ALLOW_HTTP` off and now gets 400 (0000048 R-002) | low | medium | Every Playwright config and the end-to-end support file turn the switch on |
 | A deploy turns `PORTAL_ALLOW_HTTP` on and so loses the private host check (0000048 R-003) | low | medium | The switch opens both `http` and private hosts. The quirks and contract docs state it. Production keeps the switch off |
 | A router error reply or log line echoes the raw path (0000048 R-007) | low | medium | The handler sends a fixed message and logs the error code only. REQ-1204 tests check the reply and the log |
+| A metadata restore also fails after a failed header write, so the view shows the new auth type while Svix sends the old header (0000049 R-004) | low | medium | The portal logs `webhook service undo failed` with the operation and the Svix status. The partner can repeat the change |
+| An application delete also fails after a failed onboarding, so a pending partner stays listed (0000049 R-005) | low | low | The log line names the step. The pending partner holds no valid token, so it cannot act |
+| Svix refuses a header name outside the probe list, so the partner still gets 502 (0000049 R-006) | medium | low | Accepted. The probe tested about 100 names in common use (ADR-0036) |
 
-Rows marked 0000048 come from feature 0000048-test-round-2. The other R-numbers come from feature 0000022.
+Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000049 come from feature 0000049-test-round-3. The other R-numbers come from feature 0000022.

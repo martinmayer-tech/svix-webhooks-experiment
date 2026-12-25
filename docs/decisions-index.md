@@ -40,6 +40,9 @@
 | [ADR-0032](adr/0032-framework-errors-in-each-service-envelope.md) | Framework errors in each service envelope, and the dispatcher adopts the core-api envelope | accepted |
 | [ADR-0033](adr/0033-portal-private-host-check.md) | The portal refuses private endpoint hosts unless PORTAL_ALLOW_HTTP is on | accepted |
 | [ADR-0034](adr/0034-core-api-decimal-page-numbers-and-oversized-drop.md) | core-api reads page numbers as decimal digits and drops an oversized event at once | accepted |
+| [ADR-0035](adr/0035-core-api-event-order-and-event-time.md) | core-api event order and event time | accepted |
+| [ADR-0036](adr/0036-portal-undoes-half-done-svix-changes.md) | The portal undoes half-done Svix changes and refuses the header names Svix refuses | accepted |
+| [ADR-0037](adr/0037-receiver-and-bff-input-checks.md) | Receiver secret and timestamp checks, and the BFF URL and summary rules | accepted |
 
 ## Status key
 

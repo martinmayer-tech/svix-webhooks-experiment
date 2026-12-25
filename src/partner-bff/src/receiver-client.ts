@@ -9,10 +9,11 @@ export type FetchLike = (
 
 export interface ReceiverClient {
   /**
-   * One receiver list call. A 400 is a VALIDATION_ERROR, in case the BFF query rules drift
-   * from the receiver's (ADR-0031). A 404 or any other reply outside the contract is an upstream error.
+   * One receiver list call. With `refusedIsInvalid`, a 400 is a VALIDATION_ERROR, in case the BFF
+   * query rules drift from the receiver's (ADR-0031). Without it, as for a fixed query, a 400 is an
+   * upstream error (ADR-0037). A 404 or any other reply outside the contract is an upstream error.
    */
-  listEvents(operation: string, query: URLSearchParams): Promise<EventList>;
+  listEvents(operation: string, query: URLSearchParams, refusedIsInvalid: boolean): Promise<EventList>;
   /** One receiver read call. Returns undefined when the receiver replies 404. */
   readEvent(operation: string, id: string): Promise<StoredEvent | undefined>;
 }
@@ -86,8 +87,8 @@ export function createReceiverClient(receiverUrl: string, readToken: string, fet
   }
 
   return {
-    async listEvents(operation, query) {
-      const body = await getJson(operation, '/v1/events', query, true);
+    async listEvents(operation, query, refusedIsInvalid) {
+      const body = await getJson(operation, '/v1/events', query, refusedIsInvalid);
       if (body === undefined) throw new UpstreamError(operation, 'status 404');
       return parseEventList(operation, body);
     },

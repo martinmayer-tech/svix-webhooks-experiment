@@ -13,7 +13,7 @@ The contract holds 12 operations. The service also serves the page at `GET /` an
 | `createPartner` | `POST /v1/partners` | operator | 201 with `id`, `name`, `createdAt`, and `token` |
 | `listPartners` | `GET /v1/partners` | operator | 200 with `data`. Items hold no token or hash |
 | `reissuePartnerToken` | `POST /v1/partners/{partnerId}/token` | operator | 200 with a new token. The old token gets 401 |
-| `listEventTypes` | `GET /v1/event-types` | partner | 200 with the 11 type names |
+| `listEventTypes` | `GET /v1/event-types` | partner | 200 with the 11 type names. 502 when Svix fails |
 | `createEndpoint` | `POST /v1/endpoints` | partner | 201 with the endpoint view |
 | `listEndpoints` | `GET /v1/endpoints` | partner | 200 with `data` |
 | `getEndpoint` | `GET /v1/endpoints/{endpointId}` | partner | 200 with the endpoint view |
@@ -67,7 +67,10 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and 
 - A secret value holds 1 to 512 visible ASCII characters with no space.
 - `username` holds 1 to 128 visible ASCII characters with no colon.
 - `headerName` holds 1 to 64 characters. It starts with a letter and holds only letters, digits, and hyphens.
-- A reserved `headerName` gets 400. The reserved names are `Authorization`, `Content-Type`, `Content-Length`, `Host`, `User-Agent`, `Connection`, `Keep-Alive`, `Proxy-Authorization`, `TE`, `Trailer`, `Transfer-Encoding`, and `Upgrade`. Any name with a `svix-`, `x-svix-`, `webhook-`, or `x-amz-` prefix also gets 400.
+- A reserved `headerName` gets 400. The reserved names are `Authorization`, `Content-Type`, `Content-Length`, `Host`, `User-Agent`, `Connection`, `Keep-Alive`, `Proxy-Authorization`, `TE`, `Trailer`, `Transfer-Encoding`, and `Upgrade`.
+- Svix v1.105.0 also refuses `Age`, `Cache-Control`, `Content-Encoding`, `Content-Language`, `Content-Location`, `Expires`, `Pragma`, `Proxy-Authenticate`, and `Warning`. These nine names get 400 too (ADR-0036, REQ-1302).
+- `Proxy-Connection`, `Http2-Settings`, `Max-Forwards`, and `Expect` get 400 as well. A proxy may drop or act on them (S-006).
+- Any name with a `svix-`, `x-svix-`, `webhook-`, `x-amz-`, or `x-amzn-` prefix also gets 400. The check ignores case.
 - A partner name holds 1 to 100 characters, and a `description` holds at most 200. Both count code points, as JSON Schema `maxLength` does, so an emoji counts as one character (REQ-1203).
 - An id in a path must look like `app_` or `ep_` followed by letters or digits.
 
@@ -94,6 +97,21 @@ Router errors come before any route or hook, so they also come before the token 
 ## Write order on create
 
 An endpoint with auth headers starts disabled. The portal writes its headers, then enables it. If a step fails, the portal deletes the endpoint and returns 502.
+
+## Write order on an auth change
+
+`PUT /v1/endpoints/{endpointId}/auth` writes the endpoint metadata first, then the headers (ADR-0036, REQ-1302).
+
+- If the metadata write fails, the portal returns 502. The metadata and the headers stay as they were.
+- If the header write fails, the portal writes the old metadata back and returns 502. The old headers stay in place.
+
+The portal never holds the old header secrets, so it can restore only the metadata.
+
+## Undo on a failed onboarding
+
+`POST /v1/partners` creates the Svix application, then writes its token hash to the metadata. If that write fails, the portal deletes the new application and returns 502 (ADR-0036, REQ-1302). No partner without a token hash stays in the list.
+
+A failed undo logs one error line, `webhook service undo failed`, with the operation name and the Svix status code only. The reply stays 502, with the first error.
 
 ## Settings
 
