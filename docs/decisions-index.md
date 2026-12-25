@@ -43,6 +43,9 @@
 | [ADR-0035](adr/0035-core-api-event-order-and-event-time.md) | core-api event order and event time | accepted |
 | [ADR-0036](adr/0036-portal-undoes-half-done-svix-changes.md) | The portal undoes half-done Svix changes and refuses the header names Svix refuses | accepted |
 | [ADR-0037](adr/0037-receiver-and-bff-input-checks.md) | Receiver secret and timestamp checks, and the BFF URL and summary rules | accepted |
+| [ADR-0038](adr/0038-bounded-svix-calls-with-no-sdk-retries.md) | Bounded Svix calls with no SDK retries | proposed |
+| [ADR-0039](adr/0039-raw-http-client-errors-in-each-envelope.md) | Raw HTTP client errors in each service envelope | proposed |
+| [ADR-0040](adr/0040-core-api-body-charset-and-settings-rules.md) | core-api body charset and settings rules | proposed |
 
 ## Status key
 
