@@ -17,14 +17,22 @@ function toMessageIn(message: SvixMessage): MessageIn {
   return { eventType: message.eventType, eventId: message.eventId, payload: message.payload };
 }
 
+// Far above any real application count. A Svix that never ends its pages fails the call instead of stalling the poll loop.
+const MAX_PAGES = 1000;
+
 // Svix pages applications with an iterator. Read every page, so no application is missed.
+// A repeated iterator or more than MAX_PAGES pages rejects, and the sender counts that as a Svix fault.
 async function listApplicationIds(svix: Svix): Promise<string[]> {
   const ids: string[] = [];
+  const seen = new Set<string>();
   let iterator: string | null = null;
-  for (;;) {
+  for (let pages = 1; ; pages += 1) {
     const page = await svix.application.list({ iterator });
     for (const app of page.data) ids.push(app.id);
     if (page.done || page.iterator === null) return ids;
+    if (seen.has(page.iterator)) throw new Error('Svix repeated a page iterator');
+    if (pages >= MAX_PAGES) throw new Error(`Svix gave more than ${MAX_PAGES} pages`);
+    seen.add(page.iterator);
     iterator = page.iterator;
   }
 }

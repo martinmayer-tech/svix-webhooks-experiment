@@ -37,7 +37,7 @@ A body that fails a check gets an error log line with its message id. The dispat
 | Call | When |
 |------|------|
 | `POST /api/v1/event-type/`, then `PUT /api/v1/event-type/{name}/` on 409 | At start, for each of the 11 types |
-| `GET /api/v1/app/` | Once per batch. The dispatcher reads every page |
+| `GET /api/v1/app/` | Once per batch. The dispatcher reads every page, up to 1000 |
 | `POST /api/v1/app/{app_id}/msg/` | One call per event per application |
 
 Each message sets these fields.
@@ -52,6 +52,7 @@ Each message sets these fields.
 ## Delivery rules
 
 - Each Svix call makes one try with a 5 s timeout. The client sets `numRetries` 0 and `requestTimeout` 5000 (ADR-0038, REQ-1402).
+- The application list stops on a repeated iterator or after 1000 pages. Either fault fails the batch, as a Svix fault does (0000050 S-001).
 - A 5xx reply or a timeout fails at once. SQS redelivery replaces the SDK retries, and the idempotency key stays the event id.
 - A 2xx or a 409 from Svix counts as sent.
 - The sender keeps at most 8 Svix calls in flight for each batch.

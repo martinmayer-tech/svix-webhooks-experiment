@@ -103,3 +103,47 @@ describe('req-1402-bounded-svix-calls: dispatcher', () => {
     expect(standIn.requests()).toBe(1);
   });
 });
+
+/** A stand-in Svix that never ends its application pages. `next` gives the iterator for page n. */
+async function endlessPages(next: (page: number) => string): Promise<{ url: string; requests: () => number }> {
+  let count = 0;
+  const server = createHttpServer((request, response) => {
+    count += 1;
+    request.resume();
+    const app = { id: `app_${count}`, name: 'n', uid: null, rateLimit: null, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', metadata: {} };
+    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ data: [app], done: false, iterator: next(count) }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  closers.push(
+    () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
+  );
+  return { url: urlOf(server), requests: () => count };
+}
+
+describe('req-1402-bounded-svix-calls: dispatcher page loop', () => {
+  it('req-1402-bounded-svix-calls: a repeated iterator ends listApplicationIds with an error', async () => {
+    const standIn = await endlessPages(() => 'same');
+    const svix = createSvixApis(standIn.url, TOKEN);
+
+    await expect(svix.messages.listApplicationIds()).rejects.toThrow(/iterator/);
+
+    expect(standIn.requests()).toBe(2);
+  });
+
+  it(
+    'req-1402-bounded-svix-calls: listApplicationIds stops after 1000 pages',
+    async () => {
+      const standIn = await endlessPages((page) => `it_${page}`);
+      const svix = createSvixApis(standIn.url, TOKEN);
+
+      await expect(svix.messages.listApplicationIds()).rejects.toThrow(/1000 pages/);
+
+      expect(standIn.requests()).toBe(1000);
+    },
+    30_000,
+  );
+});

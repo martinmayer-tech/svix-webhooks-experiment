@@ -143,3 +143,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 33 files checked against the code. 3 claims corrected and 1 style break fixed in 3 commits (2026-12-25T09:46:38Z)
+- RED: U2-dispatcher-svix-and-robustness (2026-12-25T09:53:31Z)
+- GREEN: U2-dispatcher-svix-and-robustness (2026-12-25T09:54:24Z)
+- Rework: REQ-1402 (U2-dispatcher-svix-and-robustness): S-001 the Svix page loop stops on a repeated iterator (2026-12-25T09:54:24Z)
+- Tests run: REQ-1402: webhook-dispatcher test-req-1402-bounded-svix-calls.test.ts and the whole unit suite (2026-12-25T09:54:24Z)

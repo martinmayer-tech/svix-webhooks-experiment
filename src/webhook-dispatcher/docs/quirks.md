@@ -10,7 +10,7 @@ The `svix` 2.11.2 SDK has `eventType.upsert` but no `eventType.update`. The regi
 
 ## Each Svix call makes one try
 
-The `Svix` client takes `requestTimeout` in milliseconds and `numRetries`. The dispatcher sets 5000 and 0 (ADR-0038). The SDK default of 2 retries gives each try its own timeout. With `requestTimeout` alone, a Svix server that does not respond still stalled the poll loop for about 15 s. With one try, a hung call fails in about 5 s. A failed send keeps its queue message, so SQS redelivery replaces the SDK retries. A brief Svix fault then delays a delivery by one visibility timeout (0000050 R-001).
+The `Svix` client takes `requestTimeout` in milliseconds and `numRetries`. The dispatcher sets 5000 and 0 (ADR-0038). The SDK default of 2 retries gives each try its own timeout. With `requestTimeout` alone, a Svix server that does not respond still stalled the poll loop for about 15 s. With one try, a hung call fails in about 5 s. A failed send keeps its queue message, so SQS redelivery replaces the SDK retries. A brief Svix fault then delays a delivery by one visibility timeout (0000050 R-001). The 5 s bound holds per call, not per list. A repeated page iterator, or more than 1000 pages, fails the list. The poll loop then never spins on it (0000050 S-001).
 
 ## An unknown route gets 404 before the body parser
 
