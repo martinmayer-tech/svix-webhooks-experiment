@@ -59,12 +59,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T02:20:24Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T02:32:03Z` |
+| Wall clock | `11` |
+| Wall clock (s) | `699` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -72,3 +72,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: B2 writes the metadata first and undoes it, since the portal never holds old header values (ADR-0036) (2026-12-25T02:31:09Z)
 - Deviation: B1 refuses nine names and the x-amzn- prefix, which together cover the 11 probed names (ADR-0036) (2026-12-25T02:31:09Z)
 - Deviation: the A1 docs test reads the living core-api data contract, since archived plan files stay unchanged (2026-12-25T02:31:09Z)
+- Complete: P1 (2026-12-25T02:32:03Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T02:32:03Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
