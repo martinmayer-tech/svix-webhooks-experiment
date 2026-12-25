@@ -36,3 +36,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: 770 unit and 81 system tests passed in a clean clone, exit 0 (2026-12-25T02:13:31Z)
+- Backlog: no entry serves this round. The hardening entries and 0000039 stay for later rounds (2026-12-25T02:19:39Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside twelve archives (2026-12-25T02:19:39Z)
+- P0 exchange (problem): Q: which bugs does round 3 fix? / A: A1 to A3, B1 to B4, and C1 to C4 from the probe [source: ADR-0016, discovery] (2026-12-25T02:19:39Z)
+- P0 exchange (size): Q: do eleven fixes fit the 8-point budget? / A: yes. Eleven small fixes come to about 6 points [source: product.yml releaseSize medium] (2026-12-25T02:19:39Z)
+- P0 exchange (event order): Q: fix the retry order or the docs? / A: the docs. EventBridge keeps no order, and ADR-0010 retries only failed entries [source: ADR-0010, AWS docs] (2026-12-25T02:19:39Z)
+- P0 exchange (event time): Q: which time does an event carry? / A: the record's own write time, so occurredAt matches updatedAt [source: api-events contract] (2026-12-25T02:19:39Z)
+- P0 exchange (half-done writes): Q: what happens when a two-step Svix change fails halfway? / A: the portal undoes the first step, as the create path does [source: ADR-0018] (2026-12-25T02:19:39Z)
+- P0 exchange (contracts): Q: add statuses or change replies? / A: event types gain 502. The summary maps a receiver 400 to 502, as no client input reaches it [source: agent] (2026-12-25T02:19:39Z)
+- P0 exchange (settings): Q: how do bad secrets and URLs fail? / A: the settings check refuses them and names the variable, never the value [source: interface contracts] (2026-12-25T02:19:39Z)
+- Scope Lock (happy path): each fixed request now gets the status its contract names, and every write still publishes its event [source: agent] (2026-12-25T02:19:39Z)
+- Scope Lock (first-run path): a valid setting starts each service as today. A bad secret or URL stops the start with a named variable [source: agent] (2026-12-25T02:19:39Z)
+- Scope Lock (error path): a Svix fault mid-change leaves Svix and the portal view in step [source: agent] (2026-12-25T02:19:39Z)
+- Scope Lock (cross-session continuity): every service keeps its state in memory, as before. No stored data changes shape [source: agent] (2026-12-25T02:19:39Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-25T02:19:39Z)
+- Version: 0.12.0, a minor bump from 0.11.0. core-api, the portal, the receiver, and the BFF move to 0.12.0 (2026-12-25T02:19:39Z)
