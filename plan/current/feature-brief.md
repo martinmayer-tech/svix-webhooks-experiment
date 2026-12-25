@@ -51,7 +51,7 @@ The north star asks the agent to test everything and explore edge cases for bugs
 | From | To | Method | Contract |
 |------|-----|--------|----------|
 | `core-api` | EventBridge | `PutEvents` | EventBridge keeps no order. A retried entry may arrive after later ones |
-| `partner-portal` | Svix | REST | A failed second step undoes the first |
+| `partner-portal` | Svix | REST | A failed second step undoes the first. An auth change writes metadata before headers |
 
 ## Stack
 
@@ -99,7 +99,7 @@ The north star asks the agent to test everything and explore edge cases for bugs
 
 ### Assumptions
 - Svix v1.105 refuses the 11 header names that the probe found, and no others in common use. Impact if wrong: another name still gets 502, and a later round finds it.
-- A Svix delete that follows a failed second step succeeds. Impact if wrong: the portal logs the failed undo and returns 502, as the create path does.
+- A Svix call that undoes a failed second step succeeds. Impact if wrong: the portal logs the failed undo and returns 502, as the create path does.
 
 ## Scenario Paths
 
@@ -114,8 +114,8 @@ The north star asks the agent to test everything and explore edge cases for bugs
 ## Acceptance Criteria
 
 - [ ] AC-1: A `core-api` close that times out logs every event it drops, the aborted batch included. Each event's `occurredAt` equals its record's write time.
-- [ ] AC-2: The `core-api` docs say a retried entry may arrive after later entries, as ADR-0010 retries only failed entries.
-- [ ] AC-3: The portal answers 400 for each of the 11 header names Svix refuses. A failed auth change or onboarding leaves no half-done state.
+- [ ] AC-2: The living `core-api` docs say a retried entry may arrive after later entries, as ADR-0010 retries only failed entries.
+- [ ] AC-3: The portal answers 400 for each of the 11 probed header names Svix refuses. A failed auth change or onboarding leaves no half-done state.
 - [ ] AC-4: `GET /v1/event-types` lists 502 in its contract.
 - [ ] AC-5: The receiver refuses a signing secret with a bad base64 body at start-up and names the variable only. It answers 400 for a `svix-timestamp` outside `^[0-9]{1,12}$`.
 - [ ] AC-6: The BFF refuses a `RECEIVER_URL` with a user part at start-up. A receiver 400 on the summary call returns 502.
