@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000049-test-round-3"
-version: "0.12.0"
+feature: "0000050-test-round-4"
+version: "0.13.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -21,6 +21,7 @@ responsibilities:
   - "Write endpoint metadata before headers on an auth change, and restore the old metadata when the header write fails (ADR-0036, REQ-1302)"
   - "Delete a new partner application when its token hash write fails, and log a failed undo as webhook service undo failed (ADR-0036, REQ-1302)"
   - "Return the Svix signing secret of an endpoint and the 11 event type names"
+  - "Make one Svix try per call with a 5 s timeout, and return 502 UPSTREAM_ERROR on a failure (ADR-0038, REQ-1402)"
   - "Serve the portal page with a strict content security policy, the contract, and GET /health"
   - "Read the settings, and stop the start on a bad value"
   - "Start tracing as partner-portal from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span for each Svix call, and trace_id and span_id on request log lines (ADR-0026)"
@@ -110,10 +111,11 @@ risk:
     - "0000049 R-004 a metadata restore also fails, so the view shows the new auth type while Svix sends the old header"
     - "0000049 R-005 an application delete also fails after a failed onboarding, so a pending partner stays listed"
     - "0000049 R-006 Svix refuses a header name outside the probe list, so the partner still gets 502"
+    - "0000050 R-002 a portal write that meets a brief Svix fault returns 502 where a retry might have passed"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 317
+    unit: 319
     integration: 0
     e2e: 6
   techDebt: []
@@ -132,13 +134,14 @@ quality:
     - "The request log line names a refused path as (router error) (REQ-1204, docs/quirks.md)"
     - "An auth change writes metadata first, since the portal can restore metadata but never holds the old header secrets (ADR-0036, docs/quirks.md)"
     - "A failed onboarding deletes the new Svix application, and a failed undo logs webhook service undo failed (ADR-0036, docs/quirks.md)"
+    - "The Svix client sets requestTimeout 5000 and numRetries 0, so a hung Svix gives 502 in about 5 s (ADR-0038, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000049-test-round-3-2026-12-25"
+  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
-  updatedAt: "2026-12-25T02:40:00Z"
+  updatedAt: "2026-12-25T09:37:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
