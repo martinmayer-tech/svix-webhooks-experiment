@@ -108,3 +108,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1405: src/partner-receiver/tests/unit/test-req-1405-raw-http-errors.test.ts (2026-12-25T09:29:22Z)
 - Deviation: U6 answers a missing Host in an onRequest hook, since Node answers it before clientError fires (2026-12-25T09:29:22Z)
 - Done: U6-receiver-raw-errors (code, primary, high, 2026-12-25T09:29:22Z)
+- GREEN: U4-site-late-replies-and-raw-errors (2026-12-25T09:29:30Z)
+- Deviation: U1 commit 0044bb9 holds the U6 receiver files too, since both units staged into one git index (2026-12-25T09:29:48Z)
