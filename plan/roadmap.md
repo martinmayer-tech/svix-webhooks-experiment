@@ -24,7 +24,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 10 | 0000025-end-to-end-proof | End-to-end proof and Mac run guide | Playwright drives the full flow, and `docs/mac-run-guide.md` lists every check left for the Mac | shipped | [#12](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/12) |
 | 11 | 0000047-test-round-1 | Test-and-fix round 1 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#13](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/13) |
 | 12 | 0000048-test-round-2 | Test-and-fix round 2 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#14](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/14) |
-| 13 | 0000049-test-round-3 | Test-and-fix round 3 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | active | - |
+| 13 | 0000049-test-round-3 | Test-and-fix round 3 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#15](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/15) |
 | 14 | 0000050-test-round-4 | Test-and-fix round 4 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | planned | - |
 | 15 | 0000051-test-round-5 | Test-and-fix round 5 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | planned | - |
 
@@ -63,3 +63,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-24T11:43:05Z: 0000048-test-round-2 set to active (first planned row).
 - 2026-12-24T12:39:58Z: 0000048-test-round-2 set to shipped (PR 14 squashed into main).
 - 2026-12-25T02:10:34Z: 0000049-test-round-3 set to active (first planned row).
+- 2026-12-25T03:07:10Z: 0000049-test-round-3 set to shipped (PR 15 squashed into main).
