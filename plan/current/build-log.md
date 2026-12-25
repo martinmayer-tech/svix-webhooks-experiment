@@ -120,3 +120,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1403: src/webhook-dispatcher/tests/unit/test-req-1403-dispatcher-robustness.test.ts (2026-12-25T09:32:17Z)
 - Deviation: U2 answers POST /health with 404, as no POST route matches, where REQ-1403 AC-1 said 400 (2026-12-25T09:32:21Z)
 - Done: U2-dispatcher-svix-and-robustness (code, primary, high, 2026-12-25T09:32:21Z)
+- RED: U7-living-docs (2026-12-25T09:33:13Z)
+- GREEN: U7-living-docs (2026-12-25T09:40:25Z)
+- Tests run: U7: docs-check ship and check pass (2026-12-25T09:40:25Z)
+- Deviation: U7 edits docs/component-registry.md outside its Writes, since docs-check ship flags it after the manifest edits (2026-12-25T09:40:25Z)
+- Done: U7-living-docs (docs, primary, medium, 2026-12-25T09:40:25Z)
