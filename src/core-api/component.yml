@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000049-test-round-3"
-version: "0.12.0"
+feature: "0000050-test-round-4"
+version: "0.13.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -16,6 +16,9 @@ responsibilities:
   - "Lowercase each id before a store reads it, and map a framework 413 or 415 to 400 VALIDATION_ERROR (ADR-0030, REQ-1101)"
   - "Refuse a list limit or offset that is not decimal digits with 400 VALIDATION_ERROR, before the schema check (ADR-0034, REQ-1201)"
   - "Check the x-api-key header on every /api/v1/ route"
+  - "Refuse a JSON body with a charset other than utf-8 or utf8, or with bytes that are not valid UTF-8, with 400 VALIDATION_ERROR (ADR-0040, REQ-1401)"
+  - "Answer 404 NOT_FOUND for an unknown route after the key check and before the body parser (ADR-0040, REQ-1401)"
+  - "Read PORT as 1 to 65535 with default 3000 and an empty HOST as 127.0.0.1, and stop a failed start with one core-api failed to start line (ADR-0040, REQ-1401)"
   - "Own the in-memory products, categories, customers, and orders stores"
   - "Emit one event per successful write, and none for a refused write (ADR-0010)"
   - "Own the in-memory outbox and the drainer that sends it to EventBridge in batches of at most 10 entries and 262,144 counted bytes, with retry and backoff (ADR-0010, REQ-1102)"
@@ -157,10 +160,13 @@ risk:
     - "0000049 R-001 a consumer trusted the old order claim and applies an older update last"
     - "0000049 R-002 two writes in the same millisecond carry the same occurredAt"
     - "0000049 R-003 the close count counts an event twice"
+    - "0000050 R-003 a client sends JSON with charset=utf8 or a quoted charset and now gets 400"
+    - "0000050 R-004 a launcher passes PORT=0 or an empty PORT and expects a random port"
+    - "0000050 R-005 the early 404 hook lets an unknown /api/v1/ path skip 401"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 96
+    unit: 105
     integration: 0
     e2e: 41
   techDebt:
@@ -178,13 +184,16 @@ quality:
     - "A preValidation hook reads the raw limit and offset text, since Ajv coerces 1e1 and 0x10 to numbers (ADR-0034, docs/quirks.md)"
     - "A partial failure retries only the failed entries, so a retried entry may arrive after later entries. A consumer sorts by occurredAt (ADR-0035, docs/quirks.md)"
     - "An oversized event drops as it arrives and never reaches a partner. Only the log line records it (ADR-0034, docs/quirks.md)"
+    - "The JSON parser decodes strict UTF-8 and accepts only no charset, utf-8, or utf8 (ADR-0040, docs/quirks.md)"
+    - "An unknown route gets 404 before the body parser, so its body never decides the reply (ADR-0040, docs/quirks.md)"
+    - "An empty PORT means 3000, and PORT=0 stops the start (ADR-0040, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000049-test-round-3-2026-12-25"
+  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-25T02:40:00Z"
+  updatedAt: "2026-12-25T09:35:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

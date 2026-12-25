@@ -21,5 +21,8 @@
 | A client that sends `limit=1e1` or `offset=0x10` now gets 400 (0000048 R-004) | low | low | Accepted. The contract sets whole numbers, and the 400 names the field (ADR-0034) |
 | An event near 256 KB drops with no delivery where it once sent (0000048 R-005) | low | medium | AWS refuses such an entry anyway. The error line names the event id, type, and size |
 | The drop check counts an entry in a different way from the batch split (0000048 R-006) | low | low | Both use `entrySize`. REQ-1202 AC-3 sends an entry of exactly 262,144 bytes |
+| A client sends JSON with `charset=utf8` or a quoted charset and now gets 400 (0000050 R-003) | low | low | The parser accepts both spellings in any case and strips quotes. REQ-1401 AC-1 checks `utf8` |
+| A launcher passes `PORT=0` or an empty `PORT` and expects a random port (0000050 R-004) | low | medium | An empty value takes the default 3000. `PORT=0` stops the start with a named line |
+| The early 404 hook lets an unknown `/api/v1/` path skip 401 (0000050 R-005) | low | medium | The hook comes after the key hook. REQ-1401 AC-2 checks 401 for an unknown path with no key |
 
-The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1. Rows marked 0000048 come from feature 0000048-test-round-2.
+The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1. Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000050 come from feature 0000050-test-round-4.
