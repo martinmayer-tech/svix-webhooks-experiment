@@ -3,6 +3,9 @@ import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
 
 // Svix's default request timeout is 15 s. A hung Svix would hold a portal request for that long.
 const REQUEST_TIMEOUT_MS = 5000;
+// The SDK retries twice by default, each try with its own timeout, so a hung Svix took 15 s.
+// One try bounds a call at 5 s. A failed call returns 502 and the partner may retry (ADR-0038).
+const NUM_RETRIES = 0;
 
 interface Page<T> {
   data: T[];
@@ -62,6 +65,7 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
   const svix = new Svix(token, {
     serverUrl,
     requestTimeout: REQUEST_TIMEOUT_MS,
+    numRetries: NUM_RETRIES,
   });
   return {
     async createApplication(name, metadata) {

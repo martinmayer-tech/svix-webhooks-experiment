@@ -98,3 +98,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1405: src/partner-bff/tests/unit/test-req-1405-raw-http-errors.test.ts, full BFF suite 114 passed (2026-12-25T09:28:24Z)
 - Deviation: U5 answers a missing Host in an onRequest hook, since Node answers it before clientError fires (2026-12-25T09:28:24Z)
 - Done: U5-bff-raw-errors (code, primary, high, 2026-12-25T09:28:24Z)
+- RED: U2-dispatcher-svix-and-robustness (2026-12-25T09:28:28Z)
+- Tests run: REQ-1402: src/partner-portal/tests/unit/test-req-1402-bounded-svix-calls.test.ts (2026-12-25T09:28:46Z)
+- Done: U3-portal-bounded-svix (code, primary, high, 2026-12-25T09:28:46Z)
