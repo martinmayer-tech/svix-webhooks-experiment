@@ -130,3 +130,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-core-api-event-outbox (2026-12-25T02:54:40Z)
 - Rework: REQ-1301 (U1-core-api-event-outbox): S-001 delete time now follows the last write (2026-12-25T02:54:40Z)
 - Tests run: REQ-1301: src/core-api/tests/unit/test-req-1301-core-api-event-outbox.test.ts (2026-12-25T02:54:40Z)
+- RED: U2-portal-svix-consistency (2026-12-25T02:55:17Z)
+- GREEN: U2-portal-svix-consistency (2026-12-25T02:55:54Z)
+- Rework: REQ-1302 (U2-portal-svix-consistency): S-006 four proxy and request-control header names now get 400 (2026-12-25T02:55:54Z)
+- Tests run: REQ-1302: src/partner-portal/tests/unit/test-req-1302-portal-svix-consistency.test.ts (2026-12-25T02:55:54Z)

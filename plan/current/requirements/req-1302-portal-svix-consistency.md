@@ -20,6 +20,7 @@ As a partner, I get a clear error and a view that matches what Svix sends, so th
 - This requirement fixes probe findings B1, B2, B3, and B4.
 - B1: the API key header check refuses nine more names that Svix v1.105.0 refuses. The names are `Age`, `Cache-Control`, `Content-Encoding`, `Content-Language`, `Content-Location`, `Expires`, `Pragma`, `Proxy-Authenticate`, and `Warning`.
 - B1: the check also refuses the `x-amzn-` prefix. Together with the nine names, it covers the 11 names the probe found.
+- B1: the check also refuses `Proxy-Connection`, `Http2-Settings`, `Max-Forwards`, and `Expect`. A proxy may drop or act on them (S-006).
 - B1: the check ignores case, as it does today. The refusal is 400 `VALIDATION_ERROR` with the present reserved name message.
 - B1: the refusal applies to `POST /v1/endpoints` and to `PUT /v1/endpoints/{id}/auth`. No Svix call runs.
 - B2: an auth change writes the endpoint metadata first, then the headers (ADR-0036).

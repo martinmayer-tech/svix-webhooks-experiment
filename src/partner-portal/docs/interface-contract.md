@@ -69,6 +69,7 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and 
 - `headerName` holds 1 to 64 characters. It starts with a letter and holds only letters, digits, and hyphens.
 - A reserved `headerName` gets 400. The reserved names are `Authorization`, `Content-Type`, `Content-Length`, `Host`, `User-Agent`, `Connection`, `Keep-Alive`, `Proxy-Authorization`, `TE`, `Trailer`, `Transfer-Encoding`, and `Upgrade`.
 - Svix v1.105.0 also refuses `Age`, `Cache-Control`, `Content-Encoding`, `Content-Language`, `Content-Location`, `Expires`, `Pragma`, `Proxy-Authenticate`, and `Warning`. These nine names get 400 too (ADR-0036, REQ-1302).
+- `Proxy-Connection`, `Http2-Settings`, `Max-Forwards`, and `Expect` get 400 as well. A proxy may drop or act on them (S-006).
 - Any name with a `svix-`, `x-svix-`, `webhook-`, `x-amz-`, or `x-amzn-` prefix also gets 400. The check ignores case.
 - A partner name holds 1 to 100 characters, and a `description` holds at most 200. Both count code points, as JSON Schema `maxLength` does, so an emoji counts as one character (REQ-1203).
 - An id in a path must look like `app_` or `ep_` followed by letters or digits.

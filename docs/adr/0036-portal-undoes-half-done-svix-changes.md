@@ -31,6 +31,7 @@ Svix v1.105.0 also refuses 11 API key header names that the portal accepts. The 
 - A failed undo logs `webhook service undo failed` with the operation and Svix status, and the reply stays 502.
 - The reserved header names gain `age`, `cache-control`, `content-encoding`, `content-language`, `content-location`, `expires`, `pragma`, `proxy-authenticate`, and `warning`.
 - The reserved prefixes gain `x-amzn-`. With the nine names, this covers the 11 names the probe found.
+- The reserved header names also gain `proxy-connection`, `http2-settings`, `max-forwards`, and `expect`. A proxy may drop or act on them (S-006).
 - `GET /v1/event-types` lists 502 in its contract. The contract moves to version 0.12.0.
 
 ## Alternatives Considered

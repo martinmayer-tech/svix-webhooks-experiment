@@ -17,6 +17,7 @@ responsibilities:
   - "Count a partner name and an endpoint description in code points, as JSON Schema maxLength does (REQ-1203)"
   - "Answer each router error in the error envelope with nosniff, and keep a refused path out of every reply and log line (ADR-0032, REQ-1204)"
   - "Refuse the nine further header names and the x-amzn- prefix that Svix v1.105.0 refuses, with 400 (ADR-0036, REQ-1302)"
+  - "Refuse Proxy-Connection, Http2-Settings, Max-Forwards, and Expect as header names, with 400 (S-006, REQ-1302)"
   - "Write endpoint metadata before headers on an auth change, and restore the old metadata when the header write fails (ADR-0036, REQ-1302)"
   - "Delete a new partner application when its token hash write fails, and log a failed undo as webhook service undo failed (ADR-0036, REQ-1302)"
   - "Return the Svix signing secret of an endpoint and the 11 event type names"

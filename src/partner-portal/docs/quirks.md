@@ -16,7 +16,7 @@ A probe of Svix v1.105.0 showed that it masks only `Authorization` and `X-Api-Ke
 
 Svix v1.105.0 refuses `Transfer-Encoding`, `Proxy-Authorization`, `Keep-Alive`, `TE`, `Upgrade`, `Content-Type`, `Content-Length`, `User-Agent`, and `X-Amz-*` headers. A probe of about 100 names found nine more: `Age`, `Cache-Control`, `Content-Encoding`, `Content-Language`, `Content-Location`, `Expires`, `Pragma`, `Proxy-Authenticate`, and `Warning`. It also found the `X-Amzn-*` prefix (ADR-0036).
 
-The portal returns 400 for all of these names. It also returns 400 for `Connection`, `Trailer`, `Host`, and the `svix-`, `x-svix-`, and `webhook-` prefixes. That way the partner gets a clear error and not a 502. A name outside the probe list can still get 502 (0000049 A-001).
+The portal returns 400 for all of these names. It also returns 400 for `Connection`, `Trailer`, `Host`, and the `svix-`, `x-svix-`, and `webhook-` prefixes. The same goes for `Proxy-Connection`, `Http2-Settings`, `Max-Forwards`, and `Expect`. That way the partner gets a clear error and not a 502. A proxy may drop or act on those four, so a delivery could lose its auth header or draw a 417 (S-006). A name outside the probe list can still get 502 (0000049 A-001).
 
 ## The portal rejects credentials in a URL
 

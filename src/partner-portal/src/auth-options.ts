@@ -35,7 +35,7 @@ const SECRET_PATTERN = /^[!-~]{1,512}$/;
 const USERNAME_PATTERN = /^[!-9;-~]{1,128}$/;
 const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
 // Svix v1.105.0 refuses several of these, including every name from 'age' to 'warning' (ADR-0036).
-// The rest are hop-by-hop headers that a proxy may drop.
+// The rest are hop-by-hop or request-control headers that a proxy may drop or act on (S-006).
 const RESERVED_HEADERS = new Set([
   'age',
   'authorization',
@@ -46,12 +46,16 @@ const RESERVED_HEADERS = new Set([
   'content-length',
   'content-location',
   'content-type',
+  'expect',
   'expires',
   'host',
+  'http2-settings',
   'keep-alive',
+  'max-forwards',
   'pragma',
   'proxy-authenticate',
   'proxy-authorization',
+  'proxy-connection',
   'te',
   'trailer',
   'transfer-encoding',

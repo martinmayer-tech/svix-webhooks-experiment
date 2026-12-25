@@ -25,6 +25,8 @@ const SVIX_REFUSED_NAMES = [
   'X-Amzn-Trace-Id',
   'X-Amzn-Foo',
 ];
+// Hop-by-hop and request-control names a proxy may drop or act on (S-006).
+const PROXY_CONTROL_NAMES = ['Proxy-Connection', 'Http2-Settings', 'Max-Forwards', 'Expect'];
 
 interface LogLine {
   msg?: string;
@@ -126,7 +128,7 @@ describe('req-1302-portal-svix-consistency: header names that Svix refuses get 4
     await useApp(svix);
   });
 
-  it.each(SVIX_REFUSED_NAMES)('refuses %s on POST /v1/endpoints with no Svix call', async (headerName) => {
+  it.each([...SVIX_REFUSED_NAMES, ...PROXY_CONTROL_NAMES])('refuses %s on POST /v1/endpoints with no Svix call', async (headerName) => {
     const res = await partnerCall('POST', '/v1/endpoints', {
       url: PARTNER_URL,
       auth: { type: 'apiKey', headerName, key: 'k1' },
@@ -138,7 +140,7 @@ describe('req-1302-portal-svix-consistency: header names that Svix refuses get 4
     expect(svix.endpointCount(partnerId)).toBe(0);
   });
 
-  it.each(SVIX_REFUSED_NAMES.map((name) => name.toLowerCase()))('refuses %s in lower case on PUT /v1/endpoints/{id}/auth', async (headerName) => {
+  it.each([...SVIX_REFUSED_NAMES, ...PROXY_CONTROL_NAMES].map((name) => name.toLowerCase()))('refuses %s in lower case on PUT /v1/endpoints/{id}/auth', async (headerName) => {
     const created = await partnerCall('POST', '/v1/endpoints', { url: PARTNER_URL, auth: { type: 'none' } });
     const { id } = created.json() as { id: string };
     const res = await partnerCall('PUT', `/v1/endpoints/${id}/auth`, { type: 'apiKey', headerName, key: 'k1' });
