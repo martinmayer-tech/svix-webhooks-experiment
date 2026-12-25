@@ -110,3 +110,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U6-receiver-raw-errors (code, primary, high, 2026-12-25T09:29:22Z)
 - GREEN: U4-site-late-replies-and-raw-errors (2026-12-25T09:29:30Z)
 - Deviation: U1 commit 0044bb9 holds the U6 receiver files too, since both units staged into one git index (2026-12-25T09:29:48Z)
+- Tests run: REQ-1404: src/partner-site/tests/unit/test-req-1404-site-late-replies.test.ts (2026-12-25T09:30:55Z)
+- Tests run: REQ-1405: src/partner-site/tests/unit/test-req-1405-raw-http-errors.test.ts (2026-12-25T09:30:55Z)
+- Tests run: partner-site: 78 unit passed, 14 system passed, typecheck and eslint clean (2026-12-25T09:30:55Z)
+- Deviation: U4 answers a missing Host in an onRequest hook, since Node answers it before clientError fires (2026-12-25T09:30:55Z)
+- Done: U4-site-late-replies-and-raw-errors (code, primary, high, 2026-12-25T09:31:05Z)
