@@ -53,7 +53,7 @@ An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher 
 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. For an endpoint with auth, the portal creates it disabled, writes the auth header, then enables it. Svix sends the header with each delivery. The portal undoes a half-done Svix change where it can (ADR-0036).
 
-Each partner runs one receiver and one BFF (ADR-0020). The receiver checks, in order, the auth header, signature, timestamp and id patterns, repeat `svix-id`, and schema (ADR-0022, ADR-0031, ADR-0037). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023).
+Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the auth header, signature, `svix-timestamp` pattern, `svix-id` pattern, repeat `svix-id`, and schema, in that order (ADR-0022, ADR-0031, ADR-0037). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023).
 
 The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json`, then calls it across origins with no credentials. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy limits the page to the site and that BFF origin.
 
