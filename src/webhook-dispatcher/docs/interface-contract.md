@@ -63,6 +63,7 @@ Each message sets these fields.
 - The dispatcher logs one line per batch with the counts received, sent, skipped, failed, and invalid.
 - If event type registration fails 5 times, the start stops with exit code 1. Each Svix call in a try takes at most 5 s.
 - If a poll throws, the loop logs one error line `poll failed, retrying`, waits 1 s, and polls again. The line holds the message of an `Error`, or the text of any other thrown value, cut to 200 characters. A value that cannot become text gives `unknown error` (REQ-1403).
+- If a delete throws, the dispatcher logs `delete failed, SQS will return the message` with the same text. The rest of the batch still gets its deletes and the batch line (0000050 S-002).
 
 ## Spans
 

@@ -1,5 +1,5 @@
 // REQ-1403: the dispatcher answers 404 for an unknown route before the body parser, and its
-// poll loop logs any thrown value and keeps polling.
+// poll loop logs any thrown value and keeps polling. A non-Error delete fault spares the rest of the batch.
 //
 // ../../src/app.js
 //   buildApp(options?: { logger?: boolean | { level: string; stream: Writable } }): FastifyInstance
@@ -196,5 +196,34 @@ describe('req-1403-dispatcher-robustness: poll loop', () => {
     expect(messages[2]).toBe('null');
     expect(messages[3]).toBe('unknown error');
     expect(calls).toBe(thrown.length + 1);
+  });
+});
+
+describe('req-1403-dispatcher-robustness: delete faults', () => {
+  it('req-1403-dispatcher-robustness: a non-Error delete rejection still deletes the rest and logs the batch', async () => {
+    const { logger, entries } = fakeLogger();
+    const deleted: string[] = [];
+    const queue: QueueApi = {
+      async receive() {
+        return [1, 2, 3].map((n) => ({ messageId: `m${n}`, receiptHandle: `h${n}`, body: 'not json' }));
+      },
+      async delete(receiptHandle) {
+        deleted.push(receiptHandle);
+        throw undefined;
+      },
+    };
+    const consumer = createConsumer({ queue, sender: idleSender, logger, waitSeconds: 0 });
+
+    const counts = await consumer.runOnce();
+
+    expect(deleted).toEqual(['h1', 'h2', 'h3']);
+    const faults = entries.filter((entry) => entry.msg === 'delete failed, SQS will return the message');
+    expect(faults.map((entry) => entry.obj)).toEqual([
+      { messageId: 'm1', error: 'undefined' },
+      { messageId: 'm2', error: 'undefined' },
+      { messageId: 'm3', error: 'undefined' },
+    ]);
+    expect(entries.at(-1)?.msg).toBe('dispatch batch');
+    expect(counts.invalid).toBe(3);
   });
 });

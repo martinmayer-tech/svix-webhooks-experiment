@@ -101,7 +101,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
     try {
       await queue.delete(message.receiptHandle);
     } catch (error) {
-      logger.error({ messageId: message.messageId, error: (error as Error).message }, 'delete failed, SQS will return the message');
+      logger.error({ messageId: message.messageId, error: describeThrown(error) }, 'delete failed, SQS will return the message');
     }
   }
 
