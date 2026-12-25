@@ -63,7 +63,7 @@ The repo has no line coverage tool. This file counts tests per requirement.
 
 | Requirement | Unit tests (Vitest) | System API tests (Playwright) |
 |-------------|---------------------|-------------------------------|
-| REQ-1401 core-api input and settings | 9 | none |
+| REQ-1401 core-api input and settings | 13 | none |
 
 REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 is a doc check in `docs/mac-run-guide.md` that no test covers.
 
@@ -71,7 +71,7 @@ REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 i
 
 - A grep for `it(` and `test(` at the start of a line, after any indent, counted each test. The files are `tests/unit/*.test.ts` and `tests/system/*.spec.ts`.
 - `describe` blocks, helper files, and skipped tests add nothing. One `it.each` in the REQ-1301 file runs more than once, so Vitest counts more tests than the grep finds.
-- Vitest counts 105 unit tests for `core-api`. The system suite holds 41 tests. `api-events` holds 3 more unit tests.
+- Vitest counts 109 unit tests for `core-api`. The system suite holds 41 tests. `api-events` holds 3 more unit tests.
 
 ## Commands
 

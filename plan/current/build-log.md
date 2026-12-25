@@ -157,3 +157,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1403 (U2-dispatcher-svix-and-robustness): S-002 the delete catch logs any thrown value through describeThrown (2026-12-25T09:56:55Z)
 - Tests run: REQ-1403: webhook-dispatcher test-req-1403-dispatcher-robustness.test.ts and the whole unit suite (2026-12-25T09:56:55Z)
 - Done: U2-dispatcher-svix-and-robustness (code, primary, high, 2026-12-25T09:56:55Z)
+- RED: U1-core-api-input-and-settings (2026-12-25T09:57:35Z)
+- GREEN: U1-core-api-input-and-settings (2026-12-25T09:58:16Z)
+- Rework: REQ-1401 (U1-core-api-input-and-settings): S-003 HOST takes an IP or host name, and the start line omits it (2026-12-25T09:58:16Z)
+- Tests run: REQ-1401: core-api test-req-1401-core-api-input-and-settings.test.ts and the whole unit suite (2026-12-25T09:58:16Z)
+- Done: U1-core-api-input-and-settings (code, primary, high, 2026-12-25T09:58:16Z)

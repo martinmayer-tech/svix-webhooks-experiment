@@ -33,9 +33,20 @@ try {
   process.exit(1);
 }
 
+/**
+ * Names a start fault. A system fault gives its call and code, such as `listen EADDRINUSE`, because its
+ * message holds the HOST value (0000050 S-003). Any other fault gives its message.
+ */
+function describeStartFault(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'syscall' in error && 'code' in error) {
+    return `${String(error.syscall)} ${String(error.code)}`;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 // A build or listen fault, such as a port in use, prints one line with no stack trace.
 async function failStart(error: unknown): Promise<never> {
-  console.error(`core-api failed to start: ${(error as Error).message}`);
+  console.error(`core-api failed to start: ${describeStartFault(error)}`);
   await tracing.shutdown().catch(() => undefined);
   process.exit(1);
 }

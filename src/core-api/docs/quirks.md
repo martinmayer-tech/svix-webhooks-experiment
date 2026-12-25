@@ -82,4 +82,4 @@ An `onRequest` hook answers 404 `NOT_FOUND` for a request that matches no route.
 
 ## PORT and HOST follow the shared rules
 
-`src/settings.ts` reads `PORT` and `HOST` as the other services do (ADR-0040). An empty `PORT` means 3000, so `PORT=` never gives a random port. `PORT=0` stops the start (R-004). An empty `HOST` means `127.0.0.1` (ADR-0023). The key check still runs first, so a start with no key names `CORE_API_KEYS` whatever `PORT` holds.
+`src/settings.ts` reads `PORT` and `HOST` as the other services do (ADR-0040). An empty `PORT` means 3000, so `PORT=` never gives a random port. `PORT=0` stops the start (R-004). An empty `HOST` means `127.0.0.1` (ADR-0023). `HOST` takes an IP address or a host name, so a value like `user:pw@127.0.0.1` stops the start. A listen fault prints its call and code, not its message, which holds the address (0000050 S-003). The key check still runs first, so a start with no key names `CORE_API_KEYS` whatever `PORT` holds.

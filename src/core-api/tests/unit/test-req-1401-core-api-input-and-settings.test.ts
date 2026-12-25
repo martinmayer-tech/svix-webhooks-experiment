@@ -12,6 +12,7 @@ const CORE_API_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TSX_BIN = fileURLToPath(new URL('../../../../node_modules/.bin/tsx', import.meta.url));
 const CUSTOMERS = '/api/v1/customers';
 const PORT_MESSAGE = 'PORT must be a whole number from 1 to 65535.';
+const HOST_MESSAGE = 'HOST must be an IP address or a host name.';
 
 interface StartResult {
   code: number | null;
@@ -188,6 +189,32 @@ describe('req-1401-core-api-input-and-settings: refuse unreadable text, route ea
       const result = await startServer({ CORE_API_KEYS: apiKey, PORT: 'abc', HOST: '127.0.0.1' });
       expect(result.code).toBe(1);
       expect(result.output.trim()).toBe(PORT_MESSAGE);
+    }, 30_000);
+
+    it('accepts an IP address or a host name in HOST', () => {
+      for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'core-api', 'api.example.test']) {
+        expect(loadServerSettings({ HOST: host }).host, host).toBe(host);
+      }
+    });
+
+    it('refuses any other HOST form and names only the variable', () => {
+      for (const host of ['user:pw-marker@127.0.0.1', 'http://pw-marker', 'pw-marker/path', 'pw marker', '[::1]', '-pw-marker', 'pw-marker:80']) {
+        expect(() => loadServerSettings({ HOST: host }), host).toThrow(HOST_MESSAGE);
+      }
+    });
+
+    it('stops the start with the HOST line and no HOST value for a bad HOST', async () => {
+      const result = await startServer({ CORE_API_KEYS: apiKey, PORT: '3999', HOST: 'user:pw-marker@127.0.0.1' });
+      expect(result.code).toBe(1);
+      expect(result.output.trim()).toBe(HOST_MESSAGE);
+    }, 30_000);
+
+    it('keeps the HOST value out of the failed-to-start line when HOST does not resolve', async () => {
+      const result = await startServer({ CORE_API_KEYS: apiKey, PORT: '3999', HOST: 'host-marker.invalid' });
+      expect(result.code).toBe(1);
+      const failures = result.output.split('\n').filter((line) => line.startsWith('core-api failed to start:'));
+      expect(failures, result.output).toHaveLength(1);
+      expect(result.output).not.toContain('host-marker');
     }, 30_000);
 
     describe('with a port a test listener holds', () => {

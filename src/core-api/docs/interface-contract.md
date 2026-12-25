@@ -94,7 +94,7 @@ The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ER
 |----------|----------|---------|
 | `CORE_API_KEYS` | yes | Comma-separated API keys. Start-up fails without one. |
 | `PORT` | no | Listen port, a whole number from 1 to 65535. An unset or empty value means 3000. |
-| `HOST` | no | Listen address. An unset or empty value means `127.0.0.1`. |
+| `HOST` | no | Listen address, an IP address or a host name. An unset or empty value means `127.0.0.1`. |
 | `EVENTS_PUBLISHER` | no | `none` or `eventbridge`. The default is `none`, which discards every event and builds no AWS client. |
 | `EVENT_BUS_NAME` | with `eventbridge` | The EventBridge bus that receives the events. |
 | `AWS_REGION` | with `eventbridge` | The AWS region of the bus. |
@@ -109,9 +109,9 @@ A bad publisher setting stops the start with exit code 1 and one line that names
 - A missing `EVENT_BUS_NAME` or `AWS_REGION`.
 - An `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL.
 
-A bad `PORT` stops the start with exit code 1 and the line `PORT must be a whole number from 1 to 65535.` (ADR-0040).
+A bad `PORT` stops the start with exit code 1 and the line `PORT must be a whole number from 1 to 65535.` (ADR-0040). A `HOST` of any other form gives `HOST must be an IP address or a host name.` Neither line echoes the value.
 
-A build or listen fault, such as a port in use, stops the start with exit code 1. It prints one line that begins `core-api failed to start:` and no stack trace.
+A build or listen fault, such as a port in use, stops the start with exit code 1. It prints one line that begins `core-api failed to start:` and no stack trace. A system fault gives only its call and code, such as `listen EADDRINUSE` or `getaddrinfo ENOTFOUND`, so the line never holds the `HOST` value (0000050 S-003).
 
 A bad `OTEL_` value also stops the start with exit code 1 and names the variable. The `tracing` package checks those three values (ADR-0026).
 

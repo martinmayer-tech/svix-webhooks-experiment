@@ -18,7 +18,7 @@ responsibilities:
   - "Check the x-api-key header on every /api/v1/ route"
   - "Refuse a JSON body with a charset other than utf-8 or utf8, or with bytes that are not valid UTF-8, with 400 VALIDATION_ERROR (ADR-0040, REQ-1401)"
   - "Answer 404 NOT_FOUND for an unknown route after the key check and before the body parser (ADR-0040, REQ-1401)"
-  - "Read PORT as 1 to 65535 with default 3000, and an empty HOST as 127.0.0.1 (ADR-0040, REQ-1401)"
+  - "Read PORT as 1 to 65535 with default 3000, and HOST as an IP or host name with default 127.0.0.1 (ADR-0040, REQ-1401)"
   - "Stop a failed build or listen with one core-api failed to start line (ADR-0040, REQ-1401)"
   - "Own the in-memory products, categories, customers, and orders stores"
   - "Emit one event per successful write, and none for a refused write (ADR-0010)"
@@ -167,7 +167,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 105
+    unit: 109
     integration: 0
     e2e: 41
   techDebt:

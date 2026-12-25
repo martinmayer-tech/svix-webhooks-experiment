@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 export interface ServerSettings {
   port: number;
   host: string;
@@ -21,6 +23,16 @@ function wholeNumber(name: string, raw: string | undefined, min: number, max: nu
   return value;
 }
 
+// A DNS name: dot-separated labels of letters, digits, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+
+/** Takes an IP address or a host name. Any other form throws, and the error never echoes the value. */
+function hostSetting(raw: string | undefined): string {
+  if (raw === undefined) return '127.0.0.1';
+  if (isIP(raw) === 0 && !HOST_NAME.test(raw)) throw new Error('HOST must be an IP address or a host name.');
+  return raw;
+}
+
 /**
  * Reads `PORT` and `HOST` by the rules the other services use (ADR-0040). An unset or empty `HOST`
  * binds loopback (ADR-0023). The error names the variable and never echoes its value.
@@ -28,6 +40,6 @@ function wholeNumber(name: string, raw: string | undefined, min: number, max: nu
 export function loadServerSettings(env: Env): ServerSettings {
   return {
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3000),
-    host: read(env, 'HOST') ?? '127.0.0.1',
+    host: hostSetting(read(env, 'HOST')),
   };
 }
