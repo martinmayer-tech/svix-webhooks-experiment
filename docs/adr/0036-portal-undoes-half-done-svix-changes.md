@@ -65,7 +65,7 @@ Svix v1.105.0 also refuses 11 API key header names that the portal accepts. The 
 ## Related ADRs
 
 - ADR-0018 - extends
-- ADR-0019 - related-to
+- ADR-0017 - related-to
 
 ## Status key
 
