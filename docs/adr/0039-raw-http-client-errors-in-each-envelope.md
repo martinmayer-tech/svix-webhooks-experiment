@@ -56,6 +56,7 @@ Fastify answers these through its default `clientErrorHandler`. Round 4 found th
 
 **Negative:**
 - Three copies of a short handler need to stay in step.
+- Node answers two faults before the handler runs (0000050 S-004). A bad `Expect` header gets a bare 417 with no envelope and no `nosniff`. A `CONNECT` request gets a closed socket and no reply. Neither reply echoes the request.
 
 **Risks:**
 - A Node change sends a new client error code that needs another status. The handler maps every code to 400, so the reply stays in the envelope.
