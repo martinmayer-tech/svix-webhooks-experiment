@@ -142,3 +142,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 33 files checked against the code. 3 claims corrected and 1 style break fixed in 3 commits (2026-12-25T09:46:38Z)
