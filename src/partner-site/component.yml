@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-site"
 name: "Partner Site"
-feature: "0000047-test-round-1"
-version: "0.10.0"
+feature: "0000050-test-round-4"
+version: "0.13.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -13,6 +13,8 @@ responsibilities:
   - "Serve /config.json with the BFF origin from SITE_BFF_URL and the 11 EVENT_TYPES from api-events"
   - "Show the summary, the newest-first list, the type filter, the older page, the detail, and the refresh control"
   - "Show the loading, empty, and error states"
+  - "Drop a late summary, list, or detail reply, and drop every open request on the error state (REQ-1404)"
+  - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, REQ-1405)"
   - "Write every BFF value with textContent or value, never with innerHTML"
   - "Send x-content-type-options: nosniff on every reply"
   - "Serve the contract and GET /health"
@@ -90,11 +92,14 @@ risk:
     - "0000041 R-003 SITE_BFF_URL and BFF_ALLOWED_ORIGIN drift apart, so CORS blocks every page call"
     - "0000041 R-006 a stale reply overwrites a newer one after fast clicks"
     - "0000041 R-007 an operator binds the site beyond loopback"
+    - "0000050 R-007 a client error handler writes to a broken socket and throws"
+    - "0000050 R-008 a raw error reply echoes part of the malformed request"
+    - "0000050 R-009 the page harness differs from a browser and hides a page fault"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   # The Playwright counts are in the acceptance evidence.
   testCoverage:
-    unit: 62
+    unit: 78
     integration: 0
     e2e: 14
   techDebt: []
@@ -103,19 +108,20 @@ quality:
     - "Loading webhooks. shows for list calls only (docs/quirks.md)"
     - "The older page replaces the rows on show (docs/quirks.md)"
     - "Refresh keeps the filter (docs/quirks.md)"
-    - "The page drops a late reply from an older list request (docs/quirks.md)"
+    - "The page drops a late summary, list, or detail reply, and the error state drops every open request (REQ-1404, docs/quirks.md)"
     - "Receipt times show as raw ISO strings (docs/quirks.md)"
     - "The page sends credentials omit (docs/quirks.md)"
     - "The request completed line carries no trace ids (docs/quirks.md)"
     - "A framework 4xx error, such as a bad JSON body, gets 404 (REQ-1105, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
+    - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000047-test-round-1-2026-12-21"
+  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
 metadata:
   createdAt: "2026-12-15T03:36:54Z"
-  updatedAt: "2026-12-21T04:30:00Z"
+  updatedAt: "2026-12-25T09:38:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

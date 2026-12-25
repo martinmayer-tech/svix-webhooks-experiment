@@ -2,7 +2,7 @@
 
 ## A failed detail call shows the error state
 
-A failed `GET /v1/webhooks/{id}` shows `The webhook service is not reachable.` The page then clears the rows, the summary, and the detail. A failed list or summary call does the same. Select **Refresh** to read the page again.
+A failed `GET /v1/webhooks/{id}` shows `The webhook service is not reachable.` The page then clears the rows, the summary, and the detail. A failed list or summary call does the same. The error state moves every request counter on, so the page drops the reply of each open request (REQ-1404). Select **Refresh** to read the page again.
 
 ## Loading text shows for list calls only
 
@@ -18,7 +18,7 @@ A failed `GET /v1/webhooks/{id}` shows `The webhook service is not reachable.` T
 
 ## The page drops a late reply from an older request
 
-Each list, summary, and detail call has a request number. The page shows a reply only if its request is still the latest of its kind. A slow reply to an older filter or page never overwrites a newer one.
+Each list, summary, and detail call has a request number. The page shows a reply only if its request is still the latest of its kind. A slow reply to an older filter or page never overwrites a newer one. The summary reply and the list reply count apart, so a failed older list never clears a newer list (REQ-1404). A late detail reply never opens the detail after an error state.
 
 ## Receipt times show as raw ISO strings
 
@@ -47,3 +47,7 @@ The site turns off Fastify's built-in request lines and writes its own `request 
 ## Declare each route after the tracing plugin
 
 Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.
+
+## Raw HTTP errors get 400 in the envelope
+
+A `clientErrorHandler` in `src/app.ts` answers raw HTTP that Node refuses before routing (ADR-0039). It writes a fixed 400 `VALIDATION_ERROR` reply with `nosniff` and `Connection: close`. An oversized header gets 400 too, not the Node 431. Node answers a missing `Host` before that handler runs, so the server sets `requireHostHeader` to false. An `onRequest` hook then answers an HTTP/1.1 request with no `Host` with 400. HTTP/1.0 needs no `Host`, so the server serves that request.
