@@ -60,8 +60,8 @@ Each message sets these fields.
 - A failed event keeps its queue message. SQS returns it after the visibility timeout.
 - If Svix holds no application, each event counts as skipped. The dispatcher deletes its message.
 - The dispatcher logs one line per batch with the counts received, sent, skipped, failed, and invalid.
-- If event type registration fails 5 times, the start stops with exit code 1. Each try takes at most 5 s.
-- If a poll throws, the loop logs one error line `poll failed, retrying`, waits 1 s, and polls again. A thrown value that is not an `Error` gives its text, cut to 200 characters. A value that cannot become text gives `unknown error` (REQ-1403).
+- If event type registration fails 5 times, the start stops with exit code 1. Each Svix call in a try takes at most 5 s.
+- If a poll throws, the loop logs one error line `poll failed, retrying`, waits 1 s, and polls again. The line holds the message of an `Error`, or the text of any other thrown value, cut to 200 characters. A value that cannot become text gives `unknown error` (REQ-1403).
 
 ## Spans
 
