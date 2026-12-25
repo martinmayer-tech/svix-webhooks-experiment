@@ -58,6 +58,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 |--------|------|------|
 | 400 | `VALIDATION_ERROR` | A schema break, a body that is not JSON, a `svix-timestamp` or `svix-id` outside its pattern, or a bad list query. `details` names each field. A path with a broken percent code also gets 400 |
 | 401 | `UNAUTHORIZED` | An auth, signature, or read token check failed. The reply carries one fixed message |
+| 400 | `VALIDATION_ERROR` | Raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Raw HTTP errors (ADR-0039, REQ-1405) |
 | 404 | `NOT_FOUND` | No stored event has the id, the route does not exist, or a path part is over 1024 characters |
 | 413 | `PAYLOAD_TOO_LARGE` | The body is over 256 KiB |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
@@ -73,6 +74,18 @@ Fastify's router refuses some paths before any route or hook runs. So these repl
 - No reply holds the raw path. The request log line names a refused path as `(router error)`.
 
 Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by a root `onSend` hook (ADR-0032).
+
+## Raw HTTP errors
+
+Node refuses some raw HTTP before Fastify routes it (ADR-0039, REQ-1405). Examples are a bad request line, a bad header byte, an oversized header, and a bad chunk. A `clientErrorHandler` then writes one raw reply:
+
+- Status `400 Bad Request` with type `application/json; charset=utf-8`.
+- The envelope with code `VALIDATION_ERROR` and message `The request cannot be read.`
+- `X-Content-Type-Options: nosniff`, `Connection: close`, and a `Content-Length` that matches the body.
+
+An oversized header gets this 400, not 431, since no contract lists 431. The reply and the log never hold the request bytes. A reset socket, or one that cannot take a write, gets no reply.
+
+Node checks the `Host` header before `clientErrorHandler` runs, so the server sets `requireHostHeader` to false. An `onRequest` hook answers an HTTP/1.1 request with no `Host` with the same 400 in the envelope. The server serves an HTTP/1.0 request with no `Host`.
 
 ## Settings
 
