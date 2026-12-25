@@ -36,3 +36,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: 834 unit and 81 system tests passed in a clean clone, exit 0 (2026-12-25T09:02:14Z)
+- Backlog: 0000054 serves this round in part. Its portal Svix hang shares the A2 fix (2026-12-25T09:14:19Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside thirteen archives (2026-12-25T09:14:19Z)
+- P0 exchange (problem): Q: which bugs does round 4 fix? / A: A1 to A4, B1, B2, and C1 to C3, and the portal Svix hang [source: ADR-0016, discovery] (2026-12-25T09:14:19Z)
+- P0 exchange (size): Q: do ten fixes fit the 8-point budget? / A: yes. Ten small fixes come to about 6 points [source: product.yml releaseSize medium] (2026-12-25T09:14:19Z)
+- P0 exchange (Svix time): Q: how long may one Svix call take? / A: 5 s in total, with the SDK retries turned off [source: dispatcher quirks.md, backlog 0000054] (2026-12-25T09:14:19Z)
+- P0 exchange (charset): Q: what does core-api do with a non-UTF-8 body? / A: it refuses a foreign charset and bad UTF-8 bytes with 400 [source: REQ-1101] (2026-12-25T09:14:19Z)
+- P0 exchange (raw HTTP): Q: how do services answer malformed raw HTTP? / A: in their own envelope with nosniff, as ADR-0032 sets for router errors [source: ADR-0032] (2026-12-25T09:14:19Z)
+- P0 exchange (settings): Q: how does core-api read PORT and HOST? / A: as the other five services do, with one named error line [source: ADR-0023, other contracts] (2026-12-25T09:14:19Z)
+- Scope Lock (happy path): every valid request gets the same reply as before, and every write still publishes its event [source: agent] (2026-12-25T09:14:19Z)
+- Scope Lock (first-run path): valid settings start each service as today. A bad core-api PORT or HOST stops the start with one line [source: agent] (2026-12-25T09:14:19Z)
+- Scope Lock (error path): a hung Svix call fails within about 5 s. A late site reply never overwrites a newer state [source: agent] (2026-12-25T09:14:24Z)
+- Scope Lock (cross-session continuity): every service keeps its state in memory, as before. No stored data changes shape [source: agent] (2026-12-25T09:14:24Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-25T09:14:24Z)
+- Version: 0.13.0, a minor bump from 0.12.0. Six components move to 0.13.0 (2026-12-25T09:14:24Z)
