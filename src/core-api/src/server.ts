@@ -1,6 +1,7 @@
 import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
 import { loadPublisherSettings, type PublisherSettings } from './events/settings.js';
+import { loadServerSettings, type ServerSettings } from './settings.js';
 
 const apiKeys = (process.env['CORE_API_KEYS'] ?? '')
   .split(',')
@@ -12,8 +13,11 @@ if (apiKeys.length === 0) {
   process.exit(1);
 }
 
+// The key check stays first, so a start with no key names CORE_API_KEYS whatever PORT holds.
+let server: ServerSettings;
 let publisher: PublisherSettings;
 try {
+  server = loadServerSettings(process.env);
   publisher = loadPublisherSettings(process.env);
 } catch (error) {
   console.error((error as Error).message);
@@ -29,10 +33,14 @@ try {
   process.exit(1);
 }
 
-const port = Number(process.env['PORT'] ?? 3000);
-const host = process.env['HOST'] ?? '127.0.0.1';
+// A build or listen fault, such as a port in use, prints one line with no stack trace.
+async function failStart(error: unknown): Promise<never> {
+  console.error(`core-api failed to start: ${(error as Error).message}`);
+  await tracing.shutdown().catch(() => undefined);
+  process.exit(1);
+}
 
-const app = await buildApp({ apiKeys, logger: true, publisher });
+const app = await buildApp({ apiKeys, logger: true, publisher }).catch(failStart);
 
 // The start line names the publisher, and for eventbridge the bus and region. It never holds a credential.
 app.log.info(
@@ -52,4 +60,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-await app.listen({ port, host });
+await app.listen({ port: server.port, host: server.host }).catch(failStart);

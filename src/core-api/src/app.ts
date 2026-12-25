@@ -52,6 +52,34 @@ function sendRouterError(error: FastifyError, request: FastifyRequest, reply: Fa
   void reply.code(statusCode).send(body);
 }
 
+const notFoundBody = () => errorEnvelope('NOT_FOUND', 'No such route.');
+
+/** JSON travels as UTF-8 (RFC 8259). A missing charset, `utf-8`, or `utf8` in any case passes. */
+function isUtf8Charset(contentType: string | undefined): boolean {
+  const parameters = (contentType ?? '').split(';').slice(1);
+  for (const parameter of parameters) {
+    const [name, ...rest] = parameter.split('=');
+    if (name?.trim().toLowerCase() !== 'charset') continue;
+    const value = rest.join('=').trim().replace(/^"(.*)"$/, '$1').toLowerCase();
+    if (value !== 'utf-8' && value !== 'utf8') return false;
+  }
+  return true;
+}
+
+/** Decodes strict UTF-8. A bad byte run gives undefined rather than U+FFFD. */
+function decodeUtf8(body: Buffer): string | undefined {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(body);
+  } catch {
+    return undefined;
+  }
+}
+
+/** A 400 the error handler maps to VALIDATION_ERROR, as an unreadable request (ADR-0030). */
+function unreadableBody(): Error {
+  return Object.assign(new Error('The request body is not UTF-8 text.'), { statusCode: 400 });
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const apiKeys = options.apiKeys.filter((key) => key !== '');
   if (apiKeys.length === 0) {
@@ -87,6 +115,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   app.addHook('onRequest', createAuthHook(apiKeys));
+  // A request that matches no route gets 404 here, after the key check and before the body parser,
+  // so its body never decides the reply (ADR-0040).
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.is404) {
+      await reply.code(404).send(notFoundBody());
+    }
+  });
   // preValidation runs before Ajv coerces the query, so it sees the raw page number text (REQ-1201).
   // Fastify adds a HEAD route for each GET route, and HEAD builds the same list, so both are checked.
   app.addHook('preValidation', async (request) => {
@@ -105,10 +140,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // An empty JSON body reads as no body, so a bodyless DELETE with a JSON content type succeeds.
   // A route with a required body still fails its schema check with 400 VALIDATION_ERROR.
+  // The body is read as bytes and decoded as strict UTF-8, so no foreign letter turns into U+FFFD
+  // in a stored record (ADR-0040).
   const parseJson = app.getDefaultJsonParser('error', 'error');
   app.removeContentTypeParser('application/json');
-  app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) => {
-    const text = body.toString();
+  app.addContentTypeParser('application/json', { parseAs: 'buffer' }, (request, body, done) => {
+    const text = isUtf8Charset(request.headers['content-type']) ? decodeUtf8(body as Buffer) : undefined;
+    if (text === undefined) {
+      done(unreadableBody(), undefined);
+      return;
+    }
     if (text === '') {
       done(null, undefined);
       return;
@@ -122,9 +163,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     }
     return reply.code(statusCode).send(body);
   });
-  app.setNotFoundHandler((_request, reply) =>
-    reply.code(404).send(errorEnvelope('NOT_FOUND', 'No such route.')),
-  );
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send(notFoundBody()));
 
   app.get('/health', () => ({ status: 'ok' }));
 
