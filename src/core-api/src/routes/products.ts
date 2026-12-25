@@ -37,7 +37,7 @@ export function registerProductRoutes(
       return reply.code(422).send(missingCategory());
     }
     const product = products.create(request.body);
-    events.enqueue(newEvent('product.created', product));
+    events.enqueue(newEvent('product.created', product, product.createdAt));
     return reply.code(201).send(product);
   });
 
@@ -62,7 +62,7 @@ export function registerProductRoutes(
       if (!product) {
         return reply.code(404).send(notFound('product'));
       }
-      events.enqueue(newEvent('product.updated', product));
+      events.enqueue(newEvent('product.updated', product, product.updatedAt));
       return product;
     },
   );
@@ -75,7 +75,8 @@ export function registerProductRoutes(
       if (!products.delete(id)) {
         return reply.code(404).send(notFound('product'));
       }
-      events.enqueue(newEvent('product.deleted', { id }));
+      const deletedAt = new Date().toISOString();
+      events.enqueue(newEvent('product.deleted', { id }, deletedAt));
       return reply.code(204).send();
     },
   );

@@ -16,7 +16,7 @@
 | The SDK refuses to run in CI without credentials or a region (R-006) | medium | low | The Playwright config sets dummy static credentials and `eu-west-2` for the server process only |
 | A slow or hung EventBridge call stalls the drainer, so the outbox grows (R-007) | low | medium | Each call has a 5 s timeout. The outbox holds at most 10,000 events and logs a drop of the oldest at error level |
 | The id hook misses an id field, so one route still compares by case (0000047 R-002) | medium | low | REQ-1101 tests a path id and the body ids. `src/ids.ts` lists each id field |
-| The size split changes event order across batches (0000047 R-005) | low | low | The drainer closes a batch before the entry that would pass a limit. A retry goes back to the head. REQ-1102 AC-2 checks write order |
+| The size split changes event order across batches (0000047 R-005) | low | low | The drainer closes a batch before the entry that would pass a limit, so the queue keeps write order. A partial failure retries only the failed entries, and a retried entry may arrive after later entries. EventBridge keeps no order, and each event carries its write time in `occurredAt` (ADR-0035). REQ-1102 AC-2 checks batch order |
 | AWS counts a `PutEvents` entry differently from `entrySize` (0000047 A-001) | medium | low | A refused batch retries. The Mac bus check runs against a real bus |
 | A client that sends `limit=1e1` or `offset=0x10` now gets 400 (0000048 R-004) | low | low | Accepted. The contract sets whole numbers, and the 400 names the field (ADR-0034) |
 | An event near 256 KB drops with no delivery where it once sent (0000048 R-005) | low | medium | AWS refuses such an entry anyway. The error line names the event id, type, and size |

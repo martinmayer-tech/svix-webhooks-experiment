@@ -101,3 +101,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-portal-svix-consistency (2026-12-25T02:34:47Z)
 - Tests run: REQ-1302: src/partner-portal/tests/unit/test-req-1302-portal-svix-consistency.test.ts and the full portal unit suite, 309 passed (2026-12-25T02:35:36Z)
 - Done: U2-portal-svix-consistency (code, primary, high, 2026-12-25T02:35:36Z)
+- GREEN: U1-core-api-event-outbox (2026-12-25T02:35:42Z)
+- Tests run: REQ-1301: src/core-api/tests/unit/test-req-1301-core-api-event-outbox.test.ts, full core-api Vitest suite, nfr-201 and req-201 Playwright specs (2026-12-25T02:35:42Z)
+- Done: U1-core-api-event-outbox (code, primary, high, 2026-12-25T02:35:42Z)

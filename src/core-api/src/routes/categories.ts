@@ -31,7 +31,7 @@ export function registerCategoryRoutes(
       return reply.code(409).send(slugTaken());
     }
     const category = categories.create(request.body);
-    events.enqueue(newEvent('category.created', category));
+    events.enqueue(newEvent('category.created', category, category.createdAt));
     return reply.code(201).send(category);
   });
 
@@ -59,7 +59,7 @@ export function registerCategoryRoutes(
       if (!category) {
         return reply.code(404).send(notFound('category'));
       }
-      events.enqueue(newEvent('category.updated', category));
+      events.enqueue(newEvent('category.updated', category, category.updatedAt));
       return category;
     },
   );
@@ -76,7 +76,8 @@ export function registerCategoryRoutes(
         return reply.code(409).send(conflict('The category still has products.'));
       }
       categories.delete(id);
-      events.enqueue(newEvent('category.deleted', { id }));
+      const deletedAt = new Date().toISOString();
+      events.enqueue(newEvent('category.deleted', { id }, deletedAt));
       return reply.code(204).send();
     },
   );

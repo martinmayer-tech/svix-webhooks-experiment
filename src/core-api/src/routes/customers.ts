@@ -31,7 +31,7 @@ export function registerCustomerRoutes(
       return reply.code(409).send(emailTaken());
     }
     const customer = customers.create(request.body);
-    events.enqueue(newEvent('customer.created', customer));
+    events.enqueue(newEvent('customer.created', customer, customer.createdAt));
     return reply.code(201).send(customer);
   });
 
@@ -59,7 +59,7 @@ export function registerCustomerRoutes(
       if (!customer) {
         return reply.code(404).send(notFound('customer'));
       }
-      events.enqueue(newEvent('customer.updated', customer));
+      events.enqueue(newEvent('customer.updated', customer, customer.updatedAt));
       return customer;
     },
   );
@@ -76,7 +76,8 @@ export function registerCustomerRoutes(
         return reply.code(409).send(conflict('The customer still has orders.'));
       }
       customers.delete(id);
-      events.enqueue(newEvent('customer.deleted', { id }));
+      const deletedAt = new Date().toISOString();
+      events.enqueue(newEvent('customer.deleted', { id }, deletedAt));
       return reply.code(204).send();
     },
   );
