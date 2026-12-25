@@ -115,3 +115,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: partner-site: 78 unit passed, 14 system passed, typecheck and eslint clean (2026-12-25T09:30:55Z)
 - Deviation: U4 answers a missing Host in an onRequest hook, since Node answers it before clientError fires (2026-12-25T09:30:55Z)
 - Done: U4-site-late-replies-and-raw-errors (code, primary, high, 2026-12-25T09:31:05Z)
+- GREEN: U2-dispatcher-svix-and-robustness (2026-12-25T09:32:17Z)
+- Tests run: REQ-1402: src/webhook-dispatcher/tests/unit/test-req-1402-bounded-svix-calls.test.ts (2026-12-25T09:32:17Z)
+- Tests run: REQ-1403: src/webhook-dispatcher/tests/unit/test-req-1403-dispatcher-robustness.test.ts (2026-12-25T09:32:17Z)
+- Deviation: U2 answers POST /health with 404, as no POST route matches, where REQ-1403 AC-1 said 400 (2026-12-25T09:32:21Z)
+- Done: U2-dispatcher-svix-and-robustness (code, primary, high, 2026-12-25T09:32:21Z)
