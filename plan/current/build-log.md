@@ -68,3 +68,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Deviation: the design drops plan/_archive/ from Component Paths, since no unit edits an archived file (2026-12-25T02:31:09Z)
+- Deviation: B2 writes the metadata first and undoes it, since the portal never holds old header values (ADR-0036) (2026-12-25T02:31:09Z)
+- Deviation: B1 refuses nine names and the x-amzn- prefix, which together cover the 11 probed names (ADR-0036) (2026-12-25T02:31:09Z)
+- Deviation: the A1 docs test reads the living core-api data contract, since archived plan files stay unchanged (2026-12-25T02:31:09Z)
