@@ -93,3 +93,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-bff-settings-and-summary (2026-12-25T02:33:48Z)
 - Tests run: REQ-1304: src/partner-bff/tests/unit/test-req-1304-bff-settings-and-summary.test.ts (2026-12-25T02:33:48Z)
 - Done: U4-bff-settings-and-summary (code, primary, high, 2026-12-25T02:33:48Z)
+- RED: U2-portal-svix-consistency (2026-12-25T02:33:52Z)
+- RED: U1-core-api-event-outbox (2026-12-25T02:33:58Z)
+- GREEN: U3-receiver-input-checks (2026-12-25T02:34:10Z)
+- Tests run: REQ-1303: src/partner-receiver/tests/unit/test-req-1303-receiver-input-checks.test.ts (2026-12-25T02:34:10Z)

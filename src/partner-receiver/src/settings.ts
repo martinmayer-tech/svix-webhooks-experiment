@@ -1,3 +1,5 @@
+import { Webhook } from 'svix';
+
 export type AuthType = 'none' | 'bearer' | 'apiKey' | 'basic';
 
 export interface ReceiverSettings {
@@ -53,6 +55,12 @@ export function loadSettings(env: Env): ReceiverSettings {
   const signingSecret = required(env, 'RECEIVER_SIGNING_SECRET');
   if (!signingSecret.startsWith(SIGNING_SECRET_PREFIX)) {
     throw new Error(`RECEIVER_SIGNING_SECRET must start with ${SIGNING_SECRET_PREFIX}.`);
+  }
+  // The SDK decodes the body as the verify step does. Its message echoes a letter, so it is dropped (ADR-0037).
+  try {
+    new Webhook(signingSecret);
+  } catch {
+    throw new Error(`RECEIVER_SIGNING_SECRET must be ${SIGNING_SECRET_PREFIX} followed by a base64 key.`);
   }
 
   const rawAuthType = required(env, 'RECEIVER_AUTH_TYPE');
