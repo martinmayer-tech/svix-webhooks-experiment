@@ -61,7 +61,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message" } }`.
 | 400 | `VALIDATION_ERROR` | Raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Raw HTTP errors (ADR-0039) |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
 
-The site answers 400 only for raw HTTP errors. A framework 4xx error logs no line at error level. Any other fault logs one error line that names the error type only.
+The site answers 400 only for raw HTTP errors and a missing `Host`. A framework 4xx error gets 404 and logs no line at error level. Any other fault logs one error line that names the error type only.
 
 Each request logs one line with the method, the route, and the status code only.
 
