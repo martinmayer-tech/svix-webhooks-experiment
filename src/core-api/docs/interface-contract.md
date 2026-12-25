@@ -22,6 +22,10 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 - `limit` and `offset` accept decimal digits only. A `preValidation` hook reads the raw query text before Ajv coerces it, for GET and for HEAD. A refused HEAD gets status 400 with no body. A value such as `1e1`, `0x10`, `Infinity`, or `-1` gets 400 `VALIDATION_ERROR` with one detail for the field. The hook checks each value of a repeated key (ADR-0034).
 - `Money.amount` and the `offset` query parameter take `maximum: 9007199254740991`. A larger value gets 400 `VALIDATION_ERROR` (M-004).
 - An empty body with `content-type: application/json` reads as no body. A bodyless `DELETE` with that header succeeds. A route that needs a body still gets 400 `VALIDATION_ERROR`.
+- A JSON body must be UTF-8 text (ADR-0040, REQ-1401). The parser accepts no `charset` parameter, `utf-8`, and `utf8`, in any case and with or without quotes.
+- Any other charset, such as `iso-8859-1` or `utf-16`, gets 400 `VALIDATION_ERROR`. So does a byte run that is not valid UTF-8. The store keeps no record and the outbox gets no event.
+- A request that matches no route gets 404 `NOT_FOUND` with `No such route.` before the body parser runs. A bad body on an unknown route still gets 404.
+- The key check runs first. An unknown path under `/api/v1/` with no valid key gets 401.
 
 ## Outputs: events
 
@@ -89,8 +93,8 @@ The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ER
 | Variable | Required | Meaning |
 |----------|----------|---------|
 | `CORE_API_KEYS` | yes | Comma-separated API keys. Start-up fails without one. |
-| `PORT` | no | Listen port. The default is 3000. |
-| `HOST` | no | Listen address. The default is `127.0.0.1`. |
+| `PORT` | no | Listen port, a whole number from 1 to 65535. An unset or empty value means 3000. |
+| `HOST` | no | Listen address, an IP address or a host name. An unset or empty value means `127.0.0.1`. |
 | `EVENTS_PUBLISHER` | no | `none` or `eventbridge`. The default is `none`, which discards every event and builds no AWS client. |
 | `EVENT_BUS_NAME` | with `eventbridge` | The EventBridge bus that receives the events. |
 | `AWS_REGION` | with `eventbridge` | The AWS region of the bus. |
@@ -104,6 +108,10 @@ A bad publisher setting stops the start with exit code 1 and one line that names
 - An unknown `EVENTS_PUBLISHER`.
 - A missing `EVENT_BUS_NAME` or `AWS_REGION`.
 - An `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL.
+
+A bad `PORT` stops the start with exit code 1 and the line `PORT must be a whole number from 1 to 65535.` (ADR-0040). A `HOST` of any other form gives `HOST must be an IP address or a host name.` Neither line echoes the value.
+
+A build or listen fault, such as a port in use, stops the start with exit code 1. It prints one line that begins `core-api failed to start:` and no stack trace. A system fault gives only its call and code, such as `listen EADDRINUSE` or `getaddrinfo ENOTFOUND`, so the line never holds the `HOST` value (0000050 S-003).
 
 A bad `OTEL_` value also stops the start with exit code 1 and names the variable. The `tracing` package checks those three values (ADR-0026).
 

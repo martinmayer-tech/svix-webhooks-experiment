@@ -71,3 +71,15 @@ The outbox is in memory. A crash or a `SIGKILL` loses the queued events (ADR-001
 ## The publish span covers the outbox wait
 
 The publish span starts when the route enqueues the event, not when `PutEvents` runs. Its length is the time in the outbox plus the call. A retried entry keeps the header of its first try, so every try stays in one trace.
+
+## A JSON body must be UTF-8
+
+The JSON parser reads the body as bytes and decodes it with a strict UTF-8 decoder (ADR-0040). A loose decoder would turn a Latin-1 letter into U+FFFD and store the changed text. The parser accepts no `charset` parameter, `utf-8`, and `utf8`, in any case. It strips quotes from the value first. Any other charset and any bad byte run get 400 `VALIDATION_ERROR`. A client that sends a valid charset name in another spelling, such as `UTF_8`, gets 400 too (R-003).
+
+## An unknown route gets 404 before the body parser
+
+An `onRequest` hook answers 404 `NOT_FOUND` for a request that matches no route. It sits after the key hook, so an unknown path under `/api/v1/` with no valid key still gets 401 (R-005). The body parser never runs, so a bad body on an unknown route gets 404, not 400.
+
+## PORT and HOST follow the shared rules
+
+`src/settings.ts` reads `PORT` and `HOST` as the other services do (ADR-0040). An empty `PORT` means 3000, so `PORT=` never gives a random port. `PORT=0` stops the start (R-004). An empty `HOST` means `127.0.0.1` (ADR-0023). `HOST` takes an IP address or a host name, so a value like `user:pw@127.0.0.1` stops the start. A listen fault prints its call and code, not its message, which holds the address (0000050 S-003). The key check still runs first, so a start with no key names `CORE_API_KEYS` whatever `PORT` holds.

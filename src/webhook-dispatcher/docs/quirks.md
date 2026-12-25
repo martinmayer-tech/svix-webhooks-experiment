@@ -8,9 +8,13 @@ SQS can return a message twice, and a failed send keeps it on the queue. Svix re
 
 The `svix` 2.11.2 SDK has `eventType.upsert` but no `eventType.update`. The registry calls `create` first. On a 409 it calls `upsert` with the same body.
 
-## The timeout option is `requestTimeout`
+## Each Svix call makes one try
 
-The `Svix` client takes `requestTimeout` in milliseconds. The dispatcher sets 5000. With the SDK default of 15 s, a Svix server that doesn't respond would stall the poll loop.
+The `Svix` client takes `requestTimeout` in milliseconds and `numRetries`. The dispatcher sets 5000 and 0 (ADR-0038). The SDK default of 2 retries gives each try its own timeout. With `requestTimeout` alone, a Svix server that does not respond still stalled the poll loop for about 15 s. With one try, a hung call fails in about 5 s. A failed send keeps its queue message, so SQS redelivery replaces the SDK retries. A brief Svix fault then delays a delivery by one visibility timeout (0000050 R-001). The 5 s bound holds per call, not per list. A repeated page iterator, or more than 1000 pages, fails the list. The poll loop then never spins on it (0000050 S-001).
+
+## An unknown route gets 404 before the body parser
+
+An `onRequest` hook in the routes scope answers 404 `NOT_FOUND` for a request that matches no route. The body parser never runs, so a bad JSON body, a 2 MB body, or an unknown content type there gets 404. `POST /health` has no route, so it gets 404 with a bad body too (REQ-1403). The hook sits after the tracing plugin.
 
 ## The fake AWS server skips signature checks
 

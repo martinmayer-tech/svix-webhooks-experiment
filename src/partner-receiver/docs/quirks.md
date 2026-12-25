@@ -69,3 +69,7 @@ The receiver calls `recordDeliveryAttributes` from `@svix-webhooks-experiment/tr
 ## Declare each route after the tracing plugin
 
 Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.
+
+## Raw HTTP errors get 400 in the envelope
+
+A `clientErrorHandler` in `src/app.ts` answers raw HTTP that Node refuses before routing (ADR-0039). It writes a fixed 400 `VALIDATION_ERROR` reply with `nosniff` and `Connection: close`. An oversized header gets 400 too, not the Node 431. Node answers a missing `Host` before that handler runs, so the server sets `requireHostHeader` to false. An `onRequest` hook then answers an HTTP/1.1 request with no `Host` with 400. HTTP/1.0 needs no `Host`, so the server serves that request. Node also answers two faults before that handler runs (0000050 S-004). A bad `Expect` header gets a bare 417 with no envelope and no `nosniff`. A `CONNECT` request gets a closed socket and no reply.

@@ -41,13 +41,15 @@ The page reads `/config.json`, then calls the BFF at `bffUrl`. Each call sends `
 
 The BFF contract is `src/partner-bff/openapi.yaml`. A reply other than 200, a network fault, or a body that is not JSON shows the error state.
 
+The page handles the summary reply and the list reply apart. Each reply, success or failure, counts only while its request is the latest of its kind. The page drops a late summary, list, or detail reply (REQ-1404).
+
 ## Page states
 
 | State | Text |
 |-------|------|
 | Loading | `Loading webhooks.` |
 | Empty | `No webhooks yet.` |
-| Error | `The webhook service is not reachable.` The page clears the rows, the summary, and the detail. It hides **Older page** |
+| Error | `The webhook service is not reachable.` The page clears the rows, the summary, and the detail. It hides **Older page**. It drops the reply of every request still open, so no late reply fills the page or opens the detail (REQ-1404) |
 
 ## Errors
 
@@ -56,11 +58,24 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message" } }`.
 | Status | Code | When |
 |--------|------|------|
 | 404 | `NOT_FOUND` | The route does not exist, or the framework raised a 4xx error, such as for a malformed or empty JSON body or a path with a broken percent code. The message is "The route does not exist." (REQ-1105) |
+| 400 | `VALIDATION_ERROR` | Raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Raw HTTP errors (ADR-0039) |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
 
-The site answers no 400. A framework 4xx error logs no line at error level. Any other fault logs one error line that names the error type only.
+The site answers 400 only for raw HTTP errors and a missing `Host`. A framework 4xx error gets 404 and logs no line at error level. Any other fault logs one error line that names the error type only.
 
 Each request logs one line with the method, the route, and the status code only.
+
+## Raw HTTP errors
+
+Node refuses some raw HTTP before Fastify routes it (ADR-0039, REQ-1405). Examples are a bad request line, a bad header byte, an oversized header, and a bad chunk. A `clientErrorHandler` then writes one raw reply:
+
+- Status `400 Bad Request` with type `application/json; charset=utf-8`.
+- The envelope with code `VALIDATION_ERROR` and message `The request cannot be read.`
+- `X-Content-Type-Options: nosniff`, `Connection: close`, and a `Content-Length` that matches the body.
+
+An oversized header gets this 400, not 431, since no contract lists 431. The reply and the log never hold the request bytes. A reset socket, or one that cannot take a write, gets no reply.
+
+Node checks the `Host` header before `clientErrorHandler` runs, so the server sets `requireHostHeader` to false. An `onRequest` hook answers an HTTP/1.1 request with no `Host` with the same 400 in the envelope. The server serves an HTTP/1.0 request with no `Host`.
 
 ## Spans
 

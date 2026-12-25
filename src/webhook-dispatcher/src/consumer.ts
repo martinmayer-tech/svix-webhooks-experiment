@@ -41,9 +41,24 @@ export interface Consumer {
 
 const BATCH_SIZE = 10;
 const POLL_ERROR_WAIT_MS = 1000;
+const MAX_ERROR_TEXT = 200;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+/**
+ * Reads a log message from any thrown value (REQ-1403). An Error gives its message. Any other
+ * value gives its String form. The text is cut to 200 characters. A value whose conversion
+ * throws gives `unknown error`.
+ */
+export function describeThrown(value: unknown): string {
+  try {
+    const text = value instanceof Error ? String(value.message) : String(value);
+    return text.slice(0, MAX_ERROR_TEXT);
+  } catch {
+    return 'unknown error';
+  }
 }
 
 function emptyCounts(): BatchCounts {
@@ -86,7 +101,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
     try {
       await queue.delete(message.receiptHandle);
     } catch (error) {
-      logger.error({ messageId: message.messageId, error: (error as Error).message }, 'delete failed, SQS will return the message');
+      logger.error({ messageId: message.messageId, error: describeThrown(error) }, 'delete failed, SQS will return the message');
     }
   }
 
@@ -150,7 +165,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
       try {
         await runOnce();
       } catch (error) {
-        logger.error({ error: (error as Error).message }, 'poll failed, retrying');
+        logger.error({ error: describeThrown(error) }, 'poll failed, retrying');
         await sleep(POLL_ERROR_WAIT_MS);
       }
     }

@@ -101,3 +101,7 @@ Each partner route reads the application to fetch the token hash (ADR-0017). A p
 ## Declare each route after the tracing plugin
 
 Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.
+
+## Each Svix call makes one try
+
+`createPortalSvix` builds its `Svix` client with `requestTimeout` 5000 and `numRetries` 0 (ADR-0038). The SDK default of 2 retries gives each try its own timeout, so a hung Svix held a request for about 15 s. With one try, a hung Svix gives 502 `UPSTREAM_ERROR` in about 5 s. A 5xx reply also fails at once. The partner sees 502 and can repeat the call, where an SDK retry might have passed (0000050 R-002). A list that reads several Svix pages makes one bounded call per page. A repeated page iterator, or more than 1000 pages, fails the list with 502 `UPSTREAM_ERROR` (0000050 S-001).

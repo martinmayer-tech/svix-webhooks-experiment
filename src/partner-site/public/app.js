@@ -60,8 +60,14 @@ function setOlderCursor(cursor) {
   byId('older-page').hidden = cursor === null;
 }
 
-/** The error state: the message, and no rows, summary, detail, or older page. */
+/**
+ * The error state: the message, and no rows, summary, detail, or older page. It moves every
+ * counter on first, so each request still open counts as late and its reply is dropped.
+ */
 function showError() {
+  latestSummary += 1;
+  latestList += 1;
+  latestDetail += 1;
   byId('webhook-rows').replaceChildren();
   clearSummary();
   clearDetail();
@@ -120,30 +126,39 @@ function renderList(list) {
   showStatus(list.data.length === 0 ? EMPTY : '');
 }
 
-/** Reads the summary and the first page again. The filter stays as selected. */
-async function refresh() {
-  const summaryRequest = ++latestSummary;
-  const listRequest = ++latestList;
-  showStatus(LOADING);
+/** Shows the summary reply while its request is the latest summary request. */
+async function showSummaryReply(summaryRequest) {
   try {
-    const [summary, list] = await Promise.all([readBff('/v1/summary'), readBff(listPath(null))]);
+    const summary = await readBff('/v1/summary');
     if (summaryRequest === latestSummary) renderSummary(summary);
-    if (listRequest === latestList) renderList(list);
   } catch {
-    if (summaryRequest === latestSummary || listRequest === latestList) showError();
+    if (summaryRequest === latestSummary) showError();
   }
 }
 
-/** Reads one list page: the first page with a null cursor, or the older page. */
-async function loadList(cursor) {
-  const listRequest = ++latestList;
-  showStatus(LOADING);
+/** Shows the list reply while its request is the latest list request. */
+async function showListReply(listRequest, cursor) {
   try {
     const list = await readBff(listPath(cursor));
     if (listRequest === latestList) renderList(list);
   } catch {
     if (listRequest === latestList) showError();
   }
+}
+
+/** Reads the summary and the first page again. The filter stays as selected. Each reply counts on its own. */
+async function refresh() {
+  const summaryRequest = ++latestSummary;
+  const listRequest = ++latestList;
+  showStatus(LOADING);
+  await Promise.all([showSummaryReply(summaryRequest), showListReply(listRequest, null)]);
+}
+
+/** Reads one list page: the first page with a null cursor, or the older page. */
+async function loadList(cursor) {
+  const listRequest = ++latestList;
+  showStatus(LOADING);
+  await showListReply(listRequest, cursor);
 }
 
 async function openWebhook(id) {

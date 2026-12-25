@@ -84,7 +84,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | 401 | `UNAUTHORIZED` | The token is missing, malformed, unknown, or wrong |
 | 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist. A path part over 100 characters also gets 404 |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
-| 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only |
+| 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. Each Svix call makes one try with a 5 s timeout, so a hung Svix gives 502 in about 5 s (ADR-0038, REQ-1402) |
 
 Router errors come before any route or hook, so they also come before the token check (ADR-0032, REQ-1204):
 

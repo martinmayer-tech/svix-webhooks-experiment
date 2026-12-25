@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000048-test-round-2"
-version: "0.11.0"
+feature: "0000050-test-round-4"
+version: "0.13.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -13,9 +13,12 @@ responsibilities:
   - "Long-poll the dispatch queue and validate each EventBridge event against api-events (ADR-0013)"
   - "Send each event to every Svix application, with eventId set to Detail.id, and count 409 as sent (ADR-0014)"
   - "Delete a queue message only after every send succeeds"
+  - "Make one Svix try per call with a 5 s timeout, and leave retries to SQS redelivery (ADR-0038, REQ-1402)"
+  - "Log any thrown poll value and poll again after 1 s (REQ-1403)"
   - "Read the SQS and Svix settings, and stop the start on a bad value (ADR-0015)"
   - "Serve GET /health"
   - "Answer every error, router errors included, in the core-api envelope with nosniff (ADR-0032, REQ-1204)"
+  - "Answer an unknown route with 404 before the body parser (REQ-1403)"
   - "Log the route template on each request line, never the raw path (REQ-1204)"
   - "Start tracing as webhook-dispatcher from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one process span per event under the SQS AWSTraceHeader and a client span per Svix call, and trace_id and span_id on request log lines (ADR-0026)"
 exceptions:
@@ -92,17 +95,20 @@ risk:
     - "0000021 R-007 the application list grows with partner count"
     - "0000048 R-007 a router error reply or log line echoes the raw path"
     - "0000048 R-008 a Fastify update renames a router error code"
+    - "0000050 R-001 with no SDK retries, a brief Svix fault delays a delivery by one SQS visibility timeout"
+    - "0000050 R-006 the 404 hook ends the request before the tracing plugin starts its span"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 41
+    unit: 50
     integration: 0
     e2e: 3
   techDebt: []
   quirks:
     - "Delivery is at least once, and a Svix 409 on a repeat eventId counts as sent (docs/quirks.md)"
     - "The svix SDK has no eventType.update, so the registry creates first and upserts on 409 (docs/quirks.md)"
-    - "The Svix client takes requestTimeout, set to 5000 ms (docs/quirks.md)"
+    - "The Svix client sets requestTimeout 5000 and numRetries 0, so each call makes one try of at most 5 s (ADR-0038, docs/quirks.md)"
+    - "An unknown route gets 404 before the body parser, so POST /health with a bad body gets 404 (REQ-1403, docs/quirks.md)"
     - "The fake AWS server ignores SigV4 and uses a 2 s visibility timeout (docs/quirks.md)"
     - "The sender lists every Svix application for each batch and keeps 8 calls in flight (R-007, docs/quirks.md)"
     - "The Svix message id is a span event on the process span (docs/quirks.md)"
@@ -113,10 +119,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000048-test-round-2-2026-12-24"
+  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
 metadata:
   createdAt: "2026-12-12T03:13:00Z"
-  updatedAt: "2026-12-24T12:15:00Z"
+  updatedAt: "2026-12-25T09:36:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

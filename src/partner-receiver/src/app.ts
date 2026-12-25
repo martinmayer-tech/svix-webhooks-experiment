@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { IncomingHttpHeaders } from 'node:http';
-import type { Writable } from 'node:stream';
+import type { Duplex, Writable } from 'node:stream';
 import { EVENT_TYPES, validateEvent } from '@svix-webhooks-experiment/api-events';
 import { recordDeliveryAttributes, tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
@@ -203,6 +203,47 @@ function sendRouterError(error: FastifyError, request: FastifyRequest, reply: Fa
   return send(500, 'INTERNAL_ERROR', 'An internal error occurred.');
 }
 
+const CLIENT_ERROR_BODY = JSON.stringify(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+/** One fixed raw reply for every client error. It holds no part of the request. */
+const CLIENT_ERROR_REPLY = [
+  'HTTP/1.1 400 Bad Request',
+  'Content-Type: application/json; charset=utf-8',
+  `Content-Length: ${Buffer.byteLength(CLIENT_ERROR_BODY)}`,
+  'X-Content-Type-Options: nosniff',
+  'Connection: close',
+  '',
+  CLIENT_ERROR_BODY,
+].join('\r\n');
+
+/**
+ * Answers malformed raw HTTP that Node refuses before Fastify routes it: a bad request line,
+ * a bad header byte, an oversized header, a bad chunk. Every code gets the same 400, and 431
+ * becomes 400 too (ADR-0039). A reset or unwritable socket gets no reply. The handler never
+ * logs the raw bytes and never throws.
+ */
+export function answerClientError(error: Error & { code?: string }, socket: Duplex): void {
+  try {
+    if (error.code !== 'ECONNRESET' && socket.writable && !socket.destroyed) socket.write(CLIENT_ERROR_REPLY);
+  } catch {
+    // A socket that fails the write is destroyed below.
+  }
+  try {
+    socket.destroy();
+  } catch {
+    // A socket that cannot be destroyed is already gone.
+  }
+}
+
+/**
+ * Node answers an HTTP/1.1 request with no Host on its own, with an empty 400 body. The receiver
+ * turns that check off and makes it here, so the reply uses the receiver envelope (ADR-0039).
+ */
+function missingHost(request: FastifyRequest): boolean {
+  const { httpVersionMajor, httpVersionMinor } = request.raw;
+  const needsHost = httpVersionMajor > 1 || (httpVersionMajor === 1 && httpVersionMinor >= 1);
+  return needsHost && request.headers.host === undefined;
+}
+
 /** Creates the Fastify instance with raw-text bodies, the error envelope, and redacted logs. */
 function createServer(options: AppOptions): FastifyInstance {
   // The signing secret, the auth values, and the signature headers never reach a log line.
@@ -228,6 +269,13 @@ function createServer(options: AppOptions): FastifyInstance {
     bodyLimit: BODY_LIMIT_BYTES,
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     frameworkErrors: sendRouterError,
+    clientErrorHandler: answerClientError,
+    http: { requireHostHeader: false },
+  });
+
+  app.addHook('onRequest', async (request, reply) => {
+    if (!missingHost(request)) return;
+    return reply.code(400).header('connection', 'close').send(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
   });
 
   // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).

@@ -9,3 +9,5 @@
 | A failure for one application resends the event to every application (R-005) | medium | low | Svix refuses a repeat `eventId` with 409, which the sender counts as sent |
 | A poison message cycles until the redrive policy moves it (R-006) | low | low | The consumer deletes a body that fails its schema. The Mac guide sets `maxReceiveCount` 5 |
 | The application list grows with partner count (R-007) | low | low | The sender keeps at most 8 calls in flight, so the delay stays flat for a proof-sized partner count. A later row can cache the list |
+| With no SDK retries, a brief Svix fault delays a delivery by one SQS visibility timeout (0000050 R-001) | medium | low | Each message keeps its idempotency key, so a redelivery never sends twice (ADR-0014). ADR-0038 records the trade |
+| The 404 hook ends the request before the tracing plugin starts its span (0000050 R-006) | low | low | The hook sits in the routes scope after `tracingPlugin`. The REQ-1204 span test still passes |

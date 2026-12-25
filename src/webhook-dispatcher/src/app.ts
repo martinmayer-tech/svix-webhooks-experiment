@@ -66,6 +66,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   app.register(
     Object.assign(
       async (scope: FastifyInstance) => {
+        // An unknown route gets 404 before the body parser runs, so a bad or large body on it
+        // never reads as a 400 (REQ-1403). The hook sits after tracingPlugin, so the span still ends.
+        scope.addHook('onRequest', async (request, reply) => {
+          if (request.is404) return reply.code(404).send(errorBody('NOT_FOUND', 'No such route.'));
+        });
         scope.addHook('onSend', async (_request, reply, payload) => {
           reply.header('x-content-type-options', 'nosniff');
           return payload;

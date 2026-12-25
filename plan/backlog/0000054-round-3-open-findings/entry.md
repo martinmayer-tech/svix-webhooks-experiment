@@ -1,6 +1,6 @@
 ---
 title: "Backlog Entry: 0000054 - Close the round 3 open findings"
-summary: "Test round 3 left four low and one informational security finding open, plus two probe findings. None blocks the local proof."
+summary: "Test round 3 left four low and one informational security finding open, plus one probe finding. None blocks the local proof."
 status: "open"
 priority: "medium"
 theme: "security"
@@ -26,7 +26,6 @@ The P3 security review of round 3 found no critical or high issue. P3 fixed S-00
 
 The round 3 units also found these:
 
-- A hung Svix call takes about 15 s to return 502, because the SDK tries 3 times with a 5 s timeout each.
 - The BFF passes on a receiver `receivedAt` or `occurredAt` that is not a date-time.
 
 ## Suggested Action
@@ -35,12 +34,11 @@ The round 3 units also found these:
 - Serialise auth changes for each endpoint, and read the Svix headers again before an undo.
 - Log the application id on a failed onboarding undo.
 - Refuse plain `http` to a host that is not loopback in the BFF settings check.
-- Set one total time limit on each Svix call in the portal.
 - Check each BFF reply field against its contract format before the BFF sends it.
 
 ## Observable condition
 
-A new security review lists S-002, S-003, S-004, S-005, and S-008 as mitigated. A hung Svix call returns 502 within 6 s.
+A new security review lists S-002, S-003, S-004, S-005, and S-008 as mitigated.
 
 ## Why Deferred
 

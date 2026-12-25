@@ -83,6 +83,62 @@ function sendRouterError(_error: unknown, _request: FastifyRequest, reply: Fasti
     .send(errorBody('NOT_FOUND', 'The route does not exist.'));
 }
 
+const RAW_ERROR_BODY = JSON.stringify(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+const RAW_ERROR_REPLY = [
+  'HTTP/1.1 400 Bad Request',
+  'Content-Type: application/json; charset=utf-8',
+  'X-Content-Type-Options: nosniff',
+  'Connection: close',
+  `Content-Length: ${Buffer.byteLength(RAW_ERROR_BODY)}`,
+  '',
+  RAW_ERROR_BODY,
+].join('\r\n');
+
+/** The parts of a socket that the client error handler uses. */
+export interface ClientSocket {
+  readonly writable: boolean;
+  readonly destroyed?: boolean;
+  write(chunk: string): unknown;
+  destroy(): unknown;
+}
+
+/**
+ * Answers raw HTTP that Node's parser refuses before Fastify routes it (ADR-0039). Every code,
+ * an oversized header included, gets one 400 in the error envelope. The reply and the log never
+ * hold the request bytes. A reset or a socket that cannot take a write gets no reply. The handler
+ * destroys the socket and never throws.
+ */
+export function answerClientError(error: Error & { code?: string }, socket: ClientSocket): void {
+  try {
+    if (error.code !== 'ECONNRESET' && socket.writable && socket.destroyed !== true) {
+      socket.write(RAW_ERROR_REPLY);
+    }
+  } catch {
+    // The socket failed mid-write. Destroying it below is all that is left to do.
+  }
+  try {
+    socket.destroy();
+  } catch {
+    // A socket that cannot be destroyed is already gone.
+  }
+}
+
+/**
+ * Node answers an HTTP/1.1 request with no Host header with an empty 400 of its own, so the server
+ * turns that check off and this hook answers it in the error envelope instead (ADR-0039).
+ */
+function registerHostCheck(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request, reply) => {
+    const { httpVersionMajor, httpVersionMinor } = request.raw;
+    const needsHost = httpVersionMajor > 1 || (httpVersionMajor === 1 && httpVersionMinor >= 1);
+    if (!needsHost || request.headers.host !== undefined) return;
+    return reply
+      .code(400)
+      .header('connection', 'close')
+      .send(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+  });
+}
+
 /**
  * Loads tracingPlugin, then declares the routes in a plugin that shares the root scope. Fastify
  * builds a route's request logger from the factory in force when the route is declared, so the
@@ -107,9 +163,12 @@ export function buildApp(options: AppOptions): FastifyInstance {
     logger: loggerOption(options.logger),
     logController: new LogController({ disableRequestLogging: true }),
     frameworkErrors: sendRouterError,
+    clientErrorHandler: answerClientError,
+    http: { requireHostHeader: false },
   });
   registerRequestLog(app);
   registerErrorHandlers(app);
+  registerHostCheck(app);
 
   app.addHook('onSend', async (_request, reply, payload) => {
     reply.header('x-content-type-options', 'nosniff');

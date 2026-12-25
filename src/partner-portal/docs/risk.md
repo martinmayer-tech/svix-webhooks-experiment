@@ -18,5 +18,6 @@
 | A metadata restore also fails after a failed header write, so the view shows the new auth type while Svix sends the old header (0000049 R-004) | low | medium | The portal logs `webhook service undo failed` with the operation and the Svix status. The partner can repeat the change |
 | An application delete also fails after a failed onboarding, so a pending partner stays listed (0000049 R-005) | low | low | The log line names the step. The pending partner holds no valid token, so it cannot act |
 | Svix refuses a header name outside the probe list, so the partner still gets 502 (0000049 R-006) | medium | low | Accepted. The probe tested about 100 names in common use (ADR-0036) |
+| A portal write that meets a brief Svix fault returns 502 where a retry might have passed (0000050 R-002) | medium | low | The partner sees 502 and can repeat the call. The portal undo rule still holds (ADR-0036, ADR-0038) |
 
-Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000049 come from feature 0000049-test-round-3. The other R-numbers come from feature 0000022.
+Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000049 come from feature 0000049-test-round-3. Rows marked 0000050 come from feature 0000050-test-round-4. The other R-numbers come from feature 0000022.
