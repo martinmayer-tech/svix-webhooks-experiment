@@ -36,9 +36,15 @@ The BFF answers 502 for a stored event with no `data.id`, or no `data.order.id` 
 
 A 404 from the receiver list route means a wrong `RECEIVER_URL`. The BFF answers 502, not 404.
 
-## A receiver 400 on a list call gives 400
+## A receiver 400 on the webhook list gives 400
 
-The BFF copies the receiver cursor rule from `decodeCursor` in `src/partner-receiver/src/store.ts` (ADR-0031). A change there needs the same change in `src/list-query.ts`. If the two rules drift, the receiver answers 400. The BFF then answers 400 `VALIDATION_ERROR` with no `details`, not 502. `GET /v1/summary` also uses the list call, so a receiver 400 there gives 400 too. A receiver 400 on a read call still gives 502.
+The BFF copies the receiver cursor rule from `decodeCursor` in `src/partner-receiver/src/store.ts` (ADR-0031). A change there needs the same change in `src/list-query.ts`. If the two rules drift, the receiver answers 400. `GET /v1/webhooks` then answers 400 `VALIDATION_ERROR` with no `details`, not 502.
+
+`GET /v1/summary` sends a fixed query, so a receiver 400 there means the receiver broke its contract. The summary answers 502 `UPSTREAM_ERROR` (ADR-0037). A receiver 400 on a read call also gives 502.
+
+## A receiver URL with a user part stops the start
+
+`RECEIVER_URL` must be an absolute http or https URL with no user name or password. A user part would break every receiver call, so the start fails at once with a fixed message (ADR-0037).
 
 ## Loopback is the only safe bind
 

@@ -10,8 +10,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-803 partner services: the BFF span and `traceparent` to the receiver | 4 | Covered by the `tracing` REQ-805 spec |
 | REQ-1104 receiver and BFF ids: the cursor rule, the receiver 400 map, and the 128-character read id | 12 | none |
 | REQ-1204 framework error envelopes: the BFF part | 11 | none |
+| REQ-1304 BFF settings and summary | 7 | none |
 
-The total is 98 unit tests in 5 files. The REQ-501 tests sit in `tests/unit/test-req-505-bff-views.test.ts` under their own `describe` name. The component has no integration tests and no system tests of its own.
+The total is 105 unit tests in 6 files. The REQ-501 tests sit in `tests/unit/test-req-505-bff-views.test.ts` under their own `describe` name. The component has no integration tests and no system tests of its own.
 
 ## Commands
 
