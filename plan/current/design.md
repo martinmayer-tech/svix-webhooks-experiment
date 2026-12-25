@@ -34,12 +34,12 @@
 - Stack: TypeScript on Node 22 with Fastify 5, as ADR-0002 sets. No new dependency. No database, ORM, or IaC. Build target: local.
 - Fixes by component:
   - `core-api`:
-    - A1: the REQ-1102 docs and the outbox docs say a retried entry may arrive after later entries. EventBridge keeps no order.
+    - A1: the living outbox docs say a retried entry may arrive after later entries. EventBridge keeps no order. ADR-0035 refines ADR-0010, and the archived REQ-1102 stays as it is.
     - A2: `close()` logs the aborted batch with the queue, so the drop count covers every event.
     - A3: each event takes its record's write time. Create uses `createdAt`, update uses `updatedAt`, and delete uses the delete time.
   - `partner-portal`:
-    - B1: the API key header check refuses the 11 names Svix refuses, and the `x-amzn-` prefix.
-    - B2: a failed metadata step in an auth change puts the old Svix headers back.
+    - B1: the API key header check refuses nine names Svix refuses and the `x-amzn-` prefix. Together they cover the 11 probed names.
+    - B2: an auth change writes the metadata first, then the headers. A failed header write puts the old metadata back (ADR-0036).
     - B3: a failed metadata step in onboarding deletes the new Svix application.
     - B4: `GET /v1/event-types` lists 502 in `openapi.yaml`.
   - `partner-receiver`:
@@ -48,7 +48,7 @@
   - `partner-bff`:
     - C3: the settings check refuses a `RECEIVER_URL` with a user part.
     - C4: a receiver 400 on the summary call returns 502, as the contract lists.
-- Tests: one failing Vitest test per bug, written before the fix. A1 gets a docs test that reads the requirement.
+- Tests: one failing Vitest test per bug, written before the fix. A1 gets a docs test that reads the living `core-api` data contract.
 - Dependency order: none between the four components. Each fix is local.
 - Data ownership: no change.
 
@@ -59,7 +59,6 @@
 - src/partner-bff/
 - src/README.md
 - docs/
-- plan/_archive/
 - product.yml
 - package-lock.json
 
