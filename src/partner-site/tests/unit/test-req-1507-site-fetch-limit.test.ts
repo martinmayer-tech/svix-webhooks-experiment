@@ -177,6 +177,14 @@ async function loadPage() {
       if (call === undefined) throw new Error(`no open call to ${path}`);
       return call;
     },
+    /** How many calls to the path have no reply and no abort. */
+    openCount: (path: string): number =>
+      calls.filter((call) => call.url.pathname === path && call.signal?.aborted !== true).length,
+    filterBy: async (eventType: string) => {
+      byId('type-filter').value = eventType;
+      byId('type-filter').fire('change');
+      await settle();
+    },
     click: async (id: string) => {
       byId(id).fire('click');
       await settle();
@@ -329,5 +337,135 @@ describe('req-1507-site-fetch-limit', () => {
     expect(page.status()).toBe(LOADING);
     await answerReads(page);
     expect(page.rowIds()).toEqual(['msg_1', 'msg_2']);
+  });
+
+  /** Fails the call the way the case names, with 5 s already gone on the fake clock. */
+  const FAILURES: [string, (page: Page, call: OpenCall) => Promise<void>][] = [
+    ['times out', (page) => page.clock.advance(5000)],
+    [
+      'gets a late 502',
+      async (_page, call) => {
+        call.answer(502, {});
+        await settle();
+      },
+    ],
+  ];
+
+  for (const [label, fail] of FAILURES) {
+    it(`req-1507-site-fetch-limit: a summary that ${label} leaves the list of a newer filter change`, async () => {
+      const page = await shownPage();
+      await page.click('refresh');
+      const summary = page.take('/v1/summary');
+      await page.clock.advance(5000);
+      await page.filterBy('product.created');
+      page.take('/v1/webhooks').answer(200, ONE_ROW_AND_OLDER);
+      await settle();
+      await fail(page, summary);
+
+      expect(page.status()).toBe('');
+      expect(page.rowIds()).toEqual(['msg_3']);
+      expect(page.byId('older-page').hidden).toBe(false);
+      expect(page.byId('summary-total').textContent).toBe('2');
+    });
+
+    it(`req-1507-site-fetch-limit: a summary that ${label} leaves a newer list call open`, async () => {
+      const page = await shownPage();
+      await page.click('refresh');
+      const summary = page.take('/v1/summary');
+      await page.clock.advance(5000);
+      await page.filterBy('product.created');
+      await fail(page, summary);
+      expect(page.status()).toBe(LOADING);
+      page.take('/v1/webhooks').answer(200, ONE_ROW_AND_OLDER);
+      await settle();
+      expect(page.status()).toBe('');
+      expect(page.rowIds()).toEqual(['msg_3']);
+    });
+
+    it(`req-1507-site-fetch-limit: a detail that ${label} leaves the list of a newer refresh`, async () => {
+      const page = await shownPage();
+      await page.openFirstRow();
+      const detail = page.take('/v1/webhooks/msg_1');
+      await page.clock.advance(5000);
+      await page.click('refresh');
+      await answerReads(page);
+      await fail(page, detail);
+      expect(page.status()).toBe('');
+      expect(page.rowIds()).toEqual(['msg_1', 'msg_2']);
+    });
+
+    it(`req-1507-site-fetch-limit: a current summary that ${label} after its list still shows the error text`, async () => {
+      const page = await shownPage();
+      await page.click('refresh');
+      const summary = page.take('/v1/summary');
+      page.take('/v1/webhooks').answer(200, TWO_ROWS);
+      await page.clock.advance(5000);
+      await fail(page, summary);
+      expectErrorState(page);
+    });
+  }
+
+  it('req-1507-site-fetch-limit: a summary that succeeds after a filter change still shows', async () => {
+    const page = await shownPage();
+    await page.click('refresh');
+    await page.filterBy('product.created');
+    page.take('/v1/summary').answer(200, { ...SUMMARY, total: 5 });
+    await settle();
+    expect(page.byId('summary-total').textContent).toBe('5');
+  });
+
+  for (const failure of ['times out', 'gets a 502']) {
+    it(`req-1507-site-fetch-limit: Refresh loads the page after the config ${failure}`, async () => {
+      const page = await loadPage();
+      if (failure === 'times out') await page.clock.advance(10_000);
+      else page.take('/config.json').answer(502, {});
+      await settle();
+      expectErrorState(page);
+
+      await page.click('refresh');
+      await page.click('refresh');
+      await page.click('refresh');
+      expect(page.status()).toBe(LOADING);
+      expect(page.openCount('/config.json')).toBe(1);
+      page.take('/config.json').answer(200, CONFIG);
+      await settle();
+      expect(page.openCount('/v1/summary')).toBe(1);
+      expect(page.openCount('/v1/webhooks')).toBe(1);
+      await answerReads(page);
+      expect(page.status()).toBe('');
+      expect(page.rowIds()).toEqual(['msg_1', 'msg_2']);
+      expect(page.byId('type-filter').children.map((option) => option.value)).toEqual(CONFIG.eventTypes);
+
+      // Each control holds one listener, and a later refresh reads no config.
+      await page.click('refresh');
+      expect(page.openCount('/config.json')).toBe(0);
+      expect(page.openCount('/v1/webhooks')).toBe(1);
+      await answerReads(page, ONE_ROW_AND_OLDER);
+      await page.click('older-page');
+      expect(page.openCount('/v1/webhooks')).toBe(1);
+      page.take('/v1/webhooks').answer(200, TWO_ROWS);
+      await settle();
+      await page.filterBy('product.created');
+      expect(page.openCount('/v1/webhooks')).toBe(1);
+    });
+  }
+
+  it('req-1507-site-fetch-limit: a second config failure shows the error text, and Refresh still works', async () => {
+    const page = await loadPage();
+    await page.clock.advance(10_000);
+    await page.click('refresh');
+    await page.clock.advance(10_000);
+    expectErrorState(page);
+    await page.click('refresh');
+    page.take('/config.json').answer(200, CONFIG);
+    await settle();
+    await answerReads(page);
+    expect(page.rowIds()).toEqual(['msg_1', 'msg_2']);
+  });
+
+  it('req-1507-site-fetch-limit: a click during the first config load starts no second load', async () => {
+    const page = await loadPage();
+    await page.click('refresh');
+    expect(page.openCount('/config.json')).toBe(1);
   });
 });
