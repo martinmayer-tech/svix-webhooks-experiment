@@ -142,3 +142,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1504: src/webhook-dispatcher/tests/unit/test-req-1504-settings-that-can-work.test.ts, src/webhook-dispatcher/tests/unit/test-req-304-dispatcher-settings-and-health.test.ts (2026-12-26T19:46:54Z)
 - Decision: the dispatcher stops its consumer and its HTTP server together, so the two waits never add up (ADR-0041). (2026-12-26T19:46:54Z)
 - Done: U3-dispatcher (code, primary, high, 2026-12-26T19:46:54Z)
+- Done: U4-portal (code, primary, high, 2026-12-26T19:46:55Z)
