@@ -109,3 +109,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1504: src/partner-receiver/tests/unit/test-req-1504-settings-that-can-work.test.ts (2026-12-26T19:39:43Z)
 - Deviation: the receiver accepts inner spaces in RECEIVER_API_KEY, and refuses only a colon in the Basic user name (REQ-1504). (2026-12-26T19:39:43Z)
 - Done: U5-receiver (code, primary, high, 2026-12-26T19:39:43Z)
+- GREEN: U7-site (2026-12-26T19:40:10Z)
+- Tests run: REQ-1502: src/partner-site/tests/unit/test-req-1502-bounded-queue-and-stop.test.ts (2026-12-26T19:40:10Z)
+- Tests run: REQ-1504: src/partner-site/tests/unit/test-req-1504-settings-that-can-work.test.ts (2026-12-26T19:40:10Z)
+- Tests run: REQ-1507: src/partner-site/tests/unit/test-req-1507-site-fetch-limit.test.ts (2026-12-26T19:40:10Z)
+- Done: U7-site (code, primary, high, 2026-12-26T19:40:10Z)

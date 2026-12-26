@@ -1,9 +1,10 @@
 // The partner site page. It reads one partner's BFF and writes every value with textContent or value.
 // It keeps no data between loads and sends no credentials.
 'use strict';
-/* global document, fetch, URLSearchParams */
+/* global document, fetch, URLSearchParams, AbortController, setTimeout, clearTimeout */
 
 const PAGE_SIZE = 20;
+const FETCH_LIMIT_MS = 10_000;
 const LOADING = 'Loading webhooks.';
 const EMPTY = 'No webhooks yet.';
 const UNREACHABLE = 'The webhook service is not reachable.';
@@ -22,13 +23,23 @@ function showStatus(text) {
   byId('status').textContent = text;
 }
 
-/** Reads one JSON reply. Any reply other than 200, a network fault, or a body that is not JSON throws. */
+/**
+ * Reads one JSON reply. Any reply other than 200, a network fault, or a body that is not JSON throws.
+ * A reply that has not ended after FETCH_LIMIT_MS, its body included, throws as well.
+ */
 async function readJson(url) {
-  const reply = await fetch(url, { credentials: 'omit', cache: 'no-store' });
-  if (reply.status !== 200) {
-    throw new Error(`The call failed with status ${reply.status}.`);
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(), FETCH_LIMIT_MS);
+  try {
+    const reply = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: limit.signal });
+    if (reply.status !== 200) {
+      throw new Error(`The call failed with status ${reply.status}.`);
+    }
+    // The await keeps the timer running until the body ends.
+    return await reply.json();
+  } finally {
+    clearTimeout(timer);
   }
-  return reply.json();
 }
 
 function readBff(path) {

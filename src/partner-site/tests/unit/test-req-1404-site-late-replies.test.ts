@@ -121,7 +121,7 @@ function loadPage(): Page {
     });
 
   const document = { getElementById: byId, createElement: (tag: string) => new FakeElement(tag) };
-  runInContext(SCRIPT, createContext({ document, fetch, URLSearchParams }));
+  runInContext(SCRIPT, createContext({ document, fetch, URLSearchParams, AbortController, setTimeout, clearTimeout }));
 
   return {
     byId,

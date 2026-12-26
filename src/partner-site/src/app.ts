@@ -3,6 +3,7 @@ import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import type { SiteSettings } from './settings.js';
+import { addStopRule } from './stop-rule.js';
 
 export interface AppOptions {
   settings: SiteSettings;
@@ -165,7 +166,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
     http: { requireHostHeader: false },
+    // A request that arrives during a stop still gets its contract reply (ADR-0041).
+    return503OnClosing: false,
   });
+  addStopRule(app);
   registerRequestLog(app);
   registerErrorHandlers(app);
   registerHostCheck(app);

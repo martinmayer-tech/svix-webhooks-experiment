@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 export interface SiteSettings {
   /** The origin of SITE_BFF_URL. The page calls only this origin. */
   bffOrigin: string;
@@ -61,6 +63,16 @@ function wholeNumber(name: string, raw: string | undefined, min: number, max: nu
   return value;
 }
 
+// A DNS name: dot-separated labels of letters, digits, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+
+/** Takes an IP address or a host name (ADR-0043). Any other form throws, and the error never echoes the value. */
+function hostSetting(raw: string | undefined): string {
+  if (raw === undefined) return '127.0.0.1';
+  if (isIP(raw) === 0 && !HOST_NAME.test(raw)) throw new Error('HOST must be an IP address or a host name.');
+  return raw;
+}
+
 /**
  * Reads the site settings. A missing or bad value throws an error that names the variable.
  * The start stops on that error, so no default hides a typo in a required setting.
@@ -69,6 +81,6 @@ export function loadSettings(env: Env): SiteSettings {
   return {
     bffOrigin: bffOrigin('SITE_BFF_URL', required(env, 'SITE_BFF_URL')),
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3500),
-    host: read(env, 'HOST') ?? '127.0.0.1',
+    host: hostSetting(read(env, 'HOST')),
   };
 }
