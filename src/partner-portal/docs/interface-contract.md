@@ -91,7 +91,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | 401 | `UNAUTHORIZED` | The token is missing, malformed, unknown, or wrong |
 | 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist. A path part over 100 characters also gets 404. An unknown route gets 404 before the body parser and the token check. If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
-| 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. `svixStatus` holds an HTTP status only, so a timeout or a lost connection gives none. Each Svix call makes one try with a 5 s timeout, so a hung Svix gives 502 in about 5 s (ADR-0038, REQ-1402) |
+| 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. `svixStatus` holds an HTTP status only, so a timeout or a lost connection gives none. Each Svix call makes one try with a 5 s timeout, so a hung Svix gives 502 in about 5 s (ADR-0038, REQ-1402). If Svix stops answering between the two calls of a change, the undo waits 5 s as well, and the 502 takes about 10 s (ADR-0042) |
 
 Router errors come before any route or hook, so they also come before the token check (ADR-0032, REQ-1204):
 
@@ -147,7 +147,7 @@ The portal never holds the old header secrets, so it can restore only the metada
 
 ## Undo on a failed onboarding
 
-`POST /v1/partners` creates the Svix application, then writes its token hash to the metadata. If that write fails, the portal deletes the new application and returns 502 (ADR-0036, REQ-1302). No partner without a token hash stays in the list.
+`POST /v1/partners` creates the Svix application, then writes its token hash to the metadata. If that write fails, the portal deletes the new application and returns 502 (ADR-0036, REQ-1302). A partner without a token hash stays in the list only if that delete fails too.
 
 A failed undo logs one error line, `webhook service undo failed`, with the operation name and the Svix status code. A line for an endpoint also holds `partnerId`. The reply stays 502, with the first error.
 
@@ -155,7 +155,7 @@ A failed undo logs one error line, `webhook service undo failed`, with the opera
 
 `SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
 
-- An open request still gets its reply, with `Connection: close`. A request that arrives during the stop gets its normal reply too, not a 503.
+- An open request still gets its reply, with `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
 - Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
 - After 8 s, the service closes every socket, whatever it carries.
 
@@ -165,7 +165,7 @@ A stop also ends each open undo. It waits at most 1 s for a try in flight, and t
 
 | Variable | Values | Default |
 |----------|--------|---------|
-| `SVIX_SERVER_URL` | An http or https URL with no user part, query, fragment, or outer space. A path or a final slash is valid | Required |
+| `SVIX_SERVER_URL` | An http or https URL with no user part, query, fragment, or whitespace. A path or a final slash is valid | Required |
 | `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~` | Required |
 | `PORTAL_OPERATOR_TOKEN` | 32 or more visible ASCII characters, `!` to `~` | Required |
 | `PORTAL_ALLOW_HTTP` | `true` or `false` | `false` |
