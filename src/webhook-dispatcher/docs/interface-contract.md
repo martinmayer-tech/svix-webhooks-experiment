@@ -85,7 +85,7 @@ Each message sets these fields.
 
 `SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
 
-- An open request still gets its reply, with `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
+- An open request still gets its reply. The last reply on each socket carries `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
 - Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
 - After 8 s, the service closes every socket, whatever it carries.
 
@@ -116,8 +116,8 @@ A process span ends with error status when its event counts as failed. A router 
 | `AWS_REGION` | An AWS region | Required |
 | `SQS_ENDPOINT` | An http or https URL | Unset. Tests point it at the fake |
 | `SQS_WAIT_SECONDS` | 0 to 20 | `20` |
-| `SVIX_SERVER_URL` | An http or https URL with no user part, query, fragment, or outer space. A path or a final slash is valid | Required |
-| `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~` | Required |
+| `SVIX_SERVER_URL` | An http or https URL with no user part, query, or fragment. A path or a final slash is valid | Required |
+| `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~`. The dispatcher drops outer whitespace | Required |
 | `PORT` | 1 to 65535 | `3100` |
 | `HOST` | An IP address or a host name | `127.0.0.1` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
@@ -126,4 +126,4 @@ A process span ends with error status when its event counts as failed. A router 
 
 A missing or bad value stops the start. The error names the variable and never echoes its value.
 
-Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504). A bad `SVIX_SERVER_URL` gives `SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, fragment, or outer space.` An empty `?` or `#` counts too. A bad token gives `SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.`
+Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504). A bad `SVIX_SERVER_URL` gives `SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, or fragment.` An empty `?` or `#` counts too. A bad token gives `SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.`

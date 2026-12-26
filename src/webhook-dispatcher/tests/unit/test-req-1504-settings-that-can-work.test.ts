@@ -14,7 +14,7 @@ import { loadDispatcherSettings } from '../../src/settings.js';
 const DISPATCHER_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const HOST_MESSAGE = 'HOST must be an IP address or a host name.';
 const URL_MESSAGE =
-  'SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, fragment, or outer space.';
+  'SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, or fragment.';
 const TOKEN_MESSAGE = 'SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.';
 
 const BASE_ENV = {
@@ -90,7 +90,7 @@ describe('req-1504-settings-that-can-work: AC-1 HOST', () => {
   });
 
   it('req-1504-settings-that-can-work: AC-1 an address, a name, and an empty HOST load', () => {
-    for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'webhook-dispatcher', 'api.example.test']) {
+    for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'webhook-dispatcher', 'my_host', 'api.example.test']) {
       expect(loadDispatcherSettings({ ...BASE_ENV, HOST: host }).host).toBe(host);
     }
     expect(loadDispatcherSettings({ ...BASE_ENV, HOST: '' }).host).toBe('127.0.0.1');
@@ -120,8 +120,6 @@ describe('req-1504-settings-that-can-work: AC-2 SVIX_SERVER_URL', () => {
     ['an empty query', 'http://127.0.0.1:8071/?'],
     ['a fragment', 'http://127.0.0.1:8071/#marker'],
     ['an empty fragment', 'http://127.0.0.1:8071#'],
-    ['a space before', ' http://127.0.0.1:8071'],
-    ['a line break after', 'http://127.0.0.1:8071\n'],
     ['another scheme', 'ftp://marker'],
     ['no URL', 'marker'],
   ])('req-1504-settings-that-can-work: AC-2 %s stops the load', (_label, value) => {
@@ -139,10 +137,17 @@ describe('req-1504-settings-that-can-work: AC-3 SVIX_AUTH_TOKEN', () => {
   it.each([
     ['an inner space', 'tok marker'],
     ['a line break', 'tok\nmarker'],
-    ['a final line break', 'tok-marker\n'],
+    ['only spaces', ' \n'],
     ['a letter outside ASCII', 'tok-marké'],
   ])('req-1504-settings-that-can-work: AC-3 %s stops the load', (_label, value) => {
     expect(loadError({ SVIX_AUTH_TOKEN: value })).toBe(TOKEN_MESSAGE);
+  });
+
+  it.each([' ', '\n', '\r\n', '\t'])('req-1504-settings-that-can-work: AC-2 and AC-3 %j around the URL and token goes (S-005)', (space) => {
+    const url = 'http://127.0.0.1:8071';
+    const settings = loadDispatcherSettings({ ...BASE_ENV, SVIX_SERVER_URL: `${space}${url}${space}`, SVIX_AUTH_TOKEN: `token${space}` });
+    expect(settings.svixServerUrl).toBe(url);
+    expect(settings.svixAuthToken).toBe('token');
   });
 
   it('req-1504-settings-that-can-work: AC-3 a missing token keeps its message, and visible ASCII loads', () => {
