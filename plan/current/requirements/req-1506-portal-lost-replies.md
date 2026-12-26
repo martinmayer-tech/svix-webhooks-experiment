@@ -25,6 +25,7 @@ As a partner, I never find a leftover endpoint or account after a failed create,
 - After a lost connection or a 5xx, the 502 waits for the first try, for at most 1 s.
 - After a timeout, the 502 goes out at once and the undo starts 1 s later. The reply stays inside the 6 s of REQ-1402.
 - If the last try fails with anything but 404, one `webhook service undo failed` line shows the operation, the Svix status, and the partner id.
+- If the last try gets 404, one `webhook service create unconfirmed` warning shows the operation and the partner id. Svix may still apply that create later.
 - No line and no reply holds the `uid`, the token, or the URL.
 - A stop cancels the waits. An undo whose last try failed or never ran logs its line at the stop.
 - The delete after a failed header or enable call goes through `undoQuietly` and logs its failure.
@@ -43,6 +44,7 @@ As a partner, I never find a leftover endpoint or account after a failed create,
   - Given a fake Svix that applies the create after the first delete got 404
   - When the next try runs
   - Then the undo deletes that record and logs no line
+  - And four tries that all get 404 log one `webhook service create unconfirmed` warning
   - And a create that Svix refused with 422 starts no undo
 - [ ] AC-3: A failed undo shows in the log
   - Given a fake Svix that fails each delete with 503
