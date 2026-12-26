@@ -26,7 +26,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 12 | 0000048-test-round-2 | Test-and-fix round 2 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#14](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/14) |
 | 13 | 0000049-test-round-3 | Test-and-fix round 3 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#15](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/15) |
 | 14 | 0000050-test-round-4 | Test-and-fix round 4 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#16](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/16) |
-| 15 | 0000051-test-round-5 | Test-and-fix round 5 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | active | - |
+| 15 | 0000051-test-round-5 | Test-and-fix round 5 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#17](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/17) |
 
 ## Change log
 
@@ -67,3 +67,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-25T08:58:35Z: 0000050-test-round-4 set to active (first planned row).
 - 2026-12-25T10:09:02Z: 0000050-test-round-4 set to shipped (PR 16 squashed into main).
 - 2026-12-26T19:10:31Z: 0000051-test-round-5 set to active (first planned row).
+- 2026-12-26T20:19:19Z: 0000051-test-round-5 set to shipped (PR 17 squashed into main).
