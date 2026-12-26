@@ -68,3 +68,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Decision: no contract changes, so P1 writes no openapi-spec.yaml. Each fix returns a status the contract already lists. (2026-12-26T19:35:50Z)
+- Deviation: each SQS call gets its own abort signal, because the client option bounds one try and misses a stalled body (ADR-0041). (2026-12-26T19:35:50Z)
+- Deviation: the stop rule also closes silent sockets, which block a stop for good today, and closes every socket after 8 s (ADR-0041). (2026-12-26T19:35:50Z)
+- Deviation: new Svix applications and endpoints hold a random uid, and the portal undo makes 4 tries over 15 s (ADR-0042). (2026-12-26T19:35:50Z)
+- Deviation: REQ-1504 also checks SVIX_AUTH_TOKEN and the receiver webhook token, key, password, and user name (ADR-0043). (2026-12-26T19:35:50Z)
+- Leftover case: Svix applies a create after the last undo try, about 15 s later. One warning points to it (ADR-0042). (2026-12-26T19:35:50Z)
