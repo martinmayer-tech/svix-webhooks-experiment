@@ -151,3 +151,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1507 (U7-site): Refresh retries a failed config load, one load at a time, and adds each listener once (2026-12-26T19:48:33Z)
 - Tests run: REQ-1507: src/partner-site/tests/unit/test-req-1507-site-fetch-limit.test.ts (2026-12-26T19:48:33Z)
 - Done: U7-site (code, primary, high, 2026-12-26T19:48:33Z)
+- Decision: the ship step sets product.yml, not U8. (2026-12-26T19:52:09Z)
+- Deviation: the ADRs and REQ-1504, REQ-1506, and REQ-1507 now match the receiver, portal, and site code. (2026-12-26T19:52:09Z)
+- RED: U8-living-docs (docs, 2026-12-26T19:52:26Z)
