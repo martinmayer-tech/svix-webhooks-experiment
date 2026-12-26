@@ -1,6 +1,6 @@
 ---
 title: "ADR 0042: the portal clears a create whose reply it never got"
-summary: "The portal sends a random Svix uid with each create. If the create ends with no answer, it deletes by that uid at once and again over about 20 s. Only that request's own leftover can match."
+summary: "The portal sends a random Svix uid with each create. If the create ends with no answer, it deletes by that uid at once and again over about 15 s. Only that request's own leftover can match."
 status: "proposed"
 component: "partner-portal"
 version: "0.14.0"
@@ -59,7 +59,7 @@ The agent tested Svix server v1.105.0 with SDK 2.11.2:
 ## Consequences
 
 **Positive:**
-- A lost reply leaves no endpoint and no partner behind in the usual case, before the 502 arrives.
+- After a lost connection or a 5xx, the leftover is usually gone before the 502 arrives.
 - The undo can match only the record of its own request.
 
 **Negative:**

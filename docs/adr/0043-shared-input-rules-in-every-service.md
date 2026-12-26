@@ -25,7 +25,7 @@ Round 5 also found that `ajv-formats` accepts a `urn:uuid:` prefix (finding A1).
 Settings that can never work stop the start, and the error never holds the value:
 
 - `HOST` follows the `core-api` rule in all six services: an IP address or a host name. A listen fault prints only its call and code.
-- `SVIX_SERVER_URL` in the portal and the dispatcher refuses a user part, a query, a fragment, and outer spaces. A path stays valid.
+- `SVIX_SERVER_URL` in the portal and the dispatcher refuses a user part, a query, a fragment, and outer spaces. The portal also refuses inner whitespace. A path stays valid.
 - `RECEIVER_READ_TOKEN`, `PORTAL_OPERATOR_TOKEN`, and `SVIX_AUTH_TOKEN` hold visible ASCII only, `!` to `~`.
 - `RECEIVER_AUTH_TOKEN` follows the same rule. The receiver checks an auth value only when `RECEIVER_AUTH_TYPE` uses it.
 - `RECEIVER_API_KEY` holds printable ASCII and may hold inner spaces and tabs, but none at either end. A header value loses its outer spaces and keeps its inner ones.
@@ -67,7 +67,7 @@ Each service keeps its own copy, as ADR-0032 sets.
 ## Consequences
 
 **Positive:**
-- A client meets one rule per fault, whichever service it calls.
+- Each fault gets one rule in every service that this ADR names for it.
 - A value that can never work stops the start with its name.
 
 **Negative:**
