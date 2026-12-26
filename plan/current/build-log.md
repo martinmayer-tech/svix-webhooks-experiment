@@ -36,3 +36,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: 896 unit and 81 system tests passed in a clean clone, exit 0 (2026-12-26T19:13:24Z)
+- Backlog: 0000055 serves this round in full. The other hardening entries do not fit the budget (2026-12-26T19:22:22Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside fourteen archives (2026-12-26T19:22:22Z)
+- P0 exchange (problem): Q: which bugs does round 5 fix? / A: all 12 probe bugs, and both waits in backlog 0000055 [source: ADR-0016, discovery] (2026-12-26T19:22:22Z)
+- P0 exchange (size): Q: do the fixes fit the 8-point budget? / A: yes, at about 8 points. No further backlog entry fits [source: product.yml releaseSize medium] (2026-12-26T19:22:22Z)
+- P0 exchange (lost replies): Q: how does the portal clear a create whose reply never came? / A: it finds the leftover by a unique value and deletes it [source: ADR-0036] (2026-12-26T19:22:22Z)
+- P0 exchange (settings): Q: which values stop a start? / A: any value the service can never use, with an error that names only the variable [source: interface contracts] (2026-12-26T19:22:22Z)
+- P0 exchange (site wait): Q: how long may a page fetch take? / A: 10 s, and then the fixed error text shows [source: backlog 0000055] (2026-12-26T19:22:22Z)
+- P0 exchange (stop time): Q: how long may a stop take? / A: 2 s with an idle keep-alive client. A request in flight still gets its reply [source: backlog 0000055] (2026-12-26T19:22:22Z)
+- P0 exchange (order): Q: does delivery keep event order? / A: no. The docs state it, and no requirement sets an order [source: ADR-0035] (2026-12-26T19:22:22Z)
+- Scope Lock (happy path): every valid request gets the same reply as before, and each event still reaches each partner [source: agent] (2026-12-26T19:22:22Z)
+- Scope Lock (first-run path): valid settings start each service as today. An unusable value stops the start with one line [source: agent] (2026-12-26T19:22:22Z)
+- Scope Lock (error path): a hung SQS call or a lost Svix reply leaves no stuck process and no hidden leftover [source: agent] (2026-12-26T19:22:22Z)
+- Scope Lock (cross-session continuity): every service keeps its state in memory, as before. No stored data changes shape [source: agent] (2026-12-26T19:22:22Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-26T19:22:22Z)
+- Version: 0.14.0, a minor bump from 0.13.0. Seven components move to 0.14.0 (2026-12-26T19:22:22Z)
