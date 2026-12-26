@@ -27,13 +27,16 @@ Settings that can never work stop the start, and the error never holds the value
 - `HOST` follows the `core-api` rule in all six services: an IP address or a host name. A listen fault prints only its call and code.
 - `SVIX_SERVER_URL` in the portal and the dispatcher refuses a user part, a query, a fragment, and outer spaces. A path stays valid.
 - `RECEIVER_READ_TOKEN`, `PORTAL_OPERATOR_TOKEN`, and `SVIX_AUTH_TOKEN` hold visible ASCII only, `!` to `~`.
-- `RECEIVER_AUTH_TOKEN`, `RECEIVER_API_KEY`, and `RECEIVER_BASIC_PASSWORD` follow the same rule. `RECEIVER_BASIC_USERNAME` also refuses a colon. The portal already refuses such values for an endpoint.
+- `RECEIVER_AUTH_TOKEN` follows the same rule. The receiver checks an auth value only when `RECEIVER_AUTH_TYPE` uses it.
+- `RECEIVER_API_KEY` holds printable ASCII and may hold inner spaces and tabs, but none at either end. A header value loses its outer spaces and keeps its inner ones.
+- `RECEIVER_BASIC_USERNAME` refuses only a colon, which ends the name. `RECEIVER_BASIC_PASSWORD` has no character check. The pair travels as base64 of UTF-8, so any other character can match.
+- The portal stays stricter. It refuses a space or a letter outside ASCII in each endpoint secret, and in an endpoint user name.
 - The `EVENTS_PUBLISHER` error in `core-api` no longer holds the value.
 
 Requests get the same answer from every service:
 
 - `core-api`, the dispatcher, and the portal gain the ADR-0039 client error handler and its check for a missing `Host`.
-- The portal, the BFF, and the receiver answer 404 for an unknown route before the body parser runs.
+- The portal, the BFF, and the receiver answer 404 for an unknown route before the body parser runs. A bad chunk after that 404 gets a raw 400 on the same socket, which then closes.
 - The portal reads JSON as `core-api` does: strict UTF-8, a UTF-8 charset only, and an empty body as no body.
 - `core-api` and `api-events` register their own `uuid` format. It accepts 36 characters in either case and no prefix.
 
@@ -69,7 +72,7 @@ Each service keeps its own copy, as ADR-0032 sets.
 
 **Negative:**
 - Each rule now lives in up to six copies.
-- A token with a letter outside ASCII stops the start, even where one client could send it.
+- A token with a letter outside ASCII stops the start, even where one client could send it. The Basic pair is the exception.
 - An event with a `urn:uuid:` id counts as invalid, so the dispatcher deletes it. `core-api` never makes one.
 
 **Risks:**

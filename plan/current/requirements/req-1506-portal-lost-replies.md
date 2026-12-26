@@ -23,11 +23,12 @@ As a partner, I never find a leftover endpoint or account after a failed create,
 - A create that fails with a 4xx Svix status starts no undo. Any other failure starts one.
 - The undo tries at once, then 1 s, 5 s, and 15 s after the failure. It ends at the first delete that finds the record.
 - After a lost connection or a 5xx, the 502 waits for the first try, for at most 1 s.
-- After a timeout, the 502 goes out at once and the undo starts 1 s later. The reply stays inside the 6 s of REQ-1402.
-- If the last try fails with anything but 404, one `webhook service undo failed` line shows the operation, the Svix status, and the partner id.
-- If the last try gets 404, one `webhook service create unconfirmed` warning shows the operation and the partner id. Svix may still apply that create later.
+- After a timeout, the 502 goes out at once. The undo then makes 3 tries, at 1 s, 5 s, and 15 s. The reply stays inside the 6 s of REQ-1402.
+- If the last try fails with anything but 404, one `webhook service undo failed` line shows the delete operation, the Svix HTTP status, and the partner id.
+- If the last try gets 404, one `webhook service create unconfirmed` warning shows the create operation and the partner id. Svix may still apply that create later.
 - No line and no reply holds the `uid`, the token, or the URL.
-- A stop cancels the waits. An undo whose last try failed or never ran logs its line at the stop.
+- A partner create has no partner id, so its lines hold none.
+- A stop cancels the waits and waits at most 1 s for a try in flight. Each undo still open then logs one line. It is the warning after a 404, and the failed line in any other case.
 - The delete after a failed header or enable call goes through `undoQuietly` and logs its failure.
 - An auth change whose metadata write fails without a 4xx status writes the old metadata back.
 - `buildApp` takes the wait times as an option, so a test needs no real 15 s.

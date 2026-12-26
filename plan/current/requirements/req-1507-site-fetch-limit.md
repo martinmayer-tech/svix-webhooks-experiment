@@ -23,7 +23,9 @@ As a partner, I see an error text when the page gets no reply in 10 s, so that I
 - An aborted fetch throws, so the page shows `The webhook service is not reachable.` through the present error path.
 - The limit covers `/config.json`, the summary, each list page, and a webhook detail.
 - A request that is no longer the latest still changes nothing on the page (REQ-1404).
-- **Refresh** starts new requests after a timeout, as after any other error.
+- A failed summary or detail call changes nothing once a newer list request has started. A failure of a current request still shows the error text.
+- **Refresh** starts new requests after a timeout, as after any other error. It first retries `/config.json` if no load of it has succeeded.
+- A click during a config load starts no second load.
 - The page policy and the page text do not change.
 - The test lives at `src/partner-site/tests/unit/test-req-1507-site-fetch-limit.test.ts`. It runs the page in `node:vm` with a fake clock.
 
@@ -34,10 +36,12 @@ As a partner, I see an error text when the page gets no reply in 10 s, so that I
   - When 10 s pass after **Refresh**
   - Then the status reads `The webhook service is not reachable.` with no rows
   - And at 9.9 s it still reads `Loading webhooks.`
+  - And a summary or detail that fails after a newer list request leaves that list on show
 - [ ] AC-2: A stalled body and a stalled config end too
   - Given a fake `fetch` whose reply arrives but whose body never ends
   - When 10 s pass, for `/config.json` and for the list
   - Then the page shows the same error text
+  - And **Refresh** loads the config again and then the page
 - [ ] AC-3: A reply in time leaves no timer
   - Given replies that arrive at 9 s
   - When 10 more seconds pass

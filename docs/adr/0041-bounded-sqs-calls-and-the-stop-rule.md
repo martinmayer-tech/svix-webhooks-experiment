@@ -39,6 +39,7 @@ The dispatcher bounds each SQS call:
 - A call over its limit rejects with a fixed message. The poll loop logs one line, waits 1 s, and polls again.
 - `stop()` aborts an open receive and the 1 s wait, and logs no error for either. It never aborts a send or a delete.
 - A batch that `receive` has returned runs to its end. SQS redelivers any message that an aborted receive had claimed.
+- On a stop, the dispatcher stops its consumer and its HTTP server together, so the two waits never add up.
 
 Every service follows one stop rule in its own `src/stop-rule.ts`:
 

@@ -24,7 +24,7 @@ version: "0.14.0"
 | Silent socket | A client connection that has sent no complete request. Fastify does not close it on a stop by default | none | all six services |
 | Client error handler | The Fastify `clientErrorHandler` option. It writes the raw 400 reply in the service envelope (ADR-0039) | none | all six services |
 | Early 404 | The `onRequest` reply of 404 for a request that matches no route, sent before the body parser runs | none | all services but partner-site |
-| Visible ASCII | The characters `!` to `~`. Every token setting holds only these (ADR-0043) | none | partner-portal, partner-receiver, partner-bff, webhook-dispatcher |
+| Visible ASCII | The characters `!` to `~`. Every token setting holds only these. A receiver API key may also hold inner spaces, and the Basic pair any character but a colon in the name (ADR-0043) | none | partner-portal, partner-receiver, partner-bff, webhook-dispatcher |
 | Lost reply | A Svix create that Svix may have applied but whose answer never reached the portal | none | partner-portal |
 | Leftover | An endpoint or application in Svix that no partner or operator got a success reply for | orphan | partner-portal |
 | Request uid | The random UUID that the portal sends as the Svix `uid` of one create. Only that create can hold it (ADR-0042) | uid | partner-portal |

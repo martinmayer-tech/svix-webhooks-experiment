@@ -24,8 +24,11 @@ As an operator, I see one named error for a value that the service can never use
 - The portal and the dispatcher refuse an `SVIX_SERVER_URL` with a user part, `?`, `#`, or outer spaces. A path or a final slash stays valid.
 - The dispatcher `SQS_ENDPOINT` check stays as it is. The probe found no fault there.
 - `RECEIVER_READ_TOKEN`, `PORTAL_OPERATOR_TOKEN`, and `SVIX_AUTH_TOKEN` must match `^[!-~]+$`.
-- `RECEIVER_AUTH_TOKEN`, `RECEIVER_API_KEY`, and `RECEIVER_BASIC_PASSWORD` follow the same pattern. `RECEIVER_BASIC_USERNAME` must match `^[!-9;-~]+$`.
-- The token message is `{NAME} must hold visible ASCII characters only, with no space.` The user name message adds the colon.
+- `RECEIVER_AUTH_TOKEN` follows the same pattern. The receiver checks an auth value only when `RECEIVER_AUTH_TYPE` uses it.
+- `RECEIVER_API_KEY` must match `^[!-~](?:[\t -~]*[!-~])?$`. It may hold inner spaces and tabs, but none at either end.
+- `RECEIVER_BASIC_USERNAME` refuses only a colon. `RECEIVER_BASIC_PASSWORD` has no character check, since the pair travels as base64 of UTF-8.
+- The token message is `{NAME} must hold visible ASCII characters only, with no space.`
+- The key message ends `with no space at either end.` The user name message is `RECEIVER_BASIC_USERNAME must hold no colon.`
 - The missing and minimum length checks run first and keep their messages.
 - The `EVENTS_PUBLISHER` message in `core-api` becomes `EVENTS_PUBLISHER must be none or eventbridge.`
 - Each start stops with exit code 1 and one line.
@@ -45,7 +48,7 @@ As an operator, I see one named error for a value that the service can never use
   - And `http://127.0.0.1:8071/` and a URL with a path still load
 - [ ] AC-3: A token that no header carries stops the start
   - Given the receiver, the portal, the BFF, and the dispatcher settings
-  - When a token holds an inner space, a line break, or a letter outside ASCII
+  - When a Bearer, operator, or Svix token holds an inner space, a line break, or a letter outside ASCII
   - Then loading throws one message that names the variable and holds no part of the value
 
 ## Dependencies
