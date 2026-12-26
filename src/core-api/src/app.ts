@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { Duplex } from 'node:stream';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import { createAuthHook } from './auth.js';
@@ -11,6 +12,7 @@ import { createEventSink, type PublisherSettings } from './events/settings.js';
 import { createNoopSink, type EventSink } from './events/sink.js';
 import { createInMemoryOrderStore, type OrderStore } from './orders.js';
 import { LIST_ROUTES, pageNumberError, pageNumberIssue } from './page-numbers.js';
+import { addStopRule } from './stop-rule.js';
 import { createInMemoryStore, type ProductStore } from './store.js';
 import type { SchemaFor } from './routes/common.js';
 import { registerCategoryRoutes } from './routes/categories.js';
@@ -50,6 +52,49 @@ function sendRouterError(error: FastifyError, request: FastifyRequest, reply: Fa
     request.log.error(error);
   }
   void reply.code(statusCode).send(body);
+}
+
+const unreadableRequestBody = () => errorEnvelope('VALIDATION_ERROR', 'The request cannot be read.');
+
+const CLIENT_ERROR_BODY = JSON.stringify(unreadableRequestBody());
+/** One fixed raw reply for every client error. It holds no part of the request. */
+const CLIENT_ERROR_REPLY = [
+  'HTTP/1.1 400 Bad Request',
+  'Content-Type: application/json; charset=utf-8',
+  `Content-Length: ${Buffer.byteLength(CLIENT_ERROR_BODY)}`,
+  'X-Content-Type-Options: nosniff',
+  'Connection: close',
+  '',
+  CLIENT_ERROR_BODY,
+].join('\r\n');
+
+/**
+ * Answers malformed raw HTTP that Node refuses before Fastify routes it: a bad request line,
+ * a bad header byte, an oversized header, a bad chunk. Every code gets the same 400, and 431
+ * becomes 400 too (ADR-0039, ADR-0043). A reset or unwritable socket gets no reply. The handler never
+ * logs the raw bytes and never throws.
+ */
+export function answerClientError(error: Error & { code?: string }, socket: Duplex): void {
+  try {
+    if (error.code !== 'ECONNRESET' && socket.writable && !socket.destroyed) socket.write(CLIENT_ERROR_REPLY);
+  } catch {
+    // A socket that fails the write is destroyed below.
+  }
+  try {
+    socket.destroy();
+  } catch {
+    // A socket that cannot be destroyed is already gone.
+  }
+}
+
+/**
+ * Node answers an HTTP/1.1 request with no Host on its own, with an empty 400 body. `core-api`
+ * turns that check off and makes it here, so the reply uses the error envelope (ADR-0043).
+ */
+function missingHost(request: FastifyRequest): boolean {
+  const { httpVersionMajor, httpVersionMinor } = request.raw;
+  const needsHost = httpVersionMajor > 1 || (httpVersionMajor === 1 && httpVersionMinor >= 1);
+  return needsHost && request.headers.host === undefined;
 }
 
 const notFoundBody = () => errorEnvelope('NOT_FOUND', 'No such route.');
@@ -95,7 +140,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger ?? false,
     frameworkErrors: sendRouterError,
+    clientErrorHandler: answerClientError,
+    http: { requireHostHeader: false },
+    return503OnClosing: false,
   });
+  addStopRule(app);
   // The plugin loads before any hook or route, so every request line carries the trace ids (REQ-804).
   await app.register(tracingPlugin);
   app.setValidatorCompiler(contractValidator);
@@ -114,6 +163,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     }
   });
 
+  // The Host check runs before the key check. No core-api hook sets nosniff, so it sets that itself.
+  app.addHook('onRequest', async (request, reply) => {
+    if (missingHost(request)) {
+      await reply
+        .code(400)
+        .headers({ connection: 'close', 'x-content-type-options': 'nosniff' })
+        .send(unreadableRequestBody());
+    }
+  });
   app.addHook('onRequest', createAuthHook(apiKeys));
   // A request that matches no route gets 404 here, after the key check and before the body parser,
   // so its body never decides the reply (ADR-0040).
