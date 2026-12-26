@@ -3,6 +3,17 @@ import { buildApp } from './app.js';
 import { loadPortalSettings, type PortalSettings } from './settings.js';
 import { createPortalSvix } from './svix-api.js';
 
+/**
+ * Names a start fault. A system fault gives its call and code, such as `listen EADDRINUSE`, because its
+ * message holds the HOST value (ADR-0043). Any other fault gives its message.
+ */
+function describeStartFault(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'syscall' in error && 'code' in error) {
+    return `${String(error.syscall)} ${String(error.code)}`;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function main(): Promise<void> {
   let settings: PortalSettings;
   let tracing: Tracing;
@@ -44,6 +55,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(`Partner portal failed to start: ${(error as Error).message}`);
+  console.error(`Partner portal failed to start: ${describeStartFault(error)}`);
   process.exit(1);
 });
