@@ -17,7 +17,7 @@ version: "0.14.0"
 |----|----------|------------|------------|--------|-----------|--------|
 | R-001 | technical | A receive limit at or below the long poll fails every quiet poll | low | high | The limit is the poll time plus 5 s. REQ-1502 AC-1 checks the 25 s value and a quiet poll | open |
 | R-002 | technical | The undo deletes an endpoint that another request made | low | high | It deletes by a random `uid` that one request sent once. REQ-1506 AC-1 holds an older endpoint with the same URL | open |
-| R-003 | operational | Svix applies a create after the last undo try, about 15 s after the portal gave up | low | medium | The leftover stays with no log line. ADR-0042 states the case. A partner can delete the endpoint in the portal | accepted |
+| R-003 | operational | Svix applies a create after the last undo try, about 15 s after the portal gave up | low | medium | One `webhook service create unconfirmed` warning names the partner. ADR-0042 states the case. A partner can delete the endpoint in the portal | accepted |
 | R-004 | technical | The stop rule closes a socket before its reply leaves the process | low | medium | It waits 250 ms after the last reply ends. REQ-1502 AC-3 reads a full reply across the stop | open |
 | R-005 | operational | A dispatcher with a batch in hand and a hung SQS waits 5 s for each delete, up to 50 s | low | medium | Each message stays in SQS and Svix refuses a repeat, so a `SIGKILL` loses no event (ADR-0014) | accepted |
 | R-006 | operational | An aborted receive uses one of the 5 receives SQS allows before the dead-letter queue | low | low | Only a stop or a hung call aborts one. The Mac guide shows how to read that queue | accepted |
