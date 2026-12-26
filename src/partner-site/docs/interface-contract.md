@@ -39,9 +39,11 @@ The page reads `/config.json`, then calls the BFF at `bffUrl`. Each call sends `
 | **Older page** | `GET /v1/webhooks?limit=20` with the selected `eventType` and the `nextCursor` as `cursor` |
 | **Open** on a row | `GET /v1/webhooks/{id}` |
 
-The BFF contract is `src/partner-bff/openapi.yaml`. A reply other than 200, a network fault, or a body that is not JSON shows the error state.
+The BFF contract is `src/partner-bff/openapi.yaml`. A reply other than 200, a network fault, or a body that is not JSON shows the error state. So does a reply that has not ended after 10 s, its body included. The same limit covers `/config.json` (REQ-1507).
 
-The page handles the summary reply and the list reply apart. Each reply, success or failure, counts only while its request is the latest of its kind. The page drops a late summary, list, or detail reply (REQ-1404).
+**Refresh** also reads `/config.json` again if no load of it has succeeded. A click during a config load starts no second load.
+
+The page handles the summary reply and the list reply apart. Each reply, success or failure, counts only while its request is the latest of its kind. The page drops a late summary, list, or detail reply (REQ-1404). A failed summary or detail call also changes nothing once a newer list request has started. A failure of a current request still shows the error state (REQ-1507).
 
 ## Page states
 
@@ -77,6 +79,14 @@ An oversized header gets this 400, not 431, since no contract lists 431. The rep
 
 Node checks the `Host` header before `clientErrorHandler` runs, so the server sets `requireHostHeader` to false. An `onRequest` hook answers an HTTP/1.1 request with no `Host` with the same 400 in the envelope. The server serves an HTTP/1.0 request with no `Host`.
 
+## Stop
+
+`SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
+
+- An open request still gets its reply, with `Connection: close`. A request that arrives during the stop gets its normal reply too, not a 503.
+- Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
+- After 8 s, the service closes every socket, whatever it carries.
+
 ## Spans
 
 With tracing on, the site sends a `{method} {route template}` server span for each request as `partner-site`. The span carries the method, the route, and the status code only. The page in the browser makes no span.
@@ -87,9 +97,11 @@ With tracing on, the site sends a `{method} {route template}` server span for ea
 |----------|--------|---------|
 | `SITE_BFF_URL` | An `http` or `https` URL with no path, query, fragment, or credentials | Required |
 | `PORT` | 1 to 65535 | `3500` |
-| `HOST` | An address | `127.0.0.1` |
+| `HOST` | An IP address or a host name | `127.0.0.1` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
 A missing or bad value stops the start with exit code 1. The error names the variable. `src/settings.ts` exports `loadSettings`.
+
+Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504).

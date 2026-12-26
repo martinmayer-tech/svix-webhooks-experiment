@@ -2,7 +2,19 @@
 
 ## A failed detail call shows the error state
 
-A failed `GET /v1/webhooks/{id}` shows `The webhook service is not reachable.` The page then clears the rows, the summary, and the detail. A failed list or summary call does the same. The error state moves every request counter on, so the page drops the reply of each open request (REQ-1404). Select **Refresh** to read the page again.
+A failed `GET /v1/webhooks/{id}` shows `The webhook service is not reachable.` The page then clears the rows, the summary, and the detail. A failed list or summary call does the same. A summary or detail failure counts only while no newer list request has started (REQ-1507). So a late failure never clears a newer list. The error state moves every request counter on, so the page drops the reply of each open request (REQ-1404). Select **Refresh** to read the page again.
+
+## A late summary failure leaves the old numbers
+
+When the page drops a late summary failure, it shows no error. The old numbers stay on show until the next **Refresh**. On a first load, the summary stays blank (REQ-1507).
+
+## Each fetch ends after 10 s
+
+`readJson` in `public/app.js` gives each fetch an `AbortController` and a 10 s timer. The timer runs until the body ends, so a stalled body fails too. The page then shows the same error text as for any other fault (REQ-1507).
+
+## Refresh retries the config
+
+If `/config.json` fails, the filter holds only `All event types` and **Older page** stays hidden. The page adds their listeners after a config load succeeds. **Refresh** loads the config again and then the page. A click during a config load adds nothing (REQ-1507).
 
 ## Loading text shows for list calls only
 
@@ -51,3 +63,9 @@ Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `build
 ## Raw HTTP errors get 400 in the envelope
 
 A `clientErrorHandler` in `src/app.ts` answers raw HTTP that Node refuses before routing (ADR-0039). It writes a fixed 400 `VALIDATION_ERROR` reply with `nosniff` and `Connection: close`. An oversized header gets 400 too, not the Node 431. Node answers a missing `Host` before that handler runs, so the server sets `requireHostHeader` to false. An `onRequest` hook then answers an HTTP/1.1 request with no `Host` with 400. HTTP/1.0 needs no `Host`, so the server serves that request. Node also answers two faults before that handler runs (0000050 S-004). A bad `Expect` header gets a bare 417 with no envelope and no `nosniff`. A `CONNECT` request gets a closed socket and no reply.
+
+## A stop closes idle sockets
+
+`src/stop-rule.ts` holds the stop rule (ADR-0041). Each of the six services keeps its own copy, so a change needs the same edit in all six. By default, Fastify waits for a client that holds a keep-alive socket or sent nothing. The rule closes every socket once no request has been open for 250 ms. It closes every socket after 8 s, whatever it carries. A request that never ends its body holds a stop for those 8 s.
+
+`return503OnClosing` is `false`, because no contract lists 503. `HOST=localhost` can bind a second address. A stop can cut a reply in flight on that one (0000051 R-013).
