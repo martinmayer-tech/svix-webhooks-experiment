@@ -128,3 +128,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4-portal (2026-12-26T19:41:32Z)
 - GREEN: U4-portal (2026-12-26T19:41:59Z)
 - Tests run: REQ-1504: src/partner-portal/tests/unit/test-req-1504-settings-that-can-work.test.ts (2026-12-26T19:41:59Z)
+- RED: U4-portal (2026-12-26T19:42:00Z)
+- RED: U3-dispatcher (2026-12-26T19:42:45Z)
+- GREEN: U4-portal (2026-12-26T19:43:35Z)
+- Tests run: REQ-1505: src/partner-portal/tests/unit/test-req-1505-portal-request-bodies.test.ts (2026-12-26T19:43:35Z)

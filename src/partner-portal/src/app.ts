@@ -381,6 +381,49 @@ function registerEarlyNotFound(app: FastifyInstance): void {
   });
 }
 
+/** JSON travels as UTF-8 (RFC 8259). A missing charset, `utf-8`, or `utf8` in any case passes. */
+function isUtf8Charset(contentType: string | undefined): boolean {
+  const parameters = (contentType ?? '').split(';').slice(1);
+  for (const parameter of parameters) {
+    const [name, ...rest] = parameter.split('=');
+    if (name?.trim().toLowerCase() !== 'charset') continue;
+    const value = rest.join('=').trim().replace(/^"(.*)"$/, '$1').toLowerCase();
+    if (value !== 'utf-8' && value !== 'utf8') return false;
+  }
+  return true;
+}
+
+/** Decodes strict UTF-8. A bad byte run gives undefined rather than U+FFFD. */
+function decodeUtf8(body: Buffer): string | undefined {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(body);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Reads a JSON body as bytes, so no foreign letter turns into U+FFFD in Svix (ADR-0043). An empty
+ * body reads as no body, so a bodyless call with a JSON content type works. The Fastify checks for
+ * `__proto__` and `constructor` keys stay.
+ */
+function registerJsonParser(app: FastifyInstance): void {
+  const parseJson = app.getDefaultJsonParser('error', 'error');
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'buffer' }, (request, body, done) => {
+    const text = isUtf8Charset(request.headers['content-type']) ? decodeUtf8(body as Buffer) : undefined;
+    if (text === undefined) {
+      done(Object.assign(new Error('The request body is not UTF-8 text.'), { statusCode: 400 }), undefined);
+      return;
+    }
+    if (text === '') {
+      done(null, undefined);
+      return;
+    }
+    void parseJson(request, text, done);
+  });
+}
+
 function sendPage(reply: FastifyReply, contentType: string, body: string) {
   return reply.headers(PAGE_HEADERS).type(contentType).send(body);
 }
@@ -420,6 +463,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
   registerHostCheck(app);
   registerEarlyNotFound(app);
+  registerJsonParser(app);
 
   app.setErrorHandler((error: unknown, request, reply) => {
     if (error instanceof UpstreamError) {
