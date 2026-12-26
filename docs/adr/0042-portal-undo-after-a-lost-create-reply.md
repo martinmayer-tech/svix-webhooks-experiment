@@ -1,0 +1,83 @@
+---
+title: "ADR 0042: the portal clears a create whose reply it never got"
+summary: "The portal sends a random Svix uid with each create. If the create ends with no answer, it deletes by that uid at once and again over about 20 s. Only that request's own leftover can match."
+status: "proposed"
+component: "partner-portal"
+version: "0.14.0"
+---
+# ADR-0042 - The portal clears a create whose reply it never got
+
+**Skill:** [plan](../../.claude/skills/ravintio-plan/SKILL.md)
+**Feature:** 0000051-test-round-5
+**Component:** partner-portal
+**Decided by:** agent
+**File:** `docs/adr/0042-portal-undo-after-a-lost-create-reply.md`
+**Date:** 2026-12-26T19:31:57Z
+
+## Context
+
+Svix can apply a create while its reply gets lost. The portal then returns 502 and holds no id. An endpoint stays listed, and a retry makes a second one (finding C1). A partner with no token stays listed in the same way (finding C3). ADR-0036 covers only a create whose reply arrived.
+
+The agent tested Svix server v1.105.0 with SDK 2.11.2:
+
+- `uid` works on endpoints and applications. A second create with the same `uid` gets 409, and a delete accepts the `uid` in place of the id.
+- Metadata cannot find a record. The portal would have to list and compare.
+- An idempotency key gives the same record on a repeat, even if the first create arrives later. If the client leaves mid-request, the key then answers 500 for each repeat the test made.
+- In 150 creates, the client left 31 before the reply came. One delete by `uid` left nothing behind.
+- A proxy held a create for 2.5 s, so Svix applied it after the first delete got 404. A second delete then removed it.
+
+## Decision
+
+- The portal sends a new random UUID as `uid` with each endpoint and application create. No reply and no log line holds it.
+- A create that fails with a 4xx status needs no undo, since Svix refused it. Any other failure starts the undo.
+- The undo deletes by that `uid`. It tries at once, then 1 s, 5 s, and 15 s after the failure, and ends at the first 204.
+- After a lost connection or a 5xx, the 502 waits for the first try, for at most 1 s. After a timeout, the 502 goes out at once, and the first try runs 1 s later.
+- If the last try fails with anything but 404, the portal logs `webhook service undo failed`. The line holds the operation, the Svix status, and the partner id where one exists.
+- A stop ends each open undo. It logs the same line for an undo whose last try failed or never ran.
+- Each other undo in the portal uses `undoQuietly`, so an endpoint undo now logs its failure (finding B9).
+- An auth change whose metadata write gets no answer also restores the old metadata.
+
+## Alternatives Considered
+
+| Alternative | Pros | Cons | Why Rejected |
+|-------------|------|------|-------------|
+| Repeat the create with the same idempotency key, then delete the returned id | It blocks a create that arrives late | It makes a live endpoint in order to delete it. A key from a broken call answers 500 | It fails in the case it should cover |
+| Repeat the create and return 201 | The partner gets a success | It brings back the retry that ADR-0038 removed, and a hung Svix would pass the 6 s bound | The contract already has 502 for this fault |
+| List the endpoints and match URL and time | No new field | Two requests can send the same URL at the same time | It could delete another request's endpoint |
+| Put the unique value in the metadata | The portal already writes metadata | Each undo reads every page, and Svix enforces no uniqueness | `uid` does the same in one call |
+| Delete once and stop | One call | A create applied after that delete stays | The test showed that case |
+
+## Affected Components
+
+| Component | Impact |
+|-----------|--------|
+| partner-portal | A `uid` on each create, an undo that runs up to 15 s after the reply, and one more logged undo |
+
+## Consequences
+
+**Positive:**
+- A lost reply leaves no endpoint and no partner behind in the usual case, before the 502 arrives.
+- The undo can match only the record of its own request.
+
+**Negative:**
+- During a Svix outage, each failed create makes up to 4 more calls.
+- After a timeout, a leftover can stay listed for up to 15 s.
+
+**Risks:**
+- Svix applies the create after the last delete, about 15 s after the portal gave up. The leftover stays, with no log line. Only a proxy or a stalled host that holds the request that long can cause it.
+- The portal stops or crashes during an undo. A clean stop logs the line where the last try failed. A crash logs nothing.
+- Svix can apply the header write of an auth change and lose the reply. The new header then stays, because the portal never holds the old one (ADR-0036).
+
+## Related ADRs
+
+- ADR-0036 - extends
+- ADR-0038 - depends-on
+- ADR-0017 - related-to
+
+## Status key
+
+| Status | Meaning |
+|--------|---------|
+| proposed | The decision awaits acceptance |
+| accepted | The decision stands |
+| superseded | A later ADR replaces it |
