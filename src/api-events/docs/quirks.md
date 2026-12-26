@@ -15,3 +15,9 @@ The TypeScript library standard puts direct use of `ajv` on its avoid list. The 
 ## Strict schema mode
 
 The validator compiles with `strict: true`. A schema with an unknown keyword fails on first use, not at import.
+
+## The uuid format takes plain ids only
+
+`ajv-formats` 3.0.1 also accepts a `urn:uuid:` prefix. The stores compare plain ids, so `src/validator.ts` registers its own `uuid` format after `addFormats` (ADR-0043). `core-api` holds the same pattern, so a change needs both edits.
+
+The dispatcher and the receiver both call `validateEvent`. The dispatcher deletes an event with a prefixed id as invalid, and the receiver answers 400. `core-api` never makes such an event.

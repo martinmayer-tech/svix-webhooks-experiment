@@ -5,8 +5,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | Requirement | Unit tests (Vitest) |
 |-------------|---------------------|
 | REQ-001 event schemas | 3 |
+| REQ-1501 strict UUID ids | 3 |
 
-The 3 tests are `it` calls in `tests/unit/test-req-001-event-schemas.test.ts`. A grep for `it(` and `test(` at the start of a line gave the count. The component has no system tests, because it runs no service.
+The total is 6 unit tests in 2 files, from a Vitest run. The component has no system tests, because it runs no service.
 
 ## Commands
 
