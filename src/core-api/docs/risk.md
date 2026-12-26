@@ -24,5 +24,8 @@
 | A client sends JSON with `charset=utf8` or a quoted charset and now gets 400 (0000050 R-003) | low | low | The parser accepts both spellings in any case and strips quotes. REQ-1401 AC-1 checks `utf8` |
 | A launcher passes `PORT=0` or an empty `PORT` and expects a random port (0000050 R-004) | low | medium | An empty value takes the default 3000. `PORT=0` stops the start with a named line |
 | The early 404 hook lets an unknown `/api/v1/` path skip 401 (0000050 R-005) | low | medium | The hook comes after the key hook. REQ-1401 AC-2 checks 401 for an unknown path with no key |
+| A client that sends a `urn:uuid:` id now gets 400 (ADR-0043) | low | low | Accepted. The contract names a plain UUID, and the 400 names the field |
+| The stop rule closes a socket before its reply leaves the process (0000051 R-004) | low | medium | The rule waits 250 ms after the last reply ends. REQ-1502 AC-3 reads a full reply across the stop |
+| `HOST=localhost` binds two addresses, and a stop cuts a reply on the second one (0000051 R-013) | low | low | Accepted. The default is `127.0.0.1`, which binds one address |
 
-The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1. Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000050 come from feature 0000050-test-round-4.
+The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1. Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000050 come from feature 0000050-test-round-4. Rows marked 0000051 come from feature 0000051-test-round-5.

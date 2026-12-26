@@ -83,3 +83,21 @@ An `onRequest` hook answers 404 `NOT_FOUND` for a request that matches no route.
 ## PORT and HOST follow the shared rules
 
 `src/settings.ts` reads `PORT` and `HOST` as the other services do (ADR-0040). An empty `PORT` means 3000, so `PORT=` never gives a random port. `PORT=0` stops the start (R-004). An empty `HOST` means `127.0.0.1` (ADR-0023). `HOST` takes an IP address or a host name, so a value like `user:pw@127.0.0.1` stops the start. A listen fault prints its call and code, not its message, which holds the address (0000050 S-003). The key check still runs first, so a start with no key names `CORE_API_KEYS` whatever `PORT` holds.
+
+## Raw HTTP errors get 400 in the envelope
+
+A `clientErrorHandler` in `src/app.ts` answers raw HTTP that Node refuses before routing (ADR-0039, ADR-0043). It writes a fixed 400 `VALIDATION_ERROR` reply with `nosniff` and `Connection: close`. An oversized header gets 400 too, not the Node 431. Node answers a missing `Host` before that handler runs, so the server sets `requireHostHeader` to false. An `onRequest` hook then answers an HTTP/1.1 request with no `Host` with 400. Node also answers two faults before that handler runs (0000050 S-004). A bad `Expect` header gets a bare 417 with no envelope and no `nosniff`. A `CONNECT` request gets a closed socket and no reply.
+
+## A bad chunk can follow an early 404
+
+The 404 for an unknown route goes out before the service reads the body. If that body then holds a bad chunk, Node's parser fails and a raw 400 follows on the same socket. The socket then closes. A client that pairs replies with requests needs to stop at the first one.
+
+## A stop closes idle sockets
+
+`src/stop-rule.ts` holds the stop rule (ADR-0041). Each of the six services keeps its own copy, so a change needs the same edit in all six. By default, Fastify waits for a client that holds a keep-alive socket or sent nothing. The rule closes every socket once no request has been open for 250 ms. It closes every socket after 8 s, whatever it carries. A request that never ends its body holds a stop for those 8 s.
+
+`return503OnClosing` is `false`, because no contract lists 503. `HOST=localhost` can bind a second address. A stop can cut a reply in flight on that one (0000051 R-013).
+
+## The uuid format takes plain ids only
+
+`ajv-formats` 3.0.1 also accepts a `urn:uuid:` prefix. The stores compare plain ids, so a prefixed filter used to return 200 with no rows. `createAjv` in `src/validator.ts` registers its own `uuid` format after `addFormats` (ADR-0043). `api-events` holds the same pattern, so a change needs both edits.

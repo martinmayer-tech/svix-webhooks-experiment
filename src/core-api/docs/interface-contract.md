@@ -18,14 +18,15 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 - The contract version is 0.10.0.
 - Each id accepts a UUID in either case. A route hook lowercases the path `id`, the body `categoryId`, `customerId`, and `lines[].productId`, and the query `categoryId` and `customerId` (ADR-0030).
 - The hook runs after the schema check. A value that breaks `format: uuid` still gets 400 `VALIDATION_ERROR`.
+- `format: uuid` takes 36 characters: hex digits in either case, and four hyphens. A `urn:uuid:` prefix, braces, or a missing hyphen gets 400 in a path, a query, or a body (ADR-0043, REQ-1501).
 - Replies and events carry the stored lowercase id.
 - `limit` and `offset` accept decimal digits only. A `preValidation` hook reads the raw query text before Ajv coerces it, for GET and for HEAD. A refused HEAD gets status 400 with no body. A value such as `1e1`, `0x10`, `Infinity`, or `-1` gets 400 `VALIDATION_ERROR` with one detail for the field. The hook checks each value of a repeated key (ADR-0034).
 - `Money.amount` and the `offset` query parameter take `maximum: 9007199254740991`. A larger value gets 400 `VALIDATION_ERROR` (M-004).
 - An empty body with `content-type: application/json` reads as no body. A bodyless `DELETE` with that header succeeds. A route that needs a body still gets 400 `VALIDATION_ERROR`.
 - A JSON body must be UTF-8 text (ADR-0040, REQ-1401). The parser accepts no `charset` parameter, `utf-8`, and `utf8`, in any case and with or without quotes.
 - Any other charset, such as `iso-8859-1` or `utf-16`, gets 400 `VALIDATION_ERROR`. So does a byte run that is not valid UTF-8. The store keeps no record and the outbox gets no event.
-- A request that matches no route gets 404 `NOT_FOUND` with `No such route.` before the body parser runs. A bad body on an unknown route still gets 404.
-- The key check runs first. An unknown path under `/api/v1/` with no valid key gets 401.
+- A request that matches no route gets 404 `NOT_FOUND` with `No such route.` before the body parser runs. A bad body on an unknown route still gets 404. If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes.
+- The key check runs before the 404. An unknown path under `/api/v1/` with no valid key gets 401. The `Host` check runs before both.
 
 ## Outputs: events
 
@@ -88,6 +89,30 @@ Every error body is `{ "error": { "code", "message", "details" } }`. `details` a
 
 The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ERROR`. It does coerce query and path values to the contract types, so `limit=2` reads as the number 2.
 
+## Raw HTTP errors
+
+Node refuses some raw HTTP before Fastify routes it (ADR-0039, ADR-0043, REQ-1503). Examples are a bad request line, a bad header byte, an oversized header, and a bad chunk. A `clientErrorHandler` then writes one raw reply:
+
+- Status `400 Bad Request` with type `application/json; charset=utf-8`.
+- The envelope with code `VALIDATION_ERROR` and message `The request cannot be read.`
+- `X-Content-Type-Options: nosniff`, `Connection: close`, and a `Content-Length` that matches the body.
+
+An oversized header gets this 400, not 431, since no contract lists 431. The reply and the log never hold the request bytes. A reset socket, or one that cannot take a write, gets no reply.
+
+The server sets `requireHostHeader` to false, and an `onRequest` hook answers an HTTP/1.1 request with no `Host` with the same 400. The server serves an HTTP/1.0 request with no `Host`.
+
+The `Host` check runs before the key check, so a request with no `Host` and no key gets this 400.
+
+## Stop
+
+`SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
+
+- An open request still gets its reply, with `Connection: close`. A request that arrives during the stop gets its normal reply too, not a 503.
+- Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
+- After 8 s, the service closes every socket, whatever it carries.
+
+The outbox then drains once more, with its own 2 s limit. So a stop with events left takes longer.
+
 ## Configuration
 
 | Variable | Required | Meaning |
@@ -105,7 +130,7 @@ The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ER
 
 A bad publisher setting stops the start with exit code 1 and one line that names the variable. These values are bad:
 
-- An unknown `EVENTS_PUBLISHER`.
+- An unknown `EVENTS_PUBLISHER`. The message is `EVENTS_PUBLISHER must be none or eventbridge.` and never holds the value (REQ-1504).
 - A missing `EVENT_BUS_NAME` or `AWS_REGION`.
 - An `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL.
 
