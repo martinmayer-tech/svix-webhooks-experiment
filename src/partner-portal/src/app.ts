@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { Socket } from 'node:net';
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, {
@@ -325,6 +326,61 @@ function sendRouterError(error: FastifyError, request: FastifyRequest, reply: Fa
   void reply.code(500).send(errorBody('INTERNAL_ERROR', 'An internal error occurred.'));
 }
 
+const RAW_ERROR_BODY = JSON.stringify(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+const RAW_ERROR_REPLY = [
+  'HTTP/1.1 400 Bad Request',
+  'Content-Type: application/json; charset=utf-8',
+  'X-Content-Type-Options: nosniff',
+  'Connection: close',
+  `Content-Length: ${Buffer.byteLength(RAW_ERROR_BODY)}`,
+  '',
+  RAW_ERROR_BODY,
+].join('\r\n');
+
+/**
+ * Answers raw HTTP that Node's parser refuses before Fastify routes it (ADR-0039). Every code,
+ * an oversized header included, gets one 400 in the error envelope. The reply and the log never
+ * hold the request bytes. A reset or a socket that cannot take a write gets no reply. The handler
+ * destroys the socket and never throws.
+ */
+function clientErrorHandler(error: Error & { code?: string }, socket: Socket): void {
+  try {
+    if (error.code !== 'ECONNRESET' && socket.writable && !socket.destroyed) {
+      socket.write(RAW_ERROR_REPLY);
+    }
+  } catch {
+    // The socket failed mid-write. Destroying it below is all that is left to do.
+  }
+  try {
+    socket.destroy();
+  } catch {
+    // A socket that cannot be destroyed is already gone.
+  }
+}
+
+/**
+ * Node answers an HTTP/1.1 request with no Host header with an empty 400 of its own, so the server
+ * turns that check off and this hook answers it in the error envelope instead (ADR-0039).
+ */
+function registerHostCheck(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request, reply) => {
+    const { httpVersionMajor, httpVersionMinor } = request.raw;
+    const needsHost = httpVersionMajor > 1 || (httpVersionMajor === 1 && httpVersionMinor >= 1);
+    if (!needsHost || request.headers.host !== undefined) return;
+    return reply
+      .code(400)
+      .header('connection', 'close')
+      .send(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+  });
+}
+
+/** Answers 404 before the body parser runs, so the body of an unknown route never decides the reply (ADR-0043). */
+function registerEarlyNotFound(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.is404) return reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.'));
+  });
+}
+
 function sendPage(reply: FastifyReply, contentType: string, body: string) {
   return reply.headers(PAGE_HEADERS).type(contentType).send(body);
 }
@@ -350,6 +406,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
     logger: options.logStream === undefined ? logging : { ...logging, stream: options.logStream },
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     frameworkErrors: sendRouterError,
+    clientErrorHandler,
+    http: { requireHostHeader: false },
     // No contract lists 503, so a request that arrives during a stop gets its own reply (ADR-0041).
     return503OnClosing: false,
   });
@@ -360,6 +418,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
     reply.header('x-content-type-options', 'nosniff');
     return payload;
   });
+  registerHostCheck(app);
+  registerEarlyNotFound(app);
 
   app.setErrorHandler((error: unknown, request, reply) => {
     if (error instanceof UpstreamError) {
