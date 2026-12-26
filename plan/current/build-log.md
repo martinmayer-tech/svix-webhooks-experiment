@@ -132,3 +132,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U3-dispatcher (2026-12-26T19:42:45Z)
 - GREEN: U4-portal (2026-12-26T19:43:35Z)
 - Tests run: REQ-1505: src/partner-portal/tests/unit/test-req-1505-portal-request-bodies.test.ts (2026-12-26T19:43:35Z)
+- RED: U4-portal (2026-12-26T19:44:01Z)
+- RED: U3-dispatcher (2026-12-26T19:45:16Z)
+- GREEN: U4-portal (2026-12-26T19:46:21Z)
+- Tests run: REQ-1506: src/partner-portal/tests/unit/test-req-1506-portal-lost-replies.test.ts (2026-12-26T19:46:21Z)

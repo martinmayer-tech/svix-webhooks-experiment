@@ -76,8 +76,8 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
     numRetries: NUM_RETRIES,
   });
   return {
-    async createApplication(name, metadata) {
-      return toPartnerApp(await svix.application.create({ name, metadata }));
+    async createApplication(name, metadata, uid) {
+      return toPartnerApp(await svix.application.create({ name, metadata, uid }));
     },
     async getApplication(appId) {
       const app = await orUndefined(() => svix.application.get(appId));
@@ -90,22 +90,23 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
     async setApplicationMetadata(appId, metadata) {
       await svix.application.patch(appId, { metadata });
     },
-    async deleteApplication(appId) {
+    async deleteApplication(appIdOrUid) {
       try {
-        await svix.application.delete(appId);
+        await svix.application.delete(appIdOrUid);
         return true;
       } catch (error) {
         if (isNotFound(error)) return false;
         throw error;
       }
     },
-    async createEndpoint(appId, input) {
+    async createEndpoint(appId, input, uid) {
       const endpoint = await svix.endpoint.create(appId, {
         url: input.url,
         description: input.description,
         eventTypes: input.eventTypes.length > 0 ? input.eventTypes : null,
         metadata: input.metadata,
         disabled: input.disabled,
+        uid,
       });
       return toEndpointRecord(endpoint);
     },
@@ -127,9 +128,9 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
     async setEndpointDisabled(appId, endpointId, disabled) {
       await svix.endpoint.patch(appId, endpointId, { disabled });
     },
-    async deleteEndpoint(appId, endpointId) {
+    async deleteEndpoint(appId, endpointIdOrUid) {
       try {
-        await svix.endpoint.delete(appId, endpointId);
+        await svix.endpoint.delete(appId, endpointIdOrUid);
         return true;
       } catch (error) {
         if (isNotFound(error)) return false;
