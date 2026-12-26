@@ -21,7 +21,7 @@ version: "0.14.0"
 | R-004 | technical | The stop rule closes a socket before its reply leaves the process | low | medium | It waits 250 ms after the last reply ends. REQ-1502 AC-3 reads a full reply across the stop | open |
 | R-005 | operational | A dispatcher with a batch in hand and a hung SQS waits 5 s for each delete, up to 50 s | low | medium | Each message stays in SQS and Svix refuses a repeat, so a `SIGKILL` loses no event (ADR-0014) | accepted |
 | R-006 | operational | An aborted receive uses one of the 5 receives SQS allows before the dead-letter queue | low | low | Only a stop or a hung call aborts one. The Mac guide shows how to read that queue | accepted |
-| R-007 | operational | A running set-up holds a token or `HOST` that the new checks refuse | low | medium | The start error names the variable. The Mac guide makes each token with `openssl` | open |
+| R-007 | operational | A running set-up holds a token or `HOST` that the new checks refuse | low | medium | The start error names the variable. Each token the Mac guide makes passes the check | open |
 | R-008 | security | A start error, an undo line, or a raw error reply holds a secret or request bytes | low | high | Each text is fixed. REQ-1503, REQ-1504, and REQ-1506 each assert it with a marker value | open |
 | R-009 | technical | The early 404 in the BFF skips CORS, `nosniff`, or the span end | low | medium | Fastify still runs `onSend` and `onResponse` for a hook reply. The REQ-1204 and REQ-803 tests still run | open |
 | R-010 | operational | A long Svix outage makes each failed portal create add 4 delete calls | medium | low | Each call takes at most 5 s, and the tries end after 15 s | accepted |
