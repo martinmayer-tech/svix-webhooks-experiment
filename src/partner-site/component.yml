@@ -101,7 +101,7 @@ risk:
     - "0000050 R-009 the page harness differs from a browser and hides a page fault"
     - "REQ-1507 a dropped summary failure leaves old numbers on show with no error"
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
-    - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
+    - "0000051 R-007 a running set-up holds a HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
