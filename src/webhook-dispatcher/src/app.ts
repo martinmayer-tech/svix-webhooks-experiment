@@ -7,6 +7,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
+import { addStopRule } from './stop-rule.js';
 
 export interface AppOptions {
   /** True logs to stdout at info. Tests pass a level and a stream to inspect what is logged. */
@@ -55,13 +56,77 @@ function sendRouterError(error: FastifyError, _request: FastifyRequest, reply: F
     .send(body);
 }
 
+const RAW_ERROR_BODY = JSON.stringify(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+const RAW_ERROR_REPLY = [
+  'HTTP/1.1 400 Bad Request',
+  'Content-Type: application/json; charset=utf-8',
+  'X-Content-Type-Options: nosniff',
+  'Connection: close',
+  `Content-Length: ${Buffer.byteLength(RAW_ERROR_BODY)}`,
+  '',
+  RAW_ERROR_BODY,
+].join('\r\n');
+
+/** The parts of a socket that the client error handler uses. */
+export interface ClientSocket {
+  readonly writable: boolean;
+  readonly destroyed?: boolean;
+  write(chunk: string): unknown;
+  destroy(): unknown;
+}
+
+/**
+ * Answers raw HTTP that Node's parser refuses before Fastify routes it (ADR-0039). Every code,
+ * an oversized header included, gets one 400 in the error envelope. The reply and the log never
+ * hold the request bytes. A reset or a socket that cannot take a write gets no reply. The handler
+ * destroys the socket and never throws.
+ */
+export function answerClientError(error: Error & { code?: string }, socket: ClientSocket): void {
+  try {
+    if (error.code !== 'ECONNRESET' && socket.writable && socket.destroyed !== true) {
+      socket.write(RAW_ERROR_REPLY);
+    }
+  } catch {
+    // The socket failed mid-write. Destroying it below is all that is left to do.
+  }
+  try {
+    socket.destroy();
+  } catch {
+    // A socket that cannot be destroyed is already gone.
+  }
+}
+
+/**
+ * Node answers an HTTP/1.1 request with no Host header with an empty 400 of its own, so the server
+ * turns that check off and this hook answers it in the error envelope instead (ADR-0039).
+ */
+function registerHostCheck(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request, reply) => {
+    const { httpVersionMajor, httpVersionMinor } = request.raw;
+    const needsHost = httpVersionMajor > 1 || (httpVersionMajor === 1 && httpVersionMinor >= 1);
+    if (!needsHost || request.headers.host !== undefined) return;
+    return reply
+      .code(400)
+      .header('connection', 'close')
+      .send(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+  });
+}
+
 /**
  * Builds the HTTP server. Its only route is the liveness check. The route sits in a plugin
  * that loads after `tracingPlugin`, so its request lines carry the trace ids (REQ-804) while
  * `buildApp` stays synchronous. Every error reply uses the core-api envelope (ADR-0032).
  */
 export function buildApp(options: AppOptions = {}): FastifyInstance {
-  const app = Fastify({ logger: loggerOption(options.logger), frameworkErrors: sendRouterError });
+  const app = Fastify({
+    logger: loggerOption(options.logger),
+    frameworkErrors: sendRouterError,
+    clientErrorHandler: answerClientError,
+    http: { requireHostHeader: false },
+    return503OnClosing: false,
+  });
+  addStopRule(app);
+  registerHostCheck(app);
   app.register(tracingPlugin);
   app.register(
     Object.assign(
