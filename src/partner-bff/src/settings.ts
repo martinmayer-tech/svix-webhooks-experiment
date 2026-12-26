@@ -68,8 +68,8 @@ function wholeNumber(name: string, raw: string | undefined, min: number, max: nu
   return value;
 }
 
-// A DNS name: dot-separated labels of letters, digits, and inner hyphens, at most 253 characters.
-const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+// A DNS name: dot-separated labels of letters, digits, underscores, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$/;
 
 /** Takes an IP address or a host name. Any other form throws, and the error never echoes the value. */
 function hostSetting(raw: string | undefined): string {
@@ -83,7 +83,8 @@ function hostSetting(raw: string | undefined): string {
  * The start stops on that error, so no default hides a typo in a required setting.
  */
 export function loadSettings(env: Env): BffSettings {
-  const receiverReadToken = required(env, 'RECEIVER_READ_TOKEN');
+  // `fetch` drops outer space from a header value, so a token file with a final line break works.
+  const receiverReadToken = required(env, 'RECEIVER_READ_TOKEN').trim();
   if (receiverReadToken.length < READ_TOKEN_MIN_LENGTH) {
     throw new Error(`RECEIVER_READ_TOKEN must hold at least ${READ_TOKEN_MIN_LENGTH} characters.`);
   }

@@ -90,7 +90,7 @@ The raw reply carries no CORS header, since Node parsed no `Origin`.
 
 `SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
 
-- An open request still gets its reply, with `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
+- An open request still gets its reply. The last reply on each socket carries `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
 - Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
 - After 8 s, the service closes every socket, whatever it carries.
 
@@ -99,7 +99,7 @@ The raw reply carries no CORS header, since Node parsed no `Origin`.
 | Variable | Values | Default |
 |----------|--------|---------|
 | `RECEIVER_URL` | An absolute http or https URL with no user name or password | Required |
-| `RECEIVER_READ_TOKEN` | 32 or more visible ASCII characters, `!` to `~` | Required |
+| `RECEIVER_READ_TOKEN` | 32 or more visible ASCII characters, `!` to `~`. The BFF drops outer whitespace | Required |
 | `BFF_ALLOWED_ORIGIN` | One origin with no path, such as `http://localhost:5173` | None, so no CORS header |
 | `PORT` | 1 to 65535 | `3400` |
 | `HOST` | An IP address or a host name | `127.0.0.1` |

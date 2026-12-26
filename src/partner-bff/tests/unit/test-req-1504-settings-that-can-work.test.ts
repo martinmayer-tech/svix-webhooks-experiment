@@ -56,7 +56,7 @@ describe('REQ-1504 AC-1: a bad HOST never shows its value', () => {
     },
   );
 
-  it.each(['0.0.0.0', '::1', '::', 'localhost', 'bff.internal'])('loads %s as given', (host) => {
+  it.each(['0.0.0.0', '::1', '::', 'localhost', 'my_host', 'bff.internal'])('loads %s as given', (host) => {
     expect(loadSettings(env({ HOST: host })).host).toBe(host);
   });
 
@@ -84,7 +84,6 @@ describe('REQ-1504 AC-3: a read token that no header carries stops the start', (
   it.each([
     ['an inner space', 'read token-marker-0123456789-0123456789'],
     ['an inner line break', 'read\ntoken-marker-0123456789-0123456789'],
-    ['a final line break', 'token-marker-0123456789-0123456789-0\n'],
     ['a Latin-1 letter', 'é-token-marker-0123456789-0123456789'],
     ['a letter outside Latin-1', '€-token-marker-0123456789-0123456789'],
     ['a DEL byte', '\u007f-token-marker-0123456789-0123456789'],
@@ -92,7 +91,13 @@ describe('REQ-1504 AC-3: a read token that no header carries stops the start', (
     expect(thrownMessage({ RECEIVER_READ_TOKEN: token })).toBe(TOKEN_MESSAGE);
   });
 
-  it('checks the length first', () => {
+  it.each([' ', '\n', '\r\n', '\t'])('drops a final %j, as fetch does (S-005)', (space) => {
+    const token = 'token-marker-0123456789-0123456789-0';
+    expect(loadSettings(env({ RECEIVER_READ_TOKEN: `${token}${space}` })).receiverReadToken).toBe(token);
+  });
+
+  it('checks the length first, and outer space does not count', () => {
+    expect(thrownMessage({ RECEIVER_READ_TOKEN: `short${' '.repeat(40)}` })).toBe('RECEIVER_READ_TOKEN must hold at least 32 characters.');
     expect(thrownMessage({ RECEIVER_READ_TOKEN: 'a b' })).toBe('RECEIVER_READ_TOKEN must hold at least 32 characters.');
   });
 
