@@ -154,3 +154,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Decision: the ship step sets product.yml, not U8. (2026-12-26T19:52:09Z)
 - Deviation: the ADRs and REQ-1504, REQ-1506, and REQ-1507 now match the receiver, portal, and site code. (2026-12-26T19:52:09Z)
 - RED: U8-living-docs (docs, 2026-12-26T19:52:26Z)
+- GREEN: U8-living-docs (docs, 2026-12-26T19:52:30Z)
+- Done: U8-living-docs (docs, primary, medium, 2026-12-26T19:52:30Z)
