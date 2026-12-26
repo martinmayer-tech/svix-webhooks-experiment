@@ -30,6 +30,8 @@ function buildAjv(doc: Json): InstanceType<typeof Ajv2020.default> {
   // The contract is OpenAPI 3.1, so its schemas are JSON Schema 2020-12.
   const ajv = new Ajv2020.default({ strict: false, allErrors: true });
   addFormats.default(ajv);
+  // As in `src/validator.ts`: no `urn:uuid:` prefix, so a reply that holds one fails (REQ-1501).
+  ajv.addFormat('uuid', /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
   ajv.addSchema({ $id: CONTRACT_ID, components: doc['components'] });
   return ajv;
 }

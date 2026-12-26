@@ -62,7 +62,7 @@ function svixUrl(name: string, value: string): string {
     !/[?#]/.test(value) &&
     value.trim() === value;
   if (!usable) {
-    throw new Error(`${name} must be an http or https URL with no user part, query, fragment, or outer space.`);
+    throw new Error(`${name} must be an absolute http or https URL with no user part, query, fragment, or outer space.`);
   }
   return value;
 }

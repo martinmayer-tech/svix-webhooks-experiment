@@ -143,3 +143,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Decision: the dispatcher stops its consumer and its HTTP server together, so the two waits never add up (ADR-0041). (2026-12-26T19:46:54Z)
 - Done: U3-dispatcher (code, primary, high, 2026-12-26T19:46:54Z)
 - Done: U4-portal (code, primary, high, 2026-12-26T19:46:55Z)
+- Rework: REQ-1501 (U1-core-api): the contract test helper now refuses a prefixed id in a reply (2026-12-26T19:47:43Z)
+- Rework: REQ-1504 (U3-dispatcher): the SVIX_SERVER_URL error now matches the wording of the portal (2026-12-26T19:47:43Z)

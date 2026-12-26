@@ -14,7 +14,7 @@ import { loadDispatcherSettings } from '../../src/settings.js';
 const DISPATCHER_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const HOST_MESSAGE = 'HOST must be an IP address or a host name.';
 const URL_MESSAGE =
-  'SVIX_SERVER_URL must be an http or https URL with no user part, query, fragment, or outer space.';
+  'SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, fragment, or outer space.';
 const TOKEN_MESSAGE = 'SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.';
 
 const BASE_ENV = {
