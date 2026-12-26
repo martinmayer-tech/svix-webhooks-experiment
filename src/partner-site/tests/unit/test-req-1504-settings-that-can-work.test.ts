@@ -30,7 +30,7 @@ describe('req-1504-settings-that-can-work', () => {
   });
 
   it('req-1504-settings-that-can-work: AC-1 an IP address or a host name loads, and an empty HOST means loopback', () => {
-    for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'partner-site', 'site.example.test']) {
+    for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'my_host', 'partner-site', 'site.example.test']) {
       expect(loadSettings({ SITE_BFF_URL, HOST: host }).host, host).toBe(host);
     }
     expect(loadSettings({ SITE_BFF_URL, HOST: '' }).host).toBe('127.0.0.1');

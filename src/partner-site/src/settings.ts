@@ -63,8 +63,8 @@ function wholeNumber(name: string, raw: string | undefined, min: number, max: nu
   return value;
 }
 
-// A DNS name: dot-separated labels of letters, digits, and inner hyphens, at most 253 characters.
-const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+// A DNS name: dot-separated labels of letters, digits, underscores, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$/;
 
 /** Takes an IP address or a host name (ADR-0043). Any other form throws, and the error never echoes the value. */
 function hostSetting(raw: string | undefined): string {
