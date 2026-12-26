@@ -192,7 +192,7 @@ describe('req-1401-core-api-input-and-settings: refuse unreadable text, route ea
     }, 30_000);
 
     it('accepts an IP address or a host name in HOST', () => {
-      for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'core-api', 'api.example.test']) {
+      for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'my_host', 'core-api', 'api.example.test']) {
         expect(loadServerSettings({ HOST: host }).host, host).toBe(host);
       }
     });

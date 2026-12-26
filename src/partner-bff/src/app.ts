@@ -12,6 +12,7 @@ import { BffError, errorBody, eventNotFound, UpstreamError } from './errors.js';
 import { parseListQuery } from './list-query.js';
 import { createReceiverClient, type FetchLike } from './receiver-client.js';
 import type { BffSettings } from './settings.js';
+import { addStopRule } from './stop-rule.js';
 import { toWebhookView } from './webhook-view.js';
 
 export type { FetchLike } from './receiver-client.js';
@@ -68,6 +69,10 @@ function statusOf(error: unknown): number | undefined {
   return typeof error.statusCode === 'number' ? error.statusCode : undefined;
 }
 
+function sendRouteNotFound(reply: FastifyReply): FastifyReply {
+  return reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.'));
+}
+
 /** Maps each failure to the error envelope. Logs name the operation and a fixed reason only. */
 function registerErrorHandlers(app: FastifyInstance): void {
   app.setErrorHandler((error: unknown, request, reply) => {
@@ -85,9 +90,7 @@ function registerErrorHandlers(app: FastifyInstance): void {
     return reply.code(500).send(errorBody('INTERNAL_ERROR', 'An internal error occurred.'));
   });
 
-  app.setNotFoundHandler((_request, reply) =>
-    reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.')),
-  );
+  app.setNotFoundHandler((_request, reply) => sendRouteNotFound(reply));
 }
 
 /** CORS is one named origin, set by hand. Unset, no reply carries the header. */
@@ -174,6 +177,16 @@ function registerHostCheck(app: FastifyInstance): void {
 }
 
 /**
+ * Answers an unknown route before the body parser runs, so a broken or large body still gets 404
+ * (ADR-0043). The onSend hooks add nosniff and the CORS headers, as on any other reply.
+ */
+function registerEarlyNotFound(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.is404) return sendRouteNotFound(reply);
+  });
+}
+
+/**
  * Loads tracingPlugin, then declares the routes in a plugin that shares the root scope. Fastify
  * builds a route's request logger from the factory in force when the route is declared, so the
  * routes come after the plugin and the `incoming request` line carries the trace ids.
@@ -200,7 +213,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
     frameworkErrors: routerErrorHandler(settings.allowedOrigin),
     clientErrorHandler,
     http: { requireHostHeader: false },
+    // A request on an open socket during a stop gets its answer. No contract lists 503 (ADR-0041).
+    return503OnClosing: false,
   });
+  addStopRule(app);
 
   // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
   app.addHook('onSend', async (_request, reply, payload) => {
@@ -210,6 +226,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerErrorHandlers(app);
   registerCors(app, settings.allowedOrigin);
   registerHostCheck(app);
+  registerEarlyNotFound(app);
 
   withTracing(app, (app) => {
     app.get('/health', async () => ({ status: 'ok' }));

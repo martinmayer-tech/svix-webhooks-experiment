@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "13 backlog entries across 4 themes."
+summary: "13 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -20,12 +20,6 @@ summary: "13 backlog entries across 4 themes."
 | 0000039 | Dispatch delay grows with the Svix application count | medium | open | 2026-12-12 |
 | 0000037 | A durable event outbox that survives a restart | low | open | 2026-12-08 |
 
-## reliability
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000055 | Close the round 4 open findings | low | open | 2026-12-25 |
-
 ## security
 
 | Id | Entry | Priority | Status | Filed |
@@ -38,3 +32,4 @@ summary: "13 backlog entries across 4 themes."
 | 0000029 | Rate limit core-api | low | open | 2026-12-07 |
 | 0000043 | Harden the partner site before production | low | open | 2026-12-15 |
 | 0000046 | Harden the end-to-end suite | low | open | 2026-12-20 |
+| 0000056 | Close the round 5 open findings | low | open | 2026-12-26 |

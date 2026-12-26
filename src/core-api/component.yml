@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000050-test-round-4"
-version: "0.13.0"
+feature: "0000051-test-round-5"
+version: "0.14.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -27,6 +27,9 @@ responsibilities:
   - "Drop an event whose entry alone passes 262,144 counted bytes as it arrives, with one error line (ADR-0034, REQ-1202)"
   - "Read the EVENTS_PUBLISHER, EVENT_BUS_NAME, AWS_REGION, and EVENTBRIDGE_ENDPOINT settings, and stop the start on a bad value (ADR-0011)"
   - "Start tracing as core-api from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and one publish span per event, and trace_id and span_id on request log lines (ADR-0026)"
+  - "Accept only a plain 36-character UUID for each id in a path, a query, or a body (ADR-0043, REQ-1501)"
+  - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
+  - "Stop within 2 s with no request open and an empty outbox, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not send webhooks or call Svix"
@@ -164,10 +167,12 @@ risk:
     - "0000050 R-003 a client sends JSON with charset=utf8 or a quoted charset and now gets 400"
     - "0000050 R-004 a launcher passes PORT=0 or an empty PORT and expects a random port"
     - "0000050 R-005 the early 404 hook lets an unknown /api/v1/ path skip 401"
+    - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
+    - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 109
+    unit: 138
     integration: 0
     e2e: 41
   techDebt:
@@ -188,13 +193,17 @@ quality:
     - "The JSON parser decodes strict UTF-8 and accepts only no charset, utf-8, or utf8 (ADR-0040, docs/quirks.md)"
     - "An unknown route gets 404 before the body parser, so its body never decides the reply (ADR-0040, docs/quirks.md)"
     - "An empty PORT means 3000, and PORT=0 stops the start (ADR-0040, docs/quirks.md)"
+    - "The uuid format is a local pattern, since ajv-formats also takes a urn:uuid: prefix. api-events holds the same one (ADR-0043, docs/quirks.md)"
+    - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
+    - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
+    - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
+  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-25T09:35:00Z"
+  updatedAt: "2026-12-26T19:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

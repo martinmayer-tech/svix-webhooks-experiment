@@ -16,6 +16,7 @@ The portal writes these records only through the Svix API.
 | Field | Holds |
 |-------|-------|
 | `id` | The Svix application id. It is the partner id |
+| `uid` | A random UUID that the portal sends with the create (ADR-0042). An application from before version 0.14.0 holds none and needs none |
 | `name` | The partner name, 1 to 100 characters |
 | `metadata.kind` | `partner`. It marks portal applications |
 | `metadata.tokenSha256` | The SHA-256 hex of the full partner token. A new application holds `pending` until the portal writes the hash |
@@ -27,6 +28,7 @@ The token takes the form `pp.{partnerId}.{secret}`. Svix never holds the token i
 | Field | Holds |
 |-------|-------|
 | `id` | The Svix endpoint id |
+| `uid` | A random UUID that the portal sends with the create (ADR-0042). An endpoint from before version 0.14.0 holds none and needs none |
 | `url`, `description`, `eventTypes` | The values the partner chose. An empty `eventTypes` means every type |
 | `metadata.authType` | `none`, `bearer`, `apiKey`, or `basic` |
 | `metadata.headerName` | The API key header name. Set for `apiKey` only |
@@ -48,6 +50,7 @@ Secrets live only in the Svix endpoint headers. They never appear in metadata, a
 - The portal returns no token hash, token, or auth secret in any response after creation.
 - Every request reads and writes only inside the application that the verified token names.
 - Endpoint metadata holds no secret.
+- No reply and no log line holds a `uid`. The portal uses it only to undo its own create, and its routes accept only `app_` and `ep_` ids.
 - An endpoint with auth headers delivers only after Svix stores its headers.
 - `webhook-dispatcher` lists application ids and creates messages. It never writes an application.
 

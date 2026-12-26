@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000050-test-round-4"
-version: "0.13.0"
+feature: "0000051-test-round-5"
+version: "0.14.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -20,6 +20,9 @@ responsibilities:
   - "Read the settings, and stop the start on a bad value, such as a RECEIVER_URL with a user part (ADR-0037, REQ-1304)"
   - "Answer 502 UPSTREAM_ERROR for a receiver 400 on the summary call, and 400 VALIDATION_ERROR for one on the webhook list (ADR-0037, REQ-1304)"
   - "Start tracing as partner-bff from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span with traceparent for each receiver call, and trace_id and span_id on request log lines (ADR-0026)"
+  - "Answer 404 NOT_FOUND for an unknown route before the body parser, with nosniff and the CORS headers (ADR-0043, REQ-1503)"
+  - "Refuse a HOST or read token that can never work, and never echo it (ADR-0043, REQ-1504)"
+  - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
 exceptions:
   - "Must not own or store data"
   - "Must not send the read token in a reply body or header"
@@ -93,10 +96,13 @@ risk:
     - "0000048 R-011 the read contract gains a 400 reply against the brief"
     - "0000050 R-007 a client error handler writes to a broken socket and throws"
     - "0000050 R-008 a raw error reply echoes part of the malformed request"
+    - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
+    - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
+    - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 114
+    unit: 155
     integration: 0
     e2e: 0
   techDebt: []
@@ -112,13 +118,15 @@ quality:
     - "The request log line names a refused path as (router error) (REQ-1204, docs/quirks.md)"
     - "A root onSend hook sets nosniff, and the router error handler sets it itself (ADR-0032, docs/quirks.md)"
     - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
+    - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
+    - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
+  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
 metadata:
   createdAt: "2026-12-13T03:59:00Z"
-  updatedAt: "2026-12-25T09:38:00Z"
+  updatedAt: "2026-12-26T19:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

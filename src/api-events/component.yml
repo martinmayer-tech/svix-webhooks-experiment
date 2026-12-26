@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "api-events"
 name: "API Events"
-feature: "0000020-eventbridge-api-events"
-version: "0.1.0"
+feature: "0000051-test-round-5"
+version: "0.14.0"
 status: "active"
 type: "library"
 domain: "catalogue"
@@ -13,6 +13,7 @@ responsibilities:
   - "Export EVENT_TYPES, one TypeScript type per event, and the ApiEvent union"
   - "Export validateEvent, which checks an event Detail against the schema for its type"
   - "Keep the event shapes in step with the response shapes in src/core-api/openapi.yaml"
+  - "Accept only a plain 36-character UUID for each id in an event (ADR-0043, REQ-1501)"
 exceptions:
   - "Must not hold data or run a service"
   - "Must not call AWS or any other network service"
@@ -85,10 +86,11 @@ risk:
   level: "low"
   items:
     - "R-004 schema drift from openapi.yaml"
+    - "The uuid patterns in core-api and api-events drift apart"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 3
+    unit: 6
     integration: 0
     e2e: 0
   techDebt:
@@ -96,13 +98,14 @@ quality:
   quirks:
     - "The TypeScript types are hand-written beside the JSON Schemas, so a shape change needs two edits (docs/quirks.md)"
     - "ajv is used directly under the ADR-0006 exception that core-api records (docs/quirks.md)"
+    - "The uuid format is a local pattern, since ajv-formats also takes a urn:uuid: prefix. core-api holds the same one (ADR-0043, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000020-eventbridge-api-events-2026-12-08"
+  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
 metadata:
   createdAt: "2026-12-08T21:02:00Z"
-  updatedAt: "2026-12-08T21:02:00Z"
+  updatedAt: "2026-12-26T19:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

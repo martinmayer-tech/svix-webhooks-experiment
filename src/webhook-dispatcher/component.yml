@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000050-test-round-4"
-version: "0.13.0"
+feature: "0000051-test-round-5"
+version: "0.14.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -21,6 +21,10 @@ responsibilities:
   - "Answer an unknown route with 404 before the body parser (REQ-1403)"
   - "Log the route template on each request line, never the raw path (REQ-1204)"
   - "Start tracing as webhook-dispatcher from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one process span per event under the SQS AWSTraceHeader and a client span per Svix call, and trace_id and span_id on request log lines (ADR-0026)"
+  - "Bound each SQS receive at SQS_WAIT_SECONDS plus 5 s and each delete at 5 s (ADR-0041, REQ-1502)"
+  - "Abort an open receive on a stop, and finish the sends and deletes of a batch in hand (ADR-0041, REQ-1502)"
+  - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
+  - "Stop within 2 s with no request open and no batch in hand, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not write to Svix PostgreSQL except through the Svix API"
@@ -97,10 +101,16 @@ risk:
     - "0000048 R-008 a Fastify update renames a router error code"
     - "0000050 R-001 with no SDK retries, a brief Svix fault delays a delivery by one SQS visibility timeout"
     - "0000050 R-006 the 404 hook ends the request before the tracing plugin starts its span"
+    - "0000051 R-001 a receive limit at or below the long poll fails every quiet poll"
+    - "0000051 R-005 a batch in hand with a hung SQS holds a stop for up to 50 s"
+    - "0000051 R-006 an aborted receive uses one of the 5 receives before the dead-letter queue"
+    - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
+    - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
+    - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 50
+    unit: 104
     integration: 0
     e2e: 3
   techDebt: []
@@ -116,13 +126,19 @@ quality:
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
     - "A router error starts no server span, a known gap (docs/quirks.md)"
     - "The request log line names the route template, and an unmatched request logs no url (REQ-1204, docs/quirks.md)"
+    - "Each SQS call races its own abort signal, since requestTimeout bounds a try and misses a stalled body (ADR-0041, docs/quirks.md)"
+    - "A batch in hand with a hung SQS can hold a stop for up to 50 s (ADR-0041, docs/quirks.md)"
+    - "Events sent close together can arrive out of order, so a partner sorts by occurredAt (ADR-0035, docs/quirks.md)"
+    - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
+    - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
+    - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
+  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
 metadata:
   createdAt: "2026-12-12T03:13:00Z"
-  updatedAt: "2026-12-25T09:36:00Z"
+  updatedAt: "2026-12-26T19:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

@@ -7,3 +7,9 @@
 | `SITE_BFF_URL` and `BFF_ALLOWED_ORIGIN` drift apart, so CORS blocks every page call (R-003) | medium | medium | The tests and the Mac guide set both from one value. The page shows the error state on a CORS refusal |
 | A stale reply overwrites a newer one after fast clicks (R-006) | medium | low | The page drops a reply whose request is no longer the latest |
 | An operator binds the site beyond loopback (R-007) | low | medium | `HOST` defaults to `127.0.0.1`. Loopback is the only safe bind |
+| The page drops a late summary failure, so old numbers stay on show with no error (REQ-1507) | low | low | Accepted. The alternative clears a newer list. The next **Refresh** reads the summary again |
+| The stop rule closes a socket before its reply leaves the process (0000051 R-004) | low | medium | The rule waits 250 ms after the last reply ends. REQ-1502 AC-3 reads a full reply across the stop |
+| A running set-up holds a `HOST` that the new check refuses (0000051 R-007) | low | medium | The start error names the variable and never its value. The Mac guide keeps the default `HOST` for the site |
+| `HOST=localhost` binds two addresses, and a stop cuts a reply on the second one (0000051 R-013) | low | low | Accepted. The default is `127.0.0.1`, which binds one address |
+
+The R-numbers with no feature number come from feature 0000041. Rows marked 0000051 come from feature 0000051-test-round-5.

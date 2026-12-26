@@ -11,3 +11,9 @@
 | The application list grows with partner count (R-007) | low | low | The sender keeps at most 8 calls in flight, so the delay stays flat for a proof-sized partner count. A later row can cache the list |
 | With no SDK retries, a brief Svix fault delays a delivery by one SQS visibility timeout (0000050 R-001) | medium | low | Each message keeps its idempotency key, so a redelivery never sends twice (ADR-0014). ADR-0038 records the trade |
 | The 404 hook ends the request before the tracing plugin starts its span (0000050 R-006) | low | low | The hook sits in the routes scope after `tracingPlugin`. The REQ-1204 span test still passes |
+| A receive limit at or below the long poll fails every quiet poll (0000051 R-001) | low | high | The limit is the poll time plus 5 s. REQ-1502 AC-1 checks the 25 s value and a quiet poll |
+| A batch in hand with a hung SQS holds a stop for up to 50 s (0000051 R-005) | low | medium | Accepted. SQS returns each message and Svix refuses a repeat, so a `SIGKILL` loses no event (ADR-0014) |
+| An aborted receive uses one of the 5 receives before the dead-letter queue (0000051 R-006) | low | low | Accepted. Only a stop or a hung call aborts one |
+| The stop rule closes a socket before its reply leaves the process (0000051 R-004) | low | medium | The rule waits 250 ms after the last reply ends. REQ-1502 AC-3 reads a full reply across the stop |
+| A running set-up holds a setting that the new checks refuse (0000051 R-007) | low | medium | The start error names the variable and never its value. Each token the Mac guide makes passes the check |
+| `HOST=localhost` binds two addresses, and a stop cuts a reply on the second one (0000051 R-013) | low | low | Accepted. The default is `127.0.0.1`, which binds one address |

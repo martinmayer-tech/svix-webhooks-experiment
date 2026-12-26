@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import type { Socket } from 'node:net';
 import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, {
@@ -18,8 +20,10 @@ import {
   type EndpointInput,
   type FieldError,
 } from './auth-options.js';
+import { addStopRule } from './stop-rule.js';
 import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
 import { digestsMatch, issuePartnerToken, parsePartnerToken, sha256Hex, tokensMatch } from './tokens.js';
+import { createUndoRunner, DEFAULT_UNDO_WAITS_MS, undoQuietly, type CreateTarget, type UndoRunner } from './undo.js';
 
 export interface AppOptions {
   svix: PortalSvix;
@@ -27,6 +31,8 @@ export interface AppOptions {
   allowHttp: boolean;
   /** Log lines go here instead of stdout. Tests use it to inspect what is logged. */
   logStream?: NodeJS.WritableStream;
+  /** When each try to undo a lost create runs, in ms after the failure. A timeout skips the first. */
+  undoWaitsMs?: readonly number[];
 }
 
 declare module 'fastify' {
@@ -64,7 +70,6 @@ const REDACTED_PATHS = ['req.headers.authorization'];
 // Fastify's default parameter limit. A longer path part is a router error.
 const MAX_PARAM_LENGTH = 100;
 const ROUTER_ERROR_PATH = '(router error)';
-const UNDO_FAILED_LINE = 'webhook service undo failed';
 const PAGE_HEADERS = {
   'content-security-policy': "default-src 'self'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
@@ -96,12 +101,21 @@ const invalid = (details: FieldError[]): PortalError =>
 class UpstreamError extends PortalError {
   readonly operation: string;
   readonly svixStatus: number | undefined;
+  /** The call ran into the SDK time limit. */
+  readonly timedOut: boolean;
 
   constructor(operation: string, cause: unknown) {
     super(502, 'UPSTREAM_ERROR', 'The webhook service failed.');
     this.operation = operation;
     const code = isRecord(cause) ? cause['code'] : undefined;
-    this.svixStatus = typeof code === 'number' ? code : undefined;
+    // The SDK reports its time limit as a DOMException, whose `code` is a legacy number and no HTTP status.
+    this.svixStatus = typeof code === 'number' && code >= 100 && code <= 599 ? code : undefined;
+    this.timedOut = cause instanceof Error && cause.name === 'TimeoutError';
+  }
+
+  /** Svix answered with a 4xx status, so it changed nothing. */
+  get refused(): boolean {
+    return this.svixStatus !== undefined && this.svixStatus >= 400 && this.svixStatus < 500;
   }
 }
 
@@ -130,12 +144,13 @@ function guarded(svix: PortalSvix): PortalSvix {
     }
   };
   return {
-    createApplication: (name, metadata) => call('createApplication', () => svix.createApplication(name, metadata)),
+    createApplication: (name, metadata, uid) =>
+      call('createApplication', () => svix.createApplication(name, metadata, uid)),
     getApplication: (appId) => call('getApplication', () => svix.getApplication(appId)),
     listApplications: () => call('listApplications', () => svix.listApplications()),
     setApplicationMetadata: (appId, metadata) => call('setApplicationMetadata', () => svix.setApplicationMetadata(appId, metadata)),
     deleteApplication: (appId) => call('deleteApplication', () => svix.deleteApplication(appId)),
-    createEndpoint: (appId, input) => call('createEndpoint', () => svix.createEndpoint(appId, input)),
+    createEndpoint: (appId, input, uid) => call('createEndpoint', () => svix.createEndpoint(appId, input, uid)),
     listEndpoints: (appId) => call('listEndpoints', () => svix.listEndpoints(appId)),
     getEndpoint: (appId, endpointId) => call('getEndpoint', () => svix.getEndpoint(appId, endpointId)),
     setEndpointMetadata: (appId, endpointId, metadata) =>
@@ -148,16 +163,44 @@ function guarded(svix: PortalSvix): PortalSvix {
   };
 }
 
+/** What each create needs for its undo. */
+interface UndoContext {
+  undos: UndoRunner;
+  log: FastifyBaseLogger;
+}
+
+interface CreateSteps<T> {
+  createOperation: string;
+  deleteOperation: string;
+  /** Absent for an application, which is a partner itself. */
+  partnerId?: string;
+  create: (uid: string) => Promise<T>;
+  /** The calls that complete the new record. They undo it themselves if one fails. */
+  finish: (record: T) => Promise<void>;
+  remove: (uid: string) => Promise<boolean>;
+}
+
 /**
- * Runs the undo of a half-done Svix change (ADR-0036). A failed undo logs one line with the
- * operation and the Svix status, never the Svix text, and the caller still rethrows the first error.
+ * Runs a create and the calls that complete it. If the create ends with no answer, Svix may hold a
+ * record whose id the portal never got, so the undo deletes it by `uid`. Only this request ever sent
+ * that random value, so the undo can match no record of another request, a retry included (ADR-0042).
+ * The runner knows the create from before the call until the end, so a stop in between undoes it too.
  */
-async function undoQuietly(log: FastifyBaseLogger, undo: () => Promise<unknown>): Promise<void> {
+async function createOrUndo<T extends { id: string }>({ undos, log }: UndoContext, steps: CreateSteps<T>): Promise<T> {
+  const uid = randomUUID();
+  const { createOperation, deleteOperation, partnerId } = steps;
+  const target: CreateTarget = { log, createOperation, deleteOperation, partnerId, remove: () => steps.remove(uid) };
+  const tracked = undos.track(target);
   try {
-    await undo();
-  } catch (error) {
-    const fields = error instanceof UpstreamError ? { operation: error.operation, svixStatus: error.svixStatus } : {};
-    log.error(fields, UNDO_FAILED_LINE);
+    const record = await steps.create(uid).catch(async (error: unknown) => {
+      if (error instanceof UpstreamError && !error.refused) await tracked.lost(error.timedOut);
+      throw error;
+    });
+    target.partnerId ??= record.id;
+    await steps.finish(record);
+    return record;
+  } finally {
+    tracked.done();
   }
 }
 
@@ -248,29 +291,40 @@ function partnerName(body: unknown): string {
 /**
  * Registers an endpoint so it never runs without its auth headers.
  * An endpoint that needs headers starts disabled and is enabled only after they are written.
- * Any failure after the create deletes the endpoint. A failed delete leaves it disabled.
+ * Any failure after the create deletes the endpoint. A failed delete leaves it disabled and logs one line.
  */
-async function registerEndpoint(svix: PortalSvix, partnerId: string, input: EndpointInput): Promise<EndpointRecord> {
+async function registerEndpoint(
+  svix: PortalSvix,
+  undo: UndoContext,
+  partnerId: string,
+  input: EndpointInput,
+): Promise<EndpointRecord> {
   const { url, description, eventTypes, auth } = input;
   const headers = authHeaders(auth);
   const needsHeaders = Object.keys(headers).length > 0;
-  const endpoint = await svix.createEndpoint(partnerId, {
-    url,
-    description,
-    eventTypes,
-    metadata: authMetadata(auth),
-    disabled: needsHeaders,
+  return createOrUndo(undo, {
+    createOperation: 'createEndpoint',
+    deleteOperation: 'deleteEndpoint',
+    partnerId,
+    create: (uid) =>
+      svix.createEndpoint(
+        partnerId,
+        { url, description, eventTypes, metadata: authMetadata(auth), disabled: needsHeaders },
+        uid,
+      ),
+    finish: async (endpoint) => {
+      if (!needsHeaders) return;
+      try {
+        // Svix ignores headers on create, so they are written with a separate call.
+        await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
+        await svix.setEndpointDisabled(partnerId, endpoint.id, false);
+      } catch (error) {
+        await undoQuietly(undo.log, () => svix.deleteEndpoint(partnerId, endpoint.id), partnerId);
+        throw error;
+      }
+    },
+    remove: (uid) => svix.deleteEndpoint(partnerId, uid),
   });
-  if (!needsHeaders) return endpoint;
-  try {
-    // Svix ignores headers on create, so they are written with a separate call.
-    await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
-    await svix.setEndpointDisabled(partnerId, endpoint.id, false);
-  } catch (error) {
-    await svix.deleteEndpoint(partnerId, endpoint.id).catch(() => false);
-    throw error;
-  }
-  return endpoint;
 }
 
 function endpointTarget(request: FastifyRequest<{ Params: EndpointParams }>) {
@@ -324,6 +378,104 @@ function sendRouterError(error: FastifyError, request: FastifyRequest, reply: Fa
   void reply.code(500).send(errorBody('INTERNAL_ERROR', 'An internal error occurred.'));
 }
 
+const RAW_ERROR_BODY = JSON.stringify(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+const RAW_ERROR_REPLY = [
+  'HTTP/1.1 400 Bad Request',
+  'Content-Type: application/json; charset=utf-8',
+  'X-Content-Type-Options: nosniff',
+  'Connection: close',
+  `Content-Length: ${Buffer.byteLength(RAW_ERROR_BODY)}`,
+  '',
+  RAW_ERROR_BODY,
+].join('\r\n');
+
+/**
+ * Answers raw HTTP that Node's parser refuses before Fastify routes it (ADR-0039). Every code,
+ * an oversized header included, gets one 400 in the error envelope. The reply and the log never
+ * hold the request bytes. A reset or a socket that cannot take a write gets no reply. The handler
+ * destroys the socket and never throws.
+ */
+function clientErrorHandler(error: Error & { code?: string }, socket: Socket): void {
+  try {
+    if (error.code !== 'ECONNRESET' && socket.writable && !socket.destroyed) {
+      socket.write(RAW_ERROR_REPLY);
+    }
+  } catch {
+    // The socket failed mid-write. Destroying it below is all that is left to do.
+  }
+  try {
+    socket.destroy();
+  } catch {
+    // A socket that cannot be destroyed is already gone.
+  }
+}
+
+/**
+ * Node answers an HTTP/1.1 request with no Host header with an empty 400 of its own, so the server
+ * turns that check off and this hook answers it in the error envelope instead (ADR-0039).
+ */
+function registerHostCheck(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request, reply) => {
+    const { httpVersionMajor, httpVersionMinor } = request.raw;
+    const needsHost = httpVersionMajor > 1 || (httpVersionMajor === 1 && httpVersionMinor >= 1);
+    if (!needsHost || request.headers.host !== undefined) return;
+    return reply
+      .code(400)
+      .header('connection', 'close')
+      .send(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+  });
+}
+
+/** Answers 404 before the body parser runs, so the body of an unknown route never decides the reply (ADR-0043). */
+function registerEarlyNotFound(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.is404) return reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.'));
+  });
+}
+
+/** JSON travels as UTF-8 (RFC 8259). A missing charset, `utf-8`, or `utf8` in any case passes. */
+function isUtf8Charset(contentType: string | undefined): boolean {
+  const parameters = (contentType ?? '').split(';').slice(1);
+  for (const parameter of parameters) {
+    const [name, ...rest] = parameter.split('=');
+    if (name?.trim().toLowerCase() !== 'charset') continue;
+    const value = rest.join('=').trim().replace(/^"(.*)"$/, '$1').toLowerCase();
+    if (value !== 'utf-8' && value !== 'utf8') return false;
+  }
+  return true;
+}
+
+/** Decodes strict UTF-8. A bad byte run gives undefined rather than U+FFFD. */
+function decodeUtf8(body: Buffer): string | undefined {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(body);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Reads a JSON body as bytes, so no foreign letter turns into U+FFFD in Svix (ADR-0043). An empty
+ * body reads as no body, so a bodyless call with a JSON content type works. The Fastify checks for
+ * `__proto__` and `constructor` keys stay.
+ */
+function registerJsonParser(app: FastifyInstance): void {
+  const parseJson = app.getDefaultJsonParser('error', 'error');
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'buffer' }, (request, body, done) => {
+    const text = isUtf8Charset(request.headers['content-type']) ? decodeUtf8(body as Buffer) : undefined;
+    if (text === undefined) {
+      done(Object.assign(new Error('The request body is not UTF-8 text.'), { statusCode: 400 }), undefined);
+      return;
+    }
+    if (text === '') {
+      done(null, undefined);
+      return;
+    }
+    void parseJson(request, text, done);
+  });
+}
+
 function sendPage(reply: FastifyReply, contentType: string, body: string) {
   return reply.headers(PAGE_HEADERS).type(contentType).send(body);
 }
@@ -349,13 +501,24 @@ export function buildApp(options: AppOptions): FastifyInstance {
     logger: options.logStream === undefined ? logging : { ...logging, stream: options.logStream },
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     frameworkErrors: sendRouterError,
+    clientErrorHandler,
+    http: { requireHostHeader: false },
+    // No contract lists 503, so a request that arrives during a stop gets its own reply (ADR-0041).
+    return503OnClosing: false,
   });
+  addStopRule(app);
+  const undos = createUndoRunner(options.undoWaitsMs ?? DEFAULT_UNDO_WAITS_MS);
+  // onClose runs after the last reply. A create can still be open then, if its client has gone.
+  app.addHook('onClose', () => undos.stop());
 
   // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
   app.addHook('onSend', async (_request, reply, payload) => {
     reply.header('x-content-type-options', 'nosniff');
     return payload;
   });
+  registerHostCheck(app);
+  registerEarlyNotFound(app);
+  registerJsonParser(app);
 
   app.setErrorHandler((error: unknown, request, reply) => {
     if (error instanceof UpstreamError) {
@@ -408,26 +571,32 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
     app.post('/v1/partners', operatorOnly, async (request, reply) => {
       const name = partnerName(request.body);
-      const created = await svix.createApplication(name, {
-        kind: PARTNER_KIND,
-        tokenSha256: PENDING_HASH,
-      });
-      const issued = issuePartnerToken(created.id);
-      try {
-        await svix.setApplicationMetadata(created.id, {
-          kind: PARTNER_KIND,
-          tokenSha256: issued.sha256,
-        });
-      } catch (error) {
-        // A partner without its token hash would be listed yet unusable, and a retry would make a second one.
-        await undoQuietly(request.log, () => svix.deleteApplication(created.id));
-        throw error;
-      }
+      let token = '';
+      const created = await createOrUndo(
+        { undos, log: request.log },
+        {
+          createOperation: 'createApplication',
+          deleteOperation: 'deleteApplication',
+          create: (uid) => svix.createApplication(name, { kind: PARTNER_KIND, tokenSha256: PENDING_HASH }, uid),
+          finish: async ({ id }) => {
+            const issued = issuePartnerToken(id);
+            try {
+              await svix.setApplicationMetadata(id, { kind: PARTNER_KIND, tokenSha256: issued.sha256 });
+            } catch (error) {
+              // A partner without its token hash would be listed yet unusable, and a retry would make a second one.
+              await undoQuietly(request.log, () => svix.deleteApplication(id), id);
+              throw error;
+            }
+            token = issued.token;
+          },
+          remove: (uid) => svix.deleteApplication(uid),
+        },
+      );
       return reply.code(201).send({
         id: created.id,
         name: created.name,
         createdAt: created.createdAt.toISOString(),
-        token: issued.token,
+        token,
       });
     });
 
@@ -457,7 +626,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const partnerId = partnerOf(request);
       const checked = checkEndpointInput(request.body, { allowHttp });
       if (!checked.ok) throw invalid(checked.details);
-      const endpoint = await registerEndpoint(svix, partnerId, checked.value);
+      const endpoint = await registerEndpoint(svix, { undos, log: request.log }, partnerId, checked.value);
       return reply.code(201).send(endpointView(endpoint));
     });
 
@@ -483,12 +652,20 @@ export function buildApp(options: AppOptions): FastifyInstance {
         ...authMetadata(auth),
       };
       // Metadata goes first: the portal can restore old metadata, but never holds the old header secrets (ADR-0036).
-      await svix.setEndpointMetadata(partnerId, endpointId, metadata);
       try {
+        await svix.setEndpointMetadata(partnerId, endpointId, metadata);
         // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
         await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
       } catch (error) {
-        await undoQuietly(request.log, () => svix.setEndpointMetadata(partnerId, endpointId, endpoint.metadata));
+        // A refused metadata write changed nothing. With any other failure, Svix may hold the new metadata.
+        const unchanged = error instanceof UpstreamError && error.operation === 'setEndpointMetadata' && error.refused;
+        if (!unchanged) {
+          await undoQuietly(
+            request.log,
+            () => svix.setEndpointMetadata(partnerId, endpointId, endpoint.metadata),
+            partnerId,
+          );
+        }
         throw error;
       }
       return reply.send(endpointView({ ...endpoint, metadata }));

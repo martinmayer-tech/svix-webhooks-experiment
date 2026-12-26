@@ -8,7 +8,7 @@ Every event `Detail` holds these fields. Both the envelope and `data` set `addit
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `id` | UUID string | A new value for each event. Consumers drop a repeat by `id` |
+| `id` | Plain UUID string | A new value for each event. Consumers drop a repeat by `id` |
 | `type` | string | The event type. Each schema fixes it with `const` |
 | `occurredAt` | date-time string | The time of the write |
 | `data` | object | The payload of the type |
@@ -54,4 +54,5 @@ A resource in `data` has the shape that `src/core-api/openapi.yaml` gives it.
 - A value that isn't an object returns `/ must be an object`.
 - An unknown `type` returns an error that lists the 11 types.
 - An extra field returns an error that names the field path and the property.
+- Each id must be a plain UUID: 36 characters of hex digits in either case, and four hyphens. A `urn:uuid:` prefix returns an error that names the path, such as `/data/id` (ADR-0043, REQ-1501).
 - Each schema compiles on first use and stays in a cache.

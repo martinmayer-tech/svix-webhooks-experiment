@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 export interface PortalSettings {
   svixServerUrl: string;
   svixAuthToken: string;
@@ -26,17 +28,43 @@ function required(env: Env, name: string): string {
 }
 
 // Errors name the variable only. They never echo a value, so a token cannot leak through one.
-function absoluteHttpUrl(name: string, value: string): string {
-  let protocol: string | undefined;
+/**
+ * Checks a base URL that the Svix client adds its paths to. A user part makes each call fail, and a
+ * query or a fragment swallows the path, so each stops the start (ADR-0043). An empty `?` or `#`
+ * counts too. A path or a final slash stays valid. Outer space goes, since `URL` drops it as well.
+ */
+function baseHttpUrl(name: string, raw: string): string {
+  const value = raw.trim();
+  let parsed: URL | undefined;
   try {
-    protocol = new URL(value).protocol;
+    parsed = new URL(value);
   } catch {
-    protocol = undefined;
+    parsed = undefined;
   }
-  if (protocol !== 'http:' && protocol !== 'https:') {
-    throw new Error(`${name} must be an absolute http or https URL.`);
+  const httpScheme = parsed?.protocol === 'http:' || parsed?.protocol === 'https:';
+  const plain = parsed?.username === '' && parsed.password === '' && !/[?#]/.test(value);
+  if (!httpScheme || !plain) {
+    throw new Error(`${name} must be an absolute http or https URL with no user part, query, or fragment.`);
   }
   return value;
+}
+
+const VISIBLE_ASCII = /^[!-~]+$/;
+
+/** A header carries the token, and no client can send any other character in one (ADR-0043). */
+function headerToken(name: string, value: string): string {
+  if (!VISIBLE_ASCII.test(value)) throw new Error(`${name} must hold visible ASCII characters only, with no space.`);
+  return value;
+}
+
+// A DNS name: dot-separated labels of letters, digits, underscores, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$/;
+
+/** Takes an IP address or a host name. Any other form throws, and the error never echoes the value. */
+function hostSetting(raw: string | undefined): string {
+  if (raw === undefined) return '127.0.0.1';
+  if (isIP(raw) === 0 && !HOST_NAME.test(raw)) throw new Error('HOST must be an IP address or a host name.');
+  return raw;
 }
 
 /** Parses a whole-number setting. An unset value takes the fallback. Out-of-range input throws. */
@@ -65,11 +93,12 @@ export function loadPortalSettings(env: NodeJS.ProcessEnv): PortalSettings {
     throw new Error(`PORTAL_OPERATOR_TOKEN must hold at least ${OPERATOR_TOKEN_MIN_LENGTH} characters.`);
   }
   return {
-    svixServerUrl: absoluteHttpUrl('SVIX_SERVER_URL', required(env, 'SVIX_SERVER_URL')),
-    svixAuthToken: required(env, 'SVIX_AUTH_TOKEN'),
-    operatorToken,
+    svixServerUrl: baseHttpUrl('SVIX_SERVER_URL', required(env, 'SVIX_SERVER_URL')),
+    // `fetch` drops outer space from a header value, so a token file with a final line break works.
+    svixAuthToken: headerToken('SVIX_AUTH_TOKEN', required(env, 'SVIX_AUTH_TOKEN').trim()),
+    operatorToken: headerToken('PORTAL_OPERATOR_TOKEN', operatorToken),
     allowHttp: flag('PORTAL_ALLOW_HTTP', read(env, 'PORTAL_ALLOW_HTTP')),
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3200),
-    host: read(env, 'HOST') ?? '127.0.0.1',
+    host: hostSetting(read(env, 'HOST')),
   };
 }

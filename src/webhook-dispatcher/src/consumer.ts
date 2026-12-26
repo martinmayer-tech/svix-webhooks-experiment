@@ -13,7 +13,8 @@ export interface QueueMessage {
 }
 
 export interface QueueApi {
-  receive(maxMessages: number, waitSeconds: number): Promise<QueueMessage[]>;
+  /** `stop` ends an open receive. The call then rejects with the signal's reason. */
+  receive(maxMessages: number, waitSeconds: number, stop?: AbortSignal): Promise<QueueMessage[]>;
   delete(receiptHandle: string): Promise<void>;
 }
 
@@ -36,6 +37,7 @@ export interface ConsumerOptions {
 export interface Consumer {
   runOnce(): Promise<BatchCounts>;
   start(): void;
+  /** Aborts an open receive, then waits for the batch in hand to finish its sends and deletes. */
   stop(): Promise<void>;
 }
 
@@ -91,7 +93,7 @@ interface ValidEntry {
 export function createConsumer(options: ConsumerOptions): Consumer {
   const { queue, sender, logger, waitSeconds } = options;
   const sleep = options.sleep ?? delay;
-  let stopping = false;
+  const stopSignal = new AbortController();
   let loop: Promise<void> | undefined;
 
   // The log lines carry ids, types, and counts only. A payload, detail, or data field never reaches the logger.
@@ -137,7 +139,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
   }
 
   async function runOnce(): Promise<BatchCounts> {
-    const messages = await queue.receive(BATCH_SIZE, waitSeconds);
+    const messages = await queue.receive(BATCH_SIZE, waitSeconds, stopSignal.signal);
     if (messages.length === 0) {
       return emptyCounts();
     }
@@ -160,13 +162,32 @@ export function createConsumer(options: ConsumerOptions): Consumer {
     return counts;
   }
 
+  /** Waits after a failed poll. A stop ends the wait. */
+  async function pauseAfterError(): Promise<void> {
+    const { signal } = stopSignal;
+    if (signal.aborted) return;
+    let wake: () => void = () => undefined;
+    const stopped = new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    signal.addEventListener('abort', wake, { once: true });
+    try {
+      await Promise.race([sleep(POLL_ERROR_WAIT_MS), stopped]);
+    } finally {
+      signal.removeEventListener('abort', wake);
+    }
+  }
+
   async function pollLoop(): Promise<void> {
-    while (!stopping) {
+    const { signal } = stopSignal;
+    while (!signal.aborted) {
       try {
         await runOnce();
       } catch (error) {
+        // Only the stop's own abort is silent. Any other fault still gets its line, even during a stop.
+        if (signal.aborted && error === signal.reason) return;
         logger.error({ error: describeThrown(error) }, 'poll failed, retrying');
-        await sleep(POLL_ERROR_WAIT_MS);
+        await pauseAfterError();
       }
     }
   }
@@ -178,7 +199,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
       loop = pollLoop();
     },
     async stop() {
-      stopping = true;
+      stopSignal.abort();
       await loop;
     },
   };

@@ -7,6 +7,7 @@ import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, ty
 import { Webhook } from 'svix';
 import { deliveryAuthOk, readTokenOk, singleHeader } from './auth.js';
 import type { ReceiverSettings } from './settings.js';
+import { addStopRule } from './stop-rule.js';
 import { decodeCursor, encodeCursor, EventStore, type PageQuery, type StoredEvent } from './store.js';
 
 export interface AppOptions {
@@ -244,6 +245,10 @@ function missingHost(request: FastifyRequest): boolean {
   return needsHost && request.headers.host === undefined;
 }
 
+function sendNoRoute(reply: FastifyReply): FastifyReply {
+  return reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.'));
+}
+
 /** Creates the Fastify instance with raw-text bodies, the error envelope, and redacted logs. */
 function createServer(options: AppOptions): FastifyInstance {
   // The signing secret, the auth values, and the signature headers never reach a log line.
@@ -271,11 +276,19 @@ function createServer(options: AppOptions): FastifyInstance {
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
     http: { requireHostHeader: false },
+    // A request that arrives during a stop gets its reply, not a 503 that no contract lists (ADR-0041).
+    return503OnClosing: false,
   });
+  addStopRule(app);
 
   app.addHook('onRequest', async (request, reply) => {
     if (!missingHost(request)) return;
     return reply.code(400).header('connection', 'close').send(errorBody('VALIDATION_ERROR', 'The request cannot be read.'));
+  });
+
+  // An unknown route answers here, before the body parser can answer 413 for it (ADR-0043).
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.is404) return sendNoRoute(reply);
   });
 
   // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
@@ -305,9 +318,7 @@ function createServer(options: AppOptions): FastifyInstance {
     return reply.code(500).send(errorBody('INTERNAL_ERROR', 'An internal error occurred.'));
   });
 
-  app.setNotFoundHandler((_request, reply) =>
-    reply.code(404).send(errorBody('NOT_FOUND', 'The route does not exist.')),
-  );
+  app.setNotFoundHandler((_request, reply) => sendNoRoute(reply));
   return app;
 }
 

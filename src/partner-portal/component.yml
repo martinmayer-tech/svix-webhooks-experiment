@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000050-test-round-4"
-version: "0.13.0"
+feature: "0000051-test-round-5"
+version: "0.14.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -18,13 +18,19 @@ responsibilities:
   - "Answer each router error in the error envelope with nosniff, and keep a refused path out of every reply and log line (ADR-0032, REQ-1204)"
   - "Refuse the nine further header names and the x-amzn- prefix that Svix v1.105.0 refuses, with 400 (ADR-0036, REQ-1302)"
   - "Refuse Proxy-Connection, Http2-Settings, Max-Forwards, and Expect as header names, with 400 (S-006, REQ-1302)"
-  - "Write endpoint metadata before headers on an auth change, and restore the old metadata when the header write fails (ADR-0036, REQ-1302)"
+  - "Write endpoint metadata before headers on an auth change, and restore the old metadata when a write fails without a 4xx refusal of the metadata (ADR-0036, ADR-0042, REQ-1506)"
   - "Delete a new partner application when its token hash write fails, and log a failed undo as webhook service undo failed (ADR-0036, REQ-1302)"
   - "Return the Svix signing secret of an endpoint and the 11 event type names"
   - "Make one Svix try per call with a 5 s timeout, and return 502 UPSTREAM_ERROR on a failure (ADR-0038, REQ-1402)"
   - "Serve the portal page with a strict content security policy, the contract, and GET /health"
   - "Read the settings, and stop the start on a bad value"
   - "Start tracing as partner-portal from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span for each Svix call, and trace_id and span_id on request log lines (ADR-0026)"
+  - "Send a random uid with each Svix create, and delete a leftover by it over about 15 s when the reply gets lost (ADR-0042, REQ-1506)"
+  - "Log webhook service create unconfirmed when the last undo try gets 404 (ADR-0042, REQ-1506)"
+  - "Refuse a JSON body that is not UTF-8 with 400, and read an empty one as no body (ADR-0043, REQ-1505)"
+  - "Answer 404 NOT_FOUND for an unknown route before the body parser and the token check (ADR-0043, REQ-1503)"
+  - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
+  - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
 exceptions:
   - "Must not persist data to any database besides Svix through the Svix API"
   - "Must not return an auth secret or a token after creation"
@@ -66,10 +72,10 @@ contract:
   outputs:
     - name: "Svix applications"
       type: "http"
-      description: "One application for each partner, with metadata kind and tokenSha256"
+      description: "One application for each partner, with a random uid and metadata kind and tokenSha256"
     - name: "Svix endpoints and headers"
       type: "http"
-      description: "Endpoints with auth metadata and the auth header, set after the create"
+      description: "Endpoints with a random uid, auth metadata, and the auth header, set after the create"
   consumedBy: []
   consumes:
     - "api-events"
@@ -112,10 +118,18 @@ risk:
     - "0000049 R-005 an application delete also fails after a failed onboarding, so a pending partner stays listed"
     - "0000049 R-006 Svix refuses a header name outside the probe list, so the partner still gets 502"
     - "0000050 R-002 a portal write that meets a brief Svix fault returns 502 where a retry might have passed"
+    - "0000051 R-002 the undo deletes an endpoint that another request made"
+    - "0000051 R-003 Svix applies a create after the last undo try, so a leftover stays"
+    - "0000051 R-008 a start error, an undo line, or a raw reply holds a secret or request bytes"
+    - "0000051 R-010 a long Svix outage makes each failed create add up to 4 delete calls"
+    - "ADR-0042 a token reissue loses its reply, so the old token stops working"
+    - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
+    - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
+    - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 321
+    unit: 427
     integration: 0
     e2e: 6
   techDebt: []
@@ -135,13 +149,21 @@ quality:
     - "An auth change writes metadata first, since the portal can restore metadata but never holds the old header secrets (ADR-0036, docs/quirks.md)"
     - "A failed onboarding deletes the new Svix application, and a failed undo logs webhook service undo failed (ADR-0036, docs/quirks.md)"
     - "The Svix client sets requestTimeout 5000 and numRetries 0, so a hung Svix gives 502 in about 5 s (ADR-0038, docs/quirks.md)"
+    - "A lost create reply starts an undo by a random uid. A leftover that Svix applies after about 15 s stays (ADR-0042, docs/quirks.md)"
+    - "A stop deletes the record of each open create and undo within 1 s, or logs one line for it (ADR-0042, docs/quirks.md)"
+    - "A two-step change with a hung Svix gives 502 after about 10 s (ADR-0042, docs/quirks.md)"
+    - "A token reissue whose reply gets lost can void the old token, so the operator reissues again (ADR-0042, docs/quirks.md)"
+    - "The JSON parser decodes strict UTF-8, and an empty body reads as no body (ADR-0043, docs/quirks.md)"
+    - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
+    - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
+    - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
+  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
-  updatedAt: "2026-12-25T09:37:00Z"
+  updatedAt: "2026-12-26T19:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

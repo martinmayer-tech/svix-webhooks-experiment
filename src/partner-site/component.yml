@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-site"
 name: "Partner Site"
-feature: "0000050-test-round-4"
-version: "0.13.0"
+feature: "0000051-test-round-5"
+version: "0.14.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -20,6 +20,10 @@ responsibilities:
   - "Serve the contract and GET /health"
   - "Read the settings, and stop the start on a bad value"
   - "Start tracing as partner-site from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request, and trace_id and span_id on request log lines (ADR-0026)"
+  - "End each page fetch after 10 s, its body included, and show the error text (REQ-1507)"
+  - "Keep a newer list when an older summary or detail call fails, and retry a failed config load on Refresh (REQ-1507)"
+  - "Refuse a HOST that can never work, and never echo it (ADR-0043, REQ-1504)"
+  - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
 exceptions:
   - "Must not own or store data"
   - "Must not hold a token or secret, or send credentials to the BFF"
@@ -95,11 +99,15 @@ risk:
     - "0000050 R-007 a client error handler writes to a broken socket and throws"
     - "0000050 R-008 a raw error reply echoes part of the malformed request"
     - "0000050 R-009 the page harness differs from a browser and hides a page fault"
+    - "REQ-1507 a dropped summary failure leaves old numbers on show with no error"
+    - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
+    - "0000051 R-007 a running set-up holds a HOST that the new checks refuse"
+    - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   # The Playwright counts are in the acceptance evidence.
   testCoverage:
-    unit: 78
+    unit: 112
     integration: 0
     e2e: 14
   techDebt: []
@@ -115,13 +123,17 @@ quality:
     - "A framework 4xx error, such as a bad JSON body, gets 404 (REQ-1105, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
     - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
+    - "Each page fetch ends after 10 s, its body included (REQ-1507, docs/quirks.md)"
+    - "A dropped summary failure leaves the old numbers until the next Refresh, and a blank summary on a first load (REQ-1507, docs/quirks.md)"
+    - "Refresh retries a failed /config.json load, and a click during a load adds nothing (REQ-1507, docs/quirks.md)"
+    - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
+  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
 metadata:
   createdAt: "2026-12-15T03:36:54Z"
-  updatedAt: "2026-12-25T09:38:00Z"
+  updatedAt: "2026-12-26T19:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

@@ -74,6 +74,12 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, and 
 - A partner name holds 1 to 100 characters, and a `description` holds at most 200. Both count code points, as JSON Schema `maxLength` does, so an emoji counts as one character (REQ-1203).
 - An id in a path must look like `app_` or `ep_` followed by letters or digits.
 
+## Request bodies
+
+- A JSON body must be UTF-8 text (ADR-0043, REQ-1505). The parser accepts no `charset` parameter, `utf-8`, and `utf8`, in any case and with or without quotes.
+- Any other charset or a byte run that is not valid UTF-8 gets 400 `VALIDATION_ERROR`. Svix gets no write for it.
+- An empty body with a JSON content type reads as no body. A token `POST` or an endpoint `DELETE` with that header works. A route that needs a body still gets 400 with its field details.
+
 ## Errors
 
 Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" } }`. `details` lists `field` and `message` pairs.
@@ -81,10 +87,11 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | Status | Code | When |
 |--------|------|------|
 | 400 | `VALIDATION_ERROR` | The request breaks the contract. `details` names each field |
+| 400 | `VALIDATION_ERROR` | A body that is not UTF-8 JSON, raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Request bodies and Raw HTTP errors |
 | 401 | `UNAUTHORIZED` | The token is missing, malformed, unknown, or wrong |
-| 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist. A path part over 100 characters also gets 404 |
+| 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist. A path part over 100 characters also gets 404. An unknown route gets 404 before the body parser and the token check. If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
-| 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. Each Svix call makes one try with a 5 s timeout, so a hung Svix gives 502 in about 5 s (ADR-0038, REQ-1402) |
+| 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. `svixStatus` holds an HTTP status only, so a timeout or a lost connection gives none. Each Svix call makes one try with a 5 s timeout, so a hung Svix gives 502 in about 5 s (ADR-0038, REQ-1402). If Svix stops answering between the two calls of a change, the undo waits 5 s as well, and the 502 takes about 10 s (ADR-0042) |
 
 Router errors come before any route or hook, so they also come before the token check (ADR-0032, REQ-1204):
 
@@ -94,40 +101,87 @@ Router errors come before any route or hook, so they also come before the token 
 - Each of these replies carries `X-Content-Type-Options: nosniff`, as every other portal reply does (ADR-0032).
 - No reply holds the raw path. The request log line names a refused path as `(router error)`.
 
+## Raw HTTP errors
+
+Node refuses some raw HTTP before Fastify routes it (ADR-0039, ADR-0043, REQ-1503). Examples are a bad request line, a bad header byte, an oversized header, and a bad chunk. A `clientErrorHandler` then writes one raw reply:
+
+- Status `400 Bad Request` with type `application/json; charset=utf-8`.
+- The envelope with code `VALIDATION_ERROR` and message `The request cannot be read.`
+- `X-Content-Type-Options: nosniff`, `Connection: close`, and a `Content-Length` that matches the body.
+
+An oversized header gets this 400, not 431, since no contract lists 431. The reply and the log never hold the request bytes. A reset socket, or one that cannot take a write, gets no reply.
+
+The server sets `requireHostHeader` to false, and an `onRequest` hook answers an HTTP/1.1 request with no `Host` with the same 400. The server serves an HTTP/1.0 request with no `Host`.
+
+## Lost create replies
+
+Svix can apply a create while its reply gets lost. The portal sends a random UUID as `uid` with each endpoint and application create, and deletes a leftover by it (ADR-0042, REQ-1506).
+
+- A 4xx reply from Svix starts no undo. Any other failure starts one.
+- After a lost connection or a 5xx, the undo tries at once, then 1 s, 5 s, and 15 s after the failure. The 502 waits for the first try, for at most 1 s.
+- After a timeout, the 502 goes out at once. The undo then makes 3 tries, at 1 s, 5 s, and 15 s.
+- The undo ends at the first delete that finds the record.
+
+An undo that ends without a delete logs one line:
+
+| Last try | Level and line | `operation` |
+|----------|----------------|-------------|
+| 404 | warn, `webhook service create unconfirmed` | `createEndpoint` or `createApplication` |
+| Any other failure | error, `webhook service undo failed`, with `svixStatus` | `deleteEndpoint` or `deleteApplication` |
+
+Both lines hold `partnerId` for an endpoint. For a new partner, they hold it once Svix has answered with the id. No reply and no line holds the `uid`.
+
 ## Write order on create
 
-An endpoint with auth headers starts disabled. The portal writes its headers, then enables it. If a step fails, the portal deletes the endpoint and returns 502.
+An endpoint with auth headers starts disabled. The portal writes its headers, then enables it. If a step fails, the portal deletes the endpoint and returns 502. A failed delete logs `webhook service undo failed` with `partnerId` (REQ-1506).
 
 ## Write order on an auth change
 
 `PUT /v1/endpoints/{endpointId}/auth` writes the endpoint metadata first, then the headers (ADR-0036, REQ-1302).
 
-- If the metadata write fails, the portal returns 502. The metadata and the headers stay as they were.
+- If Svix refuses the metadata write with a 4xx status, the portal returns 502. The metadata and the headers stay as they were.
+- If the metadata write fails in any other way, Svix may hold the new metadata. The portal writes the old metadata back and returns 502 (REQ-1506).
 - If the header write fails, the portal writes the old metadata back and returns 502. The old headers stay in place.
 
 The portal never holds the old header secrets, so it can restore only the metadata.
 
 ## Undo on a failed onboarding
 
-`POST /v1/partners` creates the Svix application, then writes its token hash to the metadata. If that write fails, the portal deletes the new application and returns 502 (ADR-0036, REQ-1302). No partner without a token hash stays in the list.
+`POST /v1/partners` creates the Svix application, then writes its token hash to the metadata. If that write fails, the portal deletes the new application and returns 502 (ADR-0036, REQ-1302). A partner without a token hash stays in the list only if that delete fails too.
 
-A failed undo logs one error line, `webhook service undo failed`, with the operation name and the Svix status code only. The reply stays 502, with the first error.
+A failed undo logs one error line, `webhook service undo failed`, with the operation name and the Svix status code. The line also holds `partnerId`. The reply stays 502, with the first error.
+
+## Stop
+
+`SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
+
+- An open request still gets its reply. The last reply on each socket carries `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
+- Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
+- After 8 s, the service closes every socket, whatever it carries.
+
+A stop also ends each open create and undo within 1 s, after the HTTP server has closed (ADR-0042, REQ-1506):
+
+- A create still in flight then has no client. It gets 500 ms to end, and then one delete by its `uid`.
+- An undo that had no try yet gets one at once. No undo gets a second try.
+- Each one that did not delete its record logs one line. The line is the warning if the last try got 404, and the failed line in any other case.
 
 ## Settings
 
 | Variable | Values | Default |
 |----------|--------|---------|
-| `SVIX_SERVER_URL` | An http or https URL | Required |
-| `SVIX_AUTH_TOKEN` | A Svix token | Required |
-| `PORTAL_OPERATOR_TOKEN` | 32 or more characters | Required |
+| `SVIX_SERVER_URL` | An http or https URL with no user part, query, or fragment. A path or a final slash is valid. The portal drops outer whitespace | Required |
+| `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~`. The portal drops outer whitespace | Required |
+| `PORTAL_OPERATOR_TOKEN` | 32 or more visible ASCII characters, `!` to `~` | Required |
 | `PORTAL_ALLOW_HTTP` | `true` or `false` | `false` |
 | `PORT` | 1 to 65535 | `3200` |
-| `HOST` | An address | `127.0.0.1` |
+| `HOST` | An IP address or a host name | `127.0.0.1` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
 A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value.
+
+Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504). A bad `SVIX_SERVER_URL` gives `SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, or fragment.` An empty `?` or `#` counts too. A bad token gives `SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.` A bad `PORTAL_OPERATOR_TOKEN` gives the same token message with its own name, after the length check.
 
 ## Spans
 

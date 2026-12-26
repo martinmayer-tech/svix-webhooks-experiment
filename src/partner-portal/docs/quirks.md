@@ -32,7 +32,7 @@ The portal accepts `bearer`, `Bearer`, and `BEARER` in the `Authorization` heade
 
 ## A Svix fault logs two fields
 
-A Svix fault logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. The line holds no Svix message, header, or body.
+A Svix fault logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. The line holds no Svix message, header, or body. The SDK reports a timeout with a legacy `code` number that is no HTTP status, so `svixStatus` takes only 100 to 599.
 
 ## Svix blocks private delivery addresses
 
@@ -76,15 +76,15 @@ An endpoint with auth headers starts disabled. The portal writes the headers, th
 
 ## An auth change writes metadata first
 
-`PUT .../auth` writes the endpoint metadata, then the headers. The portal can write the old metadata back, but it never holds the old header secrets. So a failed header write restores the old metadata, and the old headers stay in Svix. A failed metadata write leaves both as they were (ADR-0036).
+`PUT .../auth` writes the endpoint metadata, then the headers. The portal can write the old metadata back, but it never holds the old header secrets. So a failed header write restores the old metadata, and the old headers stay in Svix. A metadata write that Svix refuses with a 4xx status leaves both as they were (ADR-0036). After any other failure, Svix may hold the new metadata, so the portal writes the old metadata back (ADR-0042).
 
-If the restore also fails, the view shows the new auth type while Svix still sends the old header. The portal logs `webhook service undo failed` with the operation and the Svix status. The partner can repeat the change (0000049 R-004).
+If the restore also fails, the view shows the new auth type while Svix still sends the old header. The portal logs `webhook service undo failed` with the operation, the Svix status, and the partner id. The partner can repeat the change (0000049 R-004).
 
 ## A failed onboarding deletes the new application
 
 Onboarding creates the Svix application with a pending hash, then writes the token hash. If that write fails, the portal deletes the application and returns 502. A partner with no token hash would show in the list but could never act, and a retry would make a second one (ADR-0036).
 
-If the delete also fails, the portal logs `webhook service undo failed`. The pending partner stays listed but holds no valid token (0000049 R-005).
+If the delete also fails, the portal logs `webhook service undo failed` with the partner id. The pending partner stays listed but holds no valid token (0000049 R-005).
 
 ## An empty event type list fails
 
@@ -105,3 +105,49 @@ Each route sits in the `withTracing` callback in `src/app.ts`. That keeps `build
 ## Each Svix call makes one try
 
 `createPortalSvix` builds its `Svix` client with `requestTimeout` 5000 and `numRetries` 0 (ADR-0038). The SDK default of 2 retries gives each try its own timeout, so a hung Svix held a request for about 15 s. With one try, a hung Svix gives 502 `UPSTREAM_ERROR` in about 5 s. A 5xx reply also fails at once. The partner sees 502 and can repeat the call, where an SDK retry might have passed (0000050 R-002). A list that reads several Svix pages makes one bounded call per page. A repeated page iterator, or more than 1000 pages, fails the list with 502 `UPSTREAM_ERROR` (0000050 S-001).
+
+## A lost create reply starts an undo
+
+Svix can apply a create while its reply gets lost, so the portal never learns the id. `createOrUndo` in `src/app.ts` sends a random `uid` with each create and hands a lost one to `src/undo.ts`. Only that request ever sent the value, so the undo can't delete the record of a retry (ADR-0042).
+
+These limits remain:
+
+- Svix can apply the create after the last try, about 15 s after the failure. The leftover then stays, and only the `webhook service create unconfirmed` warning points to it (0000051 R-003). A partner can delete a leftover endpoint in the portal. The portal has no route that deletes a partner.
+- The undo lives in memory. A crash during those 15 s logs nothing and leaves the record.
+- After a timeout, a leftover can stay listed until a try finds it.
+
+## A stop undoes or logs each open create
+
+A client can leave during a create, and the HTTP server then closes while the Svix call still runs. So `createOrUndo` tells the undo runner of each create before the call, and `undos.stop()` in `onClose` finds it (0000051 S-001).
+
+The stop has 1 s. A create gets 500 ms of that to end by itself, and then one delete by its `uid`. An undo that waits for its first try gets that try at once. After a 404, the stop logs `webhook service create unconfirmed`. After any other failure, or with no answer in time, it logs `webhook service undo failed`.
+
+## A two-step change can take 10 s
+
+One Svix call fails after about 5 s. If Svix stops answering in the middle of a change, the undo call waits 5 s as well. An endpoint with auth headers or an auth change then gets its 502 after about 10 s. The 6 s bound of REQ-1402 holds only for a single failed call.
+
+## A lost reissue reply can void the old token
+
+A token reissue writes the new hash to Svix. If Svix stores it and the reply gets lost, the operator gets 502 and never sees the new token. The old token gets 401 from then on. The portal has no undo here. The operator reissues the token again.
+
+## A JSON body must be UTF-8
+
+The parser reads the body as bytes and decodes it with a strict UTF-8 decoder, as `core-api` does (ADR-0043). A loose decoder would turn a Latin-1 letter into U+FFFD and send the changed text to Svix. An empty body reads as no body. The Fastify checks for `__proto__` and `constructor` keys still run.
+
+## The Svix URL must be plain
+
+The SDK adds each path to the text of `SVIX_SERVER_URL`. A query or a fragment would swallow that path, and `fetch` refuses a user part. So each stops the start (ADR-0043). The portal and the dispatcher drop outer whitespace, as `URL` does.
+
+## Raw HTTP errors get 400 in the envelope
+
+A `clientErrorHandler` in `src/app.ts` answers raw HTTP that Node refuses before routing (ADR-0039, ADR-0043). It writes a fixed 400 `VALIDATION_ERROR` reply with `nosniff` and `Connection: close`. An oversized header gets 400 too, not the Node 431. Node answers a missing `Host` before that handler runs, so the server sets `requireHostHeader` to false. An `onRequest` hook then answers an HTTP/1.1 request with no `Host` with 400. Node also answers two faults before that handler runs (0000050 S-004). A bad `Expect` header gets a bare 417 with no envelope and no `nosniff`. A `CONNECT` request gets a closed socket and no reply.
+
+## A bad chunk can follow an early 404
+
+The 404 for an unknown route goes out before the service reads the body. If that body then holds a bad chunk, Node's parser fails and a raw 400 follows on the same socket. The socket then closes. A client that pairs replies with requests needs to stop at the first one.
+
+## A stop closes idle sockets
+
+`src/stop-rule.ts` holds the stop rule (ADR-0041). Each of the six services keeps its own copy, so a change needs the same edit in all six. By default, a stop closes a keep-alive socket only if it is idle when the stop starts. It then waits for a socket that sent nothing, or one whose last reply kept it alive. The rule closes every socket once no request has been open for 250 ms. It closes every socket after 8 s, whatever it carries. A request that never ends its body holds a stop for those 8 s.
+
+`return503OnClosing` is `false`, because no contract lists 503. `HOST=localhost` can bind a second address. A stop can cut a reply in flight on that one (0000051 R-013).

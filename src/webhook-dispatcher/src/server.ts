@@ -7,6 +7,17 @@ import { createQueueApi } from './sqs-api.js';
 import { loadDispatcherSettings, type DispatcherSettings } from './settings.js';
 import { createSvixApis } from './svix-api.js';
 
+/**
+ * Names a start fault. A system fault gives its call and code, such as `listen EADDRINUSE`, because its
+ * message holds the HOST value (ADR-0043). Any other fault gives its message.
+ */
+function describeStartFault(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'syscall' in error && 'code' in error) {
+    return `${String(error.syscall)} ${String(error.code)}`;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function main(): Promise<void> {
   let settings: DispatcherSettings;
   try {
@@ -50,8 +61,8 @@ async function main(): Promise<void> {
   const shutdown = async (): Promise<void> => {
     if (shuttingDown) return;
     shuttingDown = true;
-    await consumer.stop();
-    await app.close();
+    // Both stops start at once, so a slow last batch and a slow last request never add up (ADR-0041).
+    await Promise.all([consumer.stop(), app.close()]);
     // The consumer has stopped, so every process span has ended before the flush.
     await tracing.shutdown();
     process.exit(0);
@@ -70,6 +81,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(`Dispatcher failed to start: ${(error as Error).message}`);
+  console.error(`Dispatcher failed to start: ${describeStartFault(error)}`);
   process.exit(1);
 });

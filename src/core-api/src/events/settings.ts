@@ -18,7 +18,8 @@ function required(env: Env, name: string): string {
 
 /**
  * Reads the publisher settings. With `EVENTS_PUBLISHER` unset or empty the publisher is `none`,
- * and no other variable is read. A bad value throws an error that names the variable.
+ * and no other variable is read. A bad value throws an error that names the variable
+ * and never echoes its value.
  */
 export function loadPublisherSettings(env: Env): PublisherSettings {
   const publisher = env['EVENTS_PUBLISHER'];
@@ -26,7 +27,7 @@ export function loadPublisherSettings(env: Env): PublisherSettings {
     return { publisher: 'none' };
   }
   if (publisher !== 'eventbridge') {
-    throw new Error(`EVENTS_PUBLISHER must be none or eventbridge, not "${publisher}".`);
+    throw new Error('EVENTS_PUBLISHER must be none or eventbridge.');
   }
   const busName = required(env, 'EVENT_BUS_NAME');
   const region = required(env, 'AWS_REGION');

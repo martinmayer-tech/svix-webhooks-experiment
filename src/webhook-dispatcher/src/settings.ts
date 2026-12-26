@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 export interface DispatcherSettings {
   queueUrl: string;
   region: string;
@@ -41,6 +43,49 @@ function httpUrl(name: string, value: string): string {
   return value;
 }
 
+/**
+ * Takes the Svix base URL. The SDK appends each path to this text, so a query or a fragment breaks
+ * every call, and `fetch` refuses a user part (ADR-0043). A path or a final slash stays valid.
+ * Outer space goes, since `URL` drops it as well.
+ */
+function svixUrl(name: string, raw: string): string {
+  const value = raw.trim();
+  let url: URL | undefined;
+  try {
+    url = new URL(value);
+  } catch {
+    url = undefined;
+  }
+  const usable =
+    url !== undefined &&
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
+    url.username === '' &&
+    url.password === '' &&
+    !/[?#]/.test(value);
+  if (!usable) {
+    throw new Error(`${name} must be an absolute http or https URL with no user part, query, or fragment.`);
+  }
+  return value;
+}
+
+/** Takes a token that an HTTP header can carry: visible ASCII, `!` to `~` (ADR-0043). */
+function headerToken(name: string, value: string): string {
+  if (!/^[!-~]+$/.test(value)) {
+    throw new Error(`${name} must hold visible ASCII characters only, with no space.`);
+  }
+  return value;
+}
+
+// A DNS name: dot-separated labels of letters, digits, underscores, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$/;
+
+/** Takes an IP address or a host name, as core-api does (ADR-0040). Any other form throws. */
+function hostSetting(raw: string | undefined): string {
+  if (raw === undefined) return '127.0.0.1';
+  if (isIP(raw) === 0 && !HOST_NAME.test(raw)) throw new Error('HOST must be an IP address or a host name.');
+  return raw;
+}
+
 /** Parses an optional whole-number setting. An unset value takes the default. Out-of-range input throws. */
 function wholeNumber(name: string, raw: string | undefined, min: number, max: number, fallback: number): number {
   if (raw === undefined) return fallback;
@@ -62,9 +107,10 @@ export function loadDispatcherSettings(env: NodeJS.ProcessEnv): DispatcherSettin
     region: required(env, 'AWS_REGION'),
     ...(sqsEndpoint === undefined ? {} : { sqsEndpoint: httpUrl('SQS_ENDPOINT', sqsEndpoint) }),
     waitSeconds: wholeNumber('SQS_WAIT_SECONDS', read(env, 'SQS_WAIT_SECONDS'), 0, MAX_WAIT_SECONDS, MAX_WAIT_SECONDS),
-    svixServerUrl: httpUrl('SVIX_SERVER_URL', required(env, 'SVIX_SERVER_URL')),
-    svixAuthToken: required(env, 'SVIX_AUTH_TOKEN'),
+    svixServerUrl: svixUrl('SVIX_SERVER_URL', required(env, 'SVIX_SERVER_URL')),
+    // `fetch` drops outer space from a header value, so a token file with a final line break works.
+    svixAuthToken: headerToken('SVIX_AUTH_TOKEN', required(env, 'SVIX_AUTH_TOKEN').trim()),
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3100),
-    host: read(env, 'HOST') ?? '127.0.0.1',
+    host: hostSetting(read(env, 'HOST')),
   };
 }

@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { Webhook } from 'svix';
 
 export type AuthType = 'none' | 'bearer' | 'apiKey' | 'basic';
@@ -24,6 +25,12 @@ const SIGNING_SECRET_PREFIX = 'whsec_';
 const SIGNING_KEY_MIN_BYTES = 24;
 const READ_TOKEN_MIN_LENGTH = 32;
 const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
+// A DNS name: dot-separated labels of letters, digits, underscores, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$/;
+/** A Bearer token: the auth check reads it up to the first space. */
+const TOKEN_PATTERN = /^[!-~]+$/;
+/** An API key: a header value keeps its inner spaces and tabs, and loses the outer ones. */
+const API_KEY_PATTERN = /^[!-~](?:[\t -~]*[!-~])?$/;
 
 /** An unset or empty variable counts as missing. */
 function read(env: Env, name: string): string | undefined {
@@ -45,6 +52,21 @@ function wholeNumber(name: string, raw: string | undefined, min: number, max: nu
   const value = Number(raw);
   if (!/^\d+$/.test(raw) || value < min || value > max) {
     throw new Error(`${name} must be a whole number from ${min} to ${max}.`);
+  }
+  return value;
+}
+
+/** Takes an IP address or a host name, as core-api does (ADR-0040). */
+function hostSetting(raw: string | undefined): string {
+  if (raw === undefined) return '127.0.0.1';
+  if (isIP(raw) === 0 && !HOST_NAME.test(raw)) throw new Error('HOST must be an IP address or a host name.');
+  return raw;
+}
+
+/** Refuses a Bearer token that no request can match (ADR-0043). */
+function checkedToken(name: string, value: string): string {
+  if (!TOKEN_PATTERN.test(value)) {
+    throw new Error(`${name} must hold visible ASCII characters only, with no space.`);
   }
   return value;
 }
@@ -81,6 +103,7 @@ export function loadSettings(env: Env): ReceiverSettings {
   if (readToken.length < READ_TOKEN_MIN_LENGTH) {
     throw new Error(`RECEIVER_READ_TOKEN must hold at least ${READ_TOKEN_MIN_LENGTH} characters.`);
   }
+  checkedToken('RECEIVER_READ_TOKEN', readToken);
 
   const apiKeyHeader = read(env, 'RECEIVER_API_KEY_HEADER') ?? 'X-API-Key';
   if (!HEADER_NAME_PATTERN.test(apiKeyHeader)) {
@@ -94,16 +117,21 @@ export function loadSettings(env: Env): ReceiverSettings {
     readToken,
     maxEvents: wholeNumber('RECEIVER_MAX_EVENTS', read(env, 'RECEIVER_MAX_EVENTS'), 1, 100000, 1000),
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3300),
-    host: read(env, 'HOST') ?? '127.0.0.1',
+    host: hostSetting(read(env, 'HOST')),
   };
 
   if (authType === 'bearer') {
-    settings.authToken = required(env, 'RECEIVER_AUTH_TOKEN');
+    settings.authToken = checkedToken('RECEIVER_AUTH_TOKEN', required(env, 'RECEIVER_AUTH_TOKEN'));
   } else if (authType === 'apiKey') {
     settings.apiKey = required(env, 'RECEIVER_API_KEY');
+    if (!API_KEY_PATTERN.test(settings.apiKey)) {
+      throw new Error('RECEIVER_API_KEY must hold visible ASCII characters only, with no space at either end.');
+    }
   } else if (authType === 'basic') {
     settings.basicUsername = required(env, 'RECEIVER_BASIC_USERNAME');
     settings.basicPassword = required(env, 'RECEIVER_BASIC_PASSWORD');
+    // The pair travels as base64 of UTF-8, so only a colon in the user name can never match.
+    if (settings.basicUsername.includes(':')) throw new Error('RECEIVER_BASIC_USERNAME must hold no colon.');
   }
 
   return settings;

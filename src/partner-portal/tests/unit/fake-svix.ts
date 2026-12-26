@@ -14,8 +14,32 @@ export function quietLogStream(): Writable {
 /** Text in every simulated Svix fault. Tests check it never reaches a reply or a log. */
 export const SVIX_FAULT_SENTINEL = 'SVIX_FAULT_SENTINEL';
 
+/** What the next create does. The portal gets no record back in any case. */
+export interface CreateFault {
+  /** `lost` drops the connection, `timeout` ends as the SDK time limit does, and a number is a Svix status. */
+  ends: 'lost' | 'timeout' | number;
+  /** `held` waits for `applyHeldCreates`, as a create that Svix applies after the portal gave up. */
+  applies: 'now' | 'never' | 'held';
+}
+
 /** An in-memory PortalSvix with extra read helpers for assertions. */
 export interface FakeSvix extends PortalSvix {
+  createApplication(name: string, metadata: Record<string, string>, uid?: string): Promise<PartnerApp>;
+  createEndpoint(appId: string, input: EndpointInput, uid?: string): Promise<EndpointRecord>;
+  /** Makes the next endpoint or application create fail once in the given way. */
+  failNextCreate(fault: CreateFault): void;
+  /** Applies every held create. */
+  applyHeldCreates(): void;
+  /** Makes each delete fail with this Svix status, until it is undefined again. */
+  failDeletes(status: number | undefined): void;
+  /** Holds the reply of each create, whose record is already stored, until the returned function runs. */
+  holdCreateReplies(): () => void;
+  /** Holds each delete open until the returned function runs. */
+  holdDeletes(): () => void;
+  /** Number of delete calls so far, failed ones included. */
+  deleteCount(): number;
+  /** Every `uid` a create call sent, in order. */
+  createUids(): (string | undefined)[];
   /** Headers last written to an endpoint, or undefined when the endpoint is not under the application. */
   headersOf(appId: string, endpointId: string): Record<string, string> | undefined;
   /** Metadata of an application, or undefined when the application does not exist. */
@@ -42,7 +66,10 @@ export interface FakeSvix extends PortalSvix {
   setOutage(isDown: boolean): void;
 }
 
+type EndpointInput = Parameters<PortalSvix['createEndpoint']>[1];
+
 interface StoredEndpoint {
+  uid: string | undefined;
   record: EndpointRecord;
   headers: Record<string, string>;
   secret: string;
@@ -50,6 +77,7 @@ interface StoredEndpoint {
 }
 
 interface StoredApplication {
+  uid: string | undefined;
   app: PartnerApp;
   endpoints: Map<string, StoredEndpoint>;
 }
@@ -88,6 +116,49 @@ export function createFakeSvix(): FakeSvix {
   let applicationMetadataWriteFails = false;
   let enableFails = false;
   let down = false;
+  let createFault: CreateFault | undefined;
+  let heldCreates: (() => void)[] = [];
+  let createGate: Promise<void> | undefined;
+  let deleteStatus: number | undefined;
+  let deleteGate: Promise<void> | undefined;
+  let deletes = 0;
+  const uids: (string | undefined)[] = [];
+
+  function svixError(status: number): Error {
+    return Object.assign(new Error(`${SVIX_FAULT_SENTINEL}: status ${status}`), { code: status });
+  }
+
+  /** Runs a create, or the fault planned for it. A taken `uid` gets 409, as in Svix. */
+  async function create<T>(uid: string | undefined, taken: (string | undefined)[], store: () => T): Promise<T> {
+    uids.push(uid);
+    const fault = createFault;
+    createFault = undefined;
+    if (uid !== undefined && taken.includes(uid)) throw svixError(409);
+    if (fault === undefined) {
+      const record = store();
+      await createGate;
+      return record;
+    }
+    if (fault.applies === 'now') store();
+    if (fault.applies === 'held') heldCreates.push(store);
+    await createGate;
+    if (typeof fault.ends === 'number') throw svixError(fault.ends);
+    // The SDK reports its time limit as a DOMException, whose legacy code is 23.
+    if (fault.ends === 'timeout') throw new DOMException(`${SVIX_FAULT_SENTINEL}: timed out`, 'TimeoutError');
+    throw new TypeError(`${SVIX_FAULT_SENTINEL}: fetch failed`);
+  }
+
+  /** Counts a delete, then applies the hold and the planned status. */
+  async function beforeDelete(): Promise<void> {
+    deletes += 1;
+    await deleteGate;
+    if (deleteStatus !== undefined) throw svixError(deleteStatus);
+  }
+
+  /** Svix takes the `uid` in place of the id. */
+  function keyOf(map: Map<string, { uid: string | undefined }>, idOrUid: string): string {
+    return [...map].find(([, stored]) => stored.uid === idOrUid)?.[0] ?? idOrUid;
+  }
 
   function guard(): void {
     if (down) {
@@ -116,17 +187,20 @@ export function createFakeSvix(): FakeSvix {
   }
 
   return {
-    async createApplication(name: string, metadata: Record<string, string>): Promise<PartnerApp> {
+    async createApplication(name: string, metadata: Record<string, string>, uid?: string): Promise<PartnerApp> {
       guard();
-      applicationSeq += 1;
-      const app: PartnerApp = {
-        id: `app_${applicationSeq}`,
-        name,
-        createdAt: new Date(),
-        metadata: { ...metadata },
-      };
-      applications.set(app.id, { app, endpoints: new Map() });
-      return appView(app);
+      const taken = [...applications.values()].map((stored) => stored.uid);
+      return create(uid, taken, () => {
+        applicationSeq += 1;
+        const app: PartnerApp = {
+          id: `app_${applicationSeq}`,
+          name,
+          createdAt: new Date(),
+          metadata: { ...metadata },
+        };
+        applications.set(app.id, { uid, app, endpoints: new Map() });
+        return appView(app);
+      });
     },
 
     async getApplication(appId: string): Promise<PartnerApp | undefined> {
@@ -152,38 +226,34 @@ export function createFakeSvix(): FakeSvix {
 
     async deleteApplication(appId: string): Promise<boolean> {
       guard();
-      return applications.delete(appId);
+      await beforeDelete();
+      return applications.delete(keyOf(applications, appId));
     },
 
-    async createEndpoint(
-      appId: string,
-      input: {
-        url: string;
-        description: string;
-        eventTypes: string[];
-        metadata: Record<string, string>;
-        disabled: boolean;
-      },
-    ): Promise<EndpointRecord> {
+    async createEndpoint(appId: string, input: EndpointInput, uid?: string): Promise<EndpointRecord> {
       guard();
       const stored = requireApplication(appId);
-      endpointSeq += 1;
-      // Svix ignores headers on create, so none are taken from the input here.
-      const record: EndpointRecord = {
-        id: `ep_${endpointSeq}`,
-        url: input.url,
-        description: input.description,
-        eventTypes: [...input.eventTypes],
-        metadata: { ...input.metadata },
-        createdAt: new Date(),
-      };
-      stored.endpoints.set(record.id, {
-        record,
-        headers: {},
-        disabled: input.disabled,
-        secret: `whsec_${randomBytes(24).toString('base64url')}`,
+      const taken = [...stored.endpoints.values()].map((endpoint) => endpoint.uid);
+      return create(uid, taken, () => {
+        endpointSeq += 1;
+        // Svix ignores headers on create, so none are taken from the input here.
+        const record: EndpointRecord = {
+          id: `ep_${endpointSeq}`,
+          url: input.url,
+          description: input.description,
+          eventTypes: [...input.eventTypes],
+          metadata: { ...input.metadata },
+          createdAt: new Date(),
+        };
+        stored.endpoints.set(record.id, {
+          uid,
+          record,
+          headers: {},
+          disabled: input.disabled,
+          secret: `whsec_${randomBytes(24).toString('base64url')}`,
+        });
+        return endpointView(record);
       });
-      return endpointView(record);
     },
 
     async listEndpoints(appId: string): Promise<EndpointRecord[]> {
@@ -233,7 +303,9 @@ export function createFakeSvix(): FakeSvix {
         deleteFails = false;
         throw new Error(`${SVIX_FAULT_SENTINEL}: delete refused`);
       }
-      return applications.get(appId)?.endpoints.delete(endpointId) ?? false;
+      await beforeDelete();
+      const endpoints = applications.get(appId)?.endpoints;
+      return endpoints?.delete(keyOf(endpoints, endpointId)) ?? false;
     },
 
     async getEndpointSecret(appId: string, endpointId: string): Promise<string | undefined> {
@@ -266,6 +338,45 @@ export function createFakeSvix(): FakeSvix {
 
     isDisabled(appId: string, endpointId: string): boolean | undefined {
       return findEndpoint(appId, endpointId)?.disabled;
+    },
+
+    failNextCreate(fault: CreateFault): void {
+      createFault = fault;
+    },
+
+    applyHeldCreates(): void {
+      for (const store of heldCreates) store();
+      heldCreates = [];
+    },
+
+    failDeletes(status: number | undefined): void {
+      deleteStatus = status;
+    },
+
+    holdCreateReplies(): () => void {
+      let release: () => void = () => undefined;
+      createGate = new Promise((resolve) => (release = resolve));
+      return () => {
+        createGate = undefined;
+        release();
+      };
+    },
+
+    holdDeletes(): () => void {
+      let release: () => void = () => undefined;
+      deleteGate = new Promise((resolve) => (release = resolve));
+      return () => {
+        deleteGate = undefined;
+        release();
+      };
+    },
+
+    deleteCount(): number {
+      return deletes;
+    },
+
+    createUids(): (string | undefined)[] {
+      return [...uids];
     },
 
     failNextDelete(): void {

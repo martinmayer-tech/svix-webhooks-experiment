@@ -15,8 +15,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1105 site client errors | 8 | none |
 | REQ-1404 site late replies | 5 | none. The REQ-602 to REQ-604 specs still drive the page in Chromium |
 | REQ-1405 raw HTTP errors: the site part | 11 | none |
+| REQ-1502 bounded queue and stop: the site stop | 7 | none |
+| REQ-1504 settings that can work: the site part | 5 | none |
+| REQ-1507 site fetch limit | 22 | none. The REQ-602 to REQ-604 specs still drive the page in Chromium |
 
-The total is 78 unit tests in 7 files. The unit files are these:
+The total is 112 unit tests in 11 files. The unit files are these:
 
 - `tests/unit/test-u1-scaffold.test.ts` checks the workspace dependencies and the contract routes.
 - `tests/unit/test-req-601-site-settings-and-headers.test.ts` checks the settings, the routes, the page policy, the config, and the static page.
@@ -25,6 +28,10 @@ The total is 78 unit tests in 7 files. The unit files are these:
 - `tests/unit/test-req-1105-site-client-errors.test.ts` checks that a framework 4xx error and a path with a broken percent code get 404 and no error-level line.
 - `tests/unit/test-req-1404-site-late-replies.test.ts` runs the page script with a fake DOM and a fake `fetch`, and releases each reply in turn.
 - `tests/unit/test-req-1405-raw-http-errors.test.ts` sends raw bytes over a socket to a server on port 0.
+- `tests/unit/test-req-1502-bounded-queue-and-stop.test.ts` stops the site with idle and open sockets.
+- `tests/unit/test-req-1502-stop-rule.test.ts` checks the stop rule alone, with pipelined, reset, and router-error sockets.
+- `tests/unit/test-req-1504-settings-that-can-work.test.ts` checks the `HOST` rule and the start error.
+- `tests/unit/test-req-1507-site-fetch-limit.test.ts` runs the page script with a fake clock. It covers the 10 s limit, late failures, and the config retry.
 
 The system specs start a real receiver, a real BFF, and the site, then drive the page in Chromium. They feed events with signed deliveries straight to the receiver, so they need no Svix server. The total is 14 system tests in 4 specs. The component has no integration tests.
 

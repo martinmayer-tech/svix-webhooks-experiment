@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000050-test-round-4"
-version: "0.13.0"
+feature: "0000051-test-round-5"
+version: "0.14.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -22,6 +22,9 @@ responsibilities:
   - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, REQ-1405)"
   - "Read the settings, and stop the start on a bad value, such as a signing secret body that the SDK cannot decode or a key under 24 bytes (ADR-0037, REQ-1303)"
   - "Start tracing as partner-receiver from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request, with event.id, event.type, and svix.message.id on a stored delivery, and trace_id and span_id on request log lines (ADR-0026)"
+  - "Answer 404 NOT_FOUND for an unknown route before the body parser (ADR-0043, REQ-1503)"
+  - "Refuse a HOST, token, API key, or Basic user name that no request can match, and never echo it (ADR-0043, REQ-1504)"
+  - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not log a header value, a secret, a token, or a body"
@@ -102,10 +105,13 @@ risk:
     - "0000049 R-009 the timestamp check refuses a real Svix delivery"
     - "0000050 R-007 a client error handler writes to a broken socket and throws"
     - "0000050 R-008 a raw error reply echoes part of the malformed request"
+    - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
+    - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
+    - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 158
+    unit: 228
     integration: 0
     e2e: 5
   techDebt: []
@@ -124,13 +130,17 @@ quality:
     - "A repeat delivery span carries no event attributes (docs/quirks.md)"
     - "The receiver sets span attributes through the tracing package (docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
+    - "RECEIVER_API_KEY may hold inner spaces, and the Basic password takes any character, unlike the two tokens (ADR-0043, docs/quirks.md)"
+    - "Events can arrive out of order, and an event missed in an outage arrives on a later Svix retry (ADR-0035, docs/quirks.md)"
+    - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
+    - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000050-test-round-4-2026-12-25"
+  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
-  updatedAt: "2026-12-25T09:38:00Z"
+  updatedAt: "2026-12-26T19:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
