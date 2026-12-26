@@ -10,7 +10,7 @@ const LIMIT_MS = 8000;
 
 /** Lets an open request finish on a stop, and never waits for an idle or silent socket. */
 export function addStopRule(app: FastifyInstance): void {
-  /** The replies each socket still owes, in the order of its requests. */
+  /** The replies each socket still owes, in the order of its requests. An idle socket keeps an empty set. */
   const open = new Map<Socket, Set<ServerResponse>>();
   let stopping = false;
   let quiet: NodeJS.Timeout | undefined;
@@ -19,7 +19,9 @@ export function addStopRule(app: FastifyInstance): void {
   const closeSockets = () => app.server.closeAllConnections();
   const waitForQuiet = () => {
     clearTimeout(quiet);
-    if (stopping && open.size === 0) quiet = setTimeout(closeSockets, QUIET_MS).unref();
+    if (!stopping) return;
+    const idle = [...open.values()].every((replies) => replies.size === 0);
+    if (idle) quiet = setTimeout(closeSockets, QUIET_MS).unref();
   };
 
   /** Only the last reply closes the socket. An earlier one would drop the replies behind it. */
@@ -39,7 +41,8 @@ export function addStopRule(app: FastifyInstance): void {
     if (replies === undefined) {
       replies = new Set();
       open.set(socket, replies);
-      // A pipelined reply that never reached its socket emits no `close` of its own.
+      // One listener for each socket, not for each request. A pipelined reply that never reached
+      // its socket emits no `close` of its own.
       socket.once('close', () => {
         open.delete(socket);
         waitForQuiet();
@@ -51,7 +54,6 @@ export function addStopRule(app: FastifyInstance): void {
     if (stopping) markLast(owed);
     response.once('close', () => {
       owed.delete(response);
-      if (owed.size === 0) open.delete(socket);
       waitForQuiet();
     });
   });

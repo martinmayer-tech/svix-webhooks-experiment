@@ -15,11 +15,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1204 framework error envelopes: the dispatcher part | 4 | none |
 | REQ-1402 bounded Svix calls: the dispatcher part | 4 | none |
 | REQ-1403 dispatcher robustness | 5 | none |
-| REQ-1502 bounded queue and stop: the SQS limits and the dispatcher stop | 18 | none |
+| REQ-1502 bounded queue and stop: the SQS limits and the dispatcher stop | 19 | none |
 | REQ-1503 same errors everywhere: the dispatcher part | 13 | none |
 | REQ-1504 settings that can work: the dispatcher part | 22 | none |
 
-The total is 103 unit tests in 13 files and 3 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 104 unit tests in 13 files and 3 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Commands
 

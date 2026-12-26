@@ -15,11 +15,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1105 site client errors | 8 | none |
 | REQ-1404 site late replies | 5 | none. The REQ-602 to REQ-604 specs still drive the page in Chromium |
 | REQ-1405 raw HTTP errors: the site part | 11 | none |
-| REQ-1502 bounded queue and stop: the site stop | 6 | none |
+| REQ-1502 bounded queue and stop: the site stop | 7 | none |
 | REQ-1504 settings that can work: the site part | 5 | none |
 | REQ-1507 site fetch limit | 22 | none. The REQ-602 to REQ-604 specs still drive the page in Chromium |
 
-The total is 111 unit tests in 11 files. The unit files are these:
+The total is 112 unit tests in 11 files. The unit files are these:
 
 - `tests/unit/test-u1-scaffold.test.ts` checks the workspace dependencies and the contract routes.
 - `tests/unit/test-req-601-site-settings-and-headers.test.ts` checks the settings, the routes, the page policy, the config, and the static page.

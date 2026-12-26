@@ -96,6 +96,22 @@ describe('REQ-1502: the stop rule', () => {
     expect(replies()[0]).toMatch(/connection: close/i);
   });
 
+  it('adds no listener for each request on a keep-alive socket', async () => {
+    const { app, port } = await listen();
+    let served: Socket | undefined;
+    app.server.once('connection', (socket: Socket) => (served = socket));
+    const { socket, replies } = await open(port);
+    const counts: (number | undefined)[] = [];
+    for (let sent = 1; sent <= 20; sent += 1) {
+      socket.write(FAST);
+      await expect.poll(() => replies().length).toBe(sent);
+      counts.push(served?.listenerCount('close'));
+    }
+
+    expect(counts[0]).toBeGreaterThan(0);
+    expect(counts.at(-1)).toBe(counts[0]);
+  });
+
   it('leaves a keep-alive reply alone when no stop runs', async () => {
     const { port } = await listen();
     const { socket, replies } = await open(port);

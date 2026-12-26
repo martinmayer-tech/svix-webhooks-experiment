@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "12 backlog entries across 3 themes."
+summary: "13 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -32,3 +32,4 @@ summary: "12 backlog entries across 3 themes."
 | 0000029 | Rate limit core-api | low | open | 2026-12-07 |
 | 0000043 | Harden the partner site before production | low | open | 2026-12-15 |
 | 0000046 | Harden the end-to-end suite | low | open | 2026-12-20 |
+| 0000056 | Close the round 5 open findings | low | open | 2026-12-26 |

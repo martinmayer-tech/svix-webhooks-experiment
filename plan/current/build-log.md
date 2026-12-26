@@ -179,3 +179,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-portal (2026-12-26T20:09:46Z)
 - Rework: REQ-1506 (U4-portal): S-001 a stop deletes or logs each create still in flight (2026-12-26T20:09:46Z)
 - Rework: REQ-1506 (U4-portal): the failed-undo line after a token hash write holds partnerId (2026-12-26T20:09:46Z)
+- Rework: REQ-1506 (U4-portal): the undo runner tracks each create in flight, and a stop tries one delete (S-001) (2026-12-26T20:11:41Z)
+- Rework: REQ-1502 (U1-core-api, U3-dispatcher, U4-portal, U5-receiver, U6-bff, U7-site): the stop rule adds one listener per socket, not per request (2026-12-26T20:11:41Z)

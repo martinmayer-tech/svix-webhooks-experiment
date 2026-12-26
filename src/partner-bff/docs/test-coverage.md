@@ -12,11 +12,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1204 framework error envelopes: the BFF part | 11 | none |
 | REQ-1304 BFF settings and summary | 7 | none |
 | REQ-1405 raw HTTP errors: the BFF part | 9 | none |
-| REQ-1502 bounded queue and stop: the BFF stop | 6 | none |
+| REQ-1502 bounded queue and stop: the BFF stop | 7 | none |
 | REQ-1503 same errors everywhere: the BFF part | 8 | none |
 | REQ-1504 settings that can work: the BFF part | 26 | none |
 
-The total is 154 unit tests in 11 files. The REQ-501 tests sit in `tests/unit/test-req-505-bff-views.test.ts` under their own `describe` name. The component has no integration tests and no system tests of its own.
+The total is 155 unit tests in 11 files. The REQ-501 tests sit in `tests/unit/test-req-505-bff-views.test.ts` under their own `describe` name. The component has no integration tests and no system tests of its own.
 
 ## Commands
 

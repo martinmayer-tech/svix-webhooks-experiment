@@ -155,7 +155,7 @@ A failed undo logs one error line, `webhook service undo failed`, with the opera
 
 `SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
 
-- An open request still gets its reply, with `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
+- An open request still gets its reply. The last reply on each socket carries `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
 - Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
 - After 8 s, the service closes every socket, whatever it carries.
 
@@ -169,8 +169,8 @@ A stop also ends each open create and undo within 1 s, after the HTTP server has
 
 | Variable | Values | Default |
 |----------|--------|---------|
-| `SVIX_SERVER_URL` | An http or https URL with no user part, query, fragment, or whitespace. A path or a final slash is valid | Required |
-| `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~` | Required |
+| `SVIX_SERVER_URL` | An http or https URL with no user part, query, or fragment. A path or a final slash is valid. The portal drops outer whitespace | Required |
+| `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~`. The portal drops outer whitespace | Required |
 | `PORTAL_OPERATOR_TOKEN` | 32 or more visible ASCII characters, `!` to `~` | Required |
 | `PORTAL_ALLOW_HTTP` | `true` or `false` | `false` |
 | `PORT` | 1 to 65535 | `3200` |
@@ -181,7 +181,7 @@ A stop also ends each open create and undo within 1 s, after the HTTP server has
 
 A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value.
 
-Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504). A bad `SVIX_SERVER_URL` gives `SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, fragment, or outer space.` An empty `?` or `#` counts too. A bad token gives `SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.` A bad `PORTAL_OPERATOR_TOKEN` gives the same token message with its own name, after the length check.
+Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504). A bad `SVIX_SERVER_URL` gives `SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, or fragment.` An empty `?` or `#` counts too. A bad token gives `SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.` A bad `PORTAL_OPERATOR_TOKEN` gives the same token message with its own name, after the length check.
 
 ## Spans
 

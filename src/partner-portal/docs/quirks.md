@@ -136,7 +136,7 @@ The parser reads the body as bytes and decodes it with a strict UTF-8 decoder, a
 
 ## The Svix URL must be plain
 
-The SDK adds each path to the text of `SVIX_SERVER_URL`. A query or a fragment would swallow that path, and `fetch` refuses a user part. So each stops the start (ADR-0043). The portal refuses any whitespace in the value. The dispatcher refuses outer spaces only.
+The SDK adds each path to the text of `SVIX_SERVER_URL`. A query or a fragment would swallow that path, and `fetch` refuses a user part. So each stops the start (ADR-0043). The portal and the dispatcher drop outer whitespace, as `URL` does.
 
 ## Raw HTTP errors get 400 in the envelope
 

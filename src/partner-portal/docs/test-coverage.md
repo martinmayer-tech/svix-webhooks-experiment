@@ -19,13 +19,13 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1204 framework error envelopes: the portal part | 13 | none |
 | REQ-1302 portal and Svix consistency | 37 | none |
 | REQ-1402 bounded Svix calls: the portal part | 4 | none |
-| REQ-1502 bounded queue and stop: the portal stop | 3 | none |
+| REQ-1502 bounded queue and stop: the portal stop | 8 | none |
 | REQ-1503 same errors everywhere: the portal part | 15 | none |
-| REQ-1504 settings that can work: the portal part | 33 | none |
+| REQ-1504 settings that can work: the portal part | 37 | none |
 | REQ-1505 portal request bodies | 10 | none |
-| REQ-1506 portal lost replies | 26 | none |
+| REQ-1506 portal lost replies | 36 | none |
 
-The total is 408 unit tests in 18 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 427 unit tests in 19 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Latency
 
