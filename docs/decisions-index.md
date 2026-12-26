@@ -46,6 +46,9 @@
 | [ADR-0038](adr/0038-bounded-svix-calls-with-no-sdk-retries.md) | Bounded Svix calls with no SDK retries | accepted |
 | [ADR-0039](adr/0039-raw-http-client-errors-in-each-envelope.md) | Raw HTTP client errors in each service envelope | accepted |
 | [ADR-0040](adr/0040-core-api-body-charset-and-settings-rules.md) | core-api body charset and settings rules | accepted |
+| [ADR-0041](adr/0041-bounded-sqs-calls-and-the-stop-rule.md) | Bounded SQS calls and one stop rule for every service | proposed |
+| [ADR-0042](adr/0042-portal-undo-after-a-lost-create-reply.md) | The portal clears a create whose reply it never got | proposed |
+| [ADR-0043](adr/0043-shared-input-rules-in-every-service.md) | The round 3 and 4 input rules reach every service | proposed |
 
 ## Status key
 
