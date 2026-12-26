@@ -15,8 +15,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1204 framework error envelopes: the dispatcher part | 4 | none |
 | REQ-1402 bounded Svix calls: the dispatcher part | 4 | none |
 | REQ-1403 dispatcher robustness | 5 | none |
+| REQ-1502 bounded queue and stop: the SQS limits and the dispatcher stop | 14 | none |
+| REQ-1503 same errors everywhere: the dispatcher part | 13 | none |
+| REQ-1504 settings that can work: the dispatcher part | 20 | none |
 
-The total is 50 unit tests in 9 files and 3 system tests in 1 file. The REQ-304 file builds 4 tests in a loop, one per required variable. A grep for `it(` finds 47 for that reason. The component has no integration tests.
+The total is 97 unit tests in 12 files and 3 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Commands
 

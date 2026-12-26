@@ -47,3 +47,33 @@ A custom `req` serializer writes the method, the route template, the host name, 
 ## Declare each route after the tracing plugin
 
 Each route sits in the plugin that `buildApp` registers after `tracingPlugin`. That keeps `buildApp` synchronous. A route declared outside it keeps the old logger factory, so its `incoming request` line lacks `trace_id` and `span_id`.
+
+## Each SQS call has a time limit
+
+An SQS call that never answers used to stall the poll loop with no log line. `bounded` in `src/sqs-api.ts` gives each call its own `AbortController` and races it against a timer (ADR-0041). A receive may take `SQS_WAIT_SECONDS` plus 5 s, so a quiet long poll never fails. A delete may take 5 s. The race also ends a stalled reply body and a stalled credential lookup.
+
+The SDK `requestTimeout` option isn't enough. It bounds each try, not the call, and misses a stalled body.
+
+An aborted receive can use up one of the 5 receives that SQS allows before the dead-letter queue (0000051 R-006).
+
+## A stop can wait for the last batch
+
+A stop aborts an open receive, but it keeps a batch that SQS has returned. Each delete waits 5 s if SQS doesn't answer, and the deletes run one after another. A full batch of 10 then holds the stop for up to 50 s (0000051 R-005). A `SIGKILL` before that loses no event. SQS returns each message, and Svix refuses the repeat with 409 (ADR-0014).
+
+## Events can arrive out of order
+
+The sender keeps up to 8 Svix calls in flight for each batch. Two events that `core-api` sends close together can reach a partner in either order. SQS and EventBridge keep no order either. A partner that needs order sorts by `occurredAt` (ADR-0035).
+
+## Raw HTTP errors get 400 in the envelope
+
+A `clientErrorHandler` in `src/app.ts` answers raw HTTP that Node refuses before routing (ADR-0039, ADR-0043). It writes a fixed 400 `VALIDATION_ERROR` reply with `nosniff` and `Connection: close`. An oversized header gets 400 too, not the Node 431. Node answers a missing `Host` before that handler runs, so the server sets `requireHostHeader` to false. An `onRequest` hook then answers an HTTP/1.1 request with no `Host` with 400. Node also answers two faults before that handler runs (0000050 S-004). A bad `Expect` header gets a bare 417 with no envelope and no `nosniff`. A `CONNECT` request gets a closed socket and no reply.
+
+## A bad chunk can follow an early 404
+
+The 404 for an unknown route goes out before the service reads the body. If that body then holds a bad chunk, Node's parser fails and a raw 400 follows on the same socket. The socket then closes. A client that pairs replies with requests needs to stop at the first one.
+
+## A stop closes idle sockets
+
+`src/stop-rule.ts` holds the stop rule (ADR-0041). Each of the six services keeps its own copy, so a change needs the same edit in all six. By default, Fastify waits for a client that holds a keep-alive socket or sent nothing. The rule closes every socket once no request has been open for 250 ms. It closes every socket after 8 s, whatever it carries. A request that never ends its body holds a stop for those 8 s.
+
+`return503OnClosing` is `false`, because no contract lists 503. `HOST=localhost` can bind a second address. A stop can cut a reply in flight on that one (0000051 R-013).

@@ -17,11 +17,25 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message" } }` (ADR-00
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `VALIDATION_ERROR` | A path with a broken percent code, or any other 4xx from Fastify. The message is "The request cannot be read." |
-| 404 | `NOT_FOUND` | The route does not exist, a path part is over 100 characters, or another router error. The message is "No such route." An unknown route gets 404 before the body parser runs, so `POST /health` with a bad body gets 404 (REQ-1403) |
+| 400 | `VALIDATION_ERROR` | Raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. See Raw HTTP errors. Also a path with a broken percent code, or any other 4xx from Fastify. The message is "The request cannot be read." |
+| 404 | `NOT_FOUND` | The route does not exist, a path part is over 100 characters, or another router error. The message is "No such route." An unknown route gets 404 before the body parser runs, so `POST /health` with a bad body gets 404 (REQ-1403). If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The log line `request failed` names the error class only |
 
 No reply holds the raw path. Each request log line names the route template, such as `/health`. An unmatched request logs no url (REQ-1204).
+
+## Raw HTTP errors
+
+Node refuses some raw HTTP before Fastify routes it (ADR-0039, ADR-0043, REQ-1503). Examples are a bad request line, a bad header byte, an oversized header, and a bad chunk. A `clientErrorHandler` then writes one raw reply:
+
+- Status `400 Bad Request` with type `application/json; charset=utf-8`.
+- The envelope with code `VALIDATION_ERROR` and message `The request cannot be read.`
+- `X-Content-Type-Options: nosniff`, `Connection: close`, and a `Content-Length` that matches the body.
+
+An oversized header gets this 400, not 431, since no contract lists 431. The reply and the log never hold the request bytes. A reset socket, or one that cannot take a write, gets no reply.
+
+The server sets `requireHostHeader` to false, and an `onRequest` hook answers an HTTP/1.1 request with no `Host` with the same 400. The server serves an HTTP/1.0 request with no `Host`.
+
+## Queue message checks
 
 Each queue body is an EventBridge event. The dispatcher accepts a body only when all of these hold:
 
@@ -63,7 +77,23 @@ Each message sets these fields.
 - The dispatcher logs one line per batch with the counts received, sent, skipped, failed, and invalid.
 - If event type registration fails 5 times, the start stops with exit code 1. Each Svix call in a try takes at most 5 s.
 - If a poll throws, the loop logs one error line `poll failed, retrying`, waits 1 s, and polls again. The line holds the message of an `Error`, or the text of any other thrown value, cut to 200 characters. A value that cannot become text gives `unknown error` (REQ-1403).
-- If a delete throws, the dispatcher logs `delete failed, SQS will return the message` with the same text. The rest of the batch still gets its deletes and the batch line (0000050 S-002).
+- A receive may take `SQS_WAIT_SECONDS` plus 5 s, and a delete may take 5 s. The SDK keeps its 3 tries inside that limit. A receive over it logs the `poll failed` line with `The SQS receive call ran past its time limit.` (ADR-0041, REQ-1502).
+- Delivery keeps no order. Events sent close together can reach a partner out of order, because the sender keeps several Svix calls in flight. A partner that needs order sorts by `occurredAt` (ADR-0035).
+- If a delete throws or runs over its limit, the dispatcher logs `delete failed, SQS will return the message` with the same text. The rest of the batch still gets its deletes and the batch line (0000050 S-002).
+
+## Stop
+
+`SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
+
+- An open request still gets its reply, with `Connection: close`. A request that arrives during the stop gets its normal reply too, not a 503.
+- Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
+- After 8 s, the service closes every socket, whatever it carries.
+
+The consumer and the HTTP server stop together, so their waits never add up:
+
+- A stop aborts an open receive and the 1 s wait after a failed poll. Neither logs an error.
+- A stop never aborts a batch that `receive` has returned. The batch keeps its sends and deletes.
+- With a hung SQS, each delete of that batch waits 5 s. Ten deletes can hold the stop for up to 50 s. A hung Svix adds the time of its own calls.
 
 ## Spans
 
@@ -86,12 +116,14 @@ A process span ends with error status when its event counts as failed. A router 
 | `AWS_REGION` | An AWS region | Required |
 | `SQS_ENDPOINT` | An http or https URL | Unset. Tests point it at the fake |
 | `SQS_WAIT_SECONDS` | 0 to 20 | `20` |
-| `SVIX_SERVER_URL` | An http or https URL | Required |
-| `SVIX_AUTH_TOKEN` | A Svix token | Required |
+| `SVIX_SERVER_URL` | An http or https URL with no user part, query, fragment, or outer space. A path or a final slash is valid | Required |
+| `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~` | Required |
 | `PORT` | 1 to 65535 | `3100` |
-| `HOST` | An address | `127.0.0.1` |
+| `HOST` | An IP address or a host name | `127.0.0.1` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
 
 A missing or bad value stops the start. The error names the variable and never echoes its value.
+
+Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504). A bad `SVIX_SERVER_URL` gives `SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, fragment, or outer space.` An empty `?` or `#` counts too. A bad token gives `SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.`
