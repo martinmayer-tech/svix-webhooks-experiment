@@ -24,9 +24,10 @@ Round 5 also found that `ajv-formats` accepts a `urn:uuid:` prefix (finding A1).
 
 Settings that can never work stop the start, and the error never holds the value:
 
-- `HOST` follows the `core-api` rule in all six services: an IP address or a host name. A listen fault prints only its call and code.
-- `SVIX_SERVER_URL` in the portal and the dispatcher refuses a user part, a query, a fragment, and outer spaces. The portal also refuses inner whitespace. A path stays valid.
+- `HOST` follows the `core-api` rule in all six services: an IP address or a host name. A name may hold underscores, as names in a hosts file do. A listen fault prints only its call and code.
+- `SVIX_SERVER_URL` in the portal and the dispatcher refuses a user part, a query, and a fragment. A path stays valid.
 - `RECEIVER_READ_TOKEN`, `PORTAL_OPERATOR_TOKEN`, and `SVIX_AUTH_TOKEN` hold visible ASCII only, `!` to `~`.
+- A service that sends a value drops its outer whitespace first, because `fetch` drops it too. This covers `SVIX_AUTH_TOKEN`, `SVIX_SERVER_URL`, and the `RECEIVER_READ_TOKEN` of the BFF. A token file with a final line break worked in 0.13.0 and still works (security finding S-005).
 - `RECEIVER_AUTH_TOKEN` follows the same rule. The receiver checks an auth value only when `RECEIVER_AUTH_TYPE` uses it.
 - `RECEIVER_API_KEY` holds printable ASCII and may hold inner spaces and tabs, but none at either end. A header value loses its outer spaces and keeps its inner ones.
 - `RECEIVER_BASIC_USERNAME` refuses only a colon, which ends the name. `RECEIVER_BASIC_PASSWORD` has no character check. The pair travels as base64 of UTF-8, so any other character can match.
@@ -50,7 +51,7 @@ Each service keeps its own copy, as ADR-0032 sets.
 | Strip `urn:uuid:` and accept the id | Friendlier to a client | The contract names a plain UUID, and events would carry two forms | One form keeps each comparison exact |
 | Add a `pattern` to each schema | The contract states the form | It edits 11 event schemas and the contract for one format | The format rule covers each use at once |
 | Accept Latin-1 letters in a token | Some clients can send them | Clients differ on the bytes they send | The portal already holds endpoint secrets to ASCII |
-| Trim a token at start | The start succeeds | It hides a copy fault, and an inner space still fails | A named error is clearer |
+| Trim a token that a service compares with a request | The start succeeds | It hides a copy fault, and no request matched such a value before | A named error is clearer |
 
 ## Affected Components
 

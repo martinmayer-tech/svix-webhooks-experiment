@@ -21,7 +21,8 @@ As an operator, I see one named error for a value that the service can never use
 - The dispatcher, the portal, the receiver, the BFF, and the site take the `core-api` `hostSetting` check from ADR-0040.
 - The message is `HOST must be an IP address or a host name.` An unset or empty `HOST` still means `127.0.0.1`.
 - The same five print a listen fault as its call and code, such as `getaddrinfo ENOTFOUND`, because the system message holds `HOST`.
-- The portal and the dispatcher refuse an `SVIX_SERVER_URL` with a user part, `?`, `#`, or outer spaces. A path or a final slash stays valid.
+- The portal and the dispatcher refuse an `SVIX_SERVER_URL` with a user part, `?`, or `#`. A path or a final slash stays valid.
+- The portal and the dispatcher drop outer whitespace from `SVIX_SERVER_URL` and `SVIX_AUTH_TOKEN`. The BFF does so for `RECEIVER_READ_TOKEN`. `fetch` drops it too, so such a value worked before.
 - The dispatcher `SQS_ENDPOINT` check stays as it is. The probe found no fault there.
 - `RECEIVER_READ_TOKEN`, `PORTAL_OPERATOR_TOKEN`, and `SVIX_AUTH_TOKEN` must match `^[!-~]+$`.
 - `RECEIVER_AUTH_TOKEN` follows the same pattern. The receiver checks an auth value only when `RECEIVER_AUTH_TYPE` uses it.

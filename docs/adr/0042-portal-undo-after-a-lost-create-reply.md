@@ -33,11 +33,13 @@ The agent tested Svix server v1.105.0 with SDK 2.11.2:
 - The undo deletes by that `uid`. It tries at once, then 1 s, 5 s, and 15 s after the failure, and ends at the first 204.
 - After a timeout, the undo skips the first try. It makes 3 tries, at 1 s, 5 s, and 15 s. A try that takes 5 s can push the next one back.
 - After a lost connection or a 5xx, the 502 waits for the first try, for at most 1 s. After a timeout, the 502 goes out at once, and the first try runs 1 s later.
-- If the last try fails with anything but 404, the portal logs `webhook service undo failed`. The operation is `deleteEndpoint` or `deleteApplication`. The line also holds the Svix status, and the partner id for an endpoint.
+- If the last try fails with anything but 404, the portal logs `webhook service undo failed`. The operation is `deleteEndpoint` or `deleteApplication`. The line also holds the Svix status, and the partner id once one exists.
 - `svixStatus` holds an HTTP status only. A timeout or a lost connection gives none.
-- If the last try gets 404, Svix holds no such record at that point. The portal logs one warning, `webhook service create unconfirmed`. The operation is `createEndpoint` or `createApplication`, and the line holds the partner id for an endpoint.
-- A stop ends each open undo and waits at most 1 s for a try in flight. An undo whose last try got 404 logs the unconfirmed warning. An undo whose last try failed, never ran, or is still in flight logs the failed line.
-- Each other undo in the portal uses `undoQuietly`, so an endpoint undo now logs its failure (finding B9). The failed line for a header write and for an auth change holds the partner id.
+- If the last try gets 404, Svix holds no such record at that point. The portal logs one warning, `webhook service create unconfirmed`. The operation is `createEndpoint` or `createApplication`, and the line holds the partner id once one exists.
+- The undo runner knows each create from before the call until its last step ends. A stop then finds a create whose client has gone.
+- A stop has 1 s for all of this. A create in flight gets 500 ms to end by itself, and then one delete by its `uid`. An undo that had no try yet gets one try at once.
+- After those tries, an undo whose last try got 404 logs the unconfirmed warning. An undo whose last try failed or is still in flight logs the failed line.
+- Each other undo in the portal uses `undoQuietly`, so an endpoint undo now logs its failure (finding B9). The failed line for a header write, an auth change, and a token hash write holds the partner id.
 - An auth change whose metadata write gets no answer also restores the old metadata.
 
 ## Alternatives Considered
@@ -69,7 +71,7 @@ The agent tested Svix server v1.105.0 with SDK 2.11.2:
 
 **Risks:**
 - Svix applies the create after the last delete, about 15 s after the portal gave up. The leftover stays, and only the warning points to it. Only a proxy or a stalled host that holds the request that long can cause it.
-- The portal stops or crashes during an undo. A clean stop logs one line for each undo still open. A crash logs nothing.
+- The portal stops or crashes during a create or its undo. A clean stop deletes the record or logs one line. A crash logs nothing.
 - Svix can store the hash of a reissued token and lose the reply. The old token then gets 401, and nobody holds the new one. The operator reissues the token again.
 - Svix can apply the header write of an auth change and lose the reply. The new header then stays, because the portal never holds the old one (ADR-0036).
 

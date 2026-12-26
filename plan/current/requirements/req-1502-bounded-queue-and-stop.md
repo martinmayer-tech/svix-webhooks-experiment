@@ -25,8 +25,8 @@ As an operator, I see a hung queue call fail in the log, and every service stops
 - `Consumer.stop()` aborts an open receive and the 1 s error wait. It logs no error for an abort that the stop caused.
 - `stop()` never aborts a batch that `receive` has returned. That batch keeps its sends and deletes.
 - Each of the six services gains `src/stop-rule.ts`, and `buildApp` calls it on the Fastify instance.
-- The stop rule sets `Connection: close` on each reply once a stop starts. `return503OnClosing` is `false`.
-- It counts open requests from the server `request` event. After 250 ms with none open, it closes every socket.
+- Once a stop starts, the stop rule sets `Connection: close` on the last reply that each socket owes. `return503OnClosing` is `false`.
+- It tracks open replies per socket from the server `request` event. After 250 ms with none open, it closes every socket.
 - After 8 s, it closes every socket. No timer keeps the process alive.
 - The 2 s bound holds with no request open, no batch in hand, an empty outbox, and tracing off or its collector up.
 - Each stop test calls `app.listen` on port 0 and then `app.close`. The path is `src/{component}/tests/unit/test-req-1502-bounded-queue-and-stop.test.ts`.

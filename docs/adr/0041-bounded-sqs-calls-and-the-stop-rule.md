@@ -44,7 +44,8 @@ The dispatcher bounds each SQS call:
 Every service follows one stop rule in its own `src/stop-rule.ts`:
 
 - `forceCloseConnections` keeps its default, and `return503OnClosing` is `false`. No contract lists 503.
-- Once a stop starts, each reply carries `Connection: close`.
+- Once a stop starts, the last reply that each socket owes carries `Connection: close`. An earlier pipelined reply does not, because it would drop the replies behind it (security finding S-003).
+- The rule tracks open replies per socket. A socket that closes takes its replies off the list, even if Node never sent them (S-002).
 - When no request has been open for 250 ms, the service closes every remaining socket.
 - After 8 s, the service closes every socket, whatever it carries. A trace flush of 2 s then still fits before a `SIGKILL` at 10 s, unless the service has other work to end.
 
