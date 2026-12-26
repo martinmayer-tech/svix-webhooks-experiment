@@ -14,6 +14,17 @@ summary: "One row per shipped feature, so each feature is measured against the o
 | 0000019-core-api-catalogue-and-orders | #4 | 41 | 35 | 2.25 (order) | 32 | 6 | 1 | 0 | 0 | 1 | not recorded |
 | 0000020-eventbridge-api-events | #5 | 54 | 38 | 2.50 (order, publisher on) | 42 | 10 | 3 | 1 | 1 | 1 | 11 |
 | 0000021-svix-webhook-dispatch | #6 | 87 | 41 | 2.51 (order, publisher on) | 19 | 7 | 1 | 3 | 0 | 0 | 11 |
+| 0000022-partner-portal | #7 | 258 | 47 | not recorded | 16 | 8 | 2 | 3 | 0 | 3 | 13 |
+| 0000023-partner-receiver-bff-site | #8 | 441 | 52 | not recorded | 18 | 11 | 0 | 1 | 0 | 2 | 13 |
+| 0000041-partner-site | #9 | 493 | 66 | not recorded | 17 | 6 | 0 | 0 | 0 | 0 | 14 |
+| 0000044-squash-merge-allow-rule | #10 | 493 | 66 | not recorded | 27 | 1 | 0 | 0 | 0 | 0 | 14 |
+| 0000024-adot-cloudwatch-tracing | #11 | 572 | 69 | not recorded | 21 | 7 | 3 | 1 | 0 | 1 | 14 |
+| 0000025-end-to-end-proof | #12 | 582 | 78 | not recorded | 20 | 7 | 1 | 1 | 0 | 0 | 13 |
+| 0000047-test-round-1 | #13 | 649 | 81 | not recorded | 27 | 12 | 2 | 3 | 0 | 0 | 11 |
+| 0000048-test-round-2 | #14 | 770 | 81 | not recorded | 17 | 13 | 1 | 3 | 0 | 1 | 11 |
+| 0000049-test-round-3 | #15 | 834 | 81 | not recorded | 21 | 12 | 1 | 1 | 0 | 0 | 12 |
+| 0000050-test-round-4 | #16 | 896 | 81 | not recorded | 27 | 14 | 1 | 2 | 0 | 0 | 13 |
+| 0000051-test-round-5 | #17 | 1233 | 81 | not recorded | 29 | 15 | 1 | 2 | 0 | 0 | 13 |
 
 ## Trend after 0000021
 
@@ -25,9 +36,21 @@ summary: "One row per shipped feature, so each feature is measured against the o
 - Agents: the P2 TDD agents ran on the cheaper tier for the first time. Their one wrong test cost one rework.
 - Open backlog: 11 entries, unchanged.
 
+## Trend after 0000051
+
+The agent added the rows from PR 7 to PR 17 in one step after the last feature. ADR-0012 asks for one row after each feature, and the agent missed that step 10 times. Each figure comes from the archives, the security reports, and the backlog index at each squash.
+
+- Tests: unit tests rose from 87 to 1,233, and system tests from 41 to 81.
+- Bugs: the five test rounds found 44 new bugs: 7, 5, 11, 9, and 12.
+- Latency: no archive after 0000021 records a create p95. Round 5 measured the `core-api` read p95 at 5.85 ms, against a 100 ms target.
+- CI: the close run took 16 to 29 s.
+- Process: no `Blocked:` stop since 0000020. Rework went over the threshold of 2 in four of the 15 features.
+- Open medium findings: the last two rounds found none. Earlier ones stay open in the backlog.
+- Open backlog: 13 entries.
+
 ## Improvement candidates
 
-The agent ranks these after roadmap row 8, or earlier when a row touches the same code. Each states the metric it should move.
+The agent ranked these after 0000021. Later runs closed 0000031, 0000032, and 0000033. The other three stay open. No separate improvement row ran, because ADR-0016 ends the loop after test round 5.
 
 | Backlog | Gap | Metric it moves |
 |---------|-----|-----------------|
