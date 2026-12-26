@@ -164,14 +164,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-26T19:54:56Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-26T20:14:14Z` |
+| Wall clock | `19` |
+| Wall clock (s) | `1158` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - RED: U4-portal (2026-12-26T20:06:51Z)
 - Rework: REQ-1502 (U1-core-api, U3-dispatcher, U4-portal, U5-receiver, U6-bff, U7-site): the stop rule now tracks open replies per socket (S-002 to S-004) (2026-12-26T20:07:11Z)
@@ -179,5 +179,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-portal (2026-12-26T20:09:46Z)
 - Rework: REQ-1506 (U4-portal): S-001 a stop deletes or logs each create still in flight (2026-12-26T20:09:46Z)
 - Rework: REQ-1506 (U4-portal): the failed-undo line after a token hash write holds partnerId (2026-12-26T20:09:46Z)
-- Rework: REQ-1506 (U4-portal): the undo runner tracks each create in flight, and a stop tries one delete (S-001) (2026-12-26T20:11:41Z)
 - Rework: REQ-1502 (U1-core-api, U3-dispatcher, U4-portal, U5-receiver, U6-bff, U7-site): the stop rule adds one listener per socket, not per request (2026-12-26T20:11:41Z)
+- Security review: low risk. No critical, high, or medium finding. P3 fixed S-001 to S-005, and backlog 0000056 holds S-006 (2026-12-26T20:14:14Z)
+- Verification: every criterion of REQ-1501 to REQ-1507 verified. See verification-report.md (2026-12-26T20:14:14Z)
+- Tests run: full suite: 1314 passed, 0 failed. 1233 unit and 81 system tests in a clean clone (2026-12-26T20:14:14Z)
+- Complete: P3 (2026-12-26T20:14:14Z)
