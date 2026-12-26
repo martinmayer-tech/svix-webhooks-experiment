@@ -25,8 +25,8 @@ const SIGNING_SECRET_PREFIX = 'whsec_';
 const SIGNING_KEY_MIN_BYTES = 24;
 const READ_TOKEN_MIN_LENGTH = 32;
 const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
-// A DNS name: dot-separated labels of letters, digits, and inner hyphens, at most 253 characters.
-const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+// A DNS name: dot-separated labels of letters, digits, underscores, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$/;
 /** A Bearer token: the auth check reads it up to the first space. */
 const TOKEN_PATTERN = /^[!-~]+$/;
 /** An API key: a header value keeps its inner spaces and tabs, and loses the outer ones. */

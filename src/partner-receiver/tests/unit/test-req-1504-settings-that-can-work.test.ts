@@ -86,14 +86,14 @@ const basicHeader = (username: string, password: string): Env => ({
 });
 
 describe('req-1504-settings-that-can-work: AC-1 HOST', () => {
-  it.each(['user:pw-marker@127.0.0.1', 'http://pw-marker', 'pw-marker host', '127.0.0.1:3300', '-pw-marker', 'pw_marker'])(
+  it.each(['user:pw-marker@127.0.0.1', 'http://pw-marker', 'pw-marker host', '127.0.0.1:3300', '-pw-marker', 'pw-marker-'])(
     'refuses %s with the fixed message',
     (host) => {
       expect(loadMessage({ HOST: host })).toBe(HOST_MESSAGE);
     },
   );
 
-  it.each(['127.0.0.1', '0.0.0.0', '::1', '::', 'localhost', 'receiver-1.internal.example'])('accepts %s', (host) => {
+  it.each(['127.0.0.1', '0.0.0.0', '::1', '::', 'localhost', 'my_host', 'receiver-1.internal.example'])('accepts %s', (host) => {
     expect(loadSettings(envWith({ HOST: host })).host).toBe(host);
   });
 
