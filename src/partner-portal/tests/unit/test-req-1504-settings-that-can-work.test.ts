@@ -10,7 +10,7 @@ import { loadPortalSettings } from '../../src/settings.js';
 const PORTAL_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TSX_BIN = fileURLToPath(new URL('../../../../node_modules/.bin/tsx', import.meta.url));
 const HOST_MESSAGE = 'HOST must be an IP address or a host name.';
-const URL_MESSAGE = 'SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, fragment, or outer space.';
+const URL_MESSAGE = 'SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, or fragment.';
 const START_TIMEOUT_MS = 30_000;
 
 function env(extra: Record<string, string> = {}): Record<string, string> {
@@ -61,7 +61,7 @@ describe('req-1504-settings-that-can-work: HOST', () => {
   );
 
   it('AC-1: keeps an IP address, a host name, and the loopback default', () => {
-    for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'portal', 'portal.example.test']) {
+    for (const host of ['0.0.0.0', '::', '::1', 'localhost', 'my_host', 'portal', 'portal.example.test']) {
       expect(loadPortalSettings(env({ HOST: host })).host).toBe(host);
     }
     expect(loadPortalSettings(env()).host).toBe('127.0.0.1');
@@ -114,8 +114,6 @@ describe('req-1504-settings-that-can-work: SVIX_SERVER_URL', () => {
     ['an empty query', 'http://url-marker.test:8071/?'],
     ['a fragment', 'http://127.0.0.1:8071/#url-marker'],
     ['an empty fragment', 'http://url-marker.test/#'],
-    ['a leading space', ' http://url-marker.test'],
-    ['a trailing line break', 'http://url-marker.test\n'],
   ])('AC-2: refuses %s and holds no part of the value', (_label, url) => {
     const message = messageOf({ SVIX_SERVER_URL: url });
     expect(message).toBe(URL_MESSAGE);
@@ -130,16 +128,35 @@ describe('req-1504-settings-that-can-work: SVIX_SERVER_URL', () => {
   );
 });
 
+describe('req-1504-settings-that-can-work: outer space (S-005)', () => {
+  it.each([' ', '\n', '\r\n', '\t'])('AC-2 and AC-3: drops %j around the Svix URL and token', (space) => {
+    const url = 'http://127.0.0.1:8071';
+    const settings = loadPortalSettings(env({ SVIX_SERVER_URL: `${space}${url}${space}`, SVIX_AUTH_TOKEN: `token${space}` }));
+    expect(settings.svixServerUrl).toBe(url);
+    expect(settings.svixAuthToken).toBe('token');
+  });
+
+  it('AC-3: a token of spaces only stops the start', () => {
+    expect(messageOf({ SVIX_AUTH_TOKEN: ' \n' })).toBe('SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.');
+  });
+});
+
 describe('req-1504-settings-that-can-work: tokens', () => {
   const cases = ['PORTAL_OPERATOR_TOKEN', 'SVIX_AUTH_TOKEN'].flatMap((name) => [
     [name, 'an inner space', `token-marker ${'x'.repeat(32)}`],
-    [name, 'a line break', `token-marker${'x'.repeat(32)}\n`],
+    [name, 'an inner line break', `token-marker\n${'x'.repeat(32)}`],
     [name, 'a letter outside ASCII', `token-marker${'\u00e9'.repeat(32)}`],
     [name, 'a delete character', `token-marker${'x'.repeat(32)}\u007f`],
   ]);
 
   it.each(cases)('AC-3: %s refuses %s and holds no part of the value', (name, _label, value) => {
     expect(messageOf({ [name as string]: value as string })).toBe(`${name} must hold visible ASCII characters only, with no space.`);
+  });
+
+  it('AC-3: PORTAL_OPERATOR_TOKEN refuses a final line break, since no request can match it', () => {
+    expect(messageOf({ PORTAL_OPERATOR_TOKEN: `token-marker${'x'.repeat(32)}\n` })).toBe(
+      'PORTAL_OPERATOR_TOKEN must hold visible ASCII characters only, with no space.',
+    );
   });
 
   it('AC-3: the missing and length checks still run first', () => {

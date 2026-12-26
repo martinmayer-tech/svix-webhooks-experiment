@@ -31,9 +31,10 @@ function required(env: Env, name: string): string {
 /**
  * Checks a base URL that the Svix client adds its paths to. A user part makes each call fail, and a
  * query or a fragment swallows the path, so each stops the start (ADR-0043). An empty `?` or `#`
- * counts too. A path or a final slash stays valid.
+ * counts too. A path or a final slash stays valid. Outer space goes, since `URL` drops it as well.
  */
-function baseHttpUrl(name: string, value: string): string {
+function baseHttpUrl(name: string, raw: string): string {
+  const value = raw.trim();
   let parsed: URL | undefined;
   try {
     parsed = new URL(value);
@@ -41,9 +42,9 @@ function baseHttpUrl(name: string, value: string): string {
     parsed = undefined;
   }
   const httpScheme = parsed?.protocol === 'http:' || parsed?.protocol === 'https:';
-  const plain = parsed?.username === '' && parsed.password === '' && !/[\s?#]/.test(value);
+  const plain = parsed?.username === '' && parsed.password === '' && !/[?#]/.test(value);
   if (!httpScheme || !plain) {
-    throw new Error(`${name} must be an absolute http or https URL with no user part, query, fragment, or outer space.`);
+    throw new Error(`${name} must be an absolute http or https URL with no user part, query, or fragment.`);
   }
   return value;
 }
@@ -56,8 +57,8 @@ function headerToken(name: string, value: string): string {
   return value;
 }
 
-// A DNS name: dot-separated labels of letters, digits, and inner hyphens, at most 253 characters.
-const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+// A DNS name: dot-separated labels of letters, digits, underscores, and inner hyphens, at most 253 characters.
+const HOST_NAME = /^(?=.{1,253}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$/;
 
 /** Takes an IP address or a host name. Any other form throws, and the error never echoes the value. */
 function hostSetting(raw: string | undefined): string {
@@ -93,7 +94,8 @@ export function loadPortalSettings(env: NodeJS.ProcessEnv): PortalSettings {
   }
   return {
     svixServerUrl: baseHttpUrl('SVIX_SERVER_URL', required(env, 'SVIX_SERVER_URL')),
-    svixAuthToken: headerToken('SVIX_AUTH_TOKEN', required(env, 'SVIX_AUTH_TOKEN')),
+    // `fetch` drops outer space from a header value, so a token file with a final line break works.
+    svixAuthToken: headerToken('SVIX_AUTH_TOKEN', required(env, 'SVIX_AUTH_TOKEN').trim()),
     operatorToken: headerToken('PORTAL_OPERATOR_TOKEN', operatorToken),
     allowHttp: flag('PORTAL_ALLOW_HTTP', read(env, 'PORTAL_ALLOW_HTTP')),
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3200),
