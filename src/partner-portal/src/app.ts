@@ -18,6 +18,7 @@ import {
   type EndpointInput,
   type FieldError,
 } from './auth-options.js';
+import { addStopRule } from './stop-rule.js';
 import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
 import { digestsMatch, issuePartnerToken, parsePartnerToken, sha256Hex, tokensMatch } from './tokens.js';
 
@@ -349,7 +350,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
     logger: options.logStream === undefined ? logging : { ...logging, stream: options.logStream },
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     frameworkErrors: sendRouterError,
+    // No contract lists 503, so a request that arrives during a stop gets its own reply (ADR-0041).
+    return503OnClosing: false,
   });
+  addStopRule(app);
 
   // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
   app.addHook('onSend', async (_request, reply, payload) => {

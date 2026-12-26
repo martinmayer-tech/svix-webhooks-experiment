@@ -121,3 +121,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-1503: src/core-api/tests/unit/test-req-1503-same-errors-everywhere.test.ts (2026-12-26T19:40:36Z)
 - Tests run: REQ-1504: src/core-api/tests/unit/test-req-1504-settings-that-can-work.test.ts (2026-12-26T19:40:36Z)
 - Done: U1-core-api (code, primary, high, 2026-12-26T19:40:36Z)
+- GREEN: U4-portal (2026-12-26T19:40:45Z)
+- Tests run: REQ-1502: src/partner-portal/tests/unit/test-req-1502-bounded-queue-and-stop.test.ts (2026-12-26T19:40:45Z)
