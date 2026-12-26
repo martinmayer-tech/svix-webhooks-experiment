@@ -50,7 +50,7 @@ The north star asks the agent to test everything and explore edge cases for bugs
 
 | Data Store | Owner Component | Shared With |
 |------------|----------------|-------------|
-| None new | - | No stored data changes shape |
+| Svix applications and endpoints | `partner-portal` | New records hold a random `uid`. Nothing else changes |
 
 ### Integration Points
 
@@ -96,7 +96,7 @@ The north star asks the agent to test everything and explore edge cases for bugs
 | NFR | Target | Measurement |
 |-----|--------|-------------|
 | No regression | Every test that passed at the baseline still passes | The clean-clone suite |
-| Stop time | Each service exits within 2 s of `SIGTERM` with an idle keep-alive client | A test per service |
+| Stop time | Each service exits within 2 s of `SIGTERM` with an idle keep-alive client and no request open | A test per service |
 | Page wait | A page fetch with no reply shows the error text within 11 s | A unit test with a held fetch |
 | Latency | `core-api` read p95 stays under 100 ms, as NFR-001 sets | The existing system test |
 
@@ -107,8 +107,8 @@ The north star asks the agent to test everything and explore edge cases for bugs
 - No contract gains a field or a route.
 
 ### Assumptions
-- The portal can find a leftover by a value it sent with the create. Impact if wrong: the portal logs the failed undo and names the leftover's partner.
-- The AWS SDK takes a request time limit per client. Impact if wrong: the dispatcher wraps each call in its own abort signal.
+- The portal can delete a leftover by the `uid` it sent with the create. P1 tested it. Svix can still apply a create after the last try, and one warning then points to it (ADR-0042).
+- An abort signal bounds a whole SDK call. P1 tested it, since the client option bounds only one try (ADR-0041).
 
 ## Scenario Paths
 
@@ -118,7 +118,7 @@ The north star asks the agent to test everything and explore edge cases for bugs
 
 **Error / sad path:** A hung SQS call or a lost Svix reply leaves no stuck process and no hidden leftover.
 
-**Cross-session continuity:** Every service keeps its state in memory, as before. No stored data changes shape.
+**Cross-session continuity:** Every service keeps its state in memory, as before. Older Svix records hold no `uid` and need none.
 
 ## Acceptance Criteria
 
@@ -127,7 +127,7 @@ The north star asks the agent to test everything and explore edge cases for bugs
 - [ ] AC-3: Every service answers malformed raw HTTP in its envelope with `nosniff`, and an unknown route with 404 for any body.
 - [ ] AC-4: An unusable `HOST`, Svix URL, or token stops the start with one line that names only the variable.
 - [ ] AC-5: The portal refuses non-UTF-8 text, and accepts a request with no body and a JSON content type.
-- [ ] AC-6: After a create whose Svix reply never arrives, the portal lists no leftover, or logs the failed undo.
+- [ ] AC-6: After a create whose Svix reply never arrives, the portal deletes the leftover, or logs that it could not.
 - [ ] AC-7: The site shows the error text when a fetch gets no reply in 10 s.
 
 ## Environment
