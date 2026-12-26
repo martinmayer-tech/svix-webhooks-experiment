@@ -32,6 +32,8 @@ export interface FakeSvix extends PortalSvix {
   applyHeldCreates(): void;
   /** Makes each delete fail with this Svix status, until it is undefined again. */
   failDeletes(status: number | undefined): void;
+  /** Holds the reply of each create, whose record is already stored, until the returned function runs. */
+  holdCreateReplies(): () => void;
   /** Holds each delete open until the returned function runs. */
   holdDeletes(): () => void;
   /** Number of delete calls so far, failed ones included. */
@@ -116,6 +118,7 @@ export function createFakeSvix(): FakeSvix {
   let down = false;
   let createFault: CreateFault | undefined;
   let heldCreates: (() => void)[] = [];
+  let createGate: Promise<void> | undefined;
   let deleteStatus: number | undefined;
   let deleteGate: Promise<void> | undefined;
   let deletes = 0;
@@ -126,14 +129,19 @@ export function createFakeSvix(): FakeSvix {
   }
 
   /** Runs a create, or the fault planned for it. A taken `uid` gets 409, as in Svix. */
-  function create<T>(uid: string | undefined, taken: (string | undefined)[], store: () => T): T {
+  async function create<T>(uid: string | undefined, taken: (string | undefined)[], store: () => T): Promise<T> {
     uids.push(uid);
     const fault = createFault;
     createFault = undefined;
     if (uid !== undefined && taken.includes(uid)) throw svixError(409);
-    if (fault === undefined) return store();
+    if (fault === undefined) {
+      const record = store();
+      await createGate;
+      return record;
+    }
     if (fault.applies === 'now') store();
     if (fault.applies === 'held') heldCreates.push(store);
+    await createGate;
     if (typeof fault.ends === 'number') throw svixError(fault.ends);
     // The SDK reports its time limit as a DOMException, whose legacy code is 23.
     if (fault.ends === 'timeout') throw new DOMException(`${SVIX_FAULT_SENTINEL}: timed out`, 'TimeoutError');
@@ -343,6 +351,15 @@ export function createFakeSvix(): FakeSvix {
 
     failDeletes(status: number | undefined): void {
       deleteStatus = status;
+    },
+
+    holdCreateReplies(): () => void {
+      let release: () => void = () => undefined;
+      createGate = new Promise((resolve) => (release = resolve));
+      return () => {
+        createGate = undefined;
+        release();
+      };
     },
 
     holdDeletes(): () => void {

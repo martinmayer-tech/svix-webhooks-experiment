@@ -150,7 +150,7 @@ quality:
     - "A failed onboarding deletes the new Svix application, and a failed undo logs webhook service undo failed (ADR-0036, docs/quirks.md)"
     - "The Svix client sets requestTimeout 5000 and numRetries 0, so a hung Svix gives 502 in about 5 s (ADR-0038, docs/quirks.md)"
     - "A lost create reply starts an undo by a random uid. A leftover that Svix applies after about 15 s stays (ADR-0042, docs/quirks.md)"
-    - "A stop logs one line for each open undo and waits at most 1 s for a try in flight (ADR-0042, docs/quirks.md)"
+    - "A stop deletes the record of each open create and undo within 1 s, or logs one line for it (ADR-0042, docs/quirks.md)"
     - "A two-step change with a hung Svix gives 502 after about 10 s (ADR-0042, docs/quirks.md)"
     - "A token reissue whose reply gets lost can void the old token, so the operator reissues again (ADR-0042, docs/quirks.md)"
     - "The JSON parser decodes strict UTF-8, and an empty body reads as no body (ADR-0043, docs/quirks.md)"

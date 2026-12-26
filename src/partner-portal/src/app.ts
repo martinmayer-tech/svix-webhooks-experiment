@@ -23,7 +23,7 @@ import {
 import { addStopRule } from './stop-rule.js';
 import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
 import { digestsMatch, issuePartnerToken, parsePartnerToken, sha256Hex, tokensMatch } from './tokens.js';
-import { createUndoRunner, DEFAULT_UNDO_WAITS_MS, undoQuietly, type UndoRunner } from './undo.js';
+import { createUndoRunner, DEFAULT_UNDO_WAITS_MS, undoQuietly, type CreateTarget, type UndoRunner } from './undo.js';
 
 export interface AppOptions {
   svix: PortalSvix;
@@ -169,24 +169,38 @@ interface UndoContext {
   log: FastifyBaseLogger;
 }
 
+interface CreateSteps<T> {
+  createOperation: string;
+  deleteOperation: string;
+  /** Absent for an application, which is a partner itself. */
+  partnerId?: string;
+  create: (uid: string) => Promise<T>;
+  /** The calls that complete the new record. They undo it themselves if one fails. */
+  finish: (record: T) => Promise<void>;
+  remove: (uid: string) => Promise<boolean>;
+}
+
 /**
- * Runs a create. If it ends with no answer, Svix may hold a record whose id the portal never got, so
- * the undo deletes it by `uid`. Only this request ever sent that random value, so the undo can match
- * no record of another request, a retry included (ADR-0042). The first error still reaches the caller.
+ * Runs a create and the calls that complete it. If the create ends with no answer, Svix may hold a
+ * record whose id the portal never got, so the undo deletes it by `uid`. Only this request ever sent
+ * that random value, so the undo can match no record of another request, a retry included (ADR-0042).
+ * The runner knows the create from before the call until the end, so a stop in between undoes it too.
  */
-async function createOrUndo<T>(
-  { undos, log }: UndoContext,
-  operations: { createOperation: string; deleteOperation: string; partnerId?: string },
-  create: (uid: string) => Promise<T>,
-  remove: (uid: string) => Promise<boolean>,
-): Promise<T> {
+async function createOrUndo<T extends { id: string }>({ undos, log }: UndoContext, steps: CreateSteps<T>): Promise<T> {
   const uid = randomUUID();
+  const { createOperation, deleteOperation, partnerId } = steps;
+  const target: CreateTarget = { log, createOperation, deleteOperation, partnerId, remove: () => steps.remove(uid) };
+  const tracked = undos.track(target);
   try {
-    return await create(uid);
-  } catch (error) {
-    const lost = error instanceof UpstreamError && !error.refused;
-    if (lost) await undos.start({ log, ...operations, timedOut: error.timedOut, remove: () => remove(uid) });
-    throw error;
+    const record = await steps.create(uid).catch(async (error: unknown) => {
+      if (error instanceof UpstreamError && !error.refused) await tracked.lost(error.timedOut);
+      throw error;
+    });
+    target.partnerId ??= record.id;
+    await steps.finish(record);
+    return record;
+  } finally {
+    tracked.done();
   }
 }
 
@@ -288,27 +302,29 @@ async function registerEndpoint(
   const { url, description, eventTypes, auth } = input;
   const headers = authHeaders(auth);
   const needsHeaders = Object.keys(headers).length > 0;
-  const endpoint = await createOrUndo(
-    undo,
-    { createOperation: 'createEndpoint', deleteOperation: 'deleteEndpoint', partnerId },
-    (uid) =>
+  return createOrUndo(undo, {
+    createOperation: 'createEndpoint',
+    deleteOperation: 'deleteEndpoint',
+    partnerId,
+    create: (uid) =>
       svix.createEndpoint(
         partnerId,
         { url, description, eventTypes, metadata: authMetadata(auth), disabled: needsHeaders },
         uid,
       ),
-    (uid) => svix.deleteEndpoint(partnerId, uid),
-  );
-  if (!needsHeaders) return endpoint;
-  try {
-    // Svix ignores headers on create, so they are written with a separate call.
-    await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
-    await svix.setEndpointDisabled(partnerId, endpoint.id, false);
-  } catch (error) {
-    await undoQuietly(undo.log, () => svix.deleteEndpoint(partnerId, endpoint.id), partnerId);
-    throw error;
-  }
-  return endpoint;
+    finish: async (endpoint) => {
+      if (!needsHeaders) return;
+      try {
+        // Svix ignores headers on create, so they are written with a separate call.
+        await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
+        await svix.setEndpointDisabled(partnerId, endpoint.id, false);
+      } catch (error) {
+        await undoQuietly(undo.log, () => svix.deleteEndpoint(partnerId, endpoint.id), partnerId);
+        throw error;
+      }
+    },
+    remove: (uid) => svix.deleteEndpoint(partnerId, uid),
+  });
 }
 
 function endpointTarget(request: FastifyRequest<{ Params: EndpointParams }>) {
@@ -492,7 +508,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
   addStopRule(app);
   const undos = createUndoRunner(options.undoWaitsMs ?? DEFAULT_UNDO_WAITS_MS);
-  // onClose runs after the last reply, so no request starts an undo past this point.
+  // onClose runs after the last reply. A create can still be open then, if its client has gone.
   app.addHook('onClose', () => undos.stop());
 
   // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
@@ -555,28 +571,32 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
     app.post('/v1/partners', operatorOnly, async (request, reply) => {
       const name = partnerName(request.body);
+      let token = '';
       const created = await createOrUndo(
         { undos, log: request.log },
-        { createOperation: 'createApplication', deleteOperation: 'deleteApplication' },
-        (uid) => svix.createApplication(name, { kind: PARTNER_KIND, tokenSha256: PENDING_HASH }, uid),
-        (uid) => svix.deleteApplication(uid),
+        {
+          createOperation: 'createApplication',
+          deleteOperation: 'deleteApplication',
+          create: (uid) => svix.createApplication(name, { kind: PARTNER_KIND, tokenSha256: PENDING_HASH }, uid),
+          finish: async ({ id }) => {
+            const issued = issuePartnerToken(id);
+            try {
+              await svix.setApplicationMetadata(id, { kind: PARTNER_KIND, tokenSha256: issued.sha256 });
+            } catch (error) {
+              // A partner without its token hash would be listed yet unusable, and a retry would make a second one.
+              await undoQuietly(request.log, () => svix.deleteApplication(id), id);
+              throw error;
+            }
+            token = issued.token;
+          },
+          remove: (uid) => svix.deleteApplication(uid),
+        },
       );
-      const issued = issuePartnerToken(created.id);
-      try {
-        await svix.setApplicationMetadata(created.id, {
-          kind: PARTNER_KIND,
-          tokenSha256: issued.sha256,
-        });
-      } catch (error) {
-        // A partner without its token hash would be listed yet unusable, and a retry would make a second one.
-        await undoQuietly(request.log, () => svix.deleteApplication(created.id));
-        throw error;
-      }
       return reply.code(201).send({
         id: created.id,
         name: created.name,
         createdAt: created.createdAt.toISOString(),
-        token: issued.token,
+        token,
       });
     });
 

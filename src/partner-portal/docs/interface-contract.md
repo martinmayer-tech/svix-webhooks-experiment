@@ -129,7 +129,7 @@ An undo that ends without a delete logs one line:
 | 404 | warn, `webhook service create unconfirmed` | `createEndpoint` or `createApplication` |
 | Any other failure | error, `webhook service undo failed`, with `svixStatus` | `deleteEndpoint` or `deleteApplication` |
 
-Both lines hold `partnerId` for an endpoint. No reply and no line holds the `uid`.
+Both lines hold `partnerId` for an endpoint. For a new partner, they hold it once Svix has answered with the id. No reply and no line holds the `uid`.
 
 ## Write order on create
 
@@ -149,7 +149,7 @@ The portal never holds the old header secrets, so it can restore only the metada
 
 `POST /v1/partners` creates the Svix application, then writes its token hash to the metadata. If that write fails, the portal deletes the new application and returns 502 (ADR-0036, REQ-1302). A partner without a token hash stays in the list only if that delete fails too.
 
-A failed undo logs one error line, `webhook service undo failed`, with the operation name and the Svix status code. A line for an endpoint also holds `partnerId`. The reply stays 502, with the first error.
+A failed undo logs one error line, `webhook service undo failed`, with the operation name and the Svix status code. The line also holds `partnerId`. The reply stays 502, with the first error.
 
 ## Stop
 
@@ -159,7 +159,11 @@ A failed undo logs one error line, `webhook service undo failed`, with the opera
 - Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
 - After 8 s, the service closes every socket, whatever it carries.
 
-A stop also ends each open undo. It waits at most 1 s for a try in flight, and then logs one line for each undo still open. The line is the warning if the last try got 404, and the failed line in any other case.
+A stop also ends each open create and undo within 1 s, after the HTTP server has closed (ADR-0042, REQ-1506):
+
+- A create still in flight then has no client. It gets 500 ms to end, and then one delete by its `uid`.
+- An undo that had no try yet gets one at once. No undo gets a second try.
+- Each one that did not delete its record logs one line. The line is the warning if the last try got 404, and the failed line in any other case.
 
 ## Settings
 

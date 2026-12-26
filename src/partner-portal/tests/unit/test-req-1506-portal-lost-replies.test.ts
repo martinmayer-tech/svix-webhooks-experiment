@@ -2,7 +2,7 @@
 // `uid` with each create and deletes by that `uid`, so the undo can match its own request only (ADR-0042).
 
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -310,6 +310,15 @@ describe('req-1506-portal-lost-replies: a failed undo shows in the log', () => {
     expectCleanLog();
   });
 
+  it('AC-3: a failed token hash write whose delete gets 503 logs one line with the partner id', async () => {
+    svix.failDeletes(503);
+    svix.failNextApplicationMetadataWrite();
+    expectUpstream(await onboard('Beta'));
+    const left = (await svix.listApplications()).find((item) => item.name === 'Beta');
+    expect(undoLines()).toHaveLength(1);
+    expect(undoLines()[0]).toMatchObject({ operation: 'deleteApplication', svixStatus: 503, partnerId: left?.id });
+  });
+
   it('AC-3: a lost partner create logs the operation and no partner id', async () => {
     svix.failDeletes(503);
     svix.failNextCreate(LOST_AND_APPLIED);
@@ -347,14 +356,15 @@ describe('req-1506-portal-lost-replies: a stop ends each open undo', () => {
     expect(undoLines()[0]).toMatchObject({ operation: 'deleteEndpoint', svixStatus: 503 });
   });
 
-  it('logs the undo that never ran after a timeout', async () => {
+  it('tries an undo that never ran after a timeout once', async () => {
     await restart([0, 60_000]);
     svix.failNextCreate({ ends: 'timeout', applies: 'now' });
     expectUpstream(await onboard('Beta'));
-    await app.close();
     expect(svix.deleteCount()).toBe(0);
-    expect(undoLines()).toHaveLength(1);
-    expect(undoLines()[0]).toMatchObject({ operation: 'deleteApplication' });
+    await app.close();
+    expect(svix.deleteCount()).toBe(1);
+    expect(await partnerNames()).toEqual(['Acme']);
+    expect(undoLines()).toEqual([]);
   });
 
   it('logs the warning for an undo whose last try got 404', async () => {
@@ -453,5 +463,130 @@ describe('req-1506-portal-lost-replies: the Svix client sends the uid', () => {
       { method: 'DELETE', path: '/api/v1/app/uid-a', uid: undefined },
       { method: 'DELETE', path: '/api/v1/app/app_1/endpoint/uid-e', uid: undefined },
     ]);
+  });
+});
+
+describe('req-1506-portal-lost-replies: a stop knows each create that is still in flight (S-001)', () => {
+  const STOP_LIMIT_MS = 2000;
+
+  /** Registers an endpoint over a real socket, so the client can leave before the reply. */
+  async function registerRaw(auth: Record<string, string> = NONE): Promise<{ leave: () => void; reply: () => string }> {
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    const socket = connect((app.server.address() as AddressInfo).port, '127.0.0.1');
+    let text = '';
+    socket.on('data', (chunk: Buffer) => (text += chunk.toString('latin1')));
+    socket.on('error', () => undefined);
+    const body = JSON.stringify({ url: PARTNER_URL, auth });
+    socket.write(
+      `POST /v1/endpoints HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${partner.token}\r\n` +
+        `Content-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n${body}`,
+    );
+    return { leave: () => socket.destroy(), reply: () => text };
+  }
+
+  /** Lets the client leave once Svix has the create, then stops the portal. */
+  async function leaveAndStop(leave: () => void): Promise<void> {
+    await waitFor(() => svix.createUids().length === 2);
+    leave();
+    await sleep(20);
+    const started = Date.now();
+    await app.close();
+    expect(Date.now() - started).toBeLessThan(STOP_LIMIT_MS);
+  }
+
+  it('deletes a stored record whose create never got its answer', async () => {
+    const release = svix.holdCreateReplies();
+    await leaveAndStop((await registerRaw()).leave);
+    expect(svix.endpointCount(partner.id)).toBe(0);
+    expect(svix.deleteCount()).toBe(1);
+    expect([...undoLines(), ...unconfirmedLines()]).toEqual([]);
+    release();
+  });
+
+  it('logs the warning when Svix holds no record yet', async () => {
+    const release = svix.holdCreateReplies();
+    svix.failNextCreate(LOST_AND_HELD);
+    await leaveAndStop((await registerRaw()).leave);
+    expect(unconfirmedLines()).toHaveLength(1);
+    expect(unconfirmedLines()[0]).toMatchObject({ operation: 'createEndpoint', partnerId: partner.id });
+    // The create fails after the stop. Its undo already has a line, so nothing more happens.
+    release();
+    await sleep(20);
+    expect(svix.deleteCount()).toBe(1);
+    expect([...undoLines(), ...unconfirmedLines()]).toHaveLength(1);
+    expectCleanLog();
+  });
+
+  it.each([
+    ['fails', () => svix.failDeletes(503), 503],
+    ['hangs', () => void svix.holdDeletes(), undefined],
+  ])('logs the failed line when the delete %s', async (_label, breakDeletes, svixStatus) => {
+    svix.holdCreateReplies();
+    breakDeletes();
+    await leaveAndStop((await registerRaw()).leave);
+    expect(undoLines()).toHaveLength(1);
+    expect(undoLines()[0]).toMatchObject({ operation: 'deleteEndpoint', partnerId: partner.id });
+    expect(undoLines()[0]?.['svixStatus']).toBe(svixStatus);
+  });
+
+  it('deletes the record when the create loses its reply during the stop', async () => {
+    const release = svix.holdCreateReplies();
+    svix.failNextCreate({ ends: 'timeout', applies: 'now' });
+    const { leave } = await registerRaw();
+    setTimeout(release, 200);
+    await leaveAndStop(leave);
+    expect(svix.endpointCount(partner.id)).toBe(0);
+    expect(svix.deleteCount()).toBe(1);
+    expect([...undoLines(), ...unconfirmedLines()]).toEqual([]);
+  });
+
+  it('deletes an endpoint whose header write is still open', async () => {
+    svix.setEndpointHeaders = () => new Promise(() => undefined);
+    await leaveAndStop((await registerRaw(BEARER)).leave);
+    expect(svix.endpointCount(partner.id)).toBe(0);
+  });
+
+  it('names the partner of an account whose token hash write is still open', async () => {
+    svix.setApplicationMetadata = () => new Promise(() => undefined);
+    svix.failDeletes(503);
+    void onboard('Beta');
+    await leaveAndStop(() => undefined);
+    const left = (await svix.listApplications()).find((item) => item.name === 'Beta');
+    expect(undoLines()).toHaveLength(1);
+    expect(undoLines()[0]).toMatchObject({ operation: 'deleteApplication', svixStatus: 503, partnerId: left?.id });
+  });
+
+  it('keeps a record whose client waits through the stop and gets its 201', async () => {
+    const release = svix.holdCreateReplies();
+    const client = await registerRaw();
+    await waitFor(() => svix.createUids().length === 2);
+    const closing = app.close();
+    await sleep(1300);
+    release();
+    await closing;
+    await waitFor(() => client.reply() !== '');
+    expect(client.reply()).toMatch(/^HTTP\/1\.1 201 /);
+    expect(svix.endpointCount(partner.id)).toBe(1);
+    expect(svix.deleteCount()).toBe(0);
+  });
+
+  it('sends no create once the stop has ended', async () => {
+    const read = svix.getApplication.bind(svix);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let asked = false;
+    svix.getApplication = async (id) => {
+      asked = true;
+      await gate;
+      return read(id);
+    };
+    const { leave } = await registerRaw();
+    await waitFor(() => asked);
+    leave();
+    await sleep(20);
+    await app.close();
+    release();
+    await sleep(50);
+    expect(svix.createUids()).toHaveLength(1);
   });
 });

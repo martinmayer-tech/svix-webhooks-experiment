@@ -176,3 +176,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4-portal (2026-12-26T20:06:51Z)
 - Rework: REQ-1502 (U1-core-api, U3-dispatcher, U4-portal, U5-receiver, U6-bff, U7-site): the stop rule now tracks open replies per socket (S-002 to S-004) (2026-12-26T20:07:11Z)
 - Rework: REQ-1504 (U3-dispatcher, U4-portal, U5-receiver, U6-bff, U7-site): settings that worked in 0.13.0 start again (S-005) (2026-12-26T20:08:58Z)
+- GREEN: U4-portal (2026-12-26T20:09:46Z)
+- Rework: REQ-1506 (U4-portal): S-001 a stop deletes or logs each create still in flight (2026-12-26T20:09:46Z)
+- Rework: REQ-1506 (U4-portal): the failed-undo line after a token hash write holds partnerId (2026-12-26T20:09:46Z)

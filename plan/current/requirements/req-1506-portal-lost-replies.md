@@ -27,8 +27,10 @@ As a partner, I never find a leftover endpoint or account after a failed create,
 - If the last try fails with anything but 404, one `webhook service undo failed` line shows the delete operation, the Svix HTTP status, and the partner id.
 - If the last try gets 404, one `webhook service create unconfirmed` warning shows the create operation and the partner id. Svix may still apply that create later.
 - No line and no reply holds the `uid`, the token, or the URL.
-- A partner create has no partner id, so its lines hold none.
-- A stop cancels the waits and waits at most 1 s for a try in flight. Each undo still open then logs one line. It is the warning after a 404, and the failed line in any other case.
+- A partner create has no partner id until Svix answers, so the lines before that hold none. A failed undo after a failed token hash write holds the id.
+- A stop cancels the waits and takes at most 1 s for the undos. An undo that had no try yet gets one.
+- A create still in flight when the last client has gone gets 500 ms to end, and then one delete by its `uid`.
+- Each undo still open then logs one line. It is the warning after a 404, and the failed line in any other case.
 - The delete after a failed header or enable call goes through `undoQuietly` and logs its failure.
 - An auth change whose metadata write fails without a 4xx status writes the old metadata back.
 - `buildApp` takes the wait times as an option, so a test needs no real 15 s.

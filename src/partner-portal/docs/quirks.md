@@ -84,7 +84,7 @@ If the restore also fails, the view shows the new auth type while Svix still sen
 
 Onboarding creates the Svix application with a pending hash, then writes the token hash. If that write fails, the portal deletes the application and returns 502. A partner with no token hash would show in the list but could never act, and a retry would make a second one (ADR-0036).
 
-If the delete also fails, the portal logs `webhook service undo failed`. The pending partner stays listed but holds no valid token (0000049 R-005).
+If the delete also fails, the portal logs `webhook service undo failed` with the partner id. The pending partner stays listed but holds no valid token (0000049 R-005).
 
 ## An empty event type list fails
 
@@ -116,9 +116,11 @@ These limits remain:
 - The undo lives in memory. A crash during those 15 s logs nothing and leaves the record.
 - After a timeout, a leftover can stay listed until a try finds it.
 
-## A stop logs each open undo
+## A stop undoes or logs each open create
 
-A stop ends the waits of each undo and waits at most 1 s for a try in flight. An undo whose last try got 404 logs `webhook service create unconfirmed`. Any other open undo logs `webhook service undo failed`, one that never ran included.
+A client can leave during a create, and the HTTP server then closes while the Svix call still runs. So `createOrUndo` tells the undo runner of each create before the call, and `undos.stop()` in `onClose` finds it (0000051 S-001).
+
+The stop has 1 s. A create gets 500 ms of that to end by itself, and then one delete by its `uid`. An undo that waits for its first try gets that try at once. After a 404, the stop logs `webhook service create unconfirmed`. After any other failure, or with no answer in time, it logs `webhook service undo failed`.
 
 ## A two-step change can take 10 s
 
