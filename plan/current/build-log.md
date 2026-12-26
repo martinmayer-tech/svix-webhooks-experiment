@@ -90,3 +90,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U2-api-events (2026-12-26T19:37:35Z)
+- GREEN: U2-api-events (2026-12-26T19:37:51Z)
+- Tests run: REQ-1501: src/api-events/tests/unit/test-req-1501-strict-uuid-ids.test.ts, src/api-events/tests/unit/test-req-001-event-schemas.test.ts, src/core-api/tests/unit/test-req-002-event-emission.test.ts (2026-12-26T19:37:51Z)
+- Done: U2-api-events (code, primary, high, 2026-12-26T19:37:51Z)

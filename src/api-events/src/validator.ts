@@ -15,8 +15,12 @@ export function loadSchema(type: EventType): object {
   return JSON.parse(readFileSync(join(SCHEMAS_DIR, `${type}.schema.json`), 'utf8')) as object;
 }
 
+// The ajv-formats `uuid` also takes a `urn:uuid:` prefix. The stores compare plain ids (ADR-0043).
+const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
 const ajv = new Ajv2020({ strict: true, allErrors: true });
 addFormats.default(ajv);
+ajv.addFormat('uuid', UUID_PATTERN);
 
 // Each schema compiles on first use and stays in this cache.
 const validators = new Map<EventType, ValidateFunction>();
