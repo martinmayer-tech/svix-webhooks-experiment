@@ -59,12 +59,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-26T19:23:20Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-26T19:36:35Z` |
+| Wall clock | `13` |
+| Wall clock (s) | `795` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -74,3 +74,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: new Svix applications and endpoints hold a random uid, and the portal undo makes 4 tries over 15 s (ADR-0042). (2026-12-26T19:35:50Z)
 - Deviation: REQ-1504 also checks SVIX_AUTH_TOKEN and the receiver webhook token, key, password, and user name (ADR-0043). (2026-12-26T19:35:50Z)
 - Leftover case: Svix applies a create after the last undo try, about 15 s later. One warning points to it (ADR-0042). (2026-12-26T19:35:50Z)
+- Complete: P1 (2026-12-26T19:36:35Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-26T19:36:35Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
