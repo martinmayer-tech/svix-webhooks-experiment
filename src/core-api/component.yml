@@ -29,7 +29,7 @@ responsibilities:
   - "Start tracing as core-api from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and one publish span per event, and trace_id and span_id on request log lines (ADR-0026)"
   - "Accept only a plain 36-character UUID for each id in a path, a query, or a body (ADR-0043, REQ-1501)"
   - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
-  - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
+  - "Stop within 2 s with no request open and an empty outbox, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not send webhooks or call Svix"

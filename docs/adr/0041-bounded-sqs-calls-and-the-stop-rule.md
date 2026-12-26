@@ -36,7 +36,7 @@ The dispatcher bounds each SQS call:
 
 - Each call takes its own `AbortController` signal and races it, as the `core-api` outbox does. The race also bounds a stalled credential lookup.
 - A receive may take `SQS_WAIT_SECONDS` plus 5 s. A delete may take 5 s. The SDK keeps its 3 tries inside that limit.
-- A call over its limit rejects with a fixed message. The poll loop logs one line, waits 1 s, and polls again.
+- A call over its limit rejects with a fixed message. After a receive, the poll loop logs one line, waits 1 s, and polls again. After a delete, the consumer logs one line and goes on with the batch.
 - `stop()` aborts an open receive and the 1 s wait, and logs no error for either. It never aborts a send or a delete.
 - A batch that `receive` has returned runs to its end. SQS redelivers any message that an aborted receive had claimed.
 - On a stop, the dispatcher stops its consumer and its HTTP server together, so the two waits never add up.
@@ -46,7 +46,7 @@ Every service follows one stop rule in its own `src/stop-rule.ts`:
 - `forceCloseConnections` keeps its default, and `return503OnClosing` is `false`. No contract lists 503.
 - Once a stop starts, each reply carries `Connection: close`.
 - When no request has been open for 250 ms, the service closes every remaining socket.
-- After 8 s, the service closes every socket, whatever it carries. A trace flush of 2 s then still fits before a `SIGKILL` at 10 s.
+- After 8 s, the service closes every socket, whatever it carries. A trace flush of 2 s then still fits before a `SIGKILL` at 10 s, unless the service has other work to end.
 
 ## Alternatives Considered
 
@@ -74,7 +74,7 @@ Every service follows one stop rule in its own `src/stop-rule.ts`:
 
 **Positive:**
 - A hung SQS shows in the log within the limit, and polling goes on.
-- A service with no open request stops in under 2 s, whatever sockets its clients hold.
+- A service with no open request and no other work closes in under 2 s, whatever sockets its clients hold. A trace flush can add 2 s if the collector is down.
 - A reply in flight still reaches its client.
 
 **Negative:**
@@ -83,7 +83,7 @@ Every service follows one stop rule in its own `src/stop-rule.ts`:
 - An aborted receive can use up one of the 5 receives that SQS allows before the dead-letter queue.
 
 **Risks:**
-- A request that never ends its body holds the stop for 8 s.
+- A request that never ends its body holds the stop for 8 s. The outbox drain in `core-api` can then take 2 s, and an open undo in the portal 1 s. With a trace flush of 2 s, that stop can pass 10 s.
 - `HOST=localhost` can bind a second address. Fastify does not wait for a reply in flight on that second one.
 
 ## Related ADRs
