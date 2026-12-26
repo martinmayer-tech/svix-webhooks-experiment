@@ -145,14 +145,14 @@ No path move, workflow edit, diff reader, or hook change applies.
 | Output change | `src/partner-portal/tests/unit/test-req-402-partner-onboarding.test.ts` line 410 covers an outage on create. The first undo try fails at once. No edit | U4-portal |
 | Output change | `src/partner-portal/tests/unit/test-req-401-portal-settings-and-health.test.ts` lines 150 to 187 and 278 cover the settings errors and an unknown route. No edit | U4-portal |
 | Output change | `src/partner-portal/tests/unit/test-req-1204-framework-error-envelopes.test.ts` lines 70 to 135 cover router errors and log entries. The early 404 must keep them. No edit | U4-portal |
-| Output change | `src/partner-receiver/tests/unit/test-req-503-events-api.test.ts` lines 303 to 356 expect 413 on `/webhooks`. A known route keeps its limit. No edit | U5-receiver |
+| Output change | `src/partner-receiver/tests/unit/test-req-503-repeat-and-schema-checks.test.ts` lines 303 to 356 expect 413 on `/webhooks`. A known route keeps its limit. No edit | U5-receiver |
 | Output change | `src/partner-receiver/tests/unit/test-req-501-receiver-settings-and-health.test.ts` lines 197 to 290 expect the missing-value messages. Those checks run first. No edit | U5-receiver |
 | Output change | `src/partner-receiver/tests/unit/test-req-1405-raw-http-errors.test.ts` lines 40 to 180 cover the raw errors and a missing `Host`. That hook stays first. No edit | U5-receiver |
 | Output change | `src/partner-bff/tests/unit/test-req-505-bff-views.test.ts` lines 230 to 275 load `HOST` 0.0.0.0 and the URL and token errors. Each value stays valid or keeps its message. No edit | U6-bff |
 | Output change | `src/partner-bff/tests/unit/test-req-1405-raw-http-errors.test.ts` lines 60 to 160 cover the raw errors. The early 404 comes after the `Host` hook. No edit | U6-bff |
 | Output change | `src/partner-site/tests/unit/test-req-1404-site-late-replies.test.ts` line 124 runs the page with only `document`, `fetch`, and `URLSearchParams`. The page now needs `AbortController`, `setTimeout`, and `clearTimeout`. Edit | U7-site |
 | Output change | `src/partner-site/tests/unit/test-req-601-site-settings-and-headers.test.ts` lines 118, 195, and 308 to 318 load `HOST` 0.0.0.0 and ban `setTimeout(` with a text argument. The page passes a function. No edit | U7-site |
-| Output change | none found for a system spec that counts on a socket across a stop. `src/end-to-end/support.ts` line 154 kills a child 5 s after `SIGTERM`, above the 2 s bound | U3-dispatcher |
+| Output change | none found for a system spec that counts on a socket across a stop. `src/end-to-end/tests/system/support.ts` line 159 kills a child 5 s after `SIGTERM`, above the 2 s bound | U3-dispatcher |
 | New test file | `src/core-api/vitest.config.ts` includes `tests/unit/**/*.test.ts` | U1-core-api |
 | New test file | `src/api-events/vitest.config.ts` includes `tests/unit/**/*.test.ts` | U2-api-events |
 | New test file | `src/webhook-dispatcher/vitest.config.ts` includes `tests/unit/**/*.test.ts` | U3-dispatcher |
@@ -313,7 +313,7 @@ By unit:
 - U3: the raw error handler and the `Host` hook go on the root app, before the routes scope. The span still ends.
 - U4: `src/undo.ts` holds the tries, the timers, and the list of open undos. `buildApp` takes `undoWaitsMs`, with a default of `[0, 1000, 5000, 15000]` after the failure.
 - U4: `UpstreamError` needs to tell a timeout from other faults. Keep the SDK cause name on it, and never log the cause text.
-- U4: `deleteEndpoint` and `deleteApplication` return `false` for a 404 already. The undo reads `false` as not found yet, and `true` as done.
+- U4: `deleteEndpoint` and `deleteApplication` return `false` for a 404 already. The undo reads `false` as not found yet, and `true` as done. After the last `false`, it logs the `webhook service create unconfirmed` warning.
 - U4: the undo runs outside the request, so it logs through `request.log` captured at the start. It adds `partnerId` for an endpoint only.
 - U4: the `uid` never goes into a reply. A partner cannot use it, because the routes accept only `ep_` and `app_` ids.
 - U4: `registerEndpoint` takes the logger, and its delete goes through `undoQuietly`. Grep for `.catch(() =>` in the other routes.
@@ -337,7 +337,7 @@ By unit:
 |----|-----------|----------------|
 | A-001 | Svix v1.105.0 deletes an endpoint and an application by `uid` | The undo logs a failure for each lost reply, and U4 reads the id by `uid` first |
 | A-002 | An abort signal ends an SDK call with its retries and its body | The race in U3 still ends the wait |
-| A-003 | `closeAllConnections` closes a socket that has sent no request | U3 to U7 track sockets by hand, as the server `connection` event allows |
+| A-003 | `closeAllConnections` closes a socket that has sent no request, as the P1 test showed | U1, and U3 to U7 track sockets by hand, as the server `connection` event allows |
 | A-004 | No test holds a setting that the new checks refuse | The owning unit changes the test value, not the rule |
 
 ## Open Questions
