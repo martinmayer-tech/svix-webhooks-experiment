@@ -90,7 +90,7 @@ The raw reply carries no CORS header, since Node parsed no `Origin`.
 
 `SIGTERM` and `SIGINT` start a clean stop (ADR-0041, REQ-1502).
 
-- An open request still gets its reply, with `Connection: close`. A request that arrives during the stop gets its normal reply too, not a 503.
+- An open request still gets its reply, with `Connection: close`. A request that arrives on an open socket during the stop gets its normal reply too, not a 503.
 - Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
 - After 8 s, the service closes every socket, whatever it carries.
 
