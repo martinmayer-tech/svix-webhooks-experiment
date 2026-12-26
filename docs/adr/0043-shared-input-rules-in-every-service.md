@@ -1,7 +1,7 @@
 ---
 title: "ADR 0043: the round 3 and 4 input rules reach every service"
 summary: "The settings, raw HTTP error, early 404, and JSON body rules of ADR-0037, ADR-0039, and ADR-0040 now hold in each sibling service. Both Ajv validators accept only a plain 36-character UUID."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.14.0"
 ---

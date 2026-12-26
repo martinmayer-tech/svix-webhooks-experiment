@@ -1,7 +1,7 @@
 ---
 title: "ADR 0041: bounded SQS calls and one stop rule for every service"
 summary: "Each SQS call gets its own abort signal and time limit, and a stop aborts an open receive. Every service answers open requests with Connection close, then closes every socket that carries no request."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.14.0"
 ---

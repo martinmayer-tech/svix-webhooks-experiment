@@ -1,7 +1,7 @@
 ---
 title: "ADR 0042: the portal clears a create whose reply it never got"
 summary: "The portal sends a random Svix uid with each create. If the create ends with no answer, it deletes by that uid at once and again over about 15 s. Only that request's own leftover can match."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.14.0"
 ---
