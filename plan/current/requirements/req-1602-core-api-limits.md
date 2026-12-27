@@ -25,16 +25,16 @@ As an operator, I see one caller stopped at a set rate, and an address refused a
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Request limit
+- [x] AC-1: Request limit
   - Given a limit of 5
   - When one address sends 6 requests with the right key
   - Then the sixth gets 429 with `Retry-After`
   - And `/health` still answers 200
-- [ ] AC-2: Failed key limit
+- [x] AC-2: Failed key limit
   - Given 20 wrong keys from one address
   - When the address sends the right key
   - Then it gets 429, and a second address with the right key gets 200
-- [ ] AC-3: Real process
+- [x] AC-3: Real process
   - Given a started `core-api` with `AUTH_FAILURES_PER_MINUTE=3`
   - When a client sends 3 wrong keys and then the right one over HTTP
   - Then the last reply is 429

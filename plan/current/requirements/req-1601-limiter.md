@@ -27,16 +27,16 @@ As an operator, I set both limits per service, so that I can match them to real 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Counts and waits
+- [x] AC-1: Counts and waits
   - Given a limit of 3 and a test clock
   - When a caller takes 4 times, then the window ends
   - Then the fourth take gives the seconds left, rounded up
   - And the caller starts a fresh window after 60 s
-- [ ] AC-2: Bounded memory
+- [x] AC-2: Bounded memory
   - Given a store at 10,000 callers
   - When 10,000 more callers arrive
   - Then the store holds 10,000 callers
-- [ ] AC-3: Settings
+- [x] AC-3: Settings
   - Given a limit setting of `0`, `1.5`, `abc`, or `1000001`
   - When the service loads its settings
   - Then it throws a message that names the variable and not the value

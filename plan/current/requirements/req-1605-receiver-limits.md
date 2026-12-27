@@ -24,11 +24,11 @@ As an operator, I see guesses at the read token stop, and every real event still
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Failed read limit
+- [x] AC-1: Failed read limit
   - Given 20 reads with a wrong token from one address
   - When the address reads with the right token
   - Then it gets 429 with `Retry-After`, and a second address with the right token gets 200
-- [ ] AC-2: Deliveries always pass
+- [x] AC-2: Deliveries always pass
   - Given 50 deliveries with a bad signature and 20 wrong read tokens from one address
   - When the address sends 700 valid deliveries
   - Then each gets 204

@@ -23,7 +23,7 @@ As an operator, I see one browser stopped at a set rate, so that it cannot flood
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Request limit
+- [x] AC-1: Request limit
   - Given a limit of 5 and an allowed origin
   - When one address sends 6 requests
   - Then the sixth gets 429 with `Retry-After`, `nosniff`, and the CORS header
