@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info:
+  title: rate limit reply
+  version: 0.15.0
+  description: The 429 reply that core-api, partner-portal, partner-bff, and partner-receiver add to their own contracts. It adds no path.
+paths: {}
+components:
+  responses:
+    RateLimited:
+      description: The caller sent too many requests or too many wrong credentials.
+      headers:
+        Retry-After:
+          description: The seconds to wait before the next try.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              const: RATE_LIMITED
+            message:
+              type: string
