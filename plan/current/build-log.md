@@ -110,3 +110,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U6-living-docs (content, inline, none, 2026-12-27T21:15:06Z)
 - Rework: REQ-1604 (U4-bff-limits): the review found that a page script can't read Retry-After, so the 429 now exposes it (2026-12-27T21:17:58Z)
 - Self-corrections: 1. P3 fixed review finding S-001 (2026-12-27T21:17:58Z)
+- Rework: REQ-1602 (U2-core-api-limits): req-004 sends over 20 wrong keys in a minute, so the core-api test config raises the failure limit (2026-12-27T21:18:24Z)

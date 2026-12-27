@@ -38,6 +38,8 @@ export default defineConfig({
         CORE_API_KEYS: apiKey,
         // The specs send over 600 requests a minute from one address (ADR-0045).
         RATE_LIMIT_PER_MINUTE: '100000',
+        // req-004 sends a missing and a wrong key to every route. req-1602 starts its own server for the limit.
+        AUTH_FAILURES_PER_MINUTE: '1000',
         PORT: String(port),
         HOST: '127.0.0.1',
         EVENTS_PUBLISHER: 'eventbridge',
