@@ -93,11 +93,11 @@ paths:
         - $ref: '#/components/parameters/PartnerId'
       responses:
         '200':
-          description: A new token. The old token stops working.
+          description: A new token that works at once. The old token stops working, unless oldTokenRevoked is false.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PartnerWithToken'
+                $ref: '#/components/schemas/PartnerWithReissuedToken'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -368,6 +368,24 @@ components:
         token:
           type: string
           description: Shown once. The portal keeps only its SHA-256 hash.
+    PartnerWithReissuedToken:
+      type: object
+      required: [id, name, createdAt, token, oldTokenRevoked]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        token:
+          type: string
+          description: Shown once. The portal keeps only its SHA-256 hash.
+        oldTokenRevoked:
+          type: boolean
+          description: False when Svix did not confirm that the old token stopped. Reissue again to revoke it.
     PartnerList:
       type: object
       required: [data]
@@ -494,7 +512,7 @@ components:
           $ref: '#/components/schemas/AuthIn'
     Endpoint:
       type: object
-      required: [id, url, description, eventTypes, auth, createdAt]
+      required: [id, url, description, eventTypes, auth, disabled, createdAt]
       additionalProperties: false
       properties:
         id:
@@ -510,6 +528,9 @@ components:
             type: string
         auth:
           $ref: '#/components/schemas/AuthOut'
+        disabled:
+          type: boolean
+          description: True when Svix sends this endpoint no webhooks.
         createdAt:
           type: string
           format: date-time

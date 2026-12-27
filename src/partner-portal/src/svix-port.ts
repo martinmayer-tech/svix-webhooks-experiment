@@ -11,6 +11,8 @@ export interface EndpointRecord {
   description: string;
   eventTypes: string[];
   metadata: Record<string, string>;
+  /** A disabled endpoint receives no deliveries. */
+  disabled: boolean;
   createdAt: Date;
 }
 

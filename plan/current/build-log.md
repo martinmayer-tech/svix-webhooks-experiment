@@ -83,3 +83,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-public-hosts (2026-12-27T23:19:04Z)
 - Done: U1-public-hosts (code, inline, none, 2026-12-27T23:19:04Z)
 - Tests run: REQ-2101: test-req-2101-public-hosts.test.ts, test-req-2102-clean-input.test.ts, and the portal unit suite (2026-12-27T23:19:04Z)
+- RED: U2-tokens-and-views (2026-12-27T23:20:20Z)
+- GREEN: U2-tokens-and-views (2026-12-27T23:21:10Z)
+- Done: U2-tokens-and-views (code, inline, none, 2026-12-27T23:21:10Z)
+- Tests run: REQ-2103: test-req-2103 to test-req-2106, and the portal unit suite (2026-12-27T23:21:10Z)

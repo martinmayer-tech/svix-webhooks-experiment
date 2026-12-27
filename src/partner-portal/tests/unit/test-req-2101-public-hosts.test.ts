@@ -12,6 +12,11 @@ import { createFakeSvix, quietLogStream, type FakeSvix } from './fake-svix.js';
 
 vi.unmock('node:dns/promises');
 
+interface Reply {
+  token?: string;
+  error?: { details?: { field: string; message: string }[] };
+}
+
 const OPERATOR_TOKEN = 'operator-token-for-tests-0123456789abcdef';
 const REFUSAL = { field: 'url', message: 'must name a host whose DNS addresses are all public' };
 
@@ -25,7 +30,7 @@ afterEach(async () => {
   dns = undefined;
 });
 
-async function start(options: Partial<AppOptions>): Promise<{ svix: FakeSvix; register: (url: string) => Promise<{ status: number; body: any }> }> {
+async function start(options: Partial<AppOptions>): Promise<{ svix: FakeSvix; register: (url: string) => Promise<{ status: number; body: Reply }> }> {
   const svix = createFakeSvix();
   const portal = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp: false, logStream: quietLogStream(), ...options });
   app = portal;
@@ -92,7 +97,7 @@ describe('req-2101-public-hosts: AC-1 a private address refuses the name', () =>
     const portal = await start({ resolveHost: answering(...addresses) });
     const { status, body } = await portal.register('https://hooks.example.com/in');
     expect(status).toBe(400);
-    expect(body.error.details).toEqual([REFUSAL]);
+    expect(body.error?.details).toEqual([REFUSAL]);
     expect(portal.svix.createUids()).toHaveLength(1);
   });
 
@@ -118,7 +123,7 @@ describe('req-2101-public-hosts: AC-2 any doubt refuses the name with the same t
     const portal = await start({ resolveHost });
     const { status, body } = await portal.register('https://hooks.example.com/in');
     expect(status).toBe(400);
-    expect(body.error.details).toEqual([REFUSAL]);
+    expect(body.error?.details).toEqual([REFUSAL]);
   });
 
   it('reads both record types from a real DNS server', async () => {

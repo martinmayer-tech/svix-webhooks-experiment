@@ -64,6 +64,7 @@ function toEndpointRecord(endpoint: EndpointOut): EndpointRecord {
     description: endpoint.description,
     eventTypes: [...(endpoint.eventTypes ?? [])],
     metadata: { ...endpoint.metadata },
+    disabled: endpoint.disabled ?? false,
     createdAt: endpoint.createdAt,
   };
 }

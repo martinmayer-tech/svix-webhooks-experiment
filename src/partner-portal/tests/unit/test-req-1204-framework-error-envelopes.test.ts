@@ -109,7 +109,7 @@ describe('req-1204-framework-error-envelopes: the existing hooks and headers sti
     const portal = startPortal();
     const reply = await portal.app.inject({ method: 'GET', url: '/' });
     expect(reply.statusCode).toBe(200);
-    expect(reply.headers['content-security-policy']).toBe("default-src 'self'; frame-ancestors 'none'");
+    expect(reply.headers['content-security-policy']).toBe("default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     expect(reply.headers['x-content-type-options']).toBe('nosniff');
   });
 });
@@ -131,7 +131,7 @@ describe('req-1204-framework-error-envelopes: S-006 every portal reply carries n
   it('keeps the page headers on the portal page', async () => {
     const reply = await startPortal().app.inject({ method: 'GET', url: '/' });
     expect(reply.statusCode).toBe(200);
-    expect(reply.headers['content-security-policy']).toBe("default-src 'self'; frame-ancestors 'none'");
+    expect(reply.headers['content-security-policy']).toBe("default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     expect(reply.headers['x-content-type-options']).toBe('nosniff');
   });
 });

@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { createFakeSvix, quietLogStream, type FakeSvix } from './fake-svix.js';
 
+interface Reply {
+  token?: string;
+  error?: { details?: { field: string; message: string }[] };
+}
+
 const OPERATOR_TOKEN = 'operator-token-for-tests-0123456789abcdef';
 const BAD_TEXT: [string, string][] = [
   ['U+0000', 'a\u0000b'],
@@ -23,7 +28,7 @@ beforeEach(() => {
 });
 afterEach(() => app.close());
 
-async function post(url: string, token: string, payload: object): Promise<{ status: number; body: any }> {
+async function post(url: string, token: string, payload: object): Promise<{ status: number; body: Reply }> {
   const reply = await app.inject({
     method: 'POST',
     url,
@@ -41,7 +46,7 @@ describe('req-2102-clean-input: AC-1 control characters and lone surrogates get 
   it.each(BAD_TEXT)('refuses a partner name with %s', async (_label, name) => {
     const { status, body } = await post('/v1/partners', OPERATOR_TOKEN, { name });
     expect(status).toBe(400);
-    expect(body.error.details).toEqual([{ field: 'name', message: 'must not hold control characters or broken text' }]);
+    expect(body.error?.details).toEqual([{ field: 'name', message: 'must not hold control characters or broken text' }]);
     expect(svix.createUids()).toEqual([]);
   });
 
@@ -53,7 +58,7 @@ describe('req-2102-clean-input: AC-1 control characters and lone surrogates get 
       auth: { type: 'none' },
     });
     expect(status).toBe(400);
-    expect(body.error.details).toEqual([
+    expect(body.error?.details).toEqual([
       { field: 'description', message: 'must not hold control characters or broken text' },
     ]);
   });
@@ -65,7 +70,7 @@ describe('req-2102-clean-input: AC-1 control characters and lone surrogates get 
       auth: { type: 'none' },
     });
     expect(status).toBe(400);
-    expect(body.error.details[0].field).toBe('url');
+    expect(body.error?.details?.[0]?.field).toBe('url');
   });
 
   it('accepts an emoji and accented text', async () => {
@@ -83,7 +88,7 @@ describe('req-2102-clean-input: AC-2 proxy and cookie headers are reserved', () 
         auth: { type: 'apiKey', headerName, key: 'k' },
       });
       expect(status).toBe(400);
-      expect(body.error.details).toEqual([{ field: 'auth.headerName', message: 'is reserved and cannot be used' }]);
+      expect(body.error?.details).toEqual([{ field: 'auth.headerName', message: 'is reserved and cannot be used' }]);
     },
   );
 });

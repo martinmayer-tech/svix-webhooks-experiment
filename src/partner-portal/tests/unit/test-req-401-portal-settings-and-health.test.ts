@@ -270,7 +270,7 @@ describe('req-401-portal-settings-and-health: public page and contract routes', 
     it(`req-401-portal-settings-and-health: ${url} carries the CSP and nosniff headers`, async () => {
       const res = await app.inject({ method: 'GET', url });
 
-      expect(res.headers['content-security-policy']).toBe("default-src 'self'; frame-ancestors 'none'");
+      expect(res.headers['content-security-policy']).toBe("default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
       expect(res.headers['x-content-type-options']).toBe('nosniff');
     });
   }

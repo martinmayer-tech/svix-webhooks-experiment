@@ -3,6 +3,9 @@ import type { FastifyBaseLogger } from 'fastify';
 /** When each undo try runs, counted from the failed create (ADR-0042). */
 export const DEFAULT_UNDO_WAITS_MS: readonly number[] = [0, 1000, 5000, 15000];
 
+/** Each open undo holds a timer, so an outage of Svix can't fill the memory (REQ-2105). */
+export const MAX_OPEN_UNDOS = 500;
+
 /** The longest a reply waits for the first try, and the longest a stop waits for all its undos. */
 const MAX_HOLD_MS = 1000;
 /** On a stop, a create still in flight gets this long to end by itself. The rest of the 1 s is for its delete. */
@@ -157,6 +160,10 @@ export function createUndoRunner(waitsMs: readonly number[]): UndoRunner {
           // A stop has taken the target over once it left the map.
           if (!creating.has(target)) return;
           done();
+          if (open.size >= MAX_OPEN_UNDOS) {
+            target.log.warn({ operation: target.createOperation, partnerId: target.partnerId }, UNCONFIRMED_LINE);
+            return;
+          }
           await start(target, timedOut);
         },
         done,

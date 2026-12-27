@@ -32,7 +32,7 @@ import {
 import { addStopRule } from './stop-rule.js';
 import { serverOptions, type TlsSettings } from './tls.js';
 import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
-import { digestsMatch, issuePartnerToken, parsePartnerToken, sha256Hex, tokensMatch } from './tokens.js';
+import { isTokenOf, issuePartnerToken, parsePartnerToken, tokensMatch, withStagedHash } from './tokens.js';
 import { createUndoRunner, DEFAULT_UNDO_WAITS_MS, undoQuietly, type CreateTarget, type UndoRunner } from './undo.js';
 
 export interface AppOptions {
@@ -74,6 +74,7 @@ interface EndpointView {
   description: string;
   eventTypes: string[];
   auth: AuthOut;
+  disabled: boolean;
   createdAt: string;
 }
 
@@ -89,7 +90,7 @@ const REDACTED_PATHS = ['req.headers.authorization'];
 const MAX_PARAM_LENGTH = 100;
 const ROUTER_ERROR_PATH = '(router error)';
 const PAGE_HEADERS = {
-  'content-security-policy': "default-src 'self'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
 };
 
@@ -249,6 +250,7 @@ function endpointView(record: EndpointRecord): EndpointView {
     description: record.description,
     eventTypes: [...record.eventTypes],
     auth: authView(record.metadata),
+    disabled: record.disabled,
     createdAt: record.createdAt.toISOString(),
   };
 }
@@ -323,7 +325,7 @@ async function registerEndpoint(
   const { url, description, eventTypes, auth } = input;
   const headers = authHeaders(auth);
   const needsHeaders = Object.keys(headers).length > 0;
-  return createOrUndo(undo, {
+  const created = await createOrUndo(undo, {
     createOperation: 'createEndpoint',
     deleteOperation: 'deleteEndpoint',
     partnerId,
@@ -346,6 +348,34 @@ async function registerEndpoint(
     },
     remove: (uid) => svix.deleteEndpoint(partnerId, uid),
   });
+  // The create reply can say disabled, but every step has passed by now.
+  return { ...created, disabled: false };
+}
+
+/**
+ * Replaces the token of a partner in two writes, so no fault leaves the partner without one that works
+ * (ADR-0051). The first write accepts both tokens. The second drops the old one. If only the second
+ * fails, the next token works whatever Svix stored, so the operator gets it and learns that the old
+ * one may still work.
+ */
+async function reissueToken(svix: PortalSvix, log: FastifyBaseLogger, partner: PartnerApp) {
+  const { id, metadata } = partner;
+  const { token, sha256 } = issuePartnerToken(id);
+  try {
+    await svix.setApplicationMetadata(id, withStagedHash(metadata, sha256));
+  } catch (error) {
+    const unchanged = error instanceof UpstreamError && error.refused;
+    if (!unchanged) await undoQuietly(log, () => svix.setApplicationMetadata(id, metadata), id);
+    throw error;
+  }
+  try {
+    await svix.setApplicationMetadata(id, { kind: PARTNER_KIND, tokenSha256: sha256 });
+    return { token, oldTokenRevoked: true };
+  } catch (error) {
+    const svixStatus = error instanceof UpstreamError ? error.svixStatus : undefined;
+    log.error({ operation: 'setApplicationMetadata', svixStatus, partnerId: id }, 'old partner token not revoked');
+    return { token, oldTokenRevoked: false };
+  }
 }
 
 function endpointTarget(request: FastifyRequest<{ Params: EndpointParams }>) {
@@ -533,8 +563,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
   app.addHook('onClose', () => undos.stop());
 
   // Every reply carries nosniff. Fastify skips onSend for router errors, so their handler sets it too (ADR-0032).
-  app.addHook('onSend', async (_request, reply, payload) => {
+  app.addHook('onSend', async (request, reply, payload) => {
     reply.header('x-content-type-options', 'nosniff');
+    // Each /v1/ reply holds a token, a signing secret, or the data of one partner (REQ-2106).
+    if (request.routeOptions.url?.startsWith('/v1/') === true) reply.header('cache-control', 'no-store');
     return payload;
   });
   registerHostCheck(app);
@@ -587,7 +619,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     if (token === undefined || parsed === undefined) throw unauthorized();
     const partner = await svix.getApplication(parsed.partnerId);
     if (partner === undefined || !isPartner(partner)) throw unauthorized();
-    if (!digestsMatch(partner.metadata['tokenSha256'] ?? '', sha256Hex(token))) throw unauthorized();
+    if (!isTokenOf(partner.metadata, token)) throw unauthorized();
     refuseOver(reply, requestsByPartner.take(partner.id));
     request.partnerId = partner.id;
   };
@@ -652,12 +684,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
     app.post<{ Params: PartnerParams }>('/v1/partners/:partnerId/token', operatorOnly, async (request, reply) => {
       const partner = await svix.getApplication(partnerIdOf(request.params.partnerId));
       if (partner === undefined || !isPartner(partner)) throw notFound('The partner was not found.');
-      const issued = issuePartnerToken(partner.id);
-      await svix.setApplicationMetadata(partner.id, {
-        kind: PARTNER_KIND,
-        tokenSha256: issued.sha256,
-      });
-      return reply.send({ ...partnerSummary(partner), token: issued.token });
+      const { token, oldTokenRevoked } = await reissueToken(svix, request.log, partner);
+      return reply.send({ ...partnerSummary(partner), token, oldTokenRevoked });
     });
 
     // Partner routes. The partner id comes only from the verified token.
