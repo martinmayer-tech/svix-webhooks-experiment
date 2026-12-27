@@ -1,0 +1,6 @@
+openapi: 3.1.0
+info:
+  title: Dispatch delay by partner count
+  version: 0.19.0
+  description: The run changes how many Svix calls the dispatcher keeps open. It adds no path, field, or reply.
+paths: {}

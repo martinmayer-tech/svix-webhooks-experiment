@@ -38,7 +38,6 @@
 - src/webhook-dispatcher/
 - src/partner-portal/
 - src/partner-receiver/
-- src/partner-site/
 - src/tracing/
 - src/end-to-end/
 - docs/
