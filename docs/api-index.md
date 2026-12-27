@@ -58,6 +58,10 @@
 | GET | /api/v1/orders/{id} | core-api | Read an order | api-key |
 | PATCH | /api/v1/orders/{id}/status | core-api | Change an order's status | api-key |
 
+## Rate limits
+
+`core-api`, `partner-portal`, and `partner-bff` answer 429 `RATE_LIMITED` past 600 requests a minute from one caller. `core-api`, `partner-portal`, and the `partner-receiver` read routes answer it after 20 wrong credentials from one address. `GET /health` and `POST /webhooks` have no limit (ADR-0045).
+
 ## Versioning Strategy
 
 URI versioning. `core-api` uses the `/api/v1/` prefix. `partner-portal`, `partner-receiver`, and `partner-bff` use the `/v1/` prefix. `POST /webhooks` on `partner-receiver` has no prefix, because Svix calls the registered URL. `partner-site` serves a page and no versioned API, so its paths have no prefix.

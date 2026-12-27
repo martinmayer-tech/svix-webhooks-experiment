@@ -15,7 +15,7 @@ The contract is `../openapi.yaml`, OpenAPI 3.1. It is the source of truth (ADR-0
 
 ## Request edges
 
-- The contract version is 0.10.0.
+- The contract version is 0.11.0.
 - Each id accepts a UUID in either case. A route hook lowercases the path `id`, the body `categoryId`, `customerId`, and `lines[].productId`, and the query `categoryId` and `customerId` (ADR-0030).
 - The hook runs after the schema check. A value that breaks `format: uuid` still gets 400 `VALIDATION_ERROR`.
 - `format: uuid` takes 36 characters: hex digits in either case, and four hyphens. A `urn:uuid:` prefix, braces, or a missing hyphen gets 400 in a path, a query, or a body (ADR-0043, REQ-1501).
@@ -84,10 +84,20 @@ Every error body is `{ "error": { "code", "message", "details" } }`. `details` a
 - `INVALID_STATUS_TRANSITION` (409): an order status move that ADR-0007 forbids.
 - `REFERENCE_NOT_FOUND` (422): a body names a missing category, customer, or product.
 - `CURRENCY_MISMATCH` (422): order lines in more than one currency.
+- `RATE_LIMITED` (429): an address sent over 600 requests in a minute, an API key did, or an address sent 20 wrong keys. See Rate limits.
 - `BAD_REQUEST` (any other 4xx that Fastify raises).
 - `INTERNAL_ERROR` (500).
 
 The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ERROR`. It does coerce query and path values to the contract types, so `limit=2` reads as the number 2.
+
+## Rate limits
+
+Every route except `/health` counts against the address. A route that needs a key then checks the count of wrong keys, before it judges the key. A right key counts against its own limit.
+
+- A count lasts 60 s from the caller's first request. A restart clears it.
+- The 429 holds `Retry-After`, the whole seconds to wait.
+- An IPv6 address counts by its /64 network.
+- The service ignores `X-Forwarded-For`. Behind a proxy, all callers share one count (ADR-0045).
 
 ## Raw HTTP errors
 
@@ -120,6 +130,8 @@ The outbox then drains once more, with its own 2 s limit. So a stop with events 
 | `CORE_API_KEYS` | yes | Comma-separated API keys. Start-up fails without one. |
 | `PORT` | no | Listen port, a whole number from 1 to 65535. An unset or empty value means 3000. |
 | `HOST` | no | Listen address, an IP address or a host name. An unset or empty value means `127.0.0.1`. |
+| `RATE_LIMIT_PER_MINUTE` | no | The most requests from one caller in a minute, from 1 to 1000000. The default is 600. |
+| `AUTH_FAILURES_PER_MINUTE` | no | The most wrong credentials from one address in a minute, from 1 to 1000000. The default is 20. |
 | `EVENTS_PUBLISHER` | no | `none` or `eventbridge`. The default is `none`, which discards every event and builds no AWS client. |
 | `EVENT_BUS_NAME` | with `eventbridge` | The EventBridge bus that receives the events. |
 | `AWS_REGION` | with `eventbridge` | The AWS region of the bus. |

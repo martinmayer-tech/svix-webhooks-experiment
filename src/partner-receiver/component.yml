@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000051-test-round-5"
-version: "0.14.0"
+feature: "0000057-rate-limits"
+version: "0.15.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -25,6 +25,7 @@ responsibilities:
   - "Answer 404 NOT_FOUND for an unknown route before the body parser (ADR-0043, REQ-1503)"
   - "Refuse a HOST, token, API key, or Basic user name that no request can match, and never echo it (ADR-0043, REQ-1504)"
   - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
+  - "Limit wrong read tokens per address on the read routes, with a 429 and Retry-After, and never limit a delivery (ADR-0045, REQ-1605)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not log a header value, a secret, a token, or a body"
@@ -35,7 +36,7 @@ purpose:
     - "Delivery and retries, which the Svix server owns"
     - "The event schemas, which api-events owns"
     - "Webhook views and the summary for a site, which partner-bff owns"
-    - "The partner site and rate limiting"
+    - "The partner site"
 stack:
   language: "typescript"
   runtime: "node"
@@ -86,7 +87,6 @@ scope:
     - "The partner site, which roadmap row 0000041 adds"
     - "Metrics and log export to CloudWatch"
     - "Events kept across a restart, or any store beyond memory"
-    - "Rate limiting"
   deferred: []
 risk:
   level: "medium"
@@ -108,10 +108,11 @@ risk:
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
+    - "0000057 R-001 callers behind one address or proxy share a count"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 228
+    unit: 230
     integration: 0
     e2e: 5
   techDebt: []
@@ -134,13 +135,14 @@ quality:
     - "Events can arrive out of order, and an event missed in an outage arrives on a later Svix retry (ADR-0035, docs/quirks.md)"
     - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
     - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
+    - "src/rate-limit.ts is one of four copies, and a core-api test compares them (ADR-0045, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
+  domainKnowledgePath: "plan/_archive/0000057-rate-limits-2026-12-27"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
-  updatedAt: "2026-12-26T19:50:00Z"
+  updatedAt: "2026-12-27T21:13:50Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

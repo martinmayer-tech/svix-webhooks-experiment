@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000051-test-round-5"
-version: "0.14.0"
+feature: "0000057-rate-limits"
+version: "0.15.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -30,6 +30,7 @@ responsibilities:
   - "Accept only a plain 36-character UUID for each id in a path, a query, or a body (ADR-0043, REQ-1501)"
   - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
   - "Stop within 2 s with no request open and an empty outbox, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
+  - "Limit requests per address and per API key, and wrong keys per address, with a 429 and Retry-After (ADR-0045, REQ-1602)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not send webhooks or call Svix"
@@ -169,12 +170,13 @@ risk:
     - "0000050 R-005 the early 404 hook lets an unknown /api/v1/ path skip 401"
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
+    - "0000057 R-001 callers behind one address or proxy share a count"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 138
+    unit: 156
     integration: 0
-    e2e: 41
+    e2e: 42
   techDebt:
     - "No line coverage tool"
   quirks:
@@ -197,13 +199,14 @@ quality:
     - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
     - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
     - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
+    - "src/rate-limit.ts is one of four copies, and a core-api test compares them (ADR-0045, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
+  domainKnowledgePath: "plan/_archive/0000057-rate-limits-2026-12-27"
 metadata:
   createdAt: "2026-12-07T22:38:58Z"
-  updatedAt: "2026-12-26T19:50:00Z"
+  updatedAt: "2026-12-27T21:13:50Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

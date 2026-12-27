@@ -6,6 +6,7 @@ import { recordDeliveryAttributes, tracingPlugin } from '@svix-webhooks-experime
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { Webhook } from 'svix';
 import { deliveryAuthOk, readTokenOk, singleHeader } from './auth.js';
+import { callerAddress, createLimiter, DEFAULT_FAILURE_LIMIT, RATE_LIMITED } from './rate-limit.js';
 import type { ReceiverSettings } from './settings.js';
 import { addStopRule } from './stop-rule.js';
 import { decodeCursor, encodeCursor, EventStore, type PageQuery, type StoredEvent } from './store.js';
@@ -16,6 +17,8 @@ export interface AppOptions {
   logger?: Writable;
   /** The receiver clock for receivedAt. */
   now?: () => Date;
+  /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
+  limits?: { failures?: number; now?: () => number };
 }
 
 interface FieldError {
@@ -371,10 +374,29 @@ function registerDeliveryRoute(
   });
 }
 
-/** The read routes. They need the read token, never a delivery auth value. */
-function registerReadRoutes(app: FastifyInstance, readToken: string, store: EventStore): void {
-  const requireReadToken = async (request: FastifyRequest): Promise<void> => {
-    if (!readTokenOk(readToken, request.headers)) throw refused();
+/**
+ * The read routes. They need the read token, never a delivery auth value. An address with too many
+ * wrong tokens gets 429 before the token check. The delivery route has no limit, because Svix sends
+ * for every partner from one address (ADR-0045).
+ */
+function registerReadRoutes(
+  app: FastifyInstance,
+  readToken: string,
+  store: EventStore,
+  { failures = DEFAULT_FAILURE_LIMIT, now }: NonNullable<AppOptions['limits']>,
+): void {
+  const failuresByAddress = createLimiter(failures, now);
+  const requireReadToken = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    const address = callerAddress(request.ip);
+    const wait = failuresByAddress.blocked(address);
+    if (wait > 0) {
+      reply.header('retry-after', wait);
+      throw new ReceiverError(429, RATE_LIMITED.code, RATE_LIMITED.message);
+    }
+    if (!readTokenOk(readToken, request.headers)) {
+      failuresByAddress.take(address);
+      throw refused();
+    }
   };
 
   app.get('/v1/events', { onRequest: requireReadToken }, async (request) => {
@@ -414,7 +436,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   withTracing(app, (app) => {
     registerPublicRoutes(app);
     registerDeliveryRoute(app, settings, store, options.now ?? (() => new Date()));
-    registerReadRoutes(app, settings.readToken, store);
+    registerReadRoutes(app, settings.readToken, store, options.limits ?? {});
   });
   return app;
 }

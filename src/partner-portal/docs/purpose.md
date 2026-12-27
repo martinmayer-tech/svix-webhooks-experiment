@@ -20,4 +20,4 @@
 - The event schemas and type names. `api-events` owns them.
 - Delivery, retries, and signing of webhooks. The Svix server owns them.
 - The partner receiver, BFF, and site. Roadmap row 6 adds them.
-- Partner self sign-up and rate limiting.
+- Partner self sign-up.

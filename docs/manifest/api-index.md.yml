@@ -5,6 +5,7 @@ out_of_scope:
   - "Request and response schemas belong in each component's openapi.yaml."
 sections:
   - "Endpoints"
+  - "Rate limits"
   - "Versioning Strategy"
   - "Full Specifications"
 limits:

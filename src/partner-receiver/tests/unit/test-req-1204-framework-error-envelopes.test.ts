@@ -76,11 +76,11 @@ describe('req-1204-framework-error-envelopes: receiver router errors', () => {
     expect(levels(lines).every((level) => level < 50)).toBe(true);
   });
 
-  it('lists 400 on GET /v1/events/{id} in contract version 0.11.0', () => {
+  it('lists 400 on GET /v1/events/{id} in contract version 0.12.0', () => {
     const contract = readFileSync(new URL('../../openapi.yaml', import.meta.url), 'utf8');
     const route = contract.split('  /v1/events/{id}:\n')[1]?.split('\ncomponents:')[0] ?? '';
 
-    expect(contract).toMatch(/^ {2}version: 0\.11\.0$/m);
+    expect(contract).toMatch(/^ {2}version: 0\.12\.0$/m);
     expect(route).toContain("'400':\n          $ref: '#/components/responses/BadRequest'");
   });
 });

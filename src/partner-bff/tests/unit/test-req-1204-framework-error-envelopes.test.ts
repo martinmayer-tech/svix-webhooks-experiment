@@ -102,9 +102,9 @@ describe('req-1204-framework-error-envelopes: CORS headers match other error rep
 });
 
 describe('req-1204-framework-error-envelopes: the contract lists the 400 reply', () => {
-  it('lists 400 BadRequest on GET /v1/webhooks/{id} at version 0.11.0', () => {
+  it('lists 400 BadRequest on GET /v1/webhooks/{id} at version 0.12.0', () => {
     const contract = parse(readFileSync(new URL('../../openapi.yaml', import.meta.url), 'utf8'));
-    expect(contract.info.version).toBe('0.11.0');
+    expect(contract.info.version).toBe('0.12.0');
     expect(contract.paths['/v1/webhooks/{id}'].get.responses['400']).toEqual({
       $ref: '#/components/responses/BadRequest',
     });

@@ -12,7 +12,6 @@
 - The partner site and user sign-in, which roadmap row 0000041 adds.
 - Metrics and log export to CloudWatch.
 - Caching or keeping events.
-- Rate limiting.
 
 ## Deferred
 

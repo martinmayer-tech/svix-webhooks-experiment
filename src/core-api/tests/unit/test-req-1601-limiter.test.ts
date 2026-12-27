@@ -1,0 +1,76 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { callerAddress, createLimiter, limitSetting } from '../../src/rate-limit.js';
+
+const COPIES = ['core-api', 'partner-portal', 'partner-bff', 'partner-receiver'];
+
+describe('test-req-1601-limiter', () => {
+  it('AC-1: gives the wait past the limit, and a fresh window after 60 s', () => {
+    let now = 1000;
+    const limiter = createLimiter(3, () => now);
+    expect([limiter.take('a'), limiter.take('a'), limiter.take('a')]).toEqual([0, 0, 0]);
+    now += 10_500;
+    expect(limiter.take('a')).toBe(50);
+    expect(limiter.take('b')).toBe(0);
+    now = 1000 + 59_999;
+    expect(limiter.take('a')).toBe(1);
+    now = 1000 + 60_000;
+    expect(limiter.take('a')).toBe(0);
+  });
+
+  it('AC-1: blocked counts nothing and starts at the limit', () => {
+    let now = 0;
+    const limiter = createLimiter(2, () => now);
+    for (let i = 0; i < 10; i += 1) expect(limiter.blocked('a')).toBe(0);
+    limiter.take('a');
+    expect(limiter.blocked('a')).toBe(0);
+    limiter.take('a');
+    expect(limiter.blocked('a')).toBe(60);
+    now = 60_000;
+    expect(limiter.blocked('a')).toBe(0);
+  });
+
+  it('AC-2: holds at most 10,000 callers and drops ended windows before live ones', () => {
+    let now = 0;
+    const limiter = createLimiter(1, () => now);
+    for (let i = 0; i < 20_000; i += 1) limiter.take(`x${i}`);
+    expect(limiter.size()).toBe(10_000);
+    // The oldest callers left, and the newest stay.
+    expect(limiter.blocked('x0')).toBe(0);
+    expect(limiter.blocked('x19999')).toBe(60);
+    now = 60_000;
+    limiter.take('fresh');
+    expect(limiter.size()).toBe(1);
+  });
+
+  it.each([
+    ['203.0.113.7', '203.0.113.7'],
+    ['::ffff:203.0.113.7', '203.0.113.7'],
+    ['::FFFF:203.0.113.7', '203.0.113.7'],
+    ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2'],
+    ['2001:0db8:0001:0002::9', '2001:db8:1:2'],
+    ['2001:db8::1', '2001:db8:0:0'],
+    ['::1', '0:0:0:0'],
+    ['fe80::1%eth0', 'fe80:0:0:0'],
+    ['1:2:3:4:5:6:1.2.3.4', '1:2:3:4'],
+  ])('counts %s as %s', (ip, caller) => {
+    expect(callerAddress(ip)).toBe(caller);
+  });
+
+  it('AC-3: takes a whole number from 1 to 1,000,000 and falls back when unset', () => {
+    expect(limitSetting('RATE_LIMIT_PER_MINUTE', undefined, 600)).toBe(600);
+    expect(limitSetting('RATE_LIMIT_PER_MINUTE', '', 600)).toBe(600);
+    expect(limitSetting('RATE_LIMIT_PER_MINUTE', '1', 600)).toBe(1);
+    expect(limitSetting('RATE_LIMIT_PER_MINUTE', '1000000', 600)).toBe(1_000_000);
+    for (const bad of ['0', '1.5', 'abc', '1000001', '-1', '1e3', ' 5']) {
+      expect(() => limitSetting('RATE_LIMIT_PER_MINUTE', bad, 600)).toThrow(
+        /^RATE_LIMIT_PER_MINUTE must be a whole number from 1 to 1000000\.$/,
+      );
+    }
+  });
+
+  it('keeps the four copies the same', () => {
+    const texts = COPIES.map((id) => readFileSync(new URL(`../../../${id}/src/rate-limit.ts`, import.meta.url), 'utf8'));
+    expect(new Set(texts).size).toBe(1);
+  });
+});

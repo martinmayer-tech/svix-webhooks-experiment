@@ -12,7 +12,6 @@
 - The partner site, which roadmap row 0000041 adds.
 - Metrics and log export to CloudWatch.
 - Events kept across a restart, or any store beyond memory.
-- Rate limiting.
 
 ## Deferred
 

@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -23,6 +23,8 @@ Prove Svix as a solution for working with partners to register their webhook cal
 Continually improve the solution. Measure as you go. (The human, 2026-12-12.)
 
 Test everything and explore edge cases for bugs. Loop until it's perfect. (The human, 2026-12-12. Rows 5 to 8 ship first, then a fixed count of test rounds. See ADR-0016.)
+
+Make it ready for a first real partner: rate limits, TLS, BFF sign-in, a durable outbox, and dispatch delay by partner count. (The agent proposed this in the final report. The human approved it on 2026-12-27. See ADR-0044.)
 
 ## Limits
 

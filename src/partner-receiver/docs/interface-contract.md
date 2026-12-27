@@ -63,6 +63,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | 400 | `VALIDATION_ERROR` | Raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Raw HTTP errors (ADR-0039, REQ-1405) |
 | 404 | `NOT_FOUND` | No stored event has the id, the route does not exist, or a path part is over 1024 characters. An unknown route gets 404 before the body parser, whatever its body (ADR-0043, REQ-1503). If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
 | 413 | `PAYLOAD_TOO_LARGE` | The body is over 256 KiB |
+| 429 | `RATE_LIMITED` | An address sent 20 wrong read tokens in a minute. Read routes only. See Rate limits |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
 
 ## Router errors
@@ -76,6 +77,15 @@ Fastify's router refuses some paths before any route or hook runs. So these repl
 - No reply holds the raw path. The request log line names a refused path as `(router error)`.
 
 Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by a root `onSend` hook (ADR-0032).
+
+## Rate limits
+
+The two read routes check the count of wrong read tokens before they judge the token. `POST /webhooks` has no limit. Svix sends for every partner from one address, so another partner could cause failures there and block real events.
+
+- A count lasts 60 s from the caller's first request. A restart clears it.
+- The 429 holds `Retry-After`, the whole seconds to wait.
+- An IPv6 address counts by its /64 network.
+- The service ignores `X-Forwarded-For`. Behind a proxy, all callers share one count (ADR-0045).
 
 ## Raw HTTP errors
 
@@ -112,6 +122,7 @@ Node checks the `Host` header before `clientErrorHandler` runs, so the server se
 | `RECEIVER_MAX_EVENTS` | 1 to 100000 | `1000` |
 | `PORT` | 1 to 65535 | `3300` |
 | `HOST` | An IP address or a host name | `127.0.0.1` |
+| `AUTH_FAILURES_PER_MINUTE` | A whole number from 1 to 1000000. The most wrong credentials from one address in a minute | `20` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |

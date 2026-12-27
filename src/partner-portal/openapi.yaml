@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: partner-portal
-  version: 0.12.0
+  version: 0.13.0
   description: Partner onboarding and webhook endpoint registration over Svix.
 servers:
   - url: http://localhost:3200
@@ -36,6 +36,8 @@ paths:
             application/yaml:
               schema:
                 type: string
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /v1/partners:
     post:
       operationId: createPartner
@@ -59,6 +61,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
     get:
@@ -75,6 +79,8 @@ paths:
                 $ref: '#/components/schemas/PartnerList'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
   /v1/partners/{partnerId}/token:
@@ -98,6 +104,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
   /v1/event-types:
@@ -113,6 +121,8 @@ paths:
                 $ref: '#/components/schemas/EventTypeList'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
   /v1/endpoints:
@@ -136,6 +146,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
     get:
@@ -150,6 +162,8 @@ paths:
                 $ref: '#/components/schemas/EndpointList'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
   /v1/endpoints/{endpointId}:
@@ -171,6 +185,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
     delete:
@@ -187,6 +203,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
   /v1/endpoints/{endpointId}/auth:
@@ -214,6 +232,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
   /v1/endpoints/{endpointId}/secret:
@@ -235,6 +255,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
 components:
@@ -263,6 +285,19 @@ components:
         type: string
         pattern: '^ep_[A-Za-z0-9]{1,64}$'
   responses:
+    RateLimited:
+      description: The caller sent too many requests or too many wrong credentials.
+      headers:
+        Retry-After:
+          description: The seconds to wait before the next try.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     BadRequest:
       description: The request breaks the contract.
       content:

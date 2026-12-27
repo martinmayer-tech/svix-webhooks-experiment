@@ -312,6 +312,8 @@ export async function startReceiver(endpoint: RegisteredEndpoint): Promise<Recei
 export async function startBff(receiverUrl: string): Promise<ChildService> {
   const service = new ChildService('bff', bffDir, {
     RECEIVER_URL: receiverUrl,
+    // The specs send over 600 requests a minute from one address (ADR-0045).
+    RATE_LIMIT_PER_MINUTE: '100000',
     RECEIVER_READ_TOKEN: required('RECEIVER_TEST_READ_TOKEN'),
     PORT: String(BFF_PORT),
     HOST: '127.0.0.1',
