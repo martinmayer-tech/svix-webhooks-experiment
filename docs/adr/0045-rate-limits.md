@@ -70,10 +70,6 @@ No service limits a caller. A probe sent 3,000 wrong keys to `core-api`, and it 
 - ADR-0041 - related-to
 - ADR-0043 - extends
 
-## Revision
-
-2026-12-27: a request with no credential gets 401 and does not count as a failure. It guesses nothing, and a page on any site can send one through a user's browser (0000058 S-001). ADR-0046 holds the change.
-
 ## Status key
 
 | Status | Meaning |
@@ -81,3 +77,7 @@ No service limits a caller. A probe sent 3,000 wrong keys to `core-api`, and it 
 | proposed | The decision awaits acceptance |
 | accepted | The decision stands |
 | superseded | A later ADR replaces it |
+
+## Revision
+
+2026-12-27: a request with no credential gets 401 and does not count as a failure. It guesses nothing, and a page on any site can send one through a user's browser (0000058 S-001). ADR-0046 holds the change.
