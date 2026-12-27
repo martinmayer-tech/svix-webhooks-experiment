@@ -26,12 +26,42 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T22:20:49Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T22:22:46Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `117` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000037 pulled in whole. Every other entry stays for a later row or a pack change (2026-12-27T22:22:45Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-27T22:22:45Z)
+- P0 exchange (problem): Q: what gap does row 19 close? / A: a crash, a stop, or a short bus outage loses waiting events [source: roadmap row 19, 0000037] (2026-12-27T22:22:45Z)
+- P0 exchange (store): Q: which store? / A: a JSON Lines file. ADR-0048 weighs it against SQLite [source: agent, plan/north-star.md] (2026-12-27T22:22:45Z)
+- P0 exchange (outage): Q: may an outage drop events once a file keeps them? / A: no. A failed call uses up no try [source: agent, ADR-0010] (2026-12-27T22:22:45Z)
+- P0 exchange (NFR): Q: what targets? / A: create p95 under 100 ms, and no loss on SIGKILL [source: discovery probe] (2026-12-27T22:22:46Z)
+- Scope Lock (happy path): a stop leaves events, and the next start sends them first [source: agent] (2026-12-27T22:22:46Z)
+- Scope Lock (first-run path): no file exists, so core-api makes one [source: agent] (2026-12-27T22:22:46Z)
+- Scope Lock (error path): a full disk fails no request, and the event stays in memory [source: agent] (2026-12-27T22:22:46Z)
+- Scope Lock (cross-session continuity): the file carries events and trace headers to the next process [source: agent] (2026-12-27T22:22:46Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-27T22:22:46Z)
+- Version: 0.18.0, a minor bump from 0.17.0 (2026-12-27T22:22:46Z)
+- Design confirmed: agent (2026-12-27T22:22:46Z)
+- Complete: P0 (2026-12-27T22:22:46Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T22:22:46Z` |
+| End | `2026-12-27T22:23:07Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `21` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-27T22:23:07Z)

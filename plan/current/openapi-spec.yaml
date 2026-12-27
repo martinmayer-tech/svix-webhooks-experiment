@@ -1,0 +1,6 @@
+openapi: 3.1.0
+info:
+  title: Durable event outbox
+  version: 0.18.0
+  description: The run changes how core-api keeps its events. It adds no path, field, or reply.
+paths: {}
