@@ -67,3 +67,5 @@ A write must not fail or slow down when EventBridge is slow or down. The north s
 ## Revision
 
 Refined by ADR-0035. The outbox keeps write order in its queue only. A retried entry may reach EventBridge after later entries.
+
+Amended by ADR-0048. A local file keeps the waiting events across a crash. A call that fails as a whole uses up no try.

@@ -89,3 +89,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-crash-flow (2026-12-27T22:28:23Z)
 - Done: U2-crash-flow (code, inline, none, 2026-12-27T22:28:23Z)
 - Tests run: REQ-1902: src/core-api/tests/system/req-1902-crash-restart.spec.ts, and the system suites of core-api, webhook-dispatcher, tracing, and end-to-end (2026-12-27T22:28:23Z)
+- RED: U3-living-docs (2026-12-27T22:28:42Z)
+- GREEN: U3-living-docs (2026-12-27T22:29:36Z)
+- Done: U3-living-docs (docs, inline, none, 2026-12-27T22:29:36Z)
+- Tests run: REQ-1901: docs/mac-run-guide.md through the guide tests, and docs-check.mjs ship (2026-12-27T22:29:37Z)

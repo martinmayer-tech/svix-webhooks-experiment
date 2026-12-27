@@ -1,7 +1,7 @@
 ---
 title: "ADR 0048: core-api keeps its outbox in a local file"
 summary: "Each waiting event sits in a JSON Lines file until the bus accepts it. A bus outage uses up no try."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.18.0"
 ---

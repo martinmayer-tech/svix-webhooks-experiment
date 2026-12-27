@@ -1,7 +1,7 @@
 ---
 title: "Migration proposal: outbox file"
 summary: "Keep each waiting event in a local JSON Lines file beside the in-memory queue."
-status: "proposed"
+status: "applied"
 version: "0.18.0"
 ---
 # Migration proposal: outbox file

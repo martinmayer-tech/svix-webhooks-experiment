@@ -64,9 +64,21 @@ The drainer sends each event at least once (ADR-0010). A consumer can see one ev
 
 The queue keeps write order, and a retry goes back to the head. But a partial failure retries only the failed entries, so the entries after them may reach the bus first. EventBridge keeps no order between calls either. Each event carries its record write time in `occurredAt`, so a consumer that needs order sorts by that field (ADR-0035). Two writes in the same millisecond can carry the same time (0000049 R-002).
 
-## Events lost on a crash
+## The outbox file survives a crash, not a power loss
 
-The outbox is in memory. A crash or a `SIGKILL` loses the queued events (ADR-0010). `SIGINT` and `SIGTERM` start a clean stop instead. `app.close()` drains once with a 2 s limit, so a clean stop loses nothing in a short queue. If the limit passes, `close()` aborts the call in flight and logs the `dropped` count. That count holds the queue and the aborted batch, with no event in both (REQ-1301). Backlog 0000037 holds the durable outbox.
+`core-api` appends each event to `EVENT_OUTBOX_FILE` before it answers, with no disk sync (ADR-0048). The operating system holds the line, so a `SIGKILL` loses nothing. A power loss can lose the last lines.
+
+- A crash between a `PutEvents` call and its done line sends those events again. A consumer drops a repeat by `Detail.id`.
+- The products and orders stay in memory (ADR-0004). After a restart, an event can name a record that `core-api` no longer holds.
+- The file must sit on a disk that outlives the process. A container needs a volume for it.
+
+## A socket guards the outbox file
+
+`core-api` listens on a Unix socket in the temp folder while it holds the file. A second process on the same file finds the socket and stops. The guard works for processes that share one temp folder on one host.
+
+## A missing bus blocks the queue
+
+A call that fails as a whole uses up no try, so a wrong bus name or a missing permission holds every event. Each failed call logs `event bus call failed, events wait` with the error name, at most 30 s apart. Repair the bus, and the queue drains by itself. Past 10,000 events, the oldest one drops.
 
 ## The publish span covers the outbox wait
 

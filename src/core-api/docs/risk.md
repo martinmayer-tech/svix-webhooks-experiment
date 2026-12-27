@@ -8,7 +8,9 @@
 | An order total passes `Number.MAX_SAFE_INTEGER` | low | medium | Caps on line count and quantity, a total check that returns 422, and the `Money.amount` maximum in the contract (M-004) |
 | Customer emails reach the logs | low | medium | The logger records no request bodies. A unit test checks the log of a customer create |
 | A reference check and its write interleave | low | low | No `await` sits between a check and its write |
-| A process exit or crash loses the events in the outbox (R-001) | medium | medium | `app.close()` drains once with a 2 s limit. ADR-0010 accepts the loss on a crash for a local proof |
+| A power loss loses the last lines of the outbox file (0000060 R-001) | low | medium | Accepted. It also loses all other `core-api` data (ADR-0004, ADR-0048) |
+| Another user on the host reads names and emails from the outbox file (0000060 R-004) | low | high | Mode 0600, and the file empties when no event waits |
+| A missing bus blocks the queue until an operator repairs it (0000060 R-006) | medium | medium | Each failed call logs a line. Past 10,000 events the oldest drops |
 | The local fake drifts from the real `PutEvents` protocol (R-002) | medium | medium | The fake checks the `X-Amz-Target` header and the request shape. The Mac check in `docs/mac-run-guide.md` runs against a real bus |
 | An event body with a customer name or email reaches the logs (R-003) | low | medium | The drainer logs ids, types, and counts only. A unit test reads the log stream |
 | An event schema drifts from the response shape in `openapi.yaml` (R-004) | medium | high | A unit test validates each emitted event. The system test validates each `Detail` at the fake |
