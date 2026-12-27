@@ -70,12 +70,15 @@ describe('req-2103-safe-reissue: AC-2 the next token outlives a failed second wr
     for (const secret of [body.token, sha256Hex(body.token), SVIX_FAULT_SENTINEL]) expect(text).not.toContain(secret);
   });
 
-  it('keeps the token that the operator holds through a second fault', async () => {
+  it('keeps the token that the operator holds through ten more faults', async () => {
     const partner = await createPartner(app);
     faults = ['none', 'refused'];
     const held = (await reissue(partner.id)).json<{ token: string }>().token;
-    faults = ['lost', 'refused'];
-    expect((await reissue(partner.id)).statusCode).toBe(502);
+    // Each 502 leaves one more staged hash, since its undo fails too. A 502 must change nothing for the partner.
+    for (let round = 0; round < 10; round += 1) {
+      faults = ['lost', 'refused'];
+      expect((await reissue(partner.id)).statusCode).toBe(502);
+    }
     expect(await statusWith(held)).toBe(200);
   });
 });

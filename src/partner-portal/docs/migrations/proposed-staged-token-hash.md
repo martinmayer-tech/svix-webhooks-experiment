@@ -12,7 +12,7 @@ version: "0.20.0"
 ## Change
 
 - Add the optional key `stagedTokenSha256` to the metadata of a partner application in Svix. `partner-portal` owns it.
-- The key holds one or two SHA-256 hashes in hex, with a space between them.
+- The key holds 1 to 20 SHA-256 hashes in hex, with a space between them.
 - No existing key changes.
 
 ## Why it is additive

@@ -39,6 +39,8 @@ export function createHostResolver(servers?: readonly string[]): ResolveHost {
       return found.flat();
     } finally {
       clearTimeout(timer);
+      // One failed query ends the lookup, so the other one must not run on.
+      resolver.cancel();
     }
   };
 }

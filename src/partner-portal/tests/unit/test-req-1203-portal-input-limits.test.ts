@@ -130,8 +130,11 @@ describe('req-1203-portal-input-limits: private hosts', () => {
     '100.63.255.255',
     '172.15.0.1',
     '192.169.0.1',
-    '[2001:db8::1]',
-    '[::1:0:0:1]',
+    '[2606:4700:4700::1111]',
+    '[2001:4860:4860::8888]',
+    '[2001:3::1]',
+    '[2001:db9::1]',
+    '[3fff:1000::1]',
     '[::ffff:808:808]',
     'hooks.example',
     'localhost.example',
@@ -171,11 +174,23 @@ describe('req-1203-portal-input-limits: private hosts', () => {
     'localhost..',
     'a.localhost...',
     '127.0.0.1..',
+    // Outside 2000::/3, or a special range inside it (ADR-0050).
+    '[::1:0:0:1]',
+    '[100:0:0:1::]',
+    '[64:ff9b:2::1]',
+    '[5f00::1]',
+    '[1fff:ffff::1]',
+    '[4000::1]',
+    '[2001:db8::1]',
+    '[2001:2::1]',
+    '[3fff:fff::1]',
+    '192.88.99.1',
+    '[fe80::1%eth0]',
   ])('S-004: a special-purpose host %s is private', (host) => {
     expect(isPrivateHost(host)).toBe(true);
   });
 
-  it.each(['198.17.255.255', '198.20.0.1', '192.0.1.1', '223.255.255.255', '[100:0:0:1::]', '[2003::1]', '[64:ff9b:2::1]'])(
+  it.each(['198.17.255.255', '198.20.0.1', '192.0.1.1', '223.255.255.255', '192.88.98.1', '192.88.100.1', '[2003::1]', '[2000::]'])(
     'S-001 and S-004: the edge host %s stays public',
     (host) => {
       expect(isPrivateHost(host)).toBe(false);

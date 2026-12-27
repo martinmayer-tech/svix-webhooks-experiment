@@ -39,7 +39,7 @@ Every `/v1/` route needs `Authorization: Bearer {token}`. The Bearer scheme word
 ## Caching and request logs
 
 - Each `/v1/` reply carries `Cache-Control: no-store` (REQ-2106). A router error carries no partner data and no such header.
-- A request log line names the route template, never the path, query, or a header value (REQ-2107). An unknown route logs no `url`.
+- A request log line names the route template, never the path, the query, or a header, `Host` included (REQ-2107). An unknown route logs no `url`.
 
 ## Endpoint auth options
 
@@ -63,8 +63,8 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, `dis
 - `url` is absolute and holds at most 2048 characters, both as sent and after parsing. It uses `https`, or `http` when `PORTAL_ALLOW_HTTP` is `true`. A URL with a user name or password gets 400 that names `url`.
 - `url` starts with `https://`, or `http://` when `PORTAL_ALLOW_HTTP` is `true`. The scheme check ignores case.
 - With `PORTAL_ALLOW_PRIVATE_HOSTS` off, a `url` host in a loopback, private, shared, link-local, multicast, reserved, benchmark, or documentation range gets 400 that names `url`. So does `localhost` or a name that ends in `.localhost`, with any number of final dots (ADR-0033, REQ-1203).
-- The IPv4 ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, and `240.0.0.0/4`, which holds `255.255.255.255`.
-- The IPv6 ranges are `::/96`, `100::/64`, `fc00::/7`, `fe80::/10`, `fec0::/10`, `ff00::/8`, and an IPv4-mapped address in an IPv4 range. The translation prefixes `::ffff:0:0:0/96`, `64:ff9b::/96`, `64:ff9b:1::/48`, `2002::/16`, and `2001::/32` get 400 whole, whatever IPv4 address they carry.
+- The IPv4 ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.88.99.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, and `240.0.0.0/4`, which holds `255.255.255.255`.
+- The only public IPv6 range is `2000::/3`. Inside it, `2001::/32`, `2001:2::/48`, `2001:db8::/32`, `2002::/16`, and `3fff::/20` get 400. An IPv4-mapped address follows its IPv4 range. Any other address gets 400, such as `::1`, `fc00::/7`, `fe80::/10`, and the NAT64 prefixes.
 - The check reads the parsed host, so hex, whole-number, octal, and short IPv4 forms also get 400. 
 - With `PORTAL_ALLOW_PRIVATE_HOSTS` off, the portal also asks DNS for the A and AAAA records of a host name (ADR-0050, REQ-2101). Each address must be public. A private address, no address, a DNS fault, and no answer within 3 s share one reply. It is a 400 with the text "must name a host whose DNS addresses are all public".
 - `url` text with whitespace, a control character, a backslash, or an `@` before the host gets 400 that names `url`. The Svix server gets no call (REQ-1103).
@@ -171,6 +171,7 @@ The portal never holds the old header secrets, so it can restore only the metada
 - If the first write fails, the portal writes the old metadata back and returns 502. The old token still works.
 - The second write keeps the next hash only.
 - If the second write fails, the portal returns 200 with the next token and `oldTokenRevoked: false`. It logs one error line, `old partner token not revoked`, with `partnerId`. The old token may still work, so reissue again to revoke it.
+- A call with no reply may have revoked the old token. Reissue again.
 
 ## Undo on a failed onboarding
 

@@ -32,7 +32,7 @@ describe('req-2107-quiet-logs: AC-1 no BFF line holds the path or query of a req
     app = signedIn(
       buildApp({ settings, logger: { level: 'info', stream }, fetch: async () => new Response('{}', { status: 404 }) }),
     );
-    await app.inject({ method: 'GET', url });
+    await app.inject({ method: 'GET', url, headers: { host: `${MARKER}.example` } });
     expect(text).not.toContain(MARKER);
     if (template !== undefined) expect(text).toContain(`"url":"${template}"`);
   });

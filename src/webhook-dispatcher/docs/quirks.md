@@ -64,7 +64,7 @@ Fastify builds the logger for a router error with its default factory, not the t
 
 ## The request log line names the route template
 
-A custom `req` serializer writes the method, the route template, the host name, and the client address. It never writes the raw path or the query. An unmatched request, such as a router error or an unknown path, logs no url (REQ-1204).
+A custom `req` serializer writes the method, the route template, and the client address. It never writes the raw path, the query, or a header, `Host` included. An unmatched request, such as a router error or an unknown path, logs no url (REQ-1204).
 
 ## Declare each route after the tracing plugin
 

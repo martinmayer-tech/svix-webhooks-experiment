@@ -20,7 +20,7 @@ The portal writes these records only through the Svix API.
 | `name` | The partner name, 1 to 100 characters |
 | `metadata.kind` | `partner`. It marks portal applications |
 | `metadata.tokenSha256` | The SHA-256 hex of the full partner token. A new application holds `pending` until the portal writes the hash |
-| `metadata.stagedTokenSha256` | One or two more accepted hashes, with a space between them. A reissue adds the key and its last write drops it (ADR-0051) |
+| `metadata.stagedTokenSha256` | 1 to 20 more accepted hashes, with a space between them. A reissue adds the key and its last write drops it (ADR-0051) |
 
 The token takes the form `pp.{partnerId}.{secret}`. Svix never holds the token itself.
 

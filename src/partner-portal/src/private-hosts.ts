@@ -6,6 +6,7 @@ const PRIVATE_IPV4: readonly (readonly [number, number])[] = [
   [0x7f000000, 8], // 127.0.0.0/8
   [0xa9fe0000, 16], // 169.254.0.0/16
   [0xac100000, 12], // 172.16.0.0/12
+  [0xc0586300, 24], // 192.88.99.0/24
   [0xc0a80000, 16], // 192.168.0.0/16
   [0xc0000000, 24], // 192.0.0.0/24
   [0xc0000200, 24], // 192.0.2.0/24
@@ -63,23 +64,20 @@ function startsWith(groups: number[], prefix: readonly number[]): boolean {
   return prefix.every((group, index) => groups[index] === group);
 }
 
+/**
+ * Only 2000::/3 holds public addresses today, so every address outside it counts as private. That covers
+ * loopback, fc00::/7, fe80::/10, fec0::/10, ff00::/8, and the NAT64 and SIIT prefixes (ADR-0033, ADR-0050).
+ */
 function isPrivateIpv6(groups: number[]): boolean {
-  const [first = 0] = groups;
-  const leadingZeros = groups.slice(0, 6).every((group) => group === 0);
-  if (leadingZeros) return true; // ::/96
+  const [first = 0, second = 0] = groups;
   const mapped = groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
   if (mapped) return isPrivateIpv4((groups[6] ?? 0) * 0x10000 + (groups[7] ?? 0));
-  // Translation prefixes carry an IPv4 address inside. No real webhook target lives there, so each is refused whole.
-  if (startsWith(groups, [0, 0, 0, 0, 0xffff, 0])) return true; // ::ffff:0:0:0/96 (SIIT)
-  if (startsWith(groups, [0x64, 0xff9b, 0, 0, 0, 0])) return true; // 64:ff9b::/96 (NAT64)
-  if (startsWith(groups, [0x64, 0xff9b, 1])) return true; // 64:ff9b:1::/48 (local NAT64)
+  if ((first & 0xe000) !== 0x2000) return true;
   if (first === 0x2002) return true; // 2002::/16 (6to4)
   if (startsWith(groups, [0x2001, 0])) return true; // 2001::/32 (Teredo)
-  if (startsWith(groups, [0x100, 0, 0, 0])) return true; // 100::/64
-  if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7
-  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10
-  if ((first & 0xffc0) === 0xfec0) return true; // fec0::/10
-  return (first & 0xff00) === 0xff00; // ff00::/8
+  if (startsWith(groups, [0x2001, 0x2, 0])) return true; // 2001:2::/48 (benchmark)
+  if (first === 0x2001 && second === 0xdb8) return true; // 2001:db8::/32 (documentation)
+  return first === 0x3fff && second < 0x1000; // 3fff::/20 (documentation)
 }
 
 /**
@@ -91,7 +89,7 @@ export function isPrivateHost(hostname: string): boolean {
   let host = hostname.toLowerCase();
   if (host.startsWith('[') && host.endsWith(']')) {
     const groups = ipv6Groups(host.slice(1, -1));
-    return groups !== undefined && isPrivateIpv6(groups);
+    return groups === undefined || isPrivateIpv6(groups);
   }
   while (host.endsWith('.')) host = host.slice(0, -1);
   if (host === 'localhost' || host.endsWith('.localhost')) return true;

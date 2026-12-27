@@ -16,7 +16,7 @@ responsibilities:
   - "Refuse an endpoint URL whose parsed host is loopback, private, shared, link-local, or a localhost name, unless PORTAL_ALLOW_PRIVATE_HOSTS is on (ADR-0033, REQ-1203)"
   - "Look each endpoint host name up in DNS, and refuse one with any private address, no address, or no answer in 3 s (ADR-0050, REQ-2101)"
   - "Refuse control characters and lone surrogates in a name or a description, and proxy and cookie header names (REQ-2102)"
-  - "Reissue a token in two metadata writes, so no fault leaves a partner without a token that works (ADR-0051, REQ-2103)"
+  - "Reissue a token in two metadata writes, so a refused write or a lost Svix reply leaves a token that works (ADR-0051, REQ-2103)"
   - "Mark a disabled endpoint in each view and on the page (REQ-2104)"
   - "Hold at most 500 open undos (REQ-2105)"
   - "Send no-store with each /v1/ reply, and log the route template only (REQ-2106, REQ-2107)"
@@ -139,7 +139,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 495
+    unit: 516
     integration: 0
     e2e: 8
   techDebt: []

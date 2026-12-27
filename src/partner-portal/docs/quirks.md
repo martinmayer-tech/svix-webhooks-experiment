@@ -43,6 +43,7 @@ Svix refuses to deliver to loopback and private addresses unless `SVIX_WHITELIST
 `isPrivateHost` in `src/private-hosts.ts` tests the text of the parsed `URL.hostname` against the ranges of ADR-0033. The parser folds hex, whole-number, octal, and short IPv4 forms first, so one check covers them all. `isPublicHost` in `src/host-lookup.ts` then asks DNS for a name (ADR-0050).
 
 - The lookup asks the DNS servers of the host. It reads neither `/etc/hosts` nor the search domains, so a name that only those know gets 400.
+- A DNS server that fails on AAAA queries blocks its name, although the A record is public. The partner has to fix that server.
 - A name can change its address after the check. Svix tests the address again at each send (R-001).
 - The portal does not check an endpoint again that it stored before version 0.20.0. Svix refuses a private address there too.
 
@@ -72,7 +73,7 @@ A root `onSend` hook sets `X-Content-Type-Options: nosniff` on every reply, the 
 
 ## The request log line holds no caller text
 
-A custom `req` serializer writes the method, the route template, the host, and the client address. It never writes the path, the query, or a header value, since a caller can put a secret there (REQ-2107). An unmatched request logs no `url`. Use `reqId` to join the lines of one request.
+A custom `req` serializer writes the method, the route template, and the client address. It never writes the path, the query, or a header, `Host` included, since a caller can put a secret there (REQ-2107). An unmatched request logs no `url`. Use `reqId` to join the lines of one request.
 
 ## Endpoints start disabled until headers land
 
@@ -136,10 +137,12 @@ One Svix call fails after about 5 s. If Svix stops answering in the middle of a 
 
 ## A reissue keeps a token that works
 
-A reissue makes two metadata writes, so no Svix fault leaves a partner without a token (ADR-0051). `stagedTokenSha256` holds up to two hashes between the writes. Two limits remain:
+A reissue makes two metadata writes, so a refused write or a lost reply from Svix leaves a token that works (ADR-0051). `stagedTokenSha256` holds up to 20 hashes, since each reissue whose undo also fails leaves one behind. These limits remain, and another reissue ends each one:
 
 - After a failed second write, the old token may still work. The reply holds `oldTokenRevoked: false`.
 - Two reissues at the same time for one partner can void one of the two tokens. The last write wins.
+- Svix can apply a write after the portal gave up on it. If a second reissue has ended by then, the late write voids the newer token.
+- The portal can stop, or the connection can drop, after the last write. The old token then gets 401, and nobody saw the next one.
 
 ## A JSON body must be UTF-8
 

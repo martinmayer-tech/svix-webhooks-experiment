@@ -92,6 +92,11 @@ describe('req-2101-public-hosts: AC-1 a private address refuses the name', () =>
     ['IPv6 loopback', ['::1']],
     ['a public IPv4 and a private IPv6 address', ['93.184.215.14', 'fd00::1']],
     ['an IPv4-mapped loopback address', ['::ffff:127.0.0.1']],
+    ['a documentation address', ['2001:db8::1']],
+    ['a later documentation address', ['3fff::1']],
+    ['a benchmark address', ['2001:2::1']],
+    ['an address outside the global range', ['5f00::1']],
+    ['a 6to4 relay address', ['192.88.99.1']],
     ['text that is no address', ['not-an-address']],
   ])('refuses a name with %s, and sends Svix nothing', async (_label, addresses) => {
     const portal = await start({ resolveHost: answering(...addresses) });
@@ -150,6 +155,18 @@ describe('req-2101-public-hosts: AC-2 any doubt refuses the name with the same t
       return isV4 ? reply(query, 0, [[93, 184, 215, 14]]) : reply(query, 2);
     });
     expect(await isPublicHost('hooks.example.com', createHostResolver([server]))).toBe(false);
+  });
+
+  it('sends no more queries once one record type has failed', async () => {
+    let queries = 0;
+    const server = await startDns((query) => {
+      queries += 1;
+      return reply(query, 0, [[1, 1, 1, 1]]).readUInt16BE(6) === 1 ? reply(query, 2) : undefined;
+    });
+    expect(await isPublicHost('hooks.example.com', createHostResolver([server]))).toBe(false);
+    const sent = queries;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(queries).toBe(sent);
   });
 
   it('gives up within 3 s on DNS servers that never answer', async () => {

@@ -14,7 +14,7 @@ Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `F
 
 ## The request log line holds no caller text
 
-A custom `req` serializer writes the method, the route template, the host, and the client address. It never writes the path, the query, or a header value (REQ-2107). An unmatched request logs no `url`.
+A custom `req` serializer writes the method, the route template, and the client address. It never writes the path, the query, or a header, `Host` included (REQ-2107). An unmatched request logs no `url`.
 
 ## Two places set nosniff
 

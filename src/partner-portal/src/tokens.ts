@@ -49,12 +49,15 @@ export function isTokenOf(metadata: Record<string, string>, token: string): bool
   return [metadata['tokenSha256'] ?? '', ...stagedHashes(metadata)].some((hash) => digestsMatch(hash, actual));
 }
 
+// Svix takes at most 4,096 bytes of metadata, and 20 hashes need 1,300.
+const MAX_STAGED_HASHES = 20;
+
 /**
- * Adds the next hash and keeps each token that may be in use. Two staged hashes are enough: an
- * operator can hold the last one that the portal returned, and the next one joins it.
+ * Adds the next hash and keeps each one that may be in use. The portal cannot tell which staged token an
+ * operator holds, so only a run of 20 faults in a row, undo included, can drop it (ADR-0051).
  */
 export function withStagedHash(metadata: Record<string, string>, sha256: string): Record<string, string> {
-  return { ...metadata, stagedTokenSha256: [...stagedHashes(metadata), sha256].slice(-2).join(' ') };
+  return { ...metadata, stagedTokenSha256: [...stagedHashes(metadata), sha256].slice(-MAX_STAGED_HASHES).join(' ') };
 }
 
 /** Compares a candidate token with the expected token. Both are hashed first, so the lengths match. */

@@ -20,7 +20,7 @@ ADR-0033 tests the text of an endpoint host. A name such as `127.0.0.1.nip.io` p
 
 ## Decision
 
-- The portal asks DNS for the A and AAAA records of each host name before it stores an endpoint. It tests each address against the ranges of ADR-0033.
+- The portal asks DNS for the A and AAAA records of each host name before it stores an endpoint. It tests each address against the ranges of ADR-0033, and against five more: `2001:2::/48`, `2001:db8::/32`, `3fff::/20`, `192.88.99.0/24`, and every IPv6 address outside `2000::/3`.
 - It refuses on any doubt: one private address, no address, a DNS fault, or no answer within 3 s.
 - Every refusal gives the same 400 text, so a partner cannot learn which internal names exist.
 - The lookup uses the DNS client of Node, not `getaddrinfo`. A slow name then holds no thread, and `/etc/hosts` and search domains do not count.

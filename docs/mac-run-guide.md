@@ -443,7 +443,7 @@ The receiver listens on all interfaces, so that Svix reaches it through `host.do
 5. Start the portal. Expected output: a log line with `Server listening` and port 3200.
 
    ```sh
-   SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
+   PORTAL_ALLOW_PRIVATE_HOSTS=true SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
    ```
 
 ### Run

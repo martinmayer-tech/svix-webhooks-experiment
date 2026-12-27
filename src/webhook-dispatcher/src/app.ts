@@ -30,7 +30,6 @@ function requestLogEntry(request: FastifyRequest): Record<string, unknown> {
   return {
     method: request.method,
     url: request.routeOptions.url,
-    hostname: request.hostname,
     remoteAddress: request.ip,
     remotePort: request.socket?.remotePort,
   };
