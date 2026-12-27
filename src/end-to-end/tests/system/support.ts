@@ -1,7 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, request as httpRequest, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { createFakeAws } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
@@ -359,6 +361,7 @@ export class EndToEndStack {
         RATE_LIMIT_PER_MINUTE: '100000',
         EVENTS_PUBLISHER: 'eventbridge',
         EVENT_BUS_NAME: queueName,
+        EVENT_OUTBOX_FILE: join(tmpdir(), `core-api-${randomUUID()}.jsonl`),
         EVENTBRIDGE_ENDPOINT: fakeAws.url,
       }),
       this.startService('webhook-dispatcher', PORTS.dispatcher, {

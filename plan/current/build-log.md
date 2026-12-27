@@ -85,3 +85,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-outbox-file (code, inline, none, 2026-12-27T22:27:36Z)
 - Tests run: REQ-1901, REQ-1902, REQ-1903: test-req-1901-outbox-file.test.ts, test-req-1902-restart.test.ts, and test-req-1903-outage.test.ts (2026-12-27T22:27:36Z)
 - Baseline: 1,318 unit and 93 system tests passed in a clean clone, exit 0 (2026-12-27T22:27:36Z)
+- RED: U2-crash-flow (2026-12-27T22:27:36Z)
+- GREEN: U2-crash-flow (2026-12-27T22:28:23Z)
+- Done: U2-crash-flow (code, inline, none, 2026-12-27T22:28:23Z)
+- Tests run: REQ-1902: src/core-api/tests/system/req-1902-crash-restart.spec.ts, and the system suites of core-api, webhook-dispatcher, tracing, and end-to-end (2026-12-27T22:28:23Z)
