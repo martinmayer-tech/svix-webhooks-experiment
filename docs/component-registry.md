@@ -15,3 +15,5 @@
 | partner-site | [component.yml](../src/partner-site/component.yml) | [purpose.md](../src/partner-site/docs/purpose.md) | [interface-contract.md](../src/partner-site/docs/interface-contract.md) | no. Its page reads webhooks through the BFF |
 | tracing | [component.yml](../src/tracing/component.yml) | [purpose.md](../src/tracing/docs/purpose.md) | [interface-contract.md](../src/tracing/docs/interface-contract.md) | no. Each process holds its spans until export |
 | end-to-end | [component.yml](../src/end-to-end/component.yml) | [purpose.md](../src/end-to-end/docs/purpose.md) | [interface-contract.md](../src/end-to-end/docs/interface-contract.md) | no. It writes only through public APIs |
+
+Each rate limit count lives in the memory of its own service for one minute (ADR-0045). No component shares a count.
