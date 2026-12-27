@@ -78,7 +78,7 @@ Every other BFF reply carries `X-Content-Type-Options: nosniff` too, set by a ro
 Every route except `/health` counts against the address.
 
 - A count lasts 60 s from the caller's first request. A restart clears it.
-- The 429 holds `Retry-After`, the whole seconds to wait.
+- The 429 holds `Retry-After`, the whole seconds to wait. For the allowed origin it also sends `Access-Control-Expose-Headers`, so a page script can read the wait.
 - An IPv6 address counts by its /64 network.
 - The service ignores `X-Forwarded-For`. Behind a proxy, all callers share one count (ADR-0045).
 

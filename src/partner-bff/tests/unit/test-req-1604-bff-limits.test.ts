@@ -41,6 +41,8 @@ describe('test-req-1604-bff-limits', () => {
       'retry-after': '60',
       'x-content-type-options': 'nosniff',
       'access-control-allow-origin': ORIGIN,
+      // Without this, a page script on the site origin cannot read the wait.
+      'access-control-expose-headers': 'Retry-After',
     });
     expect(calls).toBe(5);
     expect((await get('/health')).statusCode).toBe(200);

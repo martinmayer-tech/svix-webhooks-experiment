@@ -62,6 +62,7 @@ No service limits a caller. A probe sent 3,000 wrong keys to `core-api`, and it 
 **Risks:**
 - Behind a proxy, every caller has one address. One attacker could then lock out all partners. A deployment with a proxy needs a trusted address header first.
 - With several instances, each one counts alone.
+- A caller with 10,000 addresses, such as an IPv6 /48, can push out a blocked entry. It gains little, since each address already has its own 20 guesses.
 
 ## Related ADRs
 

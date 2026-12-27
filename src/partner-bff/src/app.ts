@@ -180,12 +180,19 @@ function registerHostCheck(app: FastifyInstance): void {
 }
 
 /** Refuses an address over its request limit. /health skips it, so a health check never fails under load (ADR-0045). */
-function registerRequestLimit(app: FastifyInstance, { requests = DEFAULT_REQUEST_LIMIT, now }: NonNullable<AppOptions['limits']>): void {
+function registerRequestLimit(
+  app: FastifyInstance,
+  allowedOrigin: string | undefined,
+  { requests = DEFAULT_REQUEST_LIMIT, now }: NonNullable<AppOptions['limits']>,
+): void {
   const requestsByAddress = createLimiter(requests, now);
   app.addHook('onRequest', async (request, reply) => {
     if (request.routeOptions.url === '/health') return;
     const wait = requestsByAddress.take(callerAddress(request.ip));
     if (wait > 0) {
+      if (allowedOrigin !== undefined && request.headers.origin === allowedOrigin) {
+        reply.header('access-control-expose-headers', 'Retry-After');
+      }
       return reply.code(429).header('retry-after', wait).send(errorBody(RATE_LIMITED.code, RATE_LIMITED.message));
     }
   });
@@ -241,7 +248,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerErrorHandlers(app);
   registerCors(app, settings.allowedOrigin);
   registerHostCheck(app);
-  registerRequestLimit(app, options.limits ?? {});
+  registerRequestLimit(app, settings.allowedOrigin, options.limits ?? {});
   registerEarlyNotFound(app);
 
   withTracing(app, (app) => {
