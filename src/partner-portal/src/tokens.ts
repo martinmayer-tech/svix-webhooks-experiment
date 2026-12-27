@@ -38,6 +38,28 @@ export function digestsMatch(expectedHex: string, actualHex: string): boolean {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
+/** The hashes of tokens that a reissue wrote and did not confirm, oldest first (ADR-0051). */
+function stagedHashes(metadata: Record<string, string>): string[] {
+  return (metadata['stagedTokenSha256'] ?? '').split(' ').filter((hash) => hash !== '');
+}
+
+/** True when the token is the current one of the partner, or a staged one. */
+export function isTokenOf(metadata: Record<string, string>, token: string): boolean {
+  const actual = sha256Hex(token);
+  return [metadata['tokenSha256'] ?? '', ...stagedHashes(metadata)].some((hash) => digestsMatch(hash, actual));
+}
+
+// Svix takes at most 4,096 bytes of metadata, and 20 hashes need 1,300.
+const MAX_STAGED_HASHES = 20;
+
+/**
+ * Adds the next hash and keeps each one that may be in use. The portal cannot tell which staged token an
+ * operator holds, so only a run of 20 faults in a row, undo included, can drop it (ADR-0051).
+ */
+export function withStagedHash(metadata: Record<string, string>, sha256: string): Record<string, string> {
+  return { ...metadata, stagedTokenSha256: [...stagedHashes(metadata), sha256].slice(-MAX_STAGED_HASHES).join(' ') };
+}
+
 /** Compares a candidate token with the expected token. Both are hashed first, so the lengths match. */
 export function tokensMatch(candidate: string, expected: string): boolean {
   return timingSafeEqual(digest(candidate), digest(expected));

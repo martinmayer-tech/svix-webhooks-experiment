@@ -88,3 +88,7 @@ The agent tested Svix server v1.105.0 with SDK 2.11.2:
 | proposed | The decision awaits acceptance |
 | accepted | The decision stands |
 | superseded | A later ADR replaces it |
+
+## Revision
+
+2026-12-27: ADR-0051 closes the lost reissue reply from Svix. A reissue takes two writes, so the operator holds a token that works. The portal also holds at most 500 open undos (REQ-2105).

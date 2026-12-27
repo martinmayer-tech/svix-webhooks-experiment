@@ -87,7 +87,7 @@ Fastify's router refuses some paths before any route or hook runs. So these repl
 - Any other router error gets 500 `INTERNAL_ERROR`. The log line names the error code only.
 - Each of these replies carries `X-Content-Type-Options: nosniff`.
 - Each of these replies carries `Vary: Origin` and the allowed origin, as other replies do.
-- No reply holds the raw path. The request log line names a refused path as `(router error)`.
+- No reply and no log line holds the raw path. A request log line names the route template (REQ-2107).
 
 Every other BFF reply carries `X-Content-Type-Options: nosniff` too, set by a root `onSend` hook (ADR-0032).
 

@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000059-tls"
-version: "0.17.0"
+feature: "0000062-portal-endpoint-safety"
+version: "0.20.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -110,7 +110,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 185
+    unit: 188
     integration: 0
     e2e: 0
   techDebt: []
@@ -123,7 +123,7 @@ quality:
     - "A receiver 400 on the summary call gives 502, since it sends a fixed query (ADR-0037, docs/quirks.md)"
     - "A RECEIVER_URL with a user name or password stops the start (ADR-0037, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
-    - "The request log line names a refused path as (router error) (REQ-1204, docs/quirks.md)"
+    - "The request log line holds the route template and no caller text (REQ-2107, docs/quirks.md)"
     - "A root onSend hook sets nosniff, and the router error handler sets it itself (ADR-0032, docs/quirks.md)"
     - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
     - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
@@ -134,10 +134,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000059-tls-2026-12-27"
+  domainKnowledgePath: "plan/_archive/0000062-portal-endpoint-safety-2026-12-27"
 metadata:
   createdAt: "2026-12-13T03:59:00Z"
-  updatedAt: "2026-12-27T22:15:00Z"
+  updatedAt: "2026-12-27T23:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

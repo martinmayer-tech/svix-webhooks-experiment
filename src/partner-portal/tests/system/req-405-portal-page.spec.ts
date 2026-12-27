@@ -11,7 +11,7 @@ test.describe('req-405-portal-page: the portal page in a browser', () => {
     for (const path of ['/', '/app.js']) {
       const response = await request.get(path);
       expect(response.status()).toBe(200);
-      expect(response.headers()['content-security-policy']).toBe("default-src 'self'; frame-ancestors 'none'");
+      expect(response.headers()['content-security-policy']).toBe("default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
       expect(response.headers()['x-content-type-options']).toBe('nosniff');
     }
   });

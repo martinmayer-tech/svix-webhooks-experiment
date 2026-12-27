@@ -93,7 +93,7 @@ function expectNoSecretIn(text: string): void {
 }
 
 function expectViewShape(view: EndpointView): void {
-  expect(Object.keys(view).sort()).toEqual(['auth', 'createdAt', 'description', 'eventTypes', 'id', 'url']);
+  expect(Object.keys(view).sort()).toEqual(['auth', 'createdAt', 'description', 'disabled', 'eventTypes', 'id', 'url']);
   expect(new Date(view.createdAt).toISOString()).toBe(view.createdAt);
 }
 

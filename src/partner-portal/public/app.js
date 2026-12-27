@@ -33,6 +33,12 @@ function authLabel(auth) {
   return 'No auth';
 }
 
+function endpointLabel(endpoint) {
+  const types = endpoint.eventTypes.length === 0 ? 'all event types' : endpoint.eventTypes.join(', ');
+  const mark = endpoint.disabled ? ' Disabled. It gets no webhooks. Delete it and register it again.' : '';
+  return `${endpoint.url} (${authLabel(endpoint.auth)}, ${types})${mark}`;
+}
+
 function renderEndpoints(endpoints) {
   const list = byId('endpoints');
   list.replaceChildren();
@@ -46,8 +52,7 @@ function renderEndpoints(endpoints) {
     const item = document.createElement('li');
     item.dataset.endpointId = endpoint.id;
     const text = document.createElement('span');
-    const types = endpoint.eventTypes.length === 0 ? 'all event types' : endpoint.eventTypes.join(', ');
-    text.textContent = `${endpoint.url} (${authLabel(endpoint.auth)}, ${types}) `;
+    text.textContent = `${endpointLabel(endpoint)} `;
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.textContent = 'Delete';

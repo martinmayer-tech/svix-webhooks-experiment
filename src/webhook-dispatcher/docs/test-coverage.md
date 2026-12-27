@@ -21,10 +21,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1801 start check: the dispatcher part | 2 | none |
 | REQ-1803 outbound check: the dispatcher part | 4 | none |
 | REQ-2001 calls in flight | 2 | none |
+| REQ-2107 quiet logs: the dispatcher part | 2 | none |
 | REQ-2002 partner count | none | 1 |
 | REQ-2003 clean test server | none | The global set-up of the five suites that use Svix |
 
-The total is 112 unit tests in 16 files and 4 system tests in 2 files. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 114 unit tests in 17 files and 4 system tests in 2 files. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Commands
 

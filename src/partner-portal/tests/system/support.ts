@@ -39,6 +39,15 @@ export async function createPartner(request: APIRequestContext, name: string): P
   return (await response.json()) as Partner;
 }
 
+/** Disables an endpoint in Svix, as Svix does itself after days of failed deliveries. */
+export async function disableEndpoint(request: APIRequestContext, appId: string, endpointId: string): Promise<void> {
+  const response = await request.patch(svixUrl(`/app/${appId}/endpoint/${endpointId}/`), {
+    headers: svixHeaders(),
+    data: { disabled: true },
+  });
+  expect(response.status()).toBe(200);
+}
+
 /** Sends one Svix message to a partner application, as the dispatcher does for each event. */
 export async function sendSvixMessage(request: APIRequestContext, appId: string, eventId: string): Promise<void> {
   const response = await request.post(svixUrl(`/app/${appId}/msg/`), {

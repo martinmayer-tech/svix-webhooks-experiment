@@ -60,11 +60,11 @@ Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `F
 
 ## A router error starts no server span
 
-Fastify builds the logger for a router error with its default factory, not the tracing factory. So a router error starts no server span. This is a known gap.
+Fastify builds the logger for a router error with its default factory, not the tracing factory. So a router error starts no server span. A bad URL leaves no line. Any other router error leaves one error line, `router error`, with its code (REQ-2107).
 
 ## The request log line names the route template
 
-A custom `req` serializer writes the method, the route template, the host name, and the client address. It never writes the raw path or the query. An unmatched request, such as a router error or an unknown path, logs no url (REQ-1204).
+A custom `req` serializer writes the method, the route template, and the client address. It never writes the raw path, the query, or a header, `Host` included. An unmatched request, such as a router error or an unknown path, logs no url (REQ-1204).
 
 ## Declare each route after the tracing plugin
 

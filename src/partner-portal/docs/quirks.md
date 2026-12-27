@@ -38,9 +38,14 @@ A Svix fault logs one error line, `webhook service call failed`, with the operat
 
 Svix refuses to deliver to loopback and private addresses unless `SVIX_WHITELIST_SUBNETS` allows them. Tests set it to loopback. The Mac guide sets it to the address of `host.docker.internal`, because a Compose container has its own loopback. Both settings are test-only. Production keeps the Svix default (ADR-0019, R-006).
 
-## The portal refuses private hosts by text only
+## The portal looks each host name up
 
-With `PORTAL_ALLOW_HTTP` off, `checkUrl` passes the parsed `URL.hostname` to `isPrivateHost` in `src/private-hosts.ts`. ADR-0033 lists the ranges. The parser folds hex, whole-number, octal, and short IPv4 forms first, so one check covers them all. The check does no DNS lookup. A name that resolves to a private address still passes, and the Svix subnet blocklist refuses it at send time (R-001).
+`isPrivateHost` in `src/private-hosts.ts` tests the text of the parsed `URL.hostname` against the ranges of ADR-0033. The parser folds hex, whole-number, octal, and short IPv4 forms first, so one check covers them all. `isPublicHost` in `src/host-lookup.ts` then asks DNS for a name (ADR-0050).
+
+- The lookup asks the DNS servers of the host. It reads neither `/etc/hosts` nor the search domains, so a name that only those know gets 400.
+- A DNS server that fails on AAAA queries blocks its name, although the A record is public. The partner has to fix that server.
+- A name can change its address after the check. Svix tests the address again at each send (R-001).
+- The portal does not check an endpoint again that it stored before version 0.20.0. Svix refuses a private address there too.
 
 ## The portal refuses translation prefixes whole
 
@@ -50,9 +55,9 @@ NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), 6to4 (`2002::/16`), Teredo (`2001::/32
 
 `URL.hostname` keeps final dots, so `localhost..` and `127.0.0.1..` reach the check as written. `isPrivateHost` strips every final dot before the name and IPv4 tests.
 
-## One switch opens http and private hosts
+## Two switches serve local runs
 
-`PORTAL_ALLOW_HTTP=true` opens `http` URLs and also turns off the private host check. Local runs set it to register a loopback receiver. A deploy that sets it loses both checks (ADR-0033, R-003).
+`PORTAL_ALLOW_HTTP=true` opens `http` URLs. `PORTAL_ALLOW_PRIVATE_HOSTS=true` opens private hosts and skips the DNS check (ADR-0050). A local run that registers a loopback receiver sets both. Production keeps both off.
 
 ## Lengths count code points
 
@@ -66,9 +71,9 @@ Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `F
 
 A root `onSend` hook sets `X-Content-Type-Options: nosniff` on every reply, the page and the 401, 400, 404, 500, and 502 replies included. Fastify skips `onSend` for a router error, so `sendRouterError` still sets the header itself. The page keeps its `Content-Security-Policy` header.
 
-## The request log line hides a refused path
+## The request log line holds no caller text
 
-A custom `req` serializer writes the Fastify request entry. For a path that the router refuses, it writes `(router error)` in place of the url. Any other path keeps its url and query (REQ-1204).
+A custom `req` serializer writes the method, the route template, and the client address. It never writes the path, the query, or a header, `Host` included, since a caller can put a secret there (REQ-2107). An unmatched request logs no `url`. Use `reqId` to join the lines of one request.
 
 ## Endpoints start disabled until headers land
 
@@ -116,6 +121,10 @@ These limits remain:
 - The undo lives in memory. A crash during those 15 s logs nothing and leaves the record.
 - After a timeout, a leftover can stay listed until a try finds it.
 
+## A disabled endpoint stays disabled
+
+Svix disables an endpoint after days of failed deliveries. A failed registration can also leave one. The view holds `disabled`, and the page marks it (REQ-2104). The portal has no route that enables it again, so the partner deletes it and registers another.
+
 ## A stop undoes or logs each open create
 
 A client can leave during a create, and the HTTP server then closes while the Svix call still runs. So `createOrUndo` tells the undo runner of each create before the call, and `undos.stop()` in `onClose` finds it (0000051 S-001).
@@ -126,9 +135,14 @@ The stop has 1 s. A create gets 500 ms of that to end by itself, and then one de
 
 One Svix call fails after about 5 s. If Svix stops answering in the middle of a change, the undo call waits 5 s as well. An endpoint with auth headers or an auth change then gets its 502 after about 10 s. The 6 s bound of REQ-1402 holds only for a single failed call.
 
-## A lost reissue reply can void the old token
+## A reissue keeps a token that works
 
-A token reissue writes the new hash to Svix. If Svix stores it and the reply gets lost, the operator gets 502 and never sees the new token. The old token gets 401 from then on. The portal has no undo here. The operator reissues the token again.
+A reissue makes two metadata writes, so a refused write or a lost reply from Svix leaves a token that works (ADR-0051). `stagedTokenSha256` holds up to 20 hashes, since each reissue whose undo also fails leaves one behind. These limits remain, and another reissue ends each one:
+
+- After a failed second write, the old token may still work. The reply holds `oldTokenRevoked: false`.
+- Two reissues at the same time for one partner can void one of the two tokens. The last write wins.
+- Svix can apply a write after the portal gave up on it. If a second reissue has ended by then, the late write voids the newer token.
+- The portal can stop, or the connection can drop, after the last write. The old token then gets 401, and nobody saw the next one.
 
 ## A JSON body must be UTF-8
 

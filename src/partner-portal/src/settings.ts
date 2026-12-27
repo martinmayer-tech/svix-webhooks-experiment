@@ -6,6 +6,8 @@ export interface PortalSettings {
   svixAuthToken: string;
   operatorToken: string;
   allowHttp: boolean;
+  /** Opens private endpoint hosts and skips the DNS check. For local runs only (ADR-0050). */
+  allowPrivateHosts: boolean;
   port: number;
   host: string;
 }
@@ -101,6 +103,7 @@ export function loadPortalSettings(env: NodeJS.ProcessEnv): PortalSettings {
     svixAuthToken: headerToken('SVIX_AUTH_TOKEN', required(env, 'SVIX_AUTH_TOKEN').trim()),
     operatorToken: headerToken('PORTAL_OPERATOR_TOKEN', operatorToken),
     allowHttp: flag('PORTAL_ALLOW_HTTP', read(env, 'PORTAL_ALLOW_HTTP')),
+    allowPrivateHosts: flag('PORTAL_ALLOW_PRIVATE_HOSTS', read(env, 'PORTAL_ALLOW_PRIVATE_HOSTS')),
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3200),
     host: hostSetting(read(env, 'HOST')),
   };

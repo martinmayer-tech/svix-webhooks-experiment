@@ -73,7 +73,6 @@ interface StoredEndpoint {
   record: EndpointRecord;
   headers: Record<string, string>;
   secret: string;
-  disabled: boolean;
 }
 
 interface StoredApplication {
@@ -98,6 +97,7 @@ function endpointView(record: EndpointRecord): EndpointRecord {
     description: record.description,
     eventTypes: [...record.eventTypes],
     metadata: { ...record.metadata },
+    disabled: record.disabled,
     createdAt: new Date(record.createdAt),
   };
 }
@@ -243,13 +243,13 @@ export function createFakeSvix(): FakeSvix {
           description: input.description,
           eventTypes: [...input.eventTypes],
           metadata: { ...input.metadata },
+          disabled: input.disabled,
           createdAt: new Date(),
         };
         stored.endpoints.set(record.id, {
           uid,
           record,
           headers: {},
-          disabled: input.disabled,
           secret: `whsec_${randomBytes(24).toString('base64url')}`,
         });
         return endpointView(record);
@@ -294,7 +294,7 @@ export function createFakeSvix(): FakeSvix {
         enableFails = false;
         throw new Error(`${SVIX_FAULT_SENTINEL}: enable refused`);
       }
-      stored.disabled = disabled;
+      stored.record.disabled = disabled;
     },
 
     async deleteEndpoint(appId: string, endpointId: string): Promise<boolean> {
@@ -337,7 +337,7 @@ export function createFakeSvix(): FakeSvix {
     },
 
     isDisabled(appId: string, endpointId: string): boolean | undefined {
-      return findEndpoint(appId, endpointId)?.disabled;
+      return findEndpoint(appId, endpointId)?.record.disabled;
     },
 
     failNextCreate(fault: CreateFault): void {

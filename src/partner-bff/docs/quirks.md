@@ -12,9 +12,9 @@ When `BFF_ALLOWED_ORIGIN` holds a value, every reply carries `Vary: Origin`. Onl
 
 Fastify's router raises `FST_ERR_BAD_URL` (400) for a broken percent code and `FST_ERR_MAX_PARAM_LENGTH` (414) for a path part over 1024 characters. These go to the `frameworkErrors` option before any route or hook runs. The handler in `src/app.ts` maps them to 400 and 404 in the BFF envelope. It sets `nosniff` and the CORS headers itself, and makes no receiver call (ADR-0032).
 
-## The request log line hides a refused path
+## The request log line holds no caller text
 
-A custom `req` serializer writes the Fastify request entry. For a path that the router refuses, it writes `(router error)` in place of the url. Any other path keeps its url and query (REQ-1204).
+A custom `req` serializer writes the method, the route template, and the client address. It never writes the path, the query, or a header, `Host` included (REQ-2107). An unmatched request logs no `url`.
 
 ## Two places set nosniff
 

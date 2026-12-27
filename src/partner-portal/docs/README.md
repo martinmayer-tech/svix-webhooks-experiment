@@ -25,7 +25,7 @@ The portal lets an operator onboard partners and lets each partner register webh
    SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
    ```
 
-Set `PORTAL_ALLOW_HTTP=true` to register `http` endpoints, such as a local receiver. The settings are in [interface-contract.md](interface-contract.md).
+Set `PORTAL_ALLOW_HTTP=true` and `PORTAL_ALLOW_PRIVATE_HOSTS=true` to register a receiver on your own machine. Leave both unset in production. The portal then asks DNS about each endpoint host, so it needs a DNS server that knows public names. The settings are in [interface-contract.md](interface-contract.md).
 
 ## Run the unit tests
 

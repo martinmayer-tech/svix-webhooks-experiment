@@ -30,7 +30,6 @@ function requestLogEntry(request: FastifyRequest): Record<string, unknown> {
   return {
     method: request.method,
     url: request.routeOptions.url,
-    hostname: request.hostname,
     remoteAddress: request.ip,
     remotePort: request.socket?.remotePort,
   };
@@ -46,9 +45,11 @@ function loggerOption(logger: AppOptions['logger']): FastifyServerOptions['logge
 /**
  * Answers a router error, such as a path with a broken percent code. Fastify sends these to the
  * `frameworkErrors` option before any route or hook runs, so the handler sets nosniff itself.
- * A 400 gets `VALIDATION_ERROR`, as in core-api. Any other router error reads as an unknown path.
+ * A 400 gets `VALIDATION_ERROR`, as in core-api. Any other router error reads as an unknown path, and
+ * leaves one line with its code, because no span covers it (REQ-2107). Tests call it with a made-up error.
  */
-function sendRouterError(error: FastifyError, _request: FastifyRequest, reply: FastifyReply): void {
+export function sendRouterError(error: FastifyError, request: FastifyRequest, reply: FastifyReply): void {
+  if (error.statusCode !== 400) request.log.error({ code: error.code }, 'router error');
   const body =
     error.statusCode === 400
       ? errorBody('VALIDATION_ERROR', 'The request cannot be read.')
