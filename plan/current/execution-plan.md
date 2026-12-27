@@ -80,32 +80,30 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 | File | Commit read | Unit |
 |------|-------------|------|
 | src/core-api/src/tls.ts | new | U1-tls-in-services |
-| src/core-api/src/settings.ts | aa47c61 | U1-tls-in-services |
 | src/core-api/src/server.ts | feccbc0 | U1-tls-in-services |
 | src/core-api/src/app.ts | feccbc0 | U1-tls-in-services |
 | src/core-api/src/stop-rule.ts | aa47c61 | U1-tls-in-services |
 | src/webhook-dispatcher/src/tls.ts | new | U1-tls-in-services |
-| src/webhook-dispatcher/src/settings.ts | aa47c61 | U1-tls-in-services |
+| src/webhook-dispatcher/src/settings.ts | aa47c61 | U2-outbound-check |
 | src/webhook-dispatcher/src/server.ts | aa47c61 | U1-tls-in-services |
 | src/webhook-dispatcher/src/app.ts | aa47c61 | U1-tls-in-services |
 | src/webhook-dispatcher/src/stop-rule.ts | aa47c61 | U1-tls-in-services |
 | src/partner-portal/src/tls.ts | new | U1-tls-in-services |
-| src/partner-portal/src/settings.ts | aa47c61 | U1-tls-in-services |
+| src/partner-portal/src/settings.ts | aa47c61 | U2-outbound-check |
 | src/partner-portal/src/server.ts | feccbc0 | U1-tls-in-services |
 | src/partner-portal/src/app.ts | 6ffb628 | U1-tls-in-services |
 | src/partner-portal/src/stop-rule.ts | aa47c61 | U1-tls-in-services |
 | src/partner-receiver/src/tls.ts | new | U1-tls-in-services |
-| src/partner-receiver/src/settings.ts | aa47c61 | U1-tls-in-services |
 | src/partner-receiver/src/server.ts | feccbc0 | U1-tls-in-services |
 | src/partner-receiver/src/app.ts | 6ffb628 | U1-tls-in-services |
 | src/partner-receiver/src/stop-rule.ts | aa47c61 | U1-tls-in-services |
 | src/partner-bff/src/tls.ts | new | U1-tls-in-services |
-| src/partner-bff/src/settings.ts | 6ffb628 | U1-tls-in-services |
+| src/partner-bff/src/settings.ts | 6ffb628 | U2-outbound-check |
 | src/partner-bff/src/server.ts | 6ffb628 | U1-tls-in-services |
 | src/partner-bff/src/app.ts | 6ffb628 | U1-tls-in-services |
 | src/partner-bff/src/stop-rule.ts | aa47c61 | U1-tls-in-services |
 | src/partner-site/src/tls.ts | new | U1-tls-in-services |
-| src/partner-site/src/settings.ts | aa47c61 | U1-tls-in-services |
+| src/partner-site/src/settings.ts | aa47c61 | U2-outbound-check |
 | src/partner-site/src/server.ts | aa47c61 | U1-tls-in-services |
 | src/partner-site/src/app.ts | aa47c61 | U1-tls-in-services |
 | src/partner-site/src/stop-rule.ts | aa47c61 | U1-tls-in-services |
@@ -154,7 +152,7 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 | src/partner-site/docs/quirks.md | 6ffb628 | U4-living-docs |
 | src/partner-site/docs/risk.md | 6ffb628 | U4-living-docs |
 | src/partner-site/docs/test-coverage.md | 6ffb628 | U4-living-docs |
-| src/webhook-dispatcher/deploy/compose.yaml | 8b6018b | U4-living-docs |
+| src/webhook-dispatcher/deploy/compose.trust.yaml | new | U4-living-docs |
 | src/partner-receiver/docs/README.md | 47ad832 | U4-living-docs |
 | src/partner-receiver/tests/unit/test-req-507-mac-receiver-check.test.ts | 6ffb628 | U4-living-docs |
 | docs/mac-run-guide.md | 6ffb628 | U4-living-docs |
@@ -168,10 +166,10 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1-tls-in-services | none | src/core-api/src/tls.ts, src/core-api/src/settings.ts, src/core-api/src/server.ts, src/core-api/src/app.ts, src/core-api/src/stop-rule.ts, src/webhook-dispatcher/src/tls.ts, src/webhook-dispatcher/src/settings.ts, src/webhook-dispatcher/src/server.ts, src/webhook-dispatcher/src/app.ts, src/webhook-dispatcher/src/stop-rule.ts, src/partner-portal/src/tls.ts, src/partner-portal/src/settings.ts, src/partner-portal/src/server.ts, src/partner-portal/src/app.ts, src/partner-portal/src/stop-rule.ts, src/partner-receiver/src/tls.ts, src/partner-receiver/src/settings.ts, src/partner-receiver/src/server.ts, src/partner-receiver/src/app.ts, src/partner-receiver/src/stop-rule.ts, src/partner-bff/src/tls.ts, src/partner-bff/src/settings.ts, src/partner-bff/src/server.ts, src/partner-bff/src/app.ts, src/partner-bff/src/stop-rule.ts, src/partner-site/src/tls.ts, src/partner-site/src/settings.ts, src/partner-site/src/server.ts, src/partner-site/src/app.ts, src/partner-site/src/stop-rule.ts, src/core-api/tests/unit/test-req-1801-start-check.test.ts, src/core-api/tests/unit/test-req-1802-https-service.test.ts, src/core-api/tests/unit/certificates.ts, src/webhook-dispatcher/tests/unit/test-req-1801-start-check.test.ts, src/partner-portal/tests/unit/test-req-1801-start-check.test.ts, src/partner-receiver/tests/unit/test-req-1801-start-check.test.ts, src/partner-bff/tests/unit/test-req-1801-start-check.test.ts, src/partner-site/tests/unit/test-req-1801-start-check.test.ts | 1 | The outbound check uses its loopback rule | none |
-| U2-outbound-check | U1-tls-in-services | src/partner-bff/src/receiver-client.ts, src/partner-bff/tests/unit/test-req-1803-outbound-check.test.ts, src/partner-portal/tests/unit/test-req-1803-outbound-check.test.ts, src/webhook-dispatcher/tests/unit/test-req-1803-outbound-check.test.ts, src/partner-site/tests/unit/test-req-1803-outbound-check.test.ts | 2 | It uses the finished module | none |
-| U3-tls-flow | U1-tls-in-services, U2-outbound-check | src/partner-site/tests/system/req-1804-tls-flow.spec.ts, src/partner-site/tests/system/support.ts | 3 | It drives the finished services | ports 3300 to 3500 |
-| U4-living-docs | U1-tls-in-services, U2-outbound-check, U3-tls-flow | src/core-api/component.yml, src/core-api/docs/interface-contract.md, src/core-api/docs/quirks.md, src/core-api/docs/risk.md, src/core-api/docs/test-coverage.md, src/webhook-dispatcher/component.yml, src/webhook-dispatcher/docs/interface-contract.md, src/webhook-dispatcher/docs/quirks.md, src/webhook-dispatcher/docs/risk.md, src/webhook-dispatcher/docs/test-coverage.md, src/partner-portal/component.yml, src/partner-portal/docs/interface-contract.md, src/partner-portal/docs/quirks.md, src/partner-portal/docs/risk.md, src/partner-portal/docs/test-coverage.md, src/partner-receiver/component.yml, src/partner-receiver/docs/interface-contract.md, src/partner-receiver/docs/quirks.md, src/partner-receiver/docs/risk.md, src/partner-receiver/docs/test-coverage.md, src/partner-bff/component.yml, src/partner-bff/docs/interface-contract.md, src/partner-bff/docs/quirks.md, src/partner-bff/docs/risk.md, src/partner-bff/docs/test-coverage.md, src/partner-site/component.yml, src/partner-site/docs/interface-contract.md, src/partner-site/docs/quirks.md, src/partner-site/docs/risk.md, src/partner-site/docs/test-coverage.md, src/webhook-dispatcher/deploy/compose.yaml, src/partner-receiver/docs/README.md, src/partner-receiver/tests/unit/test-req-507-mac-receiver-check.test.ts, docs/mac-run-guide.md, docs/architecture-overview.md, docs/component-registry.md, docs/decisions-index.md, docs/dependency-graph.md, product.yml | 4 | It describes the finished code | none |
+| U1-tls-in-services | none | src/core-api/src/tls.ts, src/core-api/src/server.ts, src/core-api/src/app.ts, src/core-api/src/stop-rule.ts, src/webhook-dispatcher/src/tls.ts, src/webhook-dispatcher/src/server.ts, src/webhook-dispatcher/src/app.ts, src/webhook-dispatcher/src/stop-rule.ts, src/partner-portal/src/tls.ts, src/partner-portal/src/server.ts, src/partner-portal/src/app.ts, src/partner-portal/src/stop-rule.ts, src/partner-receiver/src/tls.ts, src/partner-receiver/src/server.ts, src/partner-receiver/src/app.ts, src/partner-receiver/src/stop-rule.ts, src/partner-bff/src/tls.ts, src/partner-bff/src/server.ts, src/partner-bff/src/app.ts, src/partner-bff/src/stop-rule.ts, src/partner-site/src/tls.ts, src/partner-site/src/server.ts, src/partner-site/src/app.ts, src/partner-site/src/stop-rule.ts, src/core-api/tests/unit/test-req-1801-start-check.test.ts, src/core-api/tests/unit/test-req-1802-https-service.test.ts, src/core-api/tests/unit/certificates.ts, src/webhook-dispatcher/tests/unit/test-req-1801-start-check.test.ts, src/partner-portal/tests/unit/test-req-1801-start-check.test.ts, src/partner-receiver/tests/unit/test-req-1801-start-check.test.ts, src/partner-bff/tests/unit/test-req-1801-start-check.test.ts, src/partner-site/tests/unit/test-req-1801-start-check.test.ts | 1 | The outbound check uses its loopback rule | none |
+| U2-outbound-check | U1-tls-in-services | src/partner-bff/src/settings.ts, src/partner-portal/src/settings.ts, src/webhook-dispatcher/src/settings.ts, src/partner-site/src/settings.ts, src/partner-bff/src/receiver-client.ts, src/partner-bff/tests/unit/test-req-1803-outbound-check.test.ts, src/partner-portal/tests/unit/test-req-1803-outbound-check.test.ts, src/webhook-dispatcher/tests/unit/test-req-1803-outbound-check.test.ts, src/partner-site/tests/unit/test-req-1803-outbound-check.test.ts | 2 | It uses the finished module | none |
+| U3-tls-flow | U1-tls-in-services, U2-outbound-check | src/partner-site/tests/system/req-1804-tls-flow.spec.ts | 3 | It drives the finished services | ports 3300 to 3500 |
+| U4-living-docs | U1-tls-in-services, U2-outbound-check, U3-tls-flow | src/core-api/component.yml, src/core-api/docs/interface-contract.md, src/core-api/docs/quirks.md, src/core-api/docs/risk.md, src/core-api/docs/test-coverage.md, src/webhook-dispatcher/component.yml, src/webhook-dispatcher/docs/interface-contract.md, src/webhook-dispatcher/docs/quirks.md, src/webhook-dispatcher/docs/risk.md, src/webhook-dispatcher/docs/test-coverage.md, src/partner-portal/component.yml, src/partner-portal/docs/interface-contract.md, src/partner-portal/docs/quirks.md, src/partner-portal/docs/risk.md, src/partner-portal/docs/test-coverage.md, src/partner-receiver/component.yml, src/partner-receiver/docs/interface-contract.md, src/partner-receiver/docs/quirks.md, src/partner-receiver/docs/risk.md, src/partner-receiver/docs/test-coverage.md, src/partner-bff/component.yml, src/partner-bff/docs/interface-contract.md, src/partner-bff/docs/quirks.md, src/partner-bff/docs/risk.md, src/partner-bff/docs/test-coverage.md, src/partner-site/component.yml, src/partner-site/docs/interface-contract.md, src/partner-site/docs/quirks.md, src/partner-site/docs/risk.md, src/partner-site/docs/test-coverage.md, src/webhook-dispatcher/deploy/compose.trust.yaml, src/partner-receiver/docs/README.md, src/partner-receiver/tests/unit/test-req-507-mac-receiver-check.test.ts, docs/mac-run-guide.md, docs/architecture-overview.md, docs/component-registry.md, docs/decisions-index.md, docs/dependency-graph.md, product.yml | 4 | It describes the finished code | none |
 
 The agent builds all four units in its own context, because each one depends on the last.
 

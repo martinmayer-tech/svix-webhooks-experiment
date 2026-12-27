@@ -95,3 +95,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3-tls-flow (code, inline, none, 2026-12-27T22:03:31Z)
 - Tests run: REQ-1804: src/partner-site/tests/system/req-1804-tls-flow.spec.ts (2026-12-27T22:03:31Z)
 - RED: U4-living-docs (2026-12-27T22:03:32Z)
+- GREEN: U4-living-docs (2026-12-27T22:07:06Z)
+- Done: U4-living-docs (docs, inline, none, 2026-12-27T22:07:06Z)
+- Live check: the receiver check of docs/mac-run-guide.md ran on Linux with Svix v1.105.0 in Docker. Svix delivered to https://host.docker.internal:3300 with a verified certificate (2026-12-27T22:07:06Z)
