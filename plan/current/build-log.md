@@ -94,3 +94,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-tls-flow (2026-12-27T22:03:31Z)
 - Done: U3-tls-flow (code, inline, none, 2026-12-27T22:03:31Z)
 - Tests run: REQ-1804: src/partner-site/tests/system/req-1804-tls-flow.spec.ts (2026-12-27T22:03:31Z)
+- RED: U4-living-docs (2026-12-27T22:03:32Z)

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0047: TLS in each service, and no clear text beyond loopback"
 summary: "Each service serves HTTPS from two PEM files. It refuses a non-loopback HOST without them, and refuses to send a secret over http to a remote host."
-status: "proposed"
+status: "accepted"
 component: "all services"
 version: "0.17.0"
 ---

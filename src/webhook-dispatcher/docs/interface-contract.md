@@ -95,6 +95,18 @@ The consumer and the HTTP server stop together, so their waits never add up:
 - A stop never aborts a batch that `receive` has returned. The batch keeps its sends and deletes.
 - With a hung SQS, each delete of that batch waits 5 s. Ten deletes can hold the stop for up to 50 s. A hung Svix adds the time of its own calls.
 
+## TLS
+
+With both TLS files set, the dispatcher serves HTTPS only, with TLS 1.2 or later (ADR-0047). These rules apply:
+
+- With neither file, a `HOST` beyond loopback stops the start. No setting turns this off.
+- A file that the service can't read, a pair that does not match, or a certificate that is not valid now stops the start. The error names the setting only.
+- `SIGHUP` loads renewed files with no restart. A bad pair changes nothing and logs an error.
+- The start and each reload log `certificateExpiresAt`.
+- A client gets 10 s to finish the handshake.
+
+`SVIX_SERVER_URL` must use `https` unless its host is a loopback address. It carries a token on each call. The error is `SVIX_SERVER_URL must use https unless its host is a loopback address.` `NODE_EXTRA_CA_CERTS` adds a private authority.
+
 ## Spans
 
 With tracing on, the dispatcher sends these spans as `webhook-dispatcher`.
@@ -119,7 +131,9 @@ A process span ends with error status when its event counts as failed. A router 
 | `SVIX_SERVER_URL` | An http or https URL with no user part, query, or fragment. A path or a final slash is valid | Required |
 | `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~`. The dispatcher drops outer whitespace | Required |
 | `PORT` | 1 to 65535 | `3100` |
-| `HOST` | An IP address or a host name | `127.0.0.1` |
+| `HOST` | An IP address or a host name. Any address beyond loopback needs both TLS files | `127.0.0.1` |
+| `TLS_CERT_FILE` | The path of a PEM certificate, with its chain. It needs `TLS_KEY_FILE` | Unset. The service serves HTTP |
+| `TLS_KEY_FILE` | The path of its PEM key, with no passphrase. It needs `TLS_CERT_FILE` | Unset |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |

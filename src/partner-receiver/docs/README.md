@@ -21,7 +21,7 @@ The receiver checks and keeps each Svix delivery for one partner endpoint. See [
    npm start --workspace @svix-webhooks-experiment/partner-receiver
    ```
 
-The settings are in [interface-contract.md](interface-contract.md). Set `HOST=0.0.0.0` only when Svix runs in a container, as the Mac guide does.
+The settings are in [interface-contract.md](interface-contract.md). Set `HOST=0.0.0.0` with `TLS_CERT_FILE` and `TLS_KEY_FILE` when Svix runs elsewhere, as the Mac guide does (ADR-0047).
 
 ## Run the unit tests
 

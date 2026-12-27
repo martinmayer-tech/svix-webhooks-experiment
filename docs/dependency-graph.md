@@ -47,16 +47,16 @@ Dotted edges are test-only calls. No runtime component calls `end-to-end`.
 | Amazon EventBridge | Amazon SQS | Rule with source `core-api` | The rule targets the dispatch queue, which has a dead-letter queue |
 | webhook-dispatcher | Amazon SQS | `ReceiveMessage` and `DeleteMessage` over HTTPS | EventBridge events with source `core-api` |
 | webhook-dispatcher | api-events | Import | `EVENT_TYPES`, `loadSchema`, and `validateEvent` |
-| webhook-dispatcher | Svix server | Svix SDK over HTTP | Event type upsert, application list, and message create |
+| webhook-dispatcher | Svix server | Svix SDK over HTTP on loopback, else HTTPS | Event type upsert, application list, and message create |
 | Operator or partner | partner-portal | REST and the portal page | `src/partner-portal/openapi.yaml` |
 | partner-portal | api-events | Import | `EVENT_TYPES` |
-| partner-portal | Svix server | Svix SDK over HTTP | Application, endpoint, header, and secret calls |
-| Svix server | partner-receiver | Signed delivery over HTTP with the endpoint auth header | `POST /webhooks` in `src/partner-receiver/openapi.yaml` |
+| partner-portal | Svix server | Svix SDK over HTTP on loopback, else HTTPS | Application, endpoint, header, and secret calls |
+| Svix server | partner-receiver | Signed delivery over HTTP or HTTPS with the endpoint auth header | `POST /webhooks` in `src/partner-receiver/openapi.yaml` |
 | partner-receiver | api-events | Import | `EVENT_TYPES` and `validateEvent` |
 | partner-bff | partner-receiver | REST with the read token | `GET /v1/events` and `GET /v1/events/{id}` in `src/partner-receiver/openapi.yaml` |
 | partner-bff | api-events | Import | `EVENT_TYPES` |
 | partner-site | api-events | Import | `EVENT_TYPES` |
-| Partner browser | partner-site | HTTP for the page, the script, and the config | `src/partner-site/openapi.yaml` |
+| Partner browser | partner-site | HTTP on loopback, else HTTPS, for the page, the script, and the config | `src/partner-site/openapi.yaml` |
 | Partner browser | partner-bff | REST that the site page sends from the site origin, with the sign-in token | `src/partner-bff/openapi.yaml` |
 | core-api, webhook-dispatcher, partner-portal, partner-receiver, partner-bff, partner-site | tracing | Import | `startTracing`, `tracingPlugin`, and the span helpers in `src/tracing/src/index.ts` |
 | tracing, inside each service | ADOT collector | OTLP JSON over HTTP, when `OTEL_EXPORTER_OTLP_ENDPOINT` holds a URL | `POST {endpoint}/v1/traces` |

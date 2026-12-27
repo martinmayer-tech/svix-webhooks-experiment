@@ -20,7 +20,7 @@ The BFF reads one partner's receiver and serves webhook views and a summary for 
    curl -sS -H "Authorization: Bearer $BFF_SIGN_IN_TOKEN" http://127.0.0.1:3400/v1/webhooks
    ```
 
-Set `BFF_ALLOWED_ORIGIN` to let one site origin call the BFF from a browser. Keep the default `HOST` (ADR-0023). The settings are in [interface-contract.md](interface-contract.md).
+Set `BFF_ALLOWED_ORIGIN` to let one site origin call the BFF from a browser. Any `HOST` beyond loopback needs TLS (ADR-0047). The settings are in [interface-contract.md](interface-contract.md).
 
 ## Run the unit tests
 

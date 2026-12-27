@@ -46,10 +46,6 @@ The BFF copies the receiver cursor rule from `decodeCursor` in `src/partner-rece
 
 `RECEIVER_URL` must be an absolute http or https URL with no user name or password. A user part would break every receiver call, so the start fails at once with a fixed message (ADR-0037).
 
-## Loopback is the only safe bind
-
-The sign-in token crosses plain HTTP. Keep the default `HOST` until roadmap row 0000059 adds TLS (ADR-0046).
-
 ## The host check answers before the token check
 
 A foreign `Host` gets 421 whatever the token. An unknown route gets 404 with no token, because the contract is public. A preflight never needs a token, since a browser can't send one there. It comes before the request limit too, because a browser hides the 429 of a refused preflight.
@@ -79,3 +75,7 @@ The 404 for an unknown route goes out before the service reads the body. If that
 ## The limiter is one of four copies
 
 `src/rate-limit.ts` is the same file in `core-api`, `partner-portal`, `partner-bff`, and `partner-receiver` (ADR-0045). A `core-api` unit test fails when the copies differ, so a change needs the same edit in all four. The store tracks 10,000 callers for each limit. A flood of more callers pushes the oldest one out, blocked or not.
+
+## TLS is one of six copies
+
+`src/tls.ts` is the same file in all six services, and a `core-api` test compares them (ADR-0047). `HOST=localhost` can bind two addresses, and `SIGHUP` renews the certificate of the first one only. A socket that never finishes its handshake counts as a silent socket, so a stop closes it.

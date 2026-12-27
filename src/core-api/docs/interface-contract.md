@@ -62,6 +62,16 @@ Delivery rules:
 - The log holds one line for each batch with the count sent and failed. It never holds an event body.
 - With tracing on, each event gets a publish span when the route enqueues it. Its X-Ray header rides on the entry as `TraceHeader`, and every try sends the same header (ADR-0027). With tracing off, the entry has no `TraceHeader`.
 
+## TLS
+
+With both TLS files set, the API serves HTTPS only, with TLS 1.2 or later (ADR-0047). These rules apply:
+
+- With neither file, a `HOST` beyond loopback stops the start. No setting turns this off.
+- A file that the service can't read, a pair that does not match, or a certificate that is not valid now stops the start. The error names the setting only.
+- `SIGHUP` loads renewed files with no restart. A bad pair changes nothing and logs an error.
+- The start and each reload log `certificateExpiresAt`.
+- A client gets 10 s to finish the handshake.
+
 ## Spans
 
 With tracing on, `core-api` sends these spans as `core-api`.
@@ -129,7 +139,9 @@ The outbox then drains once more, with its own 2 s limit. So a stop with events 
 |----------|----------|---------|
 | `CORE_API_KEYS` | yes | Comma-separated API keys. Start-up fails without one. |
 | `PORT` | no | Listen port, a whole number from 1 to 65535. An unset or empty value means 3000. |
-| `HOST` | no | Listen address, an IP address or a host name. An unset or empty value means `127.0.0.1`. |
+| `HOST` | no | Listen address, an IP address or a host name. An unset or empty value means `127.0.0.1`. Any address beyond loopback needs both TLS files. |
+| `TLS_CERT_FILE` | with `TLS_KEY_FILE` | The path of a PEM certificate, with its chain. |
+| `TLS_KEY_FILE` | with `TLS_CERT_FILE` | The path of its PEM key, with no passphrase. |
 | `RATE_LIMIT_PER_MINUTE` | no | The most requests from one caller in a minute, from 1 to 1000000. The default is 600. |
 | `AUTH_FAILURES_PER_MINUTE` | no | The most wrong credentials from one address in a minute, from 1 to 1000000. The default is 20. |
 | `EVENTS_PUBLISHER` | no | `none` or `eventbridge`. The default is `none`, which discards every event and builds no AWS client. |

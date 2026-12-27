@@ -18,8 +18,10 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1604 BFF limit | 2 | none |
 | REQ-1701 BFF sign-in token | 9 | Covered by the REQ-1703 spec in `partner-site` |
 | REQ-1702 host allowlist | 15 | Covered by the REQ-1703 spec in `partner-site`, with a real rebinding test |
+| REQ-1801 start check: the BFF part | 2 | Covered by the REQ-1804 spec in `partner-site` |
+| REQ-1803 outbound check: the BFF part | 2 | none |
 
-The total is 181 unit tests in 14 files. `tests/unit/support.ts` holds the test token. The REQ-1604 file also checks the REQ-1601 setting. The REQ-501 tests sit in `tests/unit/test-req-505-bff-views.test.ts` under their own `describe` name. The component has no integration tests and no system tests of its own.
+The total is 185 unit tests in 16 files. `tests/unit/support.ts` holds the test token, and `tests/unit/certificates.ts` makes a test certificate. The REQ-1604 file also checks the REQ-1601 setting. The REQ-501 tests sit in `tests/unit/test-req-505-bff-views.test.ts` under their own `describe` name. The component has no integration tests and no system tests of its own.
 
 ## Commands
 

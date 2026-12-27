@@ -400,9 +400,9 @@ The check needs these:
 - Node 22, `curl`, and `openssl`.
 - Two terminals at the repo root.
 
-The check needs no AWS account. Each step names its command and its expected output. No step writes a token or a secret to a file. Choose any `{db-password}` and `{jwt-secret}` for the local run.
+The check needs no AWS account. Each step names its command and its expected output. No step writes a token to a file. The key of the throwaway certificate sits in a temp folder, and the clean-up deletes it. Choose any `{db-password}` and `{jwt-secret}` for the local run.
 
-The receiver listens on all interfaces, so that Svix reaches it through `host.docker.internal`. The BFF stays on loopback (ADR-0023).
+The receiver listens on all interfaces, so that Svix reaches it through `host.docker.internal`. That needs TLS (ADR-0047). Svix and the BFF each trust the certificate. The BFF stays on loopback (ADR-0023).
 
 ### Set up
 
@@ -413,35 +413,45 @@ The receiver listens on all interfaces, so that Svix reaches it through `host.do
    echo $DOCKER_HOST_IP
    ```
 
-2. Start Svix and PostgreSQL with that address in the allowlist. `SVIX_WHITELIST_SUBNETS` is **test-only**. Expected output: the `postgres` and `svix` containers show `Started` or `Healthy`.
+2. Make a throwaway certificate for the receiver. Expected output: a folder path.
+
+   ```sh
+   export RECEIVER_TLS_DIR=$(mktemp -d)
+   openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=receiver-check -addext 'subjectAltName=DNS:host.docker.internal,IP:127.0.0.1' -keyout "$RECEIVER_TLS_DIR/key.pem" -out "$RECEIVER_TLS_DIR/cert.pem" 2>/dev/null
+   echo $RECEIVER_TLS_DIR
+   ```
+
+3. Start Svix and PostgreSQL with that address in the allowlist and that certificate as trusted. `SVIX_WHITELIST_SUBNETS` is **test-only**. Expected output: the `postgres` and `svix` containers show `Started` or `Healthy`.
 
    ```sh
    export SVIX_DB_PASSWORD={db-password}
    export SVIX_JWT_SECRET={jwt-secret}
    export SVIX_WHITELIST_SUBNETS="[\"$DOCKER_HOST_IP/32\"]"
-   docker compose -f src/webhook-dispatcher/deploy/compose.yaml up -d
+   export SVIX_TRUST_FILE="$RECEIVER_TLS_DIR/cert.pem"
+   docker compose -f src/webhook-dispatcher/deploy/compose.yaml -f src/webhook-dispatcher/deploy/compose.trust.yaml up -d
    ```
 
-3. Make a Svix token and an operator token in the shell. The command prints nothing.
+4. Make a Svix token and an operator token in the shell. The command prints nothing.
 
    ```sh
    export SVIX_AUTH_TOKEN=$(docker compose -f src/webhook-dispatcher/deploy/compose.yaml exec -T svix svix-server jwt generate | tr -d '\r' | sed 's/^Token (Bearer): //')
    export PORTAL_OPERATOR_TOKEN=$(openssl rand -base64 32)
    ```
 
-4. Start the portal with `http` endpoints allowed. Expected output: a log line with `Server listening` and port 3200.
+5. Start the portal. Expected output: a log line with `Server listening` and port 3200.
 
    ```sh
-   PORTAL_ALLOW_HTTP=true SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
+   SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
    ```
 
 ### Run
 
-1. In the second terminal, export both tokens again. Print each one in the first terminal with `echo`. The command prints nothing.
+1. In the second terminal, export both tokens and the folder again. Print each one in the first terminal with `echo`. The command prints nothing.
 
    ```sh
    export PORTAL_OPERATOR_TOKEN={operator-token}
    export SVIX_AUTH_TOKEN={svix-token}
+   export RECEIVER_TLS_DIR={tls-folder}
    ```
 
 2. Create a partner, and keep its id and token in the shell. Expected output: a partner id that starts with `app_`.
@@ -457,7 +467,7 @@ The receiver listens on all interfaces, so that Svix reaches it through `host.do
 
    ```sh
    export RECEIVER_AUTH_TOKEN=$(openssl rand -hex 32)
-   export ENDPOINT_ID=$(curl -sS -X POST http://127.0.0.1:3200/v1/endpoints -H "Authorization: Bearer $PARTNER_TOKEN" -H 'content-type: application/json' -d "{\"url\":\"http://host.docker.internal:3300/webhooks\",\"auth\":{\"type\":\"bearer\",\"token\":\"$RECEIVER_AUTH_TOKEN\"}}" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).id')
+   export ENDPOINT_ID=$(curl -sS -X POST http://127.0.0.1:3200/v1/endpoints -H "Authorization: Bearer $PARTNER_TOKEN" -H 'content-type: application/json' -d "{\"url\":\"https://host.docker.internal:3300/webhooks\",\"auth\":{\"type\":\"bearer\",\"token\":\"$RECEIVER_AUTH_TOKEN\"}}" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).id')
    echo $ENDPOINT_ID
    ```
 
@@ -469,18 +479,18 @@ The receiver listens on all interfaces, so that Svix reaches it through `host.do
    echo ${RECEIVER_SIGNING_SECRET:0:6}
    ```
 
-5. Start the receiver in the background. `HOST=0.0.0.0` lets Svix reach it through `host.docker.internal`. Expected output: a log line with `Server listening` and port 3300.
+5. Start the receiver in the background. `HOST=0.0.0.0` lets Svix reach it through `host.docker.internal`. Expected output: log lines with `Server listening at https://` and `TLS is on`.
 
    ```sh
    export RECEIVER_AUTH_TYPE=bearer
-   HOST=0.0.0.0 npm start --workspace @svix-webhooks-experiment/partner-receiver &
+   HOST=0.0.0.0 TLS_CERT_FILE="$RECEIVER_TLS_DIR/cert.pem" TLS_KEY_FILE="$RECEIVER_TLS_DIR/key.pem" npm start --workspace @svix-webhooks-experiment/partner-receiver &
    ```
 
 6. Make a sign-in token, then start the BFF in the background against the receiver on loopback. Keep its default host. Expected output: a log line with `Server listening` and port 3400.
 
    ```sh
    export BFF_SIGN_IN_TOKEN=$(openssl rand -hex 32)
-   RECEIVER_URL=http://127.0.0.1:3300 npm start --workspace @svix-webhooks-experiment/partner-bff &
+   RECEIVER_URL=https://127.0.0.1:3300 NODE_EXTRA_CA_CERTS="$RECEIVER_TLS_DIR/cert.pem" npm start --workspace @svix-webhooks-experiment/partner-bff &
    ```
 
 7. Send one schema-valid `product.created` message to the partner application. Expected output: JSON with `eventType` `product.created`.
@@ -510,7 +520,13 @@ The receiver listens on all interfaces, so that Svix reaches it through `host.do
    curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: evil.example' -H "Authorization: Bearer $BFF_SIGN_IN_TOKEN" http://127.0.0.1:3400/v1/summary
    ```
 
-The check passes when `GET /v1/webhooks` on the BFF lists the event with `resource` `product`, and step 3 prints both codes.
+4. Start a second receiver on all interfaces with no certificate. Expected output: `HOST must be a loopback address unless TLS_CERT_FILE and TLS_KEY_FILE are set.`
+
+   ```sh
+   HOST=0.0.0.0 PORT=3301 npm start --workspace @svix-webhooks-experiment/partner-receiver
+   ```
+
+The check passes when `GET /v1/webhooks` on the BFF lists the event with `resource` `product`. Steps 3 and 4 must also print their codes and the refusal.
 
 If the list is empty, read the receiver log lines in the second terminal. A `401` status means that the secret or the Bearer token does not match the endpoint. No request line means that Svix can't reach the receiver. Then read the Svix log. Expected output: the last 20 Svix log lines.
 
@@ -524,14 +540,15 @@ docker compose -f src/webhook-dispatcher/deploy/compose.yaml logs svix --tail 20
 
    ```sh
    kill %1 %2
-   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_AUTH_TYPE
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_TLS_DIR RECEIVER_AUTH_TYPE
    ```
 
-2. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
+2. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume and the certificate, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
 
    ```sh
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
-   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
+   rm -r "$RECEIVER_TLS_DIR"
+   unset RECEIVER_TLS_DIR SVIX_TRUST_FILE SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
    ```
 
 ## Partner site check
@@ -562,7 +579,7 @@ The site and the BFF stay on loopback. The BFF allows one CORS origin, so the se
    ```sh
    export BFF_SIGN_IN_TOKEN=$(openssl rand -hex 32)
    printf %s "$BFF_SIGN_IN_TOKEN" | pbcopy
-   BFF_ALLOWED_ORIGIN=http://127.0.0.1:3500 RECEIVER_URL=http://127.0.0.1:3300 npm start --workspace @svix-webhooks-experiment/partner-bff
+   BFF_ALLOWED_ORIGIN=http://127.0.0.1:3500 RECEIVER_URL=https://127.0.0.1:3300 NODE_EXTRA_CA_CERTS="$RECEIVER_TLS_DIR/cert.pem" npm start --workspace @svix-webhooks-experiment/partner-bff
    ```
 
 3. In the third terminal, start the site in the background against the BFF. Keep its default host. Expected output: a log line with `Server listening` and port 3500.
@@ -624,14 +641,15 @@ This clean-up replaces the clean-up of the receiver and BFF check.
 
    ```sh
    kill %1
-   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_AUTH_TYPE
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_TLS_DIR RECEIVER_AUTH_TYPE
    ```
 
-3. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
+3. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume and the certificate, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
 
    ```sh
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
-   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
+   rm -r "$RECEIVER_TLS_DIR"
+   unset RECEIVER_TLS_DIR SVIX_TRUST_FILE SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
    ```
 
 ## CloudWatch tracing check
@@ -759,14 +777,15 @@ docker logs ravintio-cloudwatch-collector --tail 20
 
    ```sh
    kill %1
-   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_AUTH_TYPE OTEL_EXPORTER_OTLP_ENDPOINT
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_TLS_DIR RECEIVER_AUTH_TYPE OTEL_EXPORTER_OTLP_ENDPOINT
    ```
 
-3. In the second terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
+3. In the second terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume and the certificate, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
 
    ```sh
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
-   unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP OTEL_EXPORTER_OTLP_ENDPOINT
+   rm -r "$RECEIVER_TLS_DIR"
+   unset RECEIVER_TLS_DIR SVIX_TRUST_FILE SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP OTEL_EXPORTER_OTLP_ENDPOINT
    ```
 
 4. In the first terminal, remove the collector. Then remove the target, the rule, both queues, and the bus, and unset the shell variables. Expected output: the container name `ravintio-cloudwatch-collector`, then no error.

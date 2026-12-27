@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-site"
 name: "Partner Site"
-feature: "0000058-bff-sign-in"
-version: "0.16.0"
+feature: "0000059-tls"
+version: "0.17.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -25,6 +25,8 @@ responsibilities:
   - "Keep a newer list when an older summary or detail call fails, and retry a failed config load on Refresh (REQ-1507)"
   - "Refuse a HOST that can never work, and never echo it (ADR-0043, REQ-1504)"
   - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
+  - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
+  - "Refuse http in SITE_BFF_URL unless its host is a loopback address (ADR-0047, REQ-1803)"
 exceptions:
   - "Must not own or store data"
   - "Must not serve a token or secret, or keep the sign-in token outside page memory"
@@ -107,13 +109,14 @@ risk:
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-007 a running set-up holds a HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
+    - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   # The Playwright counts are in the acceptance evidence.
   testCoverage:
-    unit: 112
+    unit: 115
     integration: 0
-    e2e: 23
+    e2e: 25
   techDebt: []
   quirks:
     - "A failed detail call shows the error state and clears the page (docs/quirks.md)"
@@ -131,13 +134,14 @@ quality:
     - "A dropped summary failure leaves the old numbers until the next Refresh, and a blank summary on a first load (REQ-1507, docs/quirks.md)"
     - "Refresh retries a failed /config.json load, and a click during a load adds nothing (REQ-1507, docs/quirks.md)"
     - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
+    - "src/tls.ts is one of six copies, and SIGHUP renews the first address of HOST=localhost only (ADR-0047, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
   domainKnowledgePath: "plan/_archive/0000058-bff-sign-in-2026-12-27"
 metadata:
   createdAt: "2026-12-15T03:36:54Z"
-  updatedAt: "2026-12-27T21:40:00Z"
+  updatedAt: "2026-12-27T22:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

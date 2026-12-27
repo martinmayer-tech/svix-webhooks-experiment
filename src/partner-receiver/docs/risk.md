@@ -16,5 +16,6 @@
 | A running set-up holds a setting that the new checks refuse (0000051 R-007) | low | medium | The start error names the variable and never its value. Each token the Mac guide makes passes the check |
 | `HOST=localhost` binds two addresses, and a stop cuts a reply on the second one (0000051 R-013) | low | low | Accepted. The default is `127.0.0.1`, which binds one address |
 | Callers behind one shared address or proxy share a count, so one of them can lock out the rest (0000057 R-001) | low | medium | The window is 60 s, and the operator can raise the limit. No proxy sits in front today |
+| A certificate expires while the service runs, so each client refuses it (0000059) | medium | high | The log names the expiry at each load. `SIGHUP` loads the renewed files with no restart |
 
 Rows marked 0000049 come from feature 0000049-test-round-3. Rows marked 0000051 come from feature 0000051-test-round-5. The other R-numbers come from feature 0000023.

@@ -82,10 +82,11 @@ describe('req-507-mac-receiver-check: AC-1 guide section', () => {
     }
   });
 
-  it('writes no token or secret to a file', () => {
+  it('writes no token to a file, and deletes the certificate key', () => {
     const section = receiverSection();
     expect(section).not.toMatch(/(TOKEN|SECRET|PASSWORD)[^\n]*>\s*\S/);
     expect(section).not.toMatch(/\btee\b/);
+    expect(part('Clean up')).toContain('rm -r "$RECEIVER_TLS_DIR"');
   });
 
   it('removes the shell variables and the containers in the clean-up part', () => {
@@ -104,16 +105,16 @@ describe('req-507-mac-receiver-check: AC-2 delivery check', () => {
     expect(setUp).toContain('getent ahostsv4 host.docker.internal');
     expect(setUp).toContain('export SVIX_WHITELIST_SUBNETS="[\\"$DOCKER_HOST_IP/32\\"]"');
     expect(setUp).not.toContain('127.0.0.1/32');
-    expect(setUp).toContain('docker compose -f src/webhook-dispatcher/deploy/compose.yaml up -d');
+    expect(setUp).toMatch(/docker compose -f \S+\/compose\.yaml -f \S+\/compose\.trust\.yaml up -d/);
     expect(setUp).toContain('export PORTAL_OPERATOR_TOKEN=$(openssl rand');
-    expect(setUp).toMatch(/PORTAL_ALLOW_HTTP=true [^\n]*npm start --workspace @svix-webhooks-experiment\/partner-portal/);
+    expect(setUp).toMatch(/npm start --workspace @svix-webhooks-experiment\/partner-portal/);
   });
 
   it('creates a partner and registers a Bearer endpoint on host.docker.internal:3300', () => {
     const run = codeOf(part('Run'));
     expect(run).toMatch(/curl -sS -X POST http:\/\/127\.0\.0\.1:3200\/v1\/partners/);
     expect(run).toMatch(/curl -sS -X POST http:\/\/127\.0\.0\.1:3200\/v1\/endpoints/);
-    expect(run).toContain('http://host.docker.internal:3300/webhooks');
+    expect(run).toContain('https://host.docker.internal:3300/webhooks');
     expect(run).toContain('\\"type\\":\\"bearer\\"');
   });
 
@@ -125,10 +126,10 @@ describe('req-507-mac-receiver-check: AC-2 delivery check', () => {
     expect(run).toContain('export RECEIVER_AUTH_TYPE=bearer');
   });
 
-  it('starts the receiver on 0.0.0.0 and the BFF against the receiver on loopback', () => {
+  it('starts the receiver on 0.0.0.0 with TLS and the BFF against the receiver on loopback', () => {
     const run = codeOf(part('Run'));
-    expect(run).toContain('HOST=0.0.0.0 npm start --workspace @svix-webhooks-experiment/partner-receiver');
-    expect(run).toContain('RECEIVER_URL=http://127.0.0.1:3300 npm start --workspace @svix-webhooks-experiment/partner-bff');
+    expect(run).toMatch(/HOST=0\.0\.0\.0 TLS_CERT_FILE=\S+ TLS_KEY_FILE=\S+ npm start --workspace @svix-webhooks-experiment\/partner-receiver/);
+    expect(run).toMatch(/RECEIVER_URL=https:\/\/127\.0\.0\.1:3300 NODE_EXTRA_CA_CERTS=\S+ npm start --workspace @svix-webhooks-experiment\/partner-bff/);
     expect(run).not.toMatch(/HOST=0\.0\.0\.0[^\n]*partner-bff/);
   });
 

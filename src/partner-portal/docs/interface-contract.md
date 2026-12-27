@@ -184,7 +184,9 @@ A stop also ends each open create and undo within 1 s, after the HTTP server has
 | `PORTAL_OPERATOR_TOKEN` | 32 or more visible ASCII characters, `!` to `~` | Required |
 | `PORTAL_ALLOW_HTTP` | `true` or `false` | `false` |
 | `PORT` | 1 to 65535 | `3200` |
-| `HOST` | An IP address or a host name | `127.0.0.1` |
+| `HOST` | An IP address or a host name. Any address beyond loopback needs both TLS files | `127.0.0.1` |
+| `TLS_CERT_FILE` | The path of a PEM certificate, with its chain. It needs `TLS_KEY_FILE` | Unset. The service serves HTTP |
+| `TLS_KEY_FILE` | The path of its PEM key, with no passphrase. It needs `TLS_CERT_FILE` | Unset |
 | `RATE_LIMIT_PER_MINUTE` | A whole number from 1 to 1000000. The most requests from one caller in a minute | `600` |
 | `AUTH_FAILURES_PER_MINUTE` | A whole number from 1 to 1000000. The most wrong credentials from one address in a minute | `20` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
@@ -194,6 +196,18 @@ A stop also ends each open create and undo within 1 s, after the HTTP server has
 A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value.
 
 Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504). A bad `SVIX_SERVER_URL` gives `SVIX_SERVER_URL must be an absolute http or https URL with no user part, query, or fragment.` An empty `?` or `#` counts too. A bad token gives `SVIX_AUTH_TOKEN must hold visible ASCII characters only, with no space.` A bad `PORTAL_OPERATOR_TOKEN` gives the same token message with its own name, after the length check.
+
+## TLS
+
+With both TLS files set, the portal serves HTTPS only, with TLS 1.2 or later (ADR-0047). These rules apply:
+
+- With neither file, a `HOST` beyond loopback stops the start. No setting turns this off.
+- A file that the service can't read, a pair that does not match, or a certificate that is not valid now stops the start. The error names the setting only.
+- `SIGHUP` loads renewed files with no restart. A bad pair changes nothing and logs an error.
+- The start and each reload log `certificateExpiresAt`.
+- A client gets 10 s to finish the handshake.
+
+`SVIX_SERVER_URL` must use `https` unless its host is a loopback address. It carries a token on each call. The error is `SVIX_SERVER_URL must use https unless its host is a loopback address.` `NODE_EXTRA_CA_CERTS` adds a private authority.
 
 ## Spans
 
