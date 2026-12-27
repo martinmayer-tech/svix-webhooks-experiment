@@ -35,3 +35,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000029 pulled in. 0000040 S-002 and 0000042 S-005 pulled in. Every other entry stays for a later row or a pack change (2026-12-27T21:07:23Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-27T21:07:23Z)
+- P0 exchange (problem): Q: what gap does row 16 close? / A: no service limits a caller. The probe judged 3,000 wrong keys in 306 ms [source: roadmap row 16, discovery] (2026-12-27T21:07:23Z)
+- P0 exchange (services): Q: which services take a limit? / A: core-api, the portal, the BFF, and the receiver. The dispatcher and the site serve no partner data [source: agent, api-design-standards] (2026-12-27T21:07:23Z)
+- P0 exchange (receiver): Q: does the receiver limit deliveries? / A: no. It limits only failed auth, so no valid event meets a 429 [source: agent] (2026-12-27T21:07:23Z)
+- P0 exchange (library): Q: a plugin or an own module? / A: an own module, copied per service as the stop rule is. ADR-0045 weighs both [source: ADR-0032, ADR-0041] (2026-12-27T21:07:23Z)
+- P0 exchange (NFR): Q: what target? / A: 20 judged failures per address per minute, and 10,000 tracked callers per limit [source: agent] (2026-12-27T21:07:23Z)
+- Scope Lock (happy path): a client under its limits sees no change [source: agent] (2026-12-27T21:07:23Z)
+- Scope Lock (first-run path): a service with no limit settings starts with the defaults [source: agent] (2026-12-27T21:07:23Z)
+- Scope Lock (error path): an address over the failure limit gets 429 with a wait time, even with the right key [source: agent] (2026-12-27T21:07:23Z)
+- Scope Lock (cross-session continuity): a restart clears every count [source: agent] (2026-12-27T21:07:23Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-27T21:07:23Z)
+- Version: 0.15.0, a minor bump from 0.14.0 (2026-12-27T21:07:23Z)
+- Design confirmed: agent (2026-12-27T21:07:23Z)
