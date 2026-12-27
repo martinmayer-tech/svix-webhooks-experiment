@@ -43,7 +43,7 @@ test.describe('req-605-system-site-flow: the page against a real receiver and BF
     await stack.stop();
   });
 
-  test('AC-1: three signed deliveries show newest first, with no credentials and one call of each kind', async ({
+  test('AC-1: three signed deliveries show newest first, with the sign-in token, no cookie, and one call of each kind', async ({
     page,
   }) => {
     const sent = await stack.deliverAll(['product.created', 'customer.created', 'order.status-changed']);
@@ -65,7 +65,7 @@ test.describe('req-605-system-site-flow: the page against a real receiver and BF
     });
     const calls = countBffCalls(page);
 
-    await page.goto('/');
+    await stack.openSite(page);
 
     await expect(rows(page)).toHaveCount(3);
     await expect(page.locator('#summary-total')).toHaveText('3');
@@ -81,7 +81,7 @@ test.describe('req-605-system-site-flow: the page against a real receiver and BF
     const headers = await Promise.all(bffHeaders);
     expect(headers).toHaveLength(2);
     for (const header of headers) {
-      expect(Object.keys(header)).not.toContain('authorization');
+      expect(header['authorization']).toBe(`Bearer ${stack.signInToken}`);
       expect(Object.keys(header)).not.toContain('cookie');
     }
     const replies = await Promise.all(siteReplies);
@@ -115,7 +115,7 @@ test.describe('req-605-system-site-flow: the page against a real receiver and BF
       document.addEventListener('securitypolicyviolation', (event) => faults.push(event.violatedDirective));
     });
 
-    await page.goto('/');
+    await stack.openSite(page);
     await expect(rows(page)).toHaveCount(2);
 
     for (const event of [customer, product] as SentEvent[]) {
@@ -152,7 +152,7 @@ test.describe('req-605-system-site-flow: the page against a real receiver and BF
     for (let load = 0; load < 20; load += 1) {
       calls.reset();
       const start = performance.now();
-      await page.goto('/');
+      await stack.openSite(page);
       await waitForRowCount(page, 20);
       samples.push(performance.now() - start);
       await expect(page.locator('#summary-total')).toHaveText('1000');

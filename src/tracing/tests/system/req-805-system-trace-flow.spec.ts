@@ -103,9 +103,10 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
     const svixToken = required('TRACE_TEST_SVIX_TOKEN');
     const operatorToken = required('TRACE_TEST_OPERATOR_TOKEN');
     const readToken = required('TRACE_TEST_READ_TOKEN');
+    const signInToken = required('TRACE_TEST_SIGN_IN_TOKEN');
     const endpointToken = required('TRACE_TEST_ENDPOINT_TOKEN');
     const coreApiKey = required('TRACE_TEST_CORE_API_KEY');
-    secrets.push(svixToken, operatorToken, readToken, endpointToken, coreApiKey, required('SVIX_JWT_SECRET'));
+    secrets.push(svixToken, operatorToken, readToken, signInToken, endpointToken, coreApiKey, required('SVIX_JWT_SECRET'));
 
     sink = await startTraceSink(PORTS.sink);
     collector = await startCollector(sink.url);
@@ -174,6 +175,7 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
       // The specs send over 600 requests a minute from one address (ADR-0045).
       RATE_LIMIT_PER_MINUTE: '100000',
       RECEIVER_READ_TOKEN: readToken,
+      BFF_SIGN_IN_TOKEN: signInToken,
     });
     await startService('partner-site', PORTS.site, {
       SITE_BFF_URL: localUrl(PORTS.bff),
@@ -226,7 +228,9 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
     expect(delivery.attributes['http.response.status_code']).toBe(204);
     expect(delivery.attributes['svix.message.id']).toMatch(/^msg_/);
 
-    const read = await callJson<{ data: unknown[] }>(`${localUrl(PORTS.bff)}/v1/webhooks`);
+    const read = await callJson<{ data: unknown[] }>(`${localUrl(PORTS.bff)}/v1/webhooks`, {
+      headers: bearer(required('TRACE_TEST_SIGN_IN_TOKEN')),
+    });
     expect(read.status).toBe(200);
     const bffSpan = await waitForSpan('the BFF read span', (span) =>
       span.serviceName === 'partner-bff' && span.kind === SPAN_KIND.server && span.name === 'GET /v1/webhooks',

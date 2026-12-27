@@ -13,6 +13,10 @@ const UNREACHABLE = 'The webhook service is not reachable.';
 const STAMP = '2026-12-25T00:00:00.000Z';
 
 const PAGE_IDS = [
+  'sign-in',
+  'token',
+  'sign-out',
+  'signed-in',
   'summary-total',
   'summary-last-received',
   'summary-counts',
@@ -35,7 +39,7 @@ class FakeElement {
   readonly dataset: Record<string, string> = {};
   readonly attributes: Record<string, string> = {};
   children: FakeElement[] = [];
-  private readonly listeners: Record<string, (() => unknown)[]> = {};
+  private readonly listeners: Record<string, ((event: { preventDefault: () => void }) => unknown)[]> = {};
 
   constructor(readonly tagName: string) {}
 
@@ -51,13 +55,15 @@ class FakeElement {
     this.attributes[name] = value;
   }
 
-  addEventListener(type: string, listener: () => unknown): void {
+  addEventListener(type: string, listener: (event: { preventDefault: () => void }) => unknown): void {
     (this.listeners[type] ??= []).push(listener);
   }
 
   fire(type: string): void {
-    for (const listener of this.listeners[type] ?? []) listener();
+    for (const listener of this.listeners[type] ?? []) listener({ preventDefault: () => undefined });
   }
+
+  focus(): void {}
 }
 
 /** A clock that moves only when the test says so. */
@@ -164,6 +170,9 @@ async function loadPage() {
   const document = { getElementById: byId, createElement: (tag: string) => new FakeElement(tag) };
   const { setTimeout, clearTimeout } = clock;
   runInContext(SCRIPT, createContext({ document, fetch, URLSearchParams, AbortController, setTimeout, clearTimeout }));
+  // The page reads nothing until the user signs in (ADR-0046).
+  byId('token').value = 'sign-in-token-test-value';
+  byId('sign-in').fire('submit');
   await settle();
 
   return {

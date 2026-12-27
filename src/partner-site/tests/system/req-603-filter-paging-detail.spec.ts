@@ -28,7 +28,7 @@ test.describe('req-603-filter-paging-detail: filter, older page, and one webhook
       if (url.origin === BFF_ORIGIN && url.pathname === '/v1/webhooks') listUrls.push(url.search);
     });
 
-    await page.goto('/');
+    await stack.openSite(page);
     await expect(rows(page)).toHaveCount(6);
     await expect(page.locator('#summary-total')).toHaveText('6');
 
@@ -56,7 +56,7 @@ test.describe('req-603-filter-paging-detail: filter, older page, and one webhook
 
   test('AC-2: Older page loads the 5 oldest events through the cursor and then hides', async ({ page }) => {
     const sent = await stack.deliverAll(Array.from({ length: 25 }, () => 'product.created' as const));
-    await page.goto('/');
+    await stack.openSite(page);
     await expect(rows(page)).toHaveCount(20);
     await expect(page.locator('#older-page')).toBeVisible();
 
@@ -75,7 +75,7 @@ test.describe('req-603-filter-paging-detail: filter, older page, and one webhook
   test('AC-2: Older page keeps the selected event type', async ({ page }) => {
     const types = Array.from({ length: 25 }, () => 'customer.created' as const);
     const sent = await stack.deliverAll([...types, 'product.created']);
-    await page.goto('/');
+    await stack.openSite(page);
     await page.locator('#type-filter').selectOption('customer.created');
     await expect(rows(page).first()).toHaveAttribute('data-webhook-id', sent[24]?.svixId ?? '');
     await expect(page.locator('#older-page')).toBeVisible();
@@ -92,7 +92,7 @@ test.describe('req-603-filter-paging-detail: filter, older page, and one webhook
   test('AC-3: Open shows the webhook id and its data as indented JSON', async ({ page }) => {
     const [event] = await stack.deliverAll(['product.created']);
     if (event === undefined) throw new Error('no event sent');
-    await page.goto('/');
+    await stack.openSite(page);
     await expect(rows(page)).toHaveCount(1);
     await expect(page.locator('#detail')).toBeHidden();
 

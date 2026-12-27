@@ -37,6 +37,7 @@ process.env['E2E_TEST_API_KEY'] ??= fresh('key');
 process.env['E2E_TEST_BASIC_PASSWORD'] ??= fresh('pass');
 for (const port of [3810, 3811, 3812, 3813]) {
   process.env[`E2E_TEST_READ_TOKEN_${port}`] ??= randomBytes(32).toString('base64url');
+  process.env[`E2E_TEST_SIGN_IN_TOKEN_${port}`] ??= randomBytes(32).toString('base64url');
 }
 
 // The spec starts fake AWS and the twelve processes itself, not through `webServer`.

@@ -87,3 +87,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-bff-sign-in (code, inline, none, 2026-12-27T21:34:16Z)
 - Tests run: REQ-1701: src/partner-bff/tests/unit/test-req-1701-bff-token.test.ts (2026-12-27T21:34:16Z)
 - Tests run: REQ-1702: src/partner-bff/tests/unit/test-req-1702-host-allowlist.test.ts (2026-12-27T21:34:16Z)
+- RED: U2-site-sign-in (2026-12-27T21:34:56Z)
+- GREEN: U2-site-sign-in (2026-12-27T21:38:28Z)
+- Done: U2-site-sign-in (code, inline, none, 2026-12-27T21:38:28Z)
+- Tests run: REQ-1703: src/partner-site/tests/system/req-1703-site-sign-in.spec.ts (2026-12-27T21:38:28Z)

@@ -16,6 +16,8 @@ const svixHeaders = () => ({ authorization: `Bearer ${required('RECEIVER_TEST_SV
 const portalUrl = (path: string) => `${required('RECEIVER_TEST_PORTAL_URL')}${path}`;
 const partnerHeaders = (token: string) => ({ authorization: `Bearer ${token}` });
 export const readHeaders = () => ({ authorization: `Bearer ${required('RECEIVER_TEST_READ_TOKEN')}` });
+/** The header that a signed-in caller of the BFF sends. */
+export const signInHeaders = () => ({ authorization: `Bearer ${required('RECEIVER_TEST_SIGN_IN_TOKEN')}` });
 
 const BFF_PORT = 3400;
 export const bffUrl = (path: string) => `http://127.0.0.1:${BFF_PORT}${path}`;
@@ -315,6 +317,7 @@ export async function startBff(receiverUrl: string): Promise<ChildService> {
     // The specs send over 600 requests a minute from one address (ADR-0045).
     RATE_LIMIT_PER_MINUTE: '100000',
     RECEIVER_READ_TOKEN: required('RECEIVER_TEST_READ_TOKEN'),
+    BFF_SIGN_IN_TOKEN: required('RECEIVER_TEST_SIGN_IN_TOKEN'),
     PORT: String(BFF_PORT),
     HOST: '127.0.0.1',
   });

@@ -32,6 +32,7 @@ process.env['TRACE_TEST_SVIX_TOKEN'] ??= svixToken(process.env['SVIX_JWT_SECRET'
 process.env['TRACE_TEST_CORE_API_KEY'] ??= randomUUID();
 process.env['TRACE_TEST_OPERATOR_TOKEN'] ??= randomBytes(32).toString('base64url');
 process.env['TRACE_TEST_READ_TOKEN'] ??= randomBytes(32).toString('base64url');
+process.env['TRACE_TEST_SIGN_IN_TOKEN'] ??= randomBytes(32).toString('base64url');
 process.env['TRACE_TEST_ENDPOINT_TOKEN'] ??= `bearer-${randomBytes(18).toString('base64url')}`;
 
 // The spec starts the sink, fake AWS, and the six services itself, not through `webServer`.

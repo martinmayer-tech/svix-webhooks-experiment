@@ -10,44 +10,56 @@
   <main>
     <h1>Partner webhooks</h1>
 
-    <section id="summary" data-testid="summary" aria-labelledby="summary-heading">
-      <h2 id="summary-heading">Summary</h2>
-      <p>Total: <span id="summary-total" data-testid="summary-total"></span></p>
-      <p>Last received: <span id="summary-last-received" data-testid="summary-last-received"></span></p>
-      <ul id="summary-counts" data-testid="summary-counts"></ul>
-    </section>
-
-    <section id="webhooks" aria-labelledby="webhooks-heading">
-      <h2 id="webhooks-heading">Webhooks</h2>
+    <form id="sign-in" data-testid="sign-in">
       <p>
-        <label for="type-filter">Event type</label>
-        <select id="type-filter" data-testid="type-filter">
-          <option value="">All event types</option>
-        </select>
-        <button id="refresh" data-testid="refresh" type="button">Refresh</button>
+        <label for="token">Sign-in token</label>
+        <input id="token" data-testid="token" type="password" autocomplete="off" required>
+        <button type="submit">Sign in</button>
       </p>
-      <p id="status" data-testid="status" role="status" aria-live="polite"></p>
-      <table id="webhook-table" data-testid="webhook-table">
-        <thead>
-          <tr>
-            <th scope="col">Type</th>
-            <th scope="col">Resource</th>
-            <th scope="col">Action</th>
-            <th scope="col">Subject</th>
-            <th scope="col">Received</th>
-            <th scope="col">Detail</th>
-          </tr>
-        </thead>
-        <tbody id="webhook-rows" data-testid="webhook-rows"></tbody>
-      </table>
-      <button id="older-page" data-testid="older-page" type="button" hidden>Older page</button>
-    </section>
+    </form>
+    <p id="status" data-testid="status" role="status" aria-live="polite"></p>
 
-    <section id="detail" data-testid="detail" aria-labelledby="detail-heading" hidden>
-      <h2 id="detail-heading">Detail</h2>
-      <p>Webhook id: <span id="detail-id" data-testid="detail-id"></span></p>
-      <pre id="detail-data" data-testid="detail-data"></pre>
-    </section>
+    <div id="signed-in" data-testid="signed-in" hidden>
+      <p><button id="sign-out" data-testid="sign-out" type="button">Sign out</button></p>
+
+      <section id="summary" data-testid="summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Summary</h2>
+        <p>Total: <span id="summary-total" data-testid="summary-total"></span></p>
+        <p>Last received: <span id="summary-last-received" data-testid="summary-last-received"></span></p>
+        <ul id="summary-counts" data-testid="summary-counts"></ul>
+      </section>
+
+      <section id="webhooks" aria-labelledby="webhooks-heading">
+        <h2 id="webhooks-heading">Webhooks</h2>
+        <p>
+          <label for="type-filter">Event type</label>
+          <select id="type-filter" data-testid="type-filter">
+            <option value="">All event types</option>
+          </select>
+          <button id="refresh" data-testid="refresh" type="button">Refresh</button>
+        </p>
+        <table id="webhook-table" data-testid="webhook-table">
+          <thead>
+            <tr>
+              <th scope="col">Type</th>
+              <th scope="col">Resource</th>
+              <th scope="col">Action</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Received</th>
+              <th scope="col">Detail</th>
+            </tr>
+          </thead>
+          <tbody id="webhook-rows" data-testid="webhook-rows"></tbody>
+        </table>
+        <button id="older-page" data-testid="older-page" type="button" hidden>Older page</button>
+      </section>
+
+      <section id="detail" data-testid="detail" aria-labelledby="detail-heading" hidden>
+        <h2 id="detail-heading">Detail</h2>
+        <p>Webhook id: <span id="detail-id" data-testid="detail-id"></span></p>
+        <pre id="detail-data" data-testid="detail-data"></pre>
+      </section>
+    </div>
   </main>
 </body>
 </html>

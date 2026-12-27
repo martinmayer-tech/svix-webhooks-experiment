@@ -104,12 +104,13 @@ const freshReadToken = () => randomBytes(32).toString('base64url');
 export class SiteStack {
   readonly signingSecret = freshSigningSecret();
   readonly readToken = freshReadToken();
+  readonly signInToken = freshReadToken();
   private receiver: ChildService | undefined;
   private bff: ChildService | undefined;
 
   /** The secret values no site reply may hold. */
   get secrets(): string[] {
-    return [this.signingSecret, this.signingSecret.slice('whsec_'.length), this.readToken];
+    return [this.signingSecret, this.signingSecret.slice('whsec_'.length), this.readToken, this.signInToken];
   }
 
   async startReceiver(): Promise<void> {
@@ -132,6 +133,7 @@ export class SiteStack {
       // The specs send over 600 requests a minute from one address (ADR-0045).
       RATE_LIMIT_PER_MINUTE: '100000',
       RECEIVER_READ_TOKEN: this.readToken,
+      BFF_SIGN_IN_TOKEN: this.signInToken,
       BFF_ALLOWED_ORIGIN: SITE_ORIGIN,
       PORT: '3400',
       HOST: '127.0.0.1',
@@ -158,6 +160,12 @@ export class SiteStack {
 
   async stop(): Promise<void> {
     await Promise.all([this.stopReceiver(), this.stopBff()]);
+  }
+
+  /** Opens the page and signs in, as a partner user does. */
+  async openSite(page: Page): Promise<void> {
+    await page.goto('/');
+    await signIn(page, this.signInToken);
   }
 
   /** Sends one delivery to the receiver, signed in the Svix v1 scheme. */
@@ -265,10 +273,16 @@ export interface WebhookView {
 }
 
 /** Reads one list page straight from the BFF, to compare the page against. */
-export async function bffList(query = 'limit=20'): Promise<{ data: WebhookView[]; nextCursor: string | null }> {
-  const response = await fetch(`${BFF_ORIGIN}/v1/webhooks?${query}`);
+export async function bffList(token: string, query = 'limit=20'): Promise<{ data: WebhookView[]; nextCursor: string | null }> {
+  const response = await fetch(`${BFF_ORIGIN}/v1/webhooks?${query}`, { headers: { authorization: `Bearer ${token}` } });
   if (response.status !== 200) throw new Error(`BFF list replied ${response.status}`);
   return (await response.json()) as { data: WebhookView[]; nextCursor: string | null };
+}
+
+/** Fills in the sign-in form and sends it. */
+export async function signIn(page: Page, token: string): Promise<void> {
+  await page.getByLabel('Sign-in token').fill(token);
+  await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
 /** The webhook ids on show, top row first. */

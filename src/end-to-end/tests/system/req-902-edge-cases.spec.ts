@@ -16,6 +16,7 @@ import {
   type AuthType,
   type PartnerPath,
   type Webhook,
+  signInHeaderOf,
 } from './support.js';
 
 /** The REQ-903 flow time target, from the `core-api` reply to the BFF read that lists the event. */
@@ -45,7 +46,9 @@ test.describe('req-902-edge-cases: each fault leaves the other paths unchanged',
 
   /** Reads one BFF list. Any status other than 200 fails the read. */
   const readBff = async (port: number): Promise<Webhook[]> => {
-    const reply = await callJson<{ data: Webhook[] }>(`${localUrl(port)}/v1/webhooks?limit=100`);
+    const reply = await callJson<{ data: Webhook[] }>(`${localUrl(port)}/v1/webhooks?limit=100`, {
+      headers: signInHeaderOf(port),
+    });
     expect(reply.status, `BFF ${port}`).toBe(200);
     return reply.body.data;
   };
@@ -206,7 +209,9 @@ test.describe('req-902-edge-cases: each fault leaves the other paths unchanged',
     for (const path of live) await expectExactly(path.bffPort);
 
     // The partner-bff contract names 502 UPSTREAM_ERROR for a receiver it cannot reach.
-    const unreachable = await callJson<{ error?: { code?: string } }>(`${localUrl(stopped.bffPort)}/v1/webhooks?limit=100`);
+    const unreachable = await callJson<{ error?: { code?: string } }>(`${localUrl(stopped.bffPort)}/v1/webhooks?limit=100`, {
+      headers: signInHeaderOf(stopped.bffPort),
+    });
     expect(unreachable.status).toBe(502);
     expect(unreachable.raw).toContain('UPSTREAM_ERROR');
   });
