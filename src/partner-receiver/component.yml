@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000057-rate-limits"
-version: "0.15.0"
+feature: "0000058-bff-sign-in"
+version: "0.16.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -112,7 +112,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 230
+    unit: 231
     integration: 0
     e2e: 5
   techDebt: []
@@ -142,7 +142,7 @@ pipeline:
   domainKnowledgePath: "plan/_archive/0000057-rate-limits-2026-12-27"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
-  updatedAt: "2026-12-27T21:13:50Z"
+  updatedAt: "2026-12-27T21:44:50Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

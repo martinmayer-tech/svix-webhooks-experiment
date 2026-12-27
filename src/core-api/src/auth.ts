@@ -62,7 +62,8 @@ export function createAuthHook(keys: readonly string[], limits: KeyLimits) {
     const header = request.headers['x-api-key'];
     const key = typeof header === 'string' ? header : undefined;
     if (key === undefined || !isValidKey(key, keys)) {
-      limits.failures.take(address);
+      // A request with no key guesses nothing, and any web page can send one, so it never counts (ADR-0045).
+      if (key !== undefined) limits.failures.take(address);
       await reply
         .code(401)
         .send(errorEnvelope('UNAUTHORIZED', 'The API key is missing or wrong.'));

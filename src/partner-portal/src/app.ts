@@ -548,8 +548,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
       request.log.error({ operation: error.operation, svixStatus: error.svixStatus }, 'webhook service call failed');
     }
     if (error instanceof PortalError) {
-      // Only a wrong credential counts. A failed Svix call gives 502.
-      if (error.statusCode === 401) failuresByAddress.take(callerAddress(request.ip));
+      // Only a wrong token counts. A failed Svix call gives 502.
+      // A request with no token guesses nothing, and any web page can send one, so it never counts (ADR-0045).
+      if (error.statusCode === 401 && bearerToken(request) !== undefined) failuresByAddress.take(callerAddress(request.ip));
       return reply.code(error.statusCode).send(errorBody(error.code, error.message, error.details));
     }
     const status = statusOf(error);

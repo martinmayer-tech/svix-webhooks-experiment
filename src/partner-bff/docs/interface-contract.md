@@ -19,7 +19,7 @@ Every route is a `GET`. Each one makes at most one receiver call.
 Each `/v1` route needs `Authorization: Bearer {BFF_SIGN_IN_TOKEN}` (ADR-0046). `/health` and `/openapi.yaml` need none.
 
 - A missing or wrong token gets 401 with `WWW-Authenticate: Bearer`. The BFF then makes no receiver call.
-- After 20 wrong tokens in a minute, the address gets 429, even with the right token.
+- After 20 wrong tokens in a minute, the address gets 429, even with the right token. A request with no token gets 401 and does not count.
 - One token serves everyone at the partner. To change it, restart the BFF with a new value.
 
 The BFF sends `Authorization: Bearer {RECEIVER_READ_TOKEN}` to the receiver only. No reply body or header holds the token.
@@ -31,6 +31,7 @@ The BFF serves only the host names on its allowlist (ADR-0046, REQ-1702). A web 
 - The list holds `localhost`, `127.0.0.1`, `[::1]`, a specific `HOST`, and each name in `BFF_ALLOWED_HOSTS`.
 - The check ignores the port and the letter case.
 - Any other name gets 421 `MISDIRECTED_REQUEST`. `/health` answers any name.
+- Two `Host` headers get 400, even when they match.
 - An HTTP/1.0 request with no `Host` passes, because no browser sends one.
 
 ## Webhook view

@@ -20,7 +20,7 @@ As a partner, I know that only a caller with my sign-in token can read my webhoo
 - The BFF needs `BFF_SIGN_IN_TOKEN` to start: 32 or more visible ASCII characters, and not the value of `RECEIVER_READ_TOKEN`.
 - Each `/v1` route needs `Authorization: Bearer {token}`. `/health`, `/openapi.yaml`, and unknown routes do not.
 - A 401 holds `UNAUTHORIZED`, one fixed message, and `WWW-Authenticate: Bearer`.
-- `AUTH_FAILURES_PER_MINUTE` sets the failure limit. The default is 20.
+- `AUTH_FAILURES_PER_MINUTE` sets the failure limit. The default is 20. A request with no token does not count.
 - A preflight from the allowed origin to a `/v1` path gets 204 and may send `Authorization`.
 
 ## Acceptance Criteria
@@ -35,6 +35,7 @@ As a partner, I know that only a caller with my sign-in token can read my webhoo
   - When one address sends 3 wrong tokens and then the right one
   - Then the fourth try gets 429 with `Retry-After`
   - And another address with the right token gets 200
+  - And requests with no token never block the right one
 - [ ] AC-3: Preflight
   - Given an allowed origin
   - When a browser on that origin sends a preflight for a `/v1` path

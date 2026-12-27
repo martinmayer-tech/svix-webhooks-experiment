@@ -104,6 +104,7 @@ function clearData() {
 /** Drops the token and every value on show, and brings the form back. */
 function signOut(text) {
   signInToken = '';
+  byId('type-filter').value = '';
   clearData();
   byId('signed-in').hidden = true;
   byId('sign-in').hidden = false;

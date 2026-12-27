@@ -14,7 +14,7 @@ import { parseListQuery } from './list-query.js';
 import { createReceiverClient, type FetchLike } from './receiver-client.js';
 import type { BffSettings } from './settings.js';
 import { callerAddress, createLimiter, DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, RATE_LIMITED } from './rate-limit.js';
-import { hasSignInToken } from './sign-in.js';
+import { isSignInToken, sentToken } from './sign-in.js';
 import { addStopRule } from './stop-rule.js';
 import { toWebhookView } from './webhook-view.js';
 
@@ -168,13 +168,15 @@ function clientErrorHandler(error: Error & { code?: string }, socket: Socket): v
 
 /**
  * Node answers an HTTP/1.1 request with no Host header with an empty 400 of its own, so the server
- * turns that check off and this hook answers it in the error envelope instead (ADR-0039).
+ * turns that check off and this hook answers it in the error envelope instead (ADR-0039). Two Host
+ * headers get the same 400, since a proxy in front could act on the other one (ADR-0046).
  */
 function registerHostCheck(app: FastifyInstance): void {
   app.addHook('onRequest', async (request, reply) => {
     const { httpVersionMajor, httpVersionMinor } = request.raw;
     const needsHost = httpVersionMajor > 1 || (httpVersionMajor === 1 && httpVersionMinor >= 1);
-    if (!needsHost || request.headers.host !== undefined) return;
+    const hosts = request.raw.headersDistinct?.host?.length ?? (request.headers.host === undefined ? 0 : 1);
+    if (hosts === 1 || (hosts === 0 && !needsHost)) return;
     return reply
       .code(400)
       .header('connection', 'close')
@@ -235,8 +237,10 @@ function signInCheck(
     const address = callerAddress(request.ip);
     const wait = failuresByAddress.blocked(address);
     if (wait > 0) return sendRateLimited(request, reply, allowedOrigin, wait);
-    if (hasSignInToken(request.headers.authorization, signInToken)) return;
-    failuresByAddress.take(address);
+    const token = sentToken(request.headers.authorization);
+    if (token !== undefined && isSignInToken(token, signInToken)) return;
+    // A request with no token guesses nothing, and any web page can send one, so it never counts (ADR-0045).
+    if (token !== undefined) failuresByAddress.take(address);
     return reply
       .code(401)
       .header('www-authenticate', 'Bearer')
@@ -308,9 +312,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerErrorHandlers(app);
   registerCors(app, settings.allowedOrigin);
   registerHostCheck(app);
-  registerRequestLimit(app, settings.allowedOrigin, options.limits ?? {});
   registerHostAllowlist(app, settings.allowedHosts);
+  // The preflight comes before the limit. A browser hides the 429 of a refused preflight from the page.
   registerPreflight(app, settings.allowedOrigin);
+  registerRequestLimit(app, settings.allowedOrigin, options.limits ?? {});
   registerEarlyNotFound(app);
   const signedInOnly = { onRequest: signInCheck(settings, options.limits ?? {}) };
 

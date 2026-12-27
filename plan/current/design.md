@@ -34,11 +34,11 @@
 - Components:
   - `partner-bff` gains `src/sign-in.ts` for the token check and `src/host-names.ts` for the allowlist.
   - `partner-site` changes `public/index.html` and `public/app.js` only.
-- Check order in the BFF: missing `Host`, address limit, `Host` allowlist, preflight, unknown route, failure limit, then token.
+- Check order in the BFF: missing or repeated `Host`, `Host` allowlist, preflight, address limit, unknown route, failure limit, then token.
 - The `Host` allowlist holds `localhost`, `127.0.0.1`, `[::1]`, a specific `HOST`, and each name in `BFF_ALLOWED_HOSTS`. The check ignores the port. `/health` skips it, because a health check often calls by address.
 - A preflight from the allowed origin to a `/v1` path gets 204 with `GET`, `Authorization`, and a 600 s age. Any other preflight still gets 404 with no CORS permission.
 - `/v1` routes need the token. `/health`, `/openapi.yaml`, and unknown routes do not.
-- A missing token counts as a failure, as in `core-api`.
+- A missing token gets 401 and does not count as a failure, in all four services with that limit. The security review showed that any web page could lock a user out.
 - The page:
   - Before sign-in it shows the form only, and calls neither the site config nor the BFF.
   - A 401 drops the token and every value on show, and brings the form back.

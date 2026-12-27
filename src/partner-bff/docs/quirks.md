@@ -52,7 +52,7 @@ The sign-in token crosses plain HTTP. Keep the default `HOST` until roadmap row 
 
 ## The host check answers before the token check
 
-A foreign `Host` gets 421 whatever the token. An unknown route gets 404 with no token, because the contract is public. A preflight never needs a token, since a browser can't send one there.
+A foreign `Host` gets 421 whatever the token. An unknown route gets 404 with no token, because the contract is public. A preflight never needs a token, since a browser can't send one there. It comes before the request limit too, because a browser hides the 429 of a refused preflight.
 
 ## The contract holds no OPTIONS operation
 

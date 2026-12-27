@@ -113,7 +113,7 @@ quality:
   testCoverage:
     unit: 112
     integration: 0
-    e2e: 22
+    e2e: 23
   techDebt: []
   quirks:
     - "A failed detail call shows the error state and clears the page (docs/quirks.md)"

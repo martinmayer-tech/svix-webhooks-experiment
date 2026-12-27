@@ -51,7 +51,7 @@ describe('test-req-1602-core-api-limits', () => {
 
   it('AC-2: after 20 wrong keys the right key gets 429, and another address gets 200', async () => {
     const get = await build({});
-    for (let i = 0; i < 20; i += 1) expect((await get(i % 2 === 0 ? `guess${i}` : undefined)).statusCode).toBe(401);
+    for (let i = 0; i < 20; i += 1) expect((await get(`guess${i}`)).statusCode).toBe(401);
     const refused = await get(KEY);
     expect(refused.statusCode).toBe(429);
     expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
@@ -60,5 +60,12 @@ describe('test-req-1602-core-api-limits', () => {
     // Routes that need no key stay open to the address.
     expect((await get(undefined, '203.0.113.1', '/openapi.yaml')).statusCode).toBe(200);
     expect((await get(KEY, '203.0.113.2')).statusCode).toBe(200);
+  });
+
+  // A web page on any site can make a browser send a request with no credential, so none may count (0000058 S-001).
+  it('AC-2: requests with no key get 401 and never block the right key', async () => {
+    const get = await build({});
+    for (let i = 0; i < 40; i += 1) expect((await get(undefined)).statusCode).toBe(401);
+    expect((await get(KEY)).statusCode).toBe(200);
   });
 });

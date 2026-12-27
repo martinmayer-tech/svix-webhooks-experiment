@@ -110,6 +110,24 @@ describe('test-req-1701-bff-token', () => {
     expect((await get('/v1/summary', `Bearer ${SIGN_IN_TOKEN}`)).statusCode).toBe(502);
   });
 
+  // A web page on any site can make a browser send a request with no credential, so none may count (0000058 S-001).
+  it('AC-2: requests with no token get 401 and never block the right one', async () => {
+    const { get } = start({});
+    for (let i = 0; i < 40; i += 1) expect((await get('/v1/summary')).statusCode).toBe(401);
+    expect((await get('/v1/summary', `Bearer ${SIGN_IN_TOKEN}`)).statusCode).toBe(502);
+  });
+
+  it('AC-3: a preflight still passes over the request limit, so the page can read the 429', async () => {
+    const { bff, get } = start({ requests: 2 });
+    for (let i = 0; i < 3; i += 1) await get('/openapi.yaml');
+    const headers = { origin: ORIGIN, 'access-control-request-method': 'GET', 'access-control-request-headers': 'authorization' };
+    const reply = await bff.inject({ method: 'OPTIONS', url: '/v1/summary', remoteAddress: '203.0.113.1', headers });
+    expect(reply.statusCode).toBe(204);
+    const refused = await get('/v1/summary', `Bearer ${SIGN_IN_TOKEN}`);
+    expect(refused.statusCode).toBe(429);
+    expect(refused.headers['access-control-expose-headers']).toBe('Retry-After');
+  });
+
   it('AC-3: a preflight gets a permission only from the allowed origin and for a /v1 path', async () => {
     const { bff, calls } = start();
     const preflight = (url: string, origin: string) =>

@@ -135,6 +135,24 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 | docs/decisions-index.md | feccbc0 | U3-living-docs |
 | docs/dependency-graph.md | 49f51ab | U3-living-docs |
 | docs/manifest/mac-run-guide.md.yml | 49f51ab | U3-living-docs |
+| src/core-api/src/auth.ts | feccbc0 | U4-review-fixes |
+| src/core-api/tests/unit/test-req-1602-core-api-limits.test.ts | feccbc0 | U4-review-fixes |
+| src/partner-portal/src/app.ts | feccbc0 | U4-review-fixes |
+| src/partner-portal/tests/unit/test-req-1603-portal-limits.test.ts | feccbc0 | U4-review-fixes |
+| src/partner-receiver/src/auth.ts | 6e946a1 | U4-review-fixes |
+| src/partner-receiver/src/app.ts | feccbc0 | U4-review-fixes |
+| src/partner-receiver/tests/unit/test-req-1605-receiver-limits.test.ts | feccbc0 | U4-review-fixes |
+| src/partner-receiver/tests/unit/test-req-507-mac-receiver-check.test.ts | 6e946a1 | U4-review-fixes |
+| docs/adr/0045-rate-limits.md | feccbc0 | U4-review-fixes |
+| src/core-api/component.yml | feccbc0 | U4-review-fixes |
+| src/core-api/docs/interface-contract.md | feccbc0 | U4-review-fixes |
+| src/core-api/docs/test-coverage.md | feccbc0 | U4-review-fixes |
+| src/partner-portal/component.yml | feccbc0 | U4-review-fixes |
+| src/partner-portal/docs/interface-contract.md | feccbc0 | U4-review-fixes |
+| src/partner-portal/docs/test-coverage.md | feccbc0 | U4-review-fixes |
+| src/partner-receiver/component.yml | feccbc0 | U4-review-fixes |
+| src/partner-receiver/docs/interface-contract.md | feccbc0 | U4-review-fixes |
+| src/partner-receiver/docs/test-coverage.md | feccbc0 | U4-review-fixes |
 | product.yml | feccbc0 | U3-living-docs |
 
 ## Concurrency plan
@@ -144,6 +162,7 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 | U1-bff-sign-in | none | src/partner-bff/src/sign-in.ts, src/partner-bff/src/host-names.ts, src/partner-bff/src/settings.ts, src/partner-bff/src/app.ts, src/partner-bff/src/server.ts, src/partner-bff/openapi.yaml, src/partner-bff/tests/unit/test-req-1701-bff-token.test.ts, src/partner-bff/tests/unit/test-req-1702-host-allowlist.test.ts, src/partner-bff/tests/unit/support.ts, src/partner-bff/tests/unit/test-req-1104-receiver-bff-ids.test.ts, src/partner-bff/tests/unit/test-req-1204-framework-error-envelopes.test.ts, src/partner-bff/tests/unit/test-req-1304-bff-settings-and-summary.test.ts, src/partner-bff/tests/unit/test-req-1405-raw-http-errors.test.ts, src/partner-bff/tests/unit/test-req-1502-bounded-queue-and-stop.test.ts, src/partner-bff/tests/unit/test-req-1503-same-errors-everywhere.test.ts, src/partner-bff/tests/unit/test-req-1504-settings-that-can-work.test.ts, src/partner-bff/tests/unit/test-req-1604-bff-limits.test.ts, src/partner-bff/tests/unit/test-req-505-bff-views.test.ts, src/partner-bff/tests/unit/test-req-803-partner-services.test.ts | 1 | The site needs a BFF that takes the token | none |
 | U2-site-sign-in | U1-bff-sign-in | src/partner-site/public/index.html, src/partner-site/public/app.js, src/partner-site/tests/unit/test-req-1404-site-late-replies.test.ts, src/partner-site/tests/unit/test-req-1507-site-fetch-limit.test.ts, src/partner-site/tests/system/support.ts, src/partner-site/tests/system/req-602-summary-and-list.spec.ts, src/partner-site/tests/system/req-603-filter-paging-detail.spec.ts, src/partner-site/tests/system/req-604-empty-and-error-states.spec.ts, src/partner-site/tests/system/req-605-system-site-flow.spec.ts, src/partner-site/tests/system/req-1703-site-sign-in.spec.ts, src/partner-receiver/tests/system/support.ts, src/partner-receiver/tests/system/req-506-system-receiver-flow.spec.ts, src/end-to-end/tests/system/support.ts, src/end-to-end/tests/system/req-901-full-flow.spec.ts, src/end-to-end/tests/system/req-902-edge-cases.spec.ts, src/tracing/tests/system/req-805-system-trace-flow.spec.ts | 2 | It drives the finished BFF | ports 3300 to 3500 and 38xx |
 | U3-living-docs | U1-bff-sign-in, U2-site-sign-in | src/partner-bff/component.yml, src/partner-bff/docs/README.md, src/partner-bff/docs/interface-contract.md, src/partner-bff/docs/scope.md, src/partner-bff/docs/purpose.md, src/partner-bff/docs/quirks.md, src/partner-bff/docs/test-coverage.md, src/partner-bff/docs/risk.md, src/partner-site/component.yml, src/partner-site/docs/README.md, src/partner-site/docs/interface-contract.md, src/partner-site/docs/scope.md, src/partner-site/docs/purpose.md, src/partner-site/docs/quirks.md, src/partner-site/docs/test-coverage.md, src/partner-site/docs/risk.md, docs/mac-run-guide.md, docs/api-index.md, docs/architecture-overview.md, docs/component-registry.md, docs/decisions-index.md, product.yml, docs/dependency-graph.md, docs/manifest/mac-run-guide.md.yml | 3 | It describes the finished code | none |
+| U4-review-fixes | U1-bff-sign-in, U2-site-sign-in, U3-living-docs | src/core-api/src/auth.ts, src/core-api/tests/unit/test-req-1602-core-api-limits.test.ts, src/partner-portal/src/app.ts, src/partner-portal/tests/unit/test-req-1603-portal-limits.test.ts, src/partner-receiver/src/auth.ts, src/partner-receiver/src/app.ts, src/partner-receiver/tests/unit/test-req-1605-receiver-limits.test.ts, src/partner-receiver/tests/unit/test-req-507-mac-receiver-check.test.ts, docs/adr/0045-rate-limits.md, src/core-api/component.yml, src/core-api/docs/interface-contract.md, src/core-api/docs/test-coverage.md, src/partner-portal/component.yml, src/partner-portal/docs/interface-contract.md, src/partner-portal/docs/test-coverage.md, src/partner-receiver/component.yml, src/partner-receiver/docs/interface-contract.md, src/partner-receiver/docs/test-coverage.md | 4 | It answers the security review | none |
 
 The agent builds all three units in its own context, because each one depends on the last.
 

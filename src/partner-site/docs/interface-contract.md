@@ -49,7 +49,7 @@ The page handles the summary reply and the list reply apart. Each reply, success
 
 | State | Text |
 |-------|------|
-| Signed out | The sign-in form alone. **Sign out** shows `Signed out.` and drops the token, the data, and the reply of every open request |
+| Signed out | The sign-in form alone. **Sign out** shows `Signed out.` and drops the token, the data, the type filter, and the reply of every open request |
 | Wrong token | `The sign-in token is not right.` A 401 on any call signs the page out |
 | Too many tries | `Too many tries. Wait {n} seconds, then refresh.` The wait comes from `Retry-After` |
 | Loading | `Loading webhooks.` |

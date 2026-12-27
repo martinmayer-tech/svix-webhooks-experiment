@@ -93,6 +93,7 @@ risk:
   items:
     - "0000023 R-001 the read token reaches a log line or a BFF reply"
     - "0000058 A-002 the sign-in token leaks, so its holder reads the events"
+    - "0000058 S-002 a web page on any site uses up the request limit of a user's address"
     - "0000058 R-003 the allowlist misses a real host name"
     - "0000023 R-010 the summary reads stats from one list call, so a wrong count goes unseen"
     - "0000048 R-007 a router error reply or log line echoes the raw path"
@@ -106,7 +107,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 178
+    unit: 181
     integration: 0
     e2e: 0
   techDebt: []

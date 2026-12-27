@@ -22,7 +22,7 @@ ADR-0023 left the BFF with no sign-in and made loopback its only guard. A probe 
 
 - Each `/v1` route needs `Authorization: Bearer {BFF_SIGN_IN_TOKEN}`. The BFF does not start without the setting.
 - One token serves one BFF, and so one partner (ADR-0020). It must differ from `RECEIVER_READ_TOKEN`, so a browser never holds a token that opens the receiver.
-- The BFF compares SHA-256 digests in constant time. It judges at most 20 wrong tokens per address per minute (ADR-0045).
+- The BFF compares SHA-256 digests in constant time. It judges at most 20 wrong tokens per address per minute (ADR-0045). A request with no token gets 401 and does not count. The other three services follow the same rule.
 - The site page asks for the token and keeps it in memory. It uses no cookie and no browser storage. A reload asks again.
 - The BFF serves `localhost`, `127.0.0.1`, `[::1]`, a specific `HOST`, and the names in `BFF_ALLOWED_HOSTS`. Any other name gets 421 `MISDIRECTED_REQUEST`.
 - `/health` skips both checks, because a health check often calls by address. It returns no partner data.
@@ -43,6 +43,7 @@ ADR-0023 left the BFF with no sign-in and made loopback its only guard. A probe 
 |-----------|--------|
 | partner-bff | Token check, failure limit, host allowlist, and preflight |
 | partner-site | Sign-in form, sign-out, and two messages |
+| core-api, partner-portal, partner-receiver | A request with no credential no longer counts as a failure |
 
 ## Consequences
 
@@ -57,6 +58,7 @@ ADR-0023 left the BFF with no sign-in and made loopback its only guard. A probe 
 
 **Risks:**
 - The token crosses plain HTTP until row 18 adds TLS. Keep the BFF on loopback until then.
+- A page on any site can still use up the 600 requests of a user's address. It reads nothing.
 
 ## Related ADRs
 

@@ -8,8 +8,12 @@ function digest(value: string): Buffer {
   return createHash('sha256').update(value, 'utf8').digest();
 }
 
+/** The bearer token that the header holds, right or wrong. */
+export function sentToken(authorization: string | undefined): string | undefined {
+  return BEARER_PATTERN.exec(authorization ?? '')?.[1];
+}
+
 /** Compares SHA-256 digests in constant time, so unequal lengths do not leak. */
-export function hasSignInToken(authorization: string | undefined, expected: string): boolean {
-  const sent = BEARER_PATTERN.exec(authorization ?? '')?.[1];
-  return sent !== undefined && timingSafeEqual(digest(sent), digest(expected));
+export function isSignInToken(sent: string, expected: string): boolean {
+  return timingSafeEqual(digest(sent), digest(expected));
 }

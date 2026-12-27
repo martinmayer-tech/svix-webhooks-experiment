@@ -18,6 +18,7 @@ theme: "security"
 
 The P3 security review of `partner-receiver` and `partner-bff` found no critical or high issue. It left these findings open:
 
+- 0000058 S-002, low: a page on any site can send 600 requests from a user's browser, and the BFF then answers 429. It could refuse a cross-site request by `Sec-Fetch-Site`.
 - S-002, medium: the receiver serves plain HTTP, and the Mac guide binds it to all interfaces.
 - S-003, low: the Mac guide has the human type tokens and passwords as literal values, so they reach shell history.
 - S-004, low: at the top cap, the store can hold about 25 GiB. Each read copies the whole store.

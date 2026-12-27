@@ -1,5 +1,7 @@
 // REQ-1702: the BFF serves only the host names on its allowlist, and checks its new settings (ADR-0046).
 import { spawnSync } from 'node:child_process';
+import { connect, type AddressInfo } from 'node:net';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -66,6 +68,20 @@ describe('test-req-1702-host-allowlist', () => {
     expect(reply.json()).toEqual({
       error: { code: 'MISDIRECTED_REQUEST', message: 'This service does not serve the requested host.' },
     });
+    expect(calls).toEqual([]);
+  });
+
+  it('AC-1: two Host headers get 400, whichever comes first', async () => {
+    const { bff, calls } = start();
+    await bff.listen({ port: 0, host: '127.0.0.1' });
+    const { port } = bff.server.address() as AddressInfo;
+    for (const [first, second] of [['localhost', 'evil.example'], ['evil.example', 'localhost'], ['localhost', 'localhost']]) {
+      const socket = connect(port, '127.0.0.1');
+      socket.write(
+        `GET /v1/summary HTTP/1.1\r\nHost: ${first}\r\nHost: ${second}\r\nAuthorization: Bearer ${SIGN_IN_TOKEN}\r\nConnection: close\r\n\r\n`,
+      );
+      expect(await text(socket), `${first}, ${second}`).toMatch(/^HTTP\/1\.1 400 [^]*"VALIDATION_ERROR"/);
+    }
     expect(calls).toEqual([]);
   });
 

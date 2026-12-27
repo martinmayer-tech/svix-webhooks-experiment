@@ -1,5 +1,5 @@
 import { chromium, expect, test, type Page } from '@playwright/test';
-import { BFF_ORIGIN, rows, signIn, SITE_ORIGIN, SiteStack } from './support.js';
+import { BFF_ORIGIN, RECEIVER_ORIGIN, rows, signIn, SITE_ORIGIN, SiteStack } from './support.js';
 
 const WRONG = 'The sign-in token is not right.';
 const PARTS = ['#summary', '#webhooks', '#detail', '#sign-out'];
@@ -42,6 +42,8 @@ test.describe('req-1703-site-sign-in: the site shows partner data only between a
     await expect(rows(page)).toHaveCount(2);
     await expect(page.locator('#summary-total')).toHaveText('2');
     await expect(page.locator('#sign-in')).toBeHidden();
+    await page.locator('#type-filter').selectOption('order.created');
+    await expect(rows(page)).toHaveCount(1);
     await rows(page).first().getByRole('button').click();
     await expect(page.locator('#detail')).toBeVisible();
 
@@ -49,7 +51,7 @@ test.describe('req-1703-site-sign-in: the site shows partner data only between a
     await expectSignedOut(page);
     await expect(page.locator('#status')).toHaveText('Signed out.');
 
-    // The same page can sign in again.
+    // The same page can sign in again, and starts with no filter.
     await signIn(page, stack.signInToken);
     await expect(rows(page)).toHaveCount(2);
     await expect(page.locator('#detail')).toBeHidden();
@@ -130,6 +132,21 @@ test.describe('req-1703-site-sign-in: the site shows partner data only between a
 
     await expect(page.locator('#status')).toHaveText(/^Too many tries\. Wait \d+ seconds, then refresh\.$/);
     await expect(rows(page)).toHaveCount(0);
+  });
+
+  test('AC-2: a page on another site cannot lock the user out with calls that hold no token', async ({ page, context }) => {
+    await stack.deliverAll(['product.created']);
+    const hostile = await context.newPage();
+    await hostile.goto(`${RECEIVER_ORIGIN}/health`);
+    const sent = await hostile.evaluate(async (targets) => {
+      const calls = targets.flatMap((url) => Array.from({ length: 40 }, () => fetch(url, { mode: 'no-cors' })));
+      return (await Promise.allSettled(calls)).length;
+    }, [`${BFF_ORIGIN}/v1/summary`, `${RECEIVER_ORIGIN}/v1/events`]);
+    expect(sent).toBe(80);
+
+    await stack.openSite(page);
+
+    await expect(rows(page)).toHaveCount(1);
   });
 
   test('AC-3: the page, its address, and browser storage hold no token', async ({ page }) => {
