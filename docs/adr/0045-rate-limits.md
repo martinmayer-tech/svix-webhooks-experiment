@@ -23,7 +23,7 @@ No service limits a caller. A probe sent 3,000 wrong keys to `core-api`, and it 
 - `core-api`, `partner-portal`, `partner-bff`, and `partner-receiver` each hold a copy of `src/rate-limit.ts`. A unit test compares the copies.
 - A caller's window lasts 60 s from its first request. Counts live in memory, and a restart clears them.
 - The request limit is 600 per window. It counts per address in three services, and also per key in `core-api` and per partner in the portal.
-- The failed auth limit is 20 per window per address. Past it, the service answers 429 and judges no credential, so a right guess looks like a wrong one. A request with no credential gets 401 and does not count. It guesses nothing, and a page on any site can send one through a user's browser (0000058 S-001).
+- The failed auth limit is 20 per window per address. Past it, the service answers 429 and judges no credential, so a right guess looks like a wrong one.
 - The receiver has only the failed auth limit, on its read routes. `POST /webhooks` has no limit. Svix sends for every partner from one address, so a hostile partner could point an endpoint at another receiver. Its failures would then block the real events.
 - `/health` skips every limit, so a health check never fails under load.
 - An IPv6 address counts by its /64 network.
@@ -69,6 +69,10 @@ No service limits a caller. A probe sent 3,000 wrong keys to `core-api`, and it 
 - ADR-0032 - related-to
 - ADR-0041 - related-to
 - ADR-0043 - extends
+
+## Revision
+
+2026-12-27: a request with no credential gets 401 and does not count as a failure. It guesses nothing, and a page on any site can send one through a user's browser (0000058 S-001). ADR-0046 holds the change.
 
 ## Status key
 
