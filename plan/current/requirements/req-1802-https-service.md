@@ -25,17 +25,17 @@ As an operator, I give a service a certificate and renew it with no restart, so 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Same service over TLS
+- [x] AC-1: Same service over TLS
   - Given a service with a certificate
   - When a client calls a route over TLS 1.2 or 1.3
   - Then it gets the contract reply
   - And TLS 1.1 and plain HTTP get no route reply
-- [ ] AC-2: Reload
+- [x] AC-2: Reload
   - Given a running service
   - When its files change and it gets `SIGHUP`
   - Then the next connection sees the new certificate, and an open one still works
   - And a bad pair leaves the old certificate in use
-- [ ] AC-3: Stop
+- [x] AC-3: Stop
   - Given a client that opened a TCP socket and sent nothing
   - When the service stops
   - Then the socket closes within 2 s

@@ -24,12 +24,12 @@ As an operator, I can't expose a service in clear text by mistake, so that no to
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Clear text beyond loopback
+- [x] AC-1: Clear text beyond loopback
   - Given a service with no certificate
   - When `HOST` is `0.0.0.0`, `::`, a network address, or a host name other than `localhost`
   - Then the start stops with a line that names `TLS_CERT_FILE` and `TLS_KEY_FILE`
   - And each loopback form still starts
-- [ ] AC-2: Bad pair
+- [x] AC-2: Bad pair
   - Given one file alone, a missing file, a file with no certificate, a key of another certificate, or an expired one
   - When the service starts
   - Then it stops with a line that names the setting and holds no path or content

@@ -72,12 +72,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T21:57:04Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T22:15:44Z` |
+| Wall clock | `18` |
+| Wall clock (s) | `1120` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -100,3 +100,54 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Live check: the receiver check of docs/mac-run-guide.md ran on Linux with Svix v1.105.0 in Docker. Svix delivered to https://host.docker.internal:3300 with a verified certificate (2026-12-27T22:07:06Z)
 - Rework: REQ-1803 (U2-outbound-check): the security review found Svix redirects and AWS URLs in clear text (2026-12-27T22:12:00Z)
 - Rework: REQ-1802 (U1-tls-in-services): the security review found that an early SIGHUP ended the service (2026-12-27T22:12:00Z)
+- Tests run: full suite: 1411 passed, 0 failed (2026-12-27T22:15:44Z)
+- Complete: P2 (2026-12-27T22:15:44Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T22:15:44Z` |
+| End | `2026-12-27T22:15:44Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-27T22:15:44Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T22:15:44Z` |
+| End | `2026-12-27T22:15:44Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-27T22:15:44Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `22` |
+| Total wall clock (s) | `1337` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |

@@ -112,12 +112,12 @@ The north star asks for a system that is ready for a first real partner. Today e
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Each of the six services refuses to start on a non-loopback `HOST` with no certificate.
-- [ ] AC-2: With a certificate, each service serves its routes over TLS 1.2 or later, and no longer answers plain HTTP.
-- [ ] AC-3: A certificate that can't work stops the start, and the error holds no path or key.
-- [ ] AC-4: `SIGHUP` loads renewed files with no restart, and a bad file leaves the old certificate in use.
-- [ ] AC-5: No service accepts an `http` URL to a remote host for a call that carries a secret.
-- [ ] AC-6: A delivery reaches the partner page with TLS on the receiver, the BFF, and the site.
+- [x] AC-1: Each of the six services refuses to start on a non-loopback `HOST` with no certificate.
+- [x] AC-2: With a certificate, each service serves its routes over TLS 1.2 or later, and no longer answers plain HTTP.
+- [x] AC-3: A certificate that can't work stops the start, and the error holds no path or key.
+- [x] AC-4: `SIGHUP` loads renewed files with no restart, and a bad file leaves the old certificate in use.
+- [x] AC-5: No service accepts an `http` URL to a remote host for a call that carries a secret.
+- [x] AC-6: A delivery reaches the partner page with TLS on the receiver, the BFF, and the site.
 
 ## Environment
 

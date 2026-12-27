@@ -142,7 +142,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000058-bff-sign-in-2026-12-27"
+  domainKnowledgePath: "plan/_archive/0000059-tls-2026-12-27"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
   updatedAt: "2026-12-27T22:15:00Z"

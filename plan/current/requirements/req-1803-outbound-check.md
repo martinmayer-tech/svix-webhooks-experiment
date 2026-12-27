@@ -22,12 +22,12 @@ As an operator, I can't send a token to a remote host in clear text, so that no 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Clear text to a remote host
+- [x] AC-1: Clear text to a remote host
   - Given a URL with `http` and a host that is not loopback
   - When the service starts
   - Then it stops with a line that names the setting and holds no value
   - And `https` to any host, and `http` to a loopback host, still start
-- [ ] AC-2: Redirect
+- [x] AC-2: Redirect
   - Given a receiver that answers with a redirect
   - When a caller reads the BFF
   - Then the caller gets 502, and no other host gets a request

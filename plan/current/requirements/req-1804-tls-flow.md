@@ -23,11 +23,11 @@ As a partner, I know that a delivery reaches my page over TLS from end to end, s
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Page over TLS
+- [x] AC-1: Page over TLS
   - Given a receiver, a BFF, and a site that each hold a certificate
   - When a signed delivery arrives and a user signs in on the page
   - Then the page shows the event, and every call uses `https`
-- [ ] AC-2: Unknown authority
+- [x] AC-2: Unknown authority
   - Given a BFF that does not trust the authority of the receiver
   - When a caller reads the BFF
   - Then the caller gets 502, and the receiver gets no token
