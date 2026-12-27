@@ -9,7 +9,7 @@
 
 ## Out of scope
 
-- User sign-in on the site or the BFF (ADR-0023).
+- Named users, passwords, and single sign-on (ADR-0046).
 - Live updates with no reload. The refresh control covers the need.
 - The full flow from `core-api` through Svix to the page, which roadmap row 9 builds.
 - Metrics and log export to CloudWatch.

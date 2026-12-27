@@ -30,9 +30,9 @@
 | GET | /v1/events/{id} | partner-receiver | Read one stored event by `svix-id`. A bad URL gets 400 | read token |
 | GET | /health | partner-bff | Liveness check. Returns `{ "status": "ok" }` on port 3400 | none |
 | GET | /openapi.yaml | partner-bff | The served contract | none |
-| GET | /v1/webhooks | partner-bff | List webhook views newest first | none, loopback only |
-| GET | /v1/webhooks/{id} | partner-bff | Read one webhook view. A bad URL gets 400 | none, loopback only |
-| GET | /v1/summary | partner-bff | Count stored events per event type, with `lastReceivedAt`. A receiver 400 gets 502 | none, loopback only |
+| GET | /v1/webhooks | partner-bff | List webhook views newest first | sign-in token |
+| GET | /v1/webhooks/{id} | partner-bff | Read one webhook view. A bad URL gets 400 | sign-in token |
+| GET | /v1/summary | partner-bff | Count stored events per event type, with `lastReceivedAt`. A receiver 400 gets 502 | sign-in token |
 | GET | /health | partner-site | Liveness check. Returns `{ "status": "ok" }` on port 3500 | none |
 | GET | /openapi.yaml | partner-site | The served contract | none |
 | GET | / | partner-site | The partner page, with the page policy | none, loopback only |
@@ -60,7 +60,7 @@
 
 ## Rate limits
 
-`core-api`, `partner-portal`, and `partner-bff` answer 429 `RATE_LIMITED` past 600 requests a minute from one caller. `core-api`, `partner-portal`, and the `partner-receiver` read routes answer it after 20 wrong credentials from one address. `GET /health` and `POST /webhooks` have no limit (ADR-0045).
+`core-api`, `partner-portal`, and `partner-bff` answer 429 `RATE_LIMITED` past 600 requests a minute from one caller. `core-api`, `partner-portal`, `partner-bff`, and the `partner-receiver` read routes answer it after 20 wrong credentials from one address. `GET /health` and `POST /webhooks` have no limit (ADR-0045).
 
 ## Versioning Strategy
 

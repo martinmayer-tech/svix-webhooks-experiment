@@ -8,15 +8,30 @@ The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `
 |-----------|-----------------|--------|--------|
 | `getHealth` | `GET /health` | anyone | 200 `{ "status": "ok" }` |
 | `getContract` | `GET /openapi.yaml` | anyone | 200 with this contract |
-| `listWebhooks` | `GET /v1/webhooks` | a site | 200 with `data` and `nextCursor`. Views come newest first |
-| `getWebhook` | `GET /v1/webhooks/{id}` | a site | 200 with one view, 400 for a bad URL, or 404 |
-| `getSummary` | `GET /v1/summary` | a site | 200 with `total`, `byEventType`, and `lastReceivedAt` |
+| `listWebhooks` | `GET /v1/webhooks` | a signed-in site | 200 with `data` and `nextCursor`. Views come newest first |
+| `getWebhook` | `GET /v1/webhooks/{id}` | a signed-in site | 200 with one view, 400 for a bad URL, or 404 |
+| `getSummary` | `GET /v1/summary` | a signed-in site | 200 with `total`, `byEventType`, and `lastReceivedAt` |
 
 Every route is a `GET`. Each one makes at most one receiver call.
 
 ## Auth
 
-The routes need no auth (ADR-0023). The BFF binds to `127.0.0.1` by default. It sends `Authorization: Bearer {RECEIVER_READ_TOKEN}` to the receiver only. No reply body or header holds the token.
+Each `/v1` route needs `Authorization: Bearer {BFF_SIGN_IN_TOKEN}` (ADR-0046). `/health` and `/openapi.yaml` need none.
+
+- A missing or wrong token gets 401 with `WWW-Authenticate: Bearer`. The BFF then makes no receiver call.
+- After 20 wrong tokens in a minute, the address gets 429, even with the right token.
+- One token serves everyone at the partner. To change it, restart the BFF with a new value.
+
+The BFF sends `Authorization: Bearer {RECEIVER_READ_TOKEN}` to the receiver only. No reply body or header holds the token.
+
+## Host names
+
+The BFF serves only the host names on its allowlist (ADR-0046, REQ-1702). A web page can point its own name at this address, and this check stops it.
+
+- The list holds `localhost`, `127.0.0.1`, `[::1]`, a specific `HOST`, and each name in `BFF_ALLOWED_HOSTS`.
+- The check ignores the port and the letter case.
+- Any other name gets 421 `MISDIRECTED_REQUEST`. `/health` answers any name.
+- An HTTP/1.0 request with no `Host` passes, because no browser sends one.
 
 ## Webhook view
 
@@ -43,7 +58,7 @@ The summary sends a fixed query, so a receiver 400 there means the receiver brok
 
 ## CORS
 
-`BFF_ALLOWED_ORIGIN` names one origin. A request from that origin gets `Access-Control-Allow-Origin` with it. Every reply then also carries `Vary: Origin`. Unset, the BFF sends neither header. A router error reply carries the same CORS headers as any other reply.
+`BFF_ALLOWED_ORIGIN` names one origin. A request from that origin gets `Access-Control-Allow-Origin` with it. Every reply then also carries `Vary: Origin`. Unset, the BFF sends neither header. A preflight from that origin for a `/v1/` path gets 204. It lets the page send `GET` with `Authorization`, and the browser keeps the answer for 600 s. Any other preflight gets 404. A router error reply carries the same CORS headers as any other reply.
 
 ## Errors
 
@@ -53,8 +68,10 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 |--------|------|------|
 | 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a `GET /v1/webhooks` call also gives 400, with no `details`. A path with a broken percent code also gets 400 |
 | 400 | `VALIDATION_ERROR` | Raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Raw HTTP errors (ADR-0039, REQ-1405) |
+| 401 | `UNAUTHORIZED` | The sign-in token is missing or wrong |
 | 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, the route does not exist, or a path part is over 1024 characters. An unknown route gets 404 before the body parser, whatever its body (ADR-0043, REQ-1503). If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
-| 429 | `RATE_LIMITED` | An address sent over 600 requests in a minute. See Rate limits |
+| 421 | `MISDIRECTED_REQUEST` | The `Host` header names a host off the allowlist. See Host names |
+| 429 | `RATE_LIMITED` | An address sent over 600 requests, or 20 wrong tokens, in a minute. See Rate limits |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
 | 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. A receiver 400 on a read call or a summary call also gives 502. The reply carries one fixed message |
 
@@ -110,10 +127,13 @@ The raw reply carries no CORS header, since Node parsed no `Origin`.
 |----------|--------|---------|
 | `RECEIVER_URL` | An absolute http or https URL with no user name or password | Required |
 | `RECEIVER_READ_TOKEN` | 32 or more visible ASCII characters, `!` to `~`. The BFF drops outer whitespace | Required |
+| `BFF_SIGN_IN_TOKEN` | 32 or more visible ASCII characters. It must differ from `RECEIVER_READ_TOKEN` | Required |
+| `BFF_ALLOWED_HOSTS` | Host names split by commas, with no scheme or port. An IPv6 address needs brackets | None beyond the names above |
 | `BFF_ALLOWED_ORIGIN` | One origin with no path, such as `http://localhost:5173` | None, so no CORS header |
 | `PORT` | 1 to 65535 | `3400` |
 | `HOST` | An IP address or a host name | `127.0.0.1` |
 | `RATE_LIMIT_PER_MINUTE` | A whole number from 1 to 1000000. The most requests from one caller in a minute | `600` |
+| `AUTH_FAILURES_PER_MINUTE` | A whole number from 1 to 1000000. The most wrong tokens from one address in a minute | `20` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |

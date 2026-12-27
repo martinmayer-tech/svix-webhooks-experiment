@@ -4,7 +4,7 @@ The site serves one partner's page. The page reads that partner's BFF from the b
 
 ## Run it locally
 
-1. Start `partner-receiver` and `partner-bff`. See [the BFF README](../../partner-bff/docs/README.md). Start the BFF with `BFF_ALLOWED_ORIGIN=http://127.0.0.1:3500`, so that the page may call it.
+1. Start `partner-receiver` and `partner-bff`. See [the BFF README](../../partner-bff/docs/README.md). Start the BFF with `BFF_ALLOWED_ORIGIN=http://127.0.0.1:3500`, so that the page may call it. Note its `BFF_SIGN_IN_TOKEN`.
 
 2. In another shell, start the site against the BFF. It listens on `http://127.0.0.1:3500/`.
 
@@ -12,7 +12,7 @@ The site serves one partner's page. The page reads that partner's BFF from the b
    SITE_BFF_URL=http://127.0.0.1:3400 npm start --workspace @svix-webhooks-experiment/partner-site
    ```
 
-3. Open `http://127.0.0.1:3500/` in a browser.
+3. Open `http://127.0.0.1:3500/` in a browser, and sign in with that token.
 
 Keep the default `HOST`. The settings are in [interface-contract.md](interface-contract.md).
 

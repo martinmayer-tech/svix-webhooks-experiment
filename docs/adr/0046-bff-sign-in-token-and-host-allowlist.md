@@ -1,7 +1,7 @@
 ---
 title: "ADR 0046: one sign-in token per BFF, held in page memory, and a host allowlist"
 summary: "Each BFF needs a bearer token that a partner user pastes into the site. The page holds it in memory only. The BFF also refuses a Host header outside its allowlist."
-status: "proposed"
+status: "accepted"
 component: "partner-bff"
 version: "0.16.0"
 ---

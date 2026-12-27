@@ -6,17 +6,18 @@ The BFF reads one partner's receiver and serves webhook views and a summary for 
 
 1. Start `partner-receiver`. See [its README](../../partner-receiver/docs/README.md).
 
-2. In a second shell, export the read token that the receiver uses. Then start the BFF against the receiver. It listens on `http://127.0.0.1:3400/`.
+2. In a second shell, export the read token that the receiver uses. Make a sign-in token too. Then start the BFF against the receiver. It listens on `http://127.0.0.1:3400/`.
 
    ```sh
    export RECEIVER_READ_TOKEN={read-token}
+   export BFF_SIGN_IN_TOKEN=$(openssl rand -hex 32)
    RECEIVER_URL=http://127.0.0.1:3300 npm start --workspace @svix-webhooks-experiment/partner-bff
    ```
 
 3. Read the views.
 
    ```sh
-   curl -sS http://127.0.0.1:3400/v1/webhooks
+   curl -sS -H "Authorization: Bearer $BFF_SIGN_IN_TOKEN" http://127.0.0.1:3400/v1/webhooks
    ```
 
 Set `BFF_ALLOWED_ORIGIN` to let one site origin call the BFF from a browser. Keep the default `HOST` (ADR-0023). The settings are in [interface-contract.md](interface-contract.md).

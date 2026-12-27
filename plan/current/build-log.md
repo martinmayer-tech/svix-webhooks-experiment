@@ -92,3 +92,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-site-sign-in (code, inline, none, 2026-12-27T21:38:28Z)
 - Tests run: REQ-1703: src/partner-site/tests/system/req-1703-site-sign-in.spec.ts (2026-12-27T21:38:28Z)
 - Rework: REQ-1703 (U2-site-sign-in): the U2 GREEN mark came with one site unit test still red. Its pattern matched the page's own message text. The pattern now needs a value with no space, and all 112 site unit tests pass (2026-12-27T21:38:50Z)
+- RED: U3-living-docs (2026-12-27T21:40:20Z)
+- GREEN: U3-living-docs (2026-12-27T21:40:37Z)
+- Done: U3-living-docs (docs, inline, none, 2026-12-27T21:40:37Z)
+- Deviation: the plan listed two package.json files and the lock file. Their versions stay fixed in this repo, so no change went in. The Mac guide word limit rose from 3400 to 4000, since each row adds a check (ADR-0044) (2026-12-27T21:40:37Z)

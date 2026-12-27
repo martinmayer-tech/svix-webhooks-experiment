@@ -38,11 +38,19 @@ The **Received** column and **Last received** show the BFF `receivedAt` value as
 
 ## The page sends credentials 'omit'
 
-Each BFF call sends `credentials: 'omit'`. The browser sends no cookie or auth header to the BFF. The BFF needs none, because it holds the read token server-side (ADR-0023).
+Each BFF call sends `credentials: 'omit'`, so the browser sends no cookie. The script adds the sign-in token itself (ADR-0046).
+
+## A reload signs the page out
+
+The page holds the token in memory only. A reload or a new tab asks for it again.
+
+## One wrong sign-in counts as two failures
+
+A sign-in reads the summary and the list at once. A wrong token fails both, so 10 wrong tries in a minute reach the BFF limit of 20.
 
 ## Loopback is the only safe bind
 
-The site has no user sign-in, and neither has the BFF. Keep the default `HOST` (ADR-0023, ADR-0024).
+The sign-in token crosses plain HTTP. Keep the default `HOST` until roadmap row 0000059 adds TLS (ADR-0046).
 
 ## A malformed URL gets 404
 

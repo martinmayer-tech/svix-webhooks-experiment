@@ -113,7 +113,6 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 | src/end-to-end/tests/system/req-902-edge-cases.spec.ts | 49f51ab | U2-site-sign-in |
 | src/tracing/tests/system/req-805-system-trace-flow.spec.ts | feccbc0 | U2-site-sign-in |
 | src/partner-bff/component.yml | feccbc0 | U3-living-docs |
-| src/partner-bff/package.json | 47ad832 | U3-living-docs |
 | src/partner-bff/docs/README.md | 47ad832 | U3-living-docs |
 | src/partner-bff/docs/interface-contract.md | feccbc0 | U3-living-docs |
 | src/partner-bff/docs/scope.md | feccbc0 | U3-living-docs |
@@ -122,7 +121,6 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 | src/partner-bff/docs/test-coverage.md | feccbc0 | U3-living-docs |
 | src/partner-bff/docs/risk.md | feccbc0 | U3-living-docs |
 | src/partner-site/component.yml | aa47c61 | U3-living-docs |
-| src/partner-site/package.json | 47ad832 | U3-living-docs |
 | src/partner-site/docs/README.md | 47ad832 | U3-living-docs |
 | src/partner-site/docs/interface-contract.md | aa47c61 | U3-living-docs |
 | src/partner-site/docs/scope.md | 47ad832 | U3-living-docs |
@@ -135,8 +133,9 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 | docs/architecture-overview.md | feccbc0 | U3-living-docs |
 | docs/component-registry.md | feccbc0 | U3-living-docs |
 | docs/decisions-index.md | feccbc0 | U3-living-docs |
+| docs/dependency-graph.md | 49f51ab | U3-living-docs |
+| docs/manifest/mac-run-guide.md.yml | 49f51ab | U3-living-docs |
 | product.yml | feccbc0 | U3-living-docs |
-| package-lock.json | 49f51ab | U3-living-docs |
 
 ## Concurrency plan
 
@@ -144,7 +143,7 @@ Base: `origin/main` at `feccbc0`, read after `git fetch origin`.
 |------|-----------|--------|-------|-------------------|------------------|
 | U1-bff-sign-in | none | src/partner-bff/src/sign-in.ts, src/partner-bff/src/host-names.ts, src/partner-bff/src/settings.ts, src/partner-bff/src/app.ts, src/partner-bff/src/server.ts, src/partner-bff/openapi.yaml, src/partner-bff/tests/unit/test-req-1701-bff-token.test.ts, src/partner-bff/tests/unit/test-req-1702-host-allowlist.test.ts, src/partner-bff/tests/unit/support.ts, src/partner-bff/tests/unit/test-req-1104-receiver-bff-ids.test.ts, src/partner-bff/tests/unit/test-req-1204-framework-error-envelopes.test.ts, src/partner-bff/tests/unit/test-req-1304-bff-settings-and-summary.test.ts, src/partner-bff/tests/unit/test-req-1405-raw-http-errors.test.ts, src/partner-bff/tests/unit/test-req-1502-bounded-queue-and-stop.test.ts, src/partner-bff/tests/unit/test-req-1503-same-errors-everywhere.test.ts, src/partner-bff/tests/unit/test-req-1504-settings-that-can-work.test.ts, src/partner-bff/tests/unit/test-req-1604-bff-limits.test.ts, src/partner-bff/tests/unit/test-req-505-bff-views.test.ts, src/partner-bff/tests/unit/test-req-803-partner-services.test.ts | 1 | The site needs a BFF that takes the token | none |
 | U2-site-sign-in | U1-bff-sign-in | src/partner-site/public/index.html, src/partner-site/public/app.js, src/partner-site/tests/unit/test-req-1404-site-late-replies.test.ts, src/partner-site/tests/unit/test-req-1507-site-fetch-limit.test.ts, src/partner-site/tests/system/support.ts, src/partner-site/tests/system/req-602-summary-and-list.spec.ts, src/partner-site/tests/system/req-603-filter-paging-detail.spec.ts, src/partner-site/tests/system/req-604-empty-and-error-states.spec.ts, src/partner-site/tests/system/req-605-system-site-flow.spec.ts, src/partner-site/tests/system/req-1703-site-sign-in.spec.ts, src/partner-receiver/tests/system/support.ts, src/partner-receiver/tests/system/req-506-system-receiver-flow.spec.ts, src/end-to-end/tests/system/support.ts, src/end-to-end/tests/system/req-901-full-flow.spec.ts, src/end-to-end/tests/system/req-902-edge-cases.spec.ts, src/tracing/tests/system/req-805-system-trace-flow.spec.ts | 2 | It drives the finished BFF | ports 3300 to 3500 and 38xx |
-| U3-living-docs | U1-bff-sign-in, U2-site-sign-in | src/partner-bff/component.yml, src/partner-bff/package.json, src/partner-bff/docs/README.md, src/partner-bff/docs/interface-contract.md, src/partner-bff/docs/scope.md, src/partner-bff/docs/purpose.md, src/partner-bff/docs/quirks.md, src/partner-bff/docs/test-coverage.md, src/partner-bff/docs/risk.md, src/partner-site/component.yml, src/partner-site/package.json, src/partner-site/docs/README.md, src/partner-site/docs/interface-contract.md, src/partner-site/docs/scope.md, src/partner-site/docs/purpose.md, src/partner-site/docs/quirks.md, src/partner-site/docs/test-coverage.md, src/partner-site/docs/risk.md, docs/mac-run-guide.md, docs/api-index.md, docs/architecture-overview.md, docs/component-registry.md, docs/decisions-index.md, product.yml, package-lock.json | 3 | It describes the finished code | none |
+| U3-living-docs | U1-bff-sign-in, U2-site-sign-in | src/partner-bff/component.yml, src/partner-bff/docs/README.md, src/partner-bff/docs/interface-contract.md, src/partner-bff/docs/scope.md, src/partner-bff/docs/purpose.md, src/partner-bff/docs/quirks.md, src/partner-bff/docs/test-coverage.md, src/partner-bff/docs/risk.md, src/partner-site/component.yml, src/partner-site/docs/README.md, src/partner-site/docs/interface-contract.md, src/partner-site/docs/scope.md, src/partner-site/docs/purpose.md, src/partner-site/docs/quirks.md, src/partner-site/docs/test-coverage.md, src/partner-site/docs/risk.md, docs/mac-run-guide.md, docs/api-index.md, docs/architecture-overview.md, docs/component-registry.md, docs/decisions-index.md, product.yml, docs/dependency-graph.md, docs/manifest/mac-run-guide.md.yml | 3 | It describes the finished code | none |
 
 The agent builds all three units in its own context, because each one depends on the last.
 

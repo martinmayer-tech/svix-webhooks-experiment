@@ -51,6 +51,7 @@
 | [ADR-0043](adr/0043-shared-input-rules-in-every-service.md) | The round 3 and 4 input rules reach every service | accepted |
 | [ADR-0044](adr/0044-first-real-partner-roadmap.md) | Split the first real partner goal into six rows | accepted |
 | [ADR-0045](adr/0045-rate-limits.md) | Rate limits in memory, with one small limiter per service | accepted |
+| [ADR-0046](adr/0046-bff-sign-in-token-and-host-allowlist.md) | One sign-in token per BFF, held in page memory, and a host allowlist | accepted |
 
 ## Status key
 

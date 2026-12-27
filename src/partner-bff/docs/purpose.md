@@ -8,6 +8,7 @@
 - Serving a summary with `total`, a count per event type, and `lastReceivedAt` from one receiver call (ADR-0021).
 - Checking the list query before the receiver call. Each request makes at most one receiver call.
 - Answering 502 `UPSTREAM_ERROR` with a fixed message when the receiver fails, replies outside its contract, or takes over 2 s.
+- Checking the sign-in token on each `/v1` route, and refusing a host name off the allowlist (ADR-0046).
 - Sending the read token only to the receiver, and allowing one CORS origin (ADR-0023).
 - Serving the contract and `GET /health`.
 - Reading the settings, and stopping the start on a bad value.
@@ -17,4 +18,5 @@
 
 - Checking and keeping deliveries. `partner-receiver` owns that.
 - The event schemas. `api-events` owns them.
-- The partner site and user sign-in. Roadmap row 0000041 adds them.
+- The partner site and its sign-in form. `partner-site` owns them.
+- Named users. One token serves everyone at the partner.

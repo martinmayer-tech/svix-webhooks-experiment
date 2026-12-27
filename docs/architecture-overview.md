@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The goal is to prove Svix for partner webhook callbacks on API events. The system holds six services, two libraries, and one test-only workspace. `core-api` serves partner CRUD for products, categories, customers, and orders. Each write also becomes an EventBridge event, defined in `api-events`. `webhook-dispatcher` reads those events from an SQS queue and creates one Svix message per event in every partner application. `partner-portal` creates those partner applications and their endpoints, each with an auth option. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver keeps each checked delivery, the BFF serves it, and the site page shows it.
+The system proves Svix for partner webhook callbacks on API events. It holds six services, two libraries, and one test-only workspace. `core-api` serves partner CRUD for products, categories, customers, and orders. Each write also becomes an EventBridge event, defined in `api-events`. `webhook-dispatcher` reads those events from an SQS queue and creates one Svix message per event in every partner application. `partner-portal` creates those partner applications and their endpoints, each with an auth option. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver keeps each checked delivery, the BFF serves it, and the site page shows it.
 
 ## Components
 
@@ -18,7 +18,7 @@ The goal is to prove Svix for partner webhook callbacks on API events. The syste
 | partner-bff | microservice | Reads one receiver and serves webhook views and a summary to a site | active |
 | partner-site | microservice | Serves one partner's page, which shows the webhooks it reads from the BFF | active |
 | tracing | library | Starts tracing in each service and holds the ADOT collector configs | active |
-| end-to-end | test-suite | Proves the whole chain in one Playwright run. Ships no service | active |
+| end-to-end | test-suite | Proves the whole chain in one Playwright run | active |
 
 ## Communication Patterns
 
@@ -41,7 +41,7 @@ flowchart LR
     B[partner-bff] -->|read token| R
     Site[partner-site] -->|imports EVENT_TYPES| A
     Br[Partner browser] -->|page, script, config| Site
-    Br -->|one CORS origin, no credentials| B
+    Br -->|one CORS origin, sign-in token| B
     C & D & W & R & B & Site -->|imports startTracing| T[tracing]
     T -->|OTLP JSON| K[ADOT collector]
     K -->|awsxray, Mac only| X[AWS X-Ray and CloudWatch]
@@ -53,9 +53,9 @@ An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher 
 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. An endpoint with auth starts disabled until the portal writes its header. Svix sends the header with each delivery. The portal undoes a half-done or lost Svix change where it can (ADR-0036, ADR-0042).
 
-Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the auth header, signature, `svix-timestamp` pattern, `svix-id` pattern, repeat `svix-id`, and schema, in that order (ADR-0022, ADR-0031, ADR-0037). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023).
+Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the auth header, signature, `svix-timestamp` pattern, `svix-id` pattern, repeat `svix-id`, and schema, in that order (ADR-0022, ADR-0031, ADR-0037). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023). It needs a sign-in token and an allowed `Host` (ADR-0046).
 
-The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json` and calls it across origins with no credentials. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy limits the page to the site and that BFF origin.
+The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json` and calls it across origins with the user's sign-in token. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy limits the page to the site and that BFF origin.
 
 Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to a collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). Svix carries no trace header, so `event.id` joins the delivery trace to the first.
 
@@ -98,10 +98,10 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 
 - ADR-0002: each service uses TypeScript on Node 22 with Fastify in one npm workspace.
 - ADR-0003: `core-api` takes its request schemas from `openapi.yaml`.
-- ADR-0004: `core-api` holds its data in memory.
+- ADR-0004: `core-api` holds data in memory.
 - ADR-0005: partners call `core-api` with an API key.
 - ADR-0007: an order copies each product price and moves through a fixed status machine.
-- ADR-0008: `core-api` refuses a missing reference and a delete that orphans data.
+- ADR-0008: `core-api` refuses a missing reference and an orphaning delete.
 - ADR-0009: the `api-events` library owns the 11 event schemas, their types, and the validator.
 - ADR-0010: `core-api` queues events in memory and delivers them at least once.
 - ADR-0011: `core-api` publishes through the AWS SDK EventBridge client behind a settings switch.
@@ -114,7 +114,7 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 - ADR-0020: each partner runs one `partner-receiver` and one `partner-bff` process.
 - ADR-0021: `partner-receiver` owns the received events in a capped memory store, and each list reply counts the whole store.
 - ADR-0022: the receiver checks auth and signature first. A repeat gets 204, and a failed check gets one fixed 401.
-- ADR-0023: `partner-bff` has no sign-in, binds to loopback, and allows one CORS origin.
+- ADR-0023: `partner-bff` binds to loopback and allows one CORS origin.
 - ADR-0024: `partner-site` serves a static page whose script calls `partner-bff` across origins under a page policy.
 - ADR-0026: the `tracing` library holds every OpenTelemetry pin and its own Fastify plugin.
 - ADR-0027: traces cross EventBridge and SQS through the X-Ray header, and the receiver joins by `event.id`.

@@ -9,7 +9,8 @@
 
 ## Out of scope
 
-- The partner site and user sign-in, which roadmap row 0000041 adds.
+- The partner site, which `partner-site` owns.
+- Named users, passwords, and single sign-on (ADR-0046).
 - Metrics and log export to CloudWatch.
 - Caching or keeping events.
 

@@ -3,7 +3,8 @@
 | Risk | Likelihood | Impact | Mitigation |
 |------|------------|--------|-----------|
 | The read token reaches a log line or a BFF reply (R-001) | low | high | The token goes only into the receiver call. Fastify redacts `authorization`. An upstream fault logs the operation and a fixed reason only. Unit and system tests check replies and logs |
-| The BFF has no user sign-in, so any local caller reads the events (R-005) | medium | medium | The BFF binds to `127.0.0.1` by default and allows one CORS origin (ADR-0023). Loopback is the only safe bind |
+| The sign-in token leaks, so its holder reads the partner's events (0000058 A-002) | medium | medium | The BFF binds to `127.0.0.1` by default. The log redacts the token. Row 0000059 adds TLS |
+| The allowlist misses a real host name (0000058 R-003) | medium | medium | The 421 names the cause, and `BFF_ALLOWED_HOSTS` adds names |
 | The summary reads `stats` from one list call, so a wrong count goes unseen (R-010) | low | low | The BFF answers 502 for `stats` outside the receiver contract. Receiver tests check the counts |
 | The stop rule closes a socket before its reply leaves the process (0000051 R-004) | low | medium | The rule waits 250 ms after the last reply ends. REQ-1502 AC-3 reads a full reply across the stop |
 | A running set-up holds a setting that the new checks refuse (0000051 R-007) | low | medium | The start error names the variable and never its value. Each token the Mac guide makes passes the check |

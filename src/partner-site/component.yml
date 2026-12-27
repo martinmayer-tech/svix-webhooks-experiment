@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-site"
 name: "Partner Site"
-feature: "0000051-test-round-5"
-version: "0.14.0"
+feature: "0000058-bff-sign-in"
+version: "0.16.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -11,6 +11,7 @@ systemContext: "A Fastify service that one partner runs beside its partner-bff a
 responsibilities:
   - "Serve the page at / and its script at /app.js with the page policy"
   - "Serve /config.json with the BFF origin from SITE_BFF_URL and the 11 EVENT_TYPES from api-events"
+  - "Ask for the sign-in token, hold it in memory only, and drop it with every value on show on a sign-out or a 401 (ADR-0046, REQ-1703)"
   - "Show the summary, the newest-first list, the type filter, the older page, the detail, and the refresh control"
   - "Show the loading, empty, and error states"
   - "Drop a late summary, list, or detail reply, and drop every open request on the error state (REQ-1404)"
@@ -26,14 +27,15 @@ responsibilities:
   - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
 exceptions:
   - "Must not own or store data"
-  - "Must not hold a token or secret, or send credentials to the BFF"
+  - "Must not serve a token or secret, or keep the sign-in token outside page memory"
   - "Must not log a header value, a query string, or a body"
 purpose:
   notResponsibleFor:
     - "Reading the receiver and serving webhook views, which partner-bff owns"
     - "Checking and keeping deliveries, which partner-receiver owns"
     - "The event schemas, which api-events owns"
-    - "User sign-in and live updates"
+    - "Checking the sign-in token, which partner-bff owns"
+    - "Live updates"
 stack:
   language: "typescript"
   runtime: "node"
@@ -63,7 +65,7 @@ contract:
   outputs:
     - name: "partner-bff site routes, called from the browser"
       type: "http"
-      description: "GET /v1/summary, GET /v1/webhooks, and GET /v1/webhooks/{id} with credentials omit"
+      description: "GET /v1/summary, GET /v1/webhooks, and GET /v1/webhooks/{id} with the sign-in token and credentials omit"
   consumedBy: []
   consumes:
     - "api-events"
@@ -82,7 +84,7 @@ scope:
     - "Unit tests for the server, and Playwright system tests against a real receiver and BFF"
     - "The Mac guide steps"
   outOfScope:
-    - "User sign-in on the site or the BFF (ADR-0023)"
+    - "Named users, passwords, and single sign-on (ADR-0046)"
     - "Live updates with no reload"
     - "The full flow from core-api through Svix to the page, which roadmap row 9 builds"
     - "Metrics and log export to CloudWatch"
@@ -94,6 +96,8 @@ risk:
     - "0000041 R-001 markup in an event value runs as script in the page"
     - "0000041 R-002 a read token or signing secret reaches the page"
     - "0000041 R-003 SITE_BFF_URL and BFF_ALLOWED_ORIGIN drift apart, so CORS blocks every page call"
+    - "0000058 R-002 a late reply shows data after a sign-out"
+    - "0000058 A-001 a person uses a screen that someone left signed in"
     - "0000041 R-006 a stale reply overwrites a newer one after fast clicks"
     - "0000041 R-007 an operator binds the site beyond loopback"
     - "0000050 R-007 a client error handler writes to a broken socket and throws"
@@ -109,7 +113,7 @@ quality:
   testCoverage:
     unit: 112
     integration: 0
-    e2e: 14
+    e2e: 22
   techDebt: []
   quirks:
     - "A failed detail call shows the error state and clears the page (docs/quirks.md)"
@@ -118,7 +122,7 @@ quality:
     - "Refresh keeps the filter (docs/quirks.md)"
     - "The page drops a late summary, list, or detail reply, and the error state drops every open request (REQ-1404, docs/quirks.md)"
     - "Receipt times show as raw ISO strings (docs/quirks.md)"
-    - "The page sends credentials omit (docs/quirks.md)"
+    - "The page sends credentials omit, a reload signs out, and one wrong sign-in counts as two failures (ADR-0046, docs/quirks.md)"
     - "The request completed line carries no trace ids (docs/quirks.md)"
     - "A framework 4xx error, such as a bad JSON body, gets 404 (REQ-1105, docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
@@ -133,7 +137,7 @@ pipeline:
   domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
 metadata:
   createdAt: "2026-12-15T03:36:54Z"
-  updatedAt: "2026-12-26T19:50:00Z"
+  updatedAt: "2026-12-27T21:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

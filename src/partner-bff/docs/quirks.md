@@ -48,7 +48,15 @@ The BFF copies the receiver cursor rule from `decodeCursor` in `src/partner-rece
 
 ## Loopback is the only safe bind
 
-The BFF has no user sign-in. Any process on the same host can read the events through it. Keep the default `HOST` until roadmap row 0000041 adds sign-in (ADR-0023).
+The sign-in token crosses plain HTTP. Keep the default `HOST` until roadmap row 0000059 adds TLS (ADR-0046).
+
+## The host check answers before the token check
+
+A foreign `Host` gets 421 whatever the token. An unknown route gets 404 with no token, because the contract is public. A preflight never needs a token, since a browser can't send one there.
+
+## The contract holds no OPTIONS operation
+
+A hook answers the preflight, so `openapi.yaml` names it in the description only.
 
 ## Declare each route after the tracing plugin
 
