@@ -2,7 +2,7 @@
 
 **Feature:** Portal endpoint safety
 **Version:** 0.20.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#24](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/24). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

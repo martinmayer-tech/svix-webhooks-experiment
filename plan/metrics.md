@@ -30,6 +30,7 @@ summary: "One row per shipped feature, so each feature is measured against the o
 | 0000059-tls | #21 | 1318 | 93 | not recorded | 25 | 1 | 0 | 1 | 0 | 0 | 12 |
 | 0000060-durable-outbox | #22 | 1340 | 94 | 3.0 | 26 | 1 | 0 | 1 | 0 | 0 | 11 |
 | 0000061-dispatch-at-scale | #23 | 1342 | 95 | not recorded | 20 | 0 | 0 | 0 | 0 | 0 | 10 |
+| 0000062-portal-endpoint-safety | #24 | 1426 | 97 | not recorded | 21 | 1 | 1 | 1 | 0 | 0 | 8 |
 
 ## Trend after 0000021
 

@@ -32,7 +32,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 18 | 0000059-tls | TLS on every reachable service | Each service takes a certificate, and refuses to listen beyond loopback without one. Moves open medium findings (0000040 S-001, 0000042 S-002, 0000054 S-008) | shipped | [#21](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/21) |
 | 19 | 0000060-durable-outbox | Durable event outbox | `core-api` keeps each unsent event in a local file, so a crash loses none. No database joins the stack. Moves open medium findings (0000037) | shipped | [#22](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/22) |
 | 20 | 0000061-dispatch-at-scale | Dispatch delay by partner count | The dispatch delay p95 stays under 2 s at a measured partner count, and the docs state that count. Moves the dispatch delay p95 (0000039) | shipped | [#23](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/23) |
-| 21 | 0000062-portal-endpoint-safety | Portal endpoint safety | The portal refuses names that resolve to private addresses, marks a disabled endpoint, and never voids a token it could not replace. Moves open medium findings (0000053, 0000056, 0000040) | active | - |
+| 21 | 0000062-portal-endpoint-safety | Portal endpoint safety | The portal refuses names that resolve to private addresses, marks a disabled endpoint, and never voids a token it could not replace. Moves open medium findings (0000053, 0000056, 0000040) | shipped | [#24](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/24) |
 
 ## Change log
 
@@ -86,3 +86,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T22:55:25Z: 0000061-dispatch-at-scale set to active (first planned row).
 - 2026-12-27T23:14:53Z: 0000061-dispatch-at-scale set to shipped (PR 23 squashed into main).
 - 2026-12-27T23:15:02Z: 0000062-portal-endpoint-safety set to active (first planned row).
+- 2026-12-27T23:42:26Z: 0000062-portal-endpoint-safety set to shipped (PR 24 squashed into main).
