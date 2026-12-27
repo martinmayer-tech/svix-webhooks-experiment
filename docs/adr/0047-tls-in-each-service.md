@@ -24,7 +24,11 @@ Six services serve plain HTTP on any address that `HOST` names. Three security r
 - With neither, `HOST` must be a loopback address or `localhost`. Any other value stops the start. No setting turns this off.
 - A pair that does not match, can't be read, or is not valid now stops the start. The error names the setting only (ADR-0043).
 - `SIGHUP` loads renewed files with no restart, because a restart empties the receiver store (ADR-0021). A bad pair changes nothing and logs an error.
-- `RECEIVER_URL`, `SVIX_SERVER_URL`, and `SITE_BFF_URL` refuse `http` to a remote host. Each carries a secret.
+- These URL settings refuse `http` to a remote host, because each carries a secret or an event:
+  - `RECEIVER_URL`, `SVIX_SERVER_URL`, and `SITE_BFF_URL`
+  - `SQS_QUEUE_URL`, `SQS_ENDPOINT`, and `EVENTBRIDGE_ENDPOINT`
+- The BFF refuses a redirect from the receiver. The portal and the dispatcher refuse one from Svix.
+- `OTEL_EXPORTER_OTLP_ENDPOINT` keeps `http` to any host, because its spans hold no payload or credential.
 - The stop rule also closes a socket that never finished its handshake. A probe held a stop past 11 s with one.
 - Each service keeps its own copy of `tls.ts` (ADR-0032).
 

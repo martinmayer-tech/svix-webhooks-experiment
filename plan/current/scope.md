@@ -19,7 +19,7 @@ version: "0.17.0"
 
 ### Limits of the scope
 
-- `SQS_ENDPOINT` and `OTEL_EXPORTER_OTLP_ENDPOINT` keep `http`. The first serves local tests, and the second carries allowlisted spans only.
+- `OTEL_EXPORTER_OTLP_ENDPOINT` keeps `http` to any host. It carries allowlisted spans only, with no payload and no credential.
 - `PORTAL_ALLOW_HTTP` keeps its meaning. It is a test switch, off by default.
 
 ## Out of Scope

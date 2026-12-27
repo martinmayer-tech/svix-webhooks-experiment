@@ -1,5 +1,5 @@
 import { isIP } from 'node:net';
-import { isLoopback } from './tls.js';
+import { refuseClearText } from './tls.js';
 
 export interface DispatcherSettings {
   queueUrl: string;
@@ -41,6 +41,13 @@ function httpUrl(name: string, value: string): string {
   if (protocol !== 'http:' && protocol !== 'https:') {
     throw new Error(`${name} must be an http or https URL.`);
   }
+  refuseClearText(name, new URL(value));
+  return value;
+}
+
+/** The AWS SDK sends its calls to the origin of the queue URL. It reports a text that is no URL itself. */
+function queueUrl(value: string): string {
+  if (URL.canParse(value)) refuseClearText('SQS_QUEUE_URL', new URL(value));
   return value;
 }
 
@@ -67,9 +74,7 @@ function svixUrl(name: string, raw: string): string {
     throw new Error(`${name} must be an absolute http or https URL with no user part, query, or fragment.`);
   }
   // The value carries a secret on each call, so clear text stays on this host (ADR-0047).
-  if (url.protocol === 'http:' && !isLoopback(url.hostname)) {
-    throw new Error(`${name} must use https unless its host is a loopback address.`);
-  }
+  refuseClearText(name, url);
   return value;
 }
 
@@ -108,7 +113,7 @@ function wholeNumber(name: string, raw: string | undefined, min: number, max: nu
 export function loadDispatcherSettings(env: NodeJS.ProcessEnv): DispatcherSettings {
   const sqsEndpoint = read(env, 'SQS_ENDPOINT');
   return {
-    queueUrl: required(env, 'SQS_QUEUE_URL'),
+    queueUrl: queueUrl(required(env, 'SQS_QUEUE_URL')),
     region: required(env, 'AWS_REGION'),
     ...(sqsEndpoint === undefined ? {} : { sqsEndpoint: httpUrl('SQS_ENDPOINT', sqsEndpoint) }),
     waitSeconds: wholeNumber('SQS_WAIT_SECONDS', read(env, 'SQS_WAIT_SECONDS'), 0, MAX_WAIT_SECONDS, MAX_WAIT_SECONDS),

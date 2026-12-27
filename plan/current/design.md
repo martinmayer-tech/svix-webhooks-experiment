@@ -39,7 +39,7 @@
   - `announceTls`: logs the end date, and reloads the files on `SIGHUP`.
 - Settings: `TLS_CERT_FILE` and `TLS_KEY_FILE`, both PEM. One without the other stops the start. Both also work on loopback.
 - Stop rule: `stop-rule.ts` also closes a socket that never finished its handshake. A handshake gets 10 s in all.
-- Outbound: `RECEIVER_URL`, `SVIX_SERVER_URL`, and `SITE_BFF_URL` refuse `http` unless the host is loopback. The BFF refuses a redirect from the receiver.
+- Outbound: `RECEIVER_URL`, `SVIX_SERVER_URL`, and `SITE_BFF_URL` refuse `http` unless the host is loopback. The BFF refuses a redirect from the receiver. After the security review, the two SQS URLs and `EVENTBRIDGE_ENDPOINT` follow the same rule, and Svix calls refuse a redirect too.
 - A private authority: Node services read `NODE_EXTRA_CA_CERTS`, and Svix reads `SSL_CERT_FILE`.
 - Dependency order: the services, then the flow over TLS, then docs.
 - Data ownership: no change.

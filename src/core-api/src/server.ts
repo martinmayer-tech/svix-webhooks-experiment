@@ -80,5 +80,5 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-await app.listen({ port: server.port, host: server.host }).catch(failStart);
 announceTls(app, tls);
+await app.listen({ port: server.port, host: server.host }).catch(failStart);

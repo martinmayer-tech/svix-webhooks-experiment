@@ -26,7 +26,7 @@ responsibilities:
   - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
   - "Stop within 2 s with no request open and no batch in hand, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
   - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
-  - "Refuse http in SVIX_SERVER_URL unless its host is a loopback address (ADR-0047, REQ-1803)"
+  - "Refuse http in the Svix and SQS URLs unless the host is a loopback address, and refuse a Svix redirect (ADR-0047, REQ-1803)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not write to Svix PostgreSQL except through the Svix API"
@@ -113,7 +113,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 107
+    unit: 110
     integration: 0
     e2e: 3
   techDebt: []

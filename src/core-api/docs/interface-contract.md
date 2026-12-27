@@ -72,6 +72,8 @@ With both TLS files set, the API serves HTTPS only, with TLS 1.2 or later (ADR-0
 - The start and each reload log `certificateExpiresAt`.
 - A client gets 10 s to finish the handshake.
 
+`EVENTBRIDGE_ENDPOINT` must use `https` unless its host is a loopback address. The error is `EVENTBRIDGE_ENDPOINT must use https unless its host is a loopback address.`
+
 ## Spans
 
 With tracing on, `core-api` sends these spans as `core-api`.

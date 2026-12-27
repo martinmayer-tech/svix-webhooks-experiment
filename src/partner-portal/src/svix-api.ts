@@ -74,6 +74,8 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
     serverUrl,
     requestTimeout: REQUEST_TIMEOUT_MS,
     numRetries: NUM_RETRIES,
+    // A redirect could send the body to a host that no setting names, in clear text (ADR-0047).
+    fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }),
   });
   return {
     async createApplication(name, metadata, uid) {

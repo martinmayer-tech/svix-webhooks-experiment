@@ -62,8 +62,8 @@ async function main(): Promise<void> {
     });
   }
 
-  await app.listen({ port: settings.port, host: settings.host });
   announceTls(app, tls);
+  await app.listen({ port: settings.port, host: settings.host });
 }
 
 main().catch((error: unknown) => {

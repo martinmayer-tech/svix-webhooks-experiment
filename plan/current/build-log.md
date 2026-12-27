@@ -98,3 +98,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-living-docs (2026-12-27T22:07:06Z)
 - Done: U4-living-docs (docs, inline, none, 2026-12-27T22:07:06Z)
 - Live check: the receiver check of docs/mac-run-guide.md ran on Linux with Svix v1.105.0 in Docker. Svix delivered to https://host.docker.internal:3300 with a verified certificate (2026-12-27T22:07:06Z)
+- Rework: REQ-1803 (U2-outbound-check): the security review found Svix redirects and AWS URLs in clear text (2026-12-27T22:12:00Z)
+- Rework: REQ-1802 (U1-tls-in-services): the security review found that an early SIGHUP ended the service (2026-12-27T22:12:00Z)

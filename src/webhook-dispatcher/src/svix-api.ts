@@ -39,7 +39,13 @@ async function listApplicationIds(svix: Svix): Promise<string[]> {
 
 /** Builds the Svix event type and message APIs. Svix's ApiException keeps the HTTP status in `code`. */
 export function createSvixApis(serverUrl: string, token: string): SvixApis {
-  const svix = new Svix(token, { serverUrl, requestTimeout: REQUEST_TIMEOUT_MS, numRetries: NUM_RETRIES });
+  const svix = new Svix(token, {
+    serverUrl,
+    requestTimeout: REQUEST_TIMEOUT_MS,
+    numRetries: NUM_RETRIES,
+    // A redirect could send the body to a host that no setting names, in clear text (ADR-0047).
+    fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }),
+  });
   return {
     eventTypes: {
       async create(body: EventTypeBody) {

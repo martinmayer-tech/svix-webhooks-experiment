@@ -31,3 +31,4 @@ As an operator, I can't send a token to a remote host in clear text, so that no 
   - Given a receiver that answers with a redirect
   - When a caller reads the BFF
   - Then the caller gets 502, and no other host gets a request
+  - And a redirect from Svix fails the call of the portal or the dispatcher in the same way

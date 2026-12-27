@@ -105,7 +105,7 @@ With both TLS files set, the dispatcher serves HTTPS only, with TLS 1.2 or later
 - The start and each reload log `certificateExpiresAt`.
 - A client gets 10 s to finish the handshake.
 
-`SVIX_SERVER_URL` must use `https` unless its host is a loopback address. It carries a token on each call. The error is `SVIX_SERVER_URL must use https unless its host is a loopback address.` `NODE_EXTRA_CA_CERTS` adds a private authority.
+`SVIX_SERVER_URL`, `SQS_QUEUE_URL`, and `SQS_ENDPOINT` must use `https` unless the host is a loopback address. The calls carry a credential or an event. The error is `{NAME} must use https unless its host is a loopback address.` A redirect from Svix fails the call. `NODE_EXTRA_CA_CERTS` adds a private authority.
 
 ## Spans
 
@@ -124,7 +124,7 @@ A process span ends with error status when its event counts as failed. A router 
 
 | Variable | Values | Default |
 |----------|--------|---------|
-| `SQS_QUEUE_URL` | A queue URL | Required |
+| `SQS_QUEUE_URL` | A queue URL. The SDK calls its origin when `SQS_ENDPOINT` is unset | Required |
 | `AWS_REGION` | An AWS region | Required |
 | `SQS_ENDPOINT` | An http or https URL | Unset. Tests point it at the fake |
 | `SQS_WAIT_SECONDS` | 0 to 20 | `20` |

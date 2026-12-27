@@ -19,9 +19,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1503 same errors everywhere: the dispatcher part | 13 | none |
 | REQ-1504 settings that can work: the dispatcher part | 22 | none |
 | REQ-1801 start check: the dispatcher part | 2 | none |
-| REQ-1803 outbound check: the dispatcher part | 1 | none |
+| REQ-1803 outbound check: the dispatcher part | 4 | none |
 
-The total is 107 unit tests in 15 files and 3 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 110 unit tests in 15 files and 3 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Commands
 

@@ -1,5 +1,5 @@
 import { isIP } from 'node:net';
-import { isLoopback } from './tls.js';
+import { refuseClearText } from './tls.js';
 
 export interface SiteSettings {
   /** The origin of SITE_BFF_URL. The page calls only this origin. */
@@ -52,9 +52,7 @@ function bffOrigin(name: string, value: string): string {
     );
   }
   // The page sends the sign-in token there, so clear text stays on this host (ADR-0047).
-  if (url.protocol === 'http:' && !isLoopback(url.hostname)) {
-    throw new Error(`${name} must use https unless its host is a loopback address.`);
-  }
+  refuseClearText(name, url);
   return url.origin;
 }
 

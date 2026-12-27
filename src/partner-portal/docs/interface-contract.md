@@ -207,7 +207,7 @@ With both TLS files set, the portal serves HTTPS only, with TLS 1.2 or later (AD
 - The start and each reload log `certificateExpiresAt`.
 - A client gets 10 s to finish the handshake.
 
-`SVIX_SERVER_URL` must use `https` unless its host is a loopback address. It carries a token on each call. The error is `SVIX_SERVER_URL must use https unless its host is a loopback address.` `NODE_EXTRA_CA_CERTS` adds a private authority.
+`SVIX_SERVER_URL` must use `https` unless its host is a loopback address. It carries a token on each call. The error is `SVIX_SERVER_URL must use https unless its host is a loopback address.` A redirect from Svix gives 502. `NODE_EXTRA_CA_CERTS` adds a private authority.
 
 ## Spans
 

@@ -20,6 +20,7 @@ const HEALTH = 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n
 const apps: FastifyInstance[] = [];
 afterEach(async () => {
   vi.useRealTimers();
+  process.removeAllListeners('SIGHUP');
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
@@ -139,8 +140,18 @@ describe('test-req-1802-https-service', () => {
     await app.close();
     await closed;
     expect(performance.now() - start).toBeLessThan(2000);
-    // The reload listener goes with the server.
-    expect(process.listenerCount('SIGHUP')).toBe(0);
+    // Without a listener, a SIGHUP late in a stop would end the process before its last work.
+    expect(process.listenerCount('SIGHUP')).toBe(1);
+  });
+
+  it('REQ-1802 AC-2: a SIGHUP before the listen call has a handler, so it does not end the process', async () => {
+    const files = certificateFiles();
+    const tls = tlsSettings({ ...files }, '0.0.0.0');
+    const app = await buildApp({ apiKeys: ['key'], tls, logger: false });
+    apps.push(app);
+    announceTls(app, tls);
+    expect(process.listenerCount('SIGHUP')).toBe(1);
+    expect(() => process.emit('SIGHUP')).not.toThrow();
   });
 
   it.each(['src/tls.ts', 'src/stop-rule.ts', 'tests/unit/certificates.ts'])('keeps the six copies of %s the same', (file) => {

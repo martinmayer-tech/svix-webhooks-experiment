@@ -62,6 +62,13 @@ function readPair(certFile: string, keyFile: string): TlsPair {
   return { cert, key, expiresAt: expires.toISOString() };
 }
 
+/** Refuses clear text to a remote host in the URL setting `name`. The error never holds the value. */
+export function refuseClearText(name: string, url: URL): void {
+  if (url.protocol === 'http:' && !isLoopback(url.hostname)) {
+    throw new Error(`${name} must use https unless its host is a loopback address.`);
+  }
+}
+
 /** Reads the TLS settings. With none, only a loopback `HOST` may start, so no service serves clear text to a network. */
 export function tlsSettings(env: Record<string, string | undefined>, host: string): TlsSettings | undefined {
   const certFile = env['TLS_CERT_FILE'] ?? '';
@@ -88,11 +95,16 @@ export function serverOptions(tls: TlsSettings | undefined): { http: ServerOptio
   return { https } as unknown as { http: ServerOptions };
 }
 
-/** Logs the end date of the certificate, and loads a renewed pair on SIGHUP. A bad pair leaves the old one in use. */
+/**
+ * Loads a renewed pair on SIGHUP, and logs the end date once the app listens. A bad pair leaves the old one in use.
+ * Call it before `listen`. The handler stays until the process exits, because a SIGHUP with no handler ends it.
+ */
 export function announceTls(app: FastifyInstance, tls: TlsSettings | undefined): void {
   if (tls === undefined) return;
-  app.log.info({ certificateExpiresAt: tls.pair.expiresAt }, 'TLS is on');
-  const reload = () => {
+  app.addHook('onListen', async () => {
+    app.log.info({ certificateExpiresAt: tls.pair.expiresAt }, 'TLS is on');
+  });
+  process.on('SIGHUP', () => {
     try {
       const { cert, key, expiresAt } = tls.readAgain();
       (app.server as unknown as HttpsServer).setSecureContext({ cert, key, minVersion: MIN_VERSION });
@@ -100,7 +112,5 @@ export function announceTls(app: FastifyInstance, tls: TlsSettings | undefined):
     } catch (error) {
       app.log.error({ reason: (error as Error).message }, 'TLS certificate reload failed, so the old one stays in use');
     }
-  };
-  process.on('SIGHUP', reload);
-  app.server.once('close', () => process.off('SIGHUP', reload));
+  });
 }
