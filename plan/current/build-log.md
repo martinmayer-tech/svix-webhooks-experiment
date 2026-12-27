@@ -73,12 +73,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T21:32:28Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T21:47:54Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `926` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -101,4 +101,56 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4-review-fixes (2026-12-27T21:44:50Z)
 - GREEN: U4-review-fixes (2026-12-27T21:44:51Z)
 - Done: U4-review-fixes (code, inline, none, 2026-12-27T21:44:51Z)
-- Correction: the U4 RED and GREEN times are late. The 7 new tests failed at about 21:42Z before the fix, and passed at about 21:44Z after it (2026-12-27T21:44:58Z)
+- Correction: the U4 RED and GREEN times are late. The 8 new tests failed at about 21:42Z before the fix, and passed at about 21:44Z after it (2026-12-27T21:44:58Z)
+- Tests run: full suite: 1378 passed, 0 failed (2026-12-27T21:47:54Z)
+- Complete: P2 (2026-12-27T21:47:54Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T21:47:54Z` |
+| End | `2026-12-27T21:47:54Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Verified: 9 requirement criteria and 5 brief criteria. See verification-report.md (2026-12-27T21:47:54Z)
+- Complete: P3 (2026-12-27T21:47:54Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T21:47:55Z` |
+| End | `2026-12-27T21:47:55Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-27T21:47:55Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `21` |
+| Total wall clock (s) | `1308` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |

@@ -25,18 +25,18 @@ As a partner, I know that only a caller with my sign-in token can read my webhoo
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Token check
+- [x] AC-1: Token check
   - Given a BFF with a sign-in token
   - When a caller sends no token, a wrong token, or the right one to each `/v1` route
   - Then the first two get 401 with no receiver call
   - And the right one gets the normal reply
-- [ ] AC-2: Failure limit
+- [x] AC-2: Failure limit
   - Given a failure limit of 3
   - When one address sends 3 wrong tokens and then the right one
   - Then the fourth try gets 429 with `Retry-After`
   - And another address with the right token gets 200
   - And requests with no token never block the right one
-- [ ] AC-3: Preflight
+- [x] AC-3: Preflight
   - Given an allowed origin
   - When a browser on that origin sends a preflight for a `/v1` path
   - Then it gets 204 with that origin, `GET`, and `Authorization`

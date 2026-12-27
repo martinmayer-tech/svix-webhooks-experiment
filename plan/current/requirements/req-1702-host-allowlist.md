@@ -24,15 +24,15 @@ As a partner, I know that a hostile web page can't reach my BFF through its own 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Foreign name
+- [x] AC-1: Foreign name
   - Given a BFF on loopback
   - When a request with the right token names a foreign host, or a name that holds an accepted one
   - Then it gets 421 and the receiver sees no call
-- [ ] AC-2: Accepted names
+- [x] AC-2: Accepted names
   - Given `BFF_ALLOWED_HOSTS` with one name
   - When requests name that host, the loopback names, or any port
   - Then each one gets the normal reply
-- [ ] AC-3: Settings
+- [x] AC-3: Settings
   - Given a bad `BFF_ALLOWED_HOSTS`, or a missing, short, or reused `BFF_SIGN_IN_TOKEN`
   - When the BFF starts
   - Then it stops with a line that names the variable and holds no value

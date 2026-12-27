@@ -109,11 +109,11 @@ The north star asks for a system that is ready for a first real partner. Today a
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Each `/v1` route answers 401 `UNAUTHORIZED` to a missing or wrong token, and makes no receiver call.
-- [ ] AC-2: After 20 wrong tokens from one address, the next try gets 429, even with the right token.
-- [ ] AC-3: A request for a host name outside the allowlist gets 421 `MISDIRECTED_REQUEST`, and makes no receiver call.
-- [ ] AC-4: The site shows no webhook, count, or payload before sign-in, after sign-out, or after a 401.
-- [ ] AC-5: No log line, URL, reply, or browser store holds the token.
+- [x] AC-1: Each `/v1` route answers 401 `UNAUTHORIZED` to a missing or wrong token, and makes no receiver call.
+- [x] AC-2: After 20 wrong tokens from one address, the next try gets 429, even with the right token.
+- [x] AC-3: A request for a host name outside the allowlist gets 421 `MISDIRECTED_REQUEST`, and makes no receiver call.
+- [x] AC-4: The site shows no webhook, count, or payload before sign-in, after sign-out, or after a 401.
+- [x] AC-5: No log line, URL, reply, or browser store holds the token.
 
 ## Environment
 

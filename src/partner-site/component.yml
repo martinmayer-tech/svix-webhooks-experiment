@@ -134,7 +134,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
+  domainKnowledgePath: "plan/_archive/0000058-bff-sign-in-2026-12-27"
 metadata:
   createdAt: "2026-12-15T03:36:54Z"
   updatedAt: "2026-12-27T21:40:00Z"

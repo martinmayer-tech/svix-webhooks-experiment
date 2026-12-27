@@ -24,17 +24,17 @@ As a partner user, I sign in and out on the site, so that I control who sees my 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Sign in and out
+- [x] AC-1: Sign in and out
   - Given a running BFF with events
   - When the user signs in, then selects **Sign out**
   - Then the page shows the summary and rows, and then the form alone
   - And a reply that arrives after sign-out shows nothing
-- [ ] AC-2: Wrong token
+- [x] AC-2: Wrong token
   - Given the sign-in form
   - When the user signs in with a wrong token
   - Then the page shows the form and the message, and no webhook part
   - And the right token then works
-- [ ] AC-3: No trace of the token
+- [x] AC-3: No trace of the token
   - Given a signed-in page
   - When the test reads the page, its address, its storage, its cookies, and the site replies
   - Then none holds the token
