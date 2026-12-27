@@ -84,7 +84,8 @@ function isPrivateIpv6(groups: number[]): boolean {
 
 /**
  * True when `hostname` (as `URL.hostname` gives it) names a loopback, private, shared,
- * link-local, multicast, reserved, or documentation address, or a localhost name. It does no DNS lookup.
+ * link-local, multicast, reserved, or documentation address, or a localhost name.
+ * It reads the text only. `isPublicHost` looks a name up.
  */
 export function isPrivateHost(hostname: string): boolean {
   let host = hostname.toLowerCase();

@@ -14,12 +14,14 @@ import {
   authHeaders,
   authMetadata,
   authView,
+  brokenTextIssue,
   checkAuth,
   checkEndpointInput,
   type AuthOut,
   type EndpointInput,
   type FieldError,
 } from './auth-options.js';
+import { createHostResolver, isPublicHost, type ResolveHost } from './host-lookup.js';
 import {
   callerAddress,
   createLimiter,
@@ -37,6 +39,10 @@ export interface AppOptions {
   svix: PortalSvix;
   operatorToken: string;
   allowHttp: boolean;
+  /** Opens private endpoint hosts and skips the DNS check (ADR-0050). Off when absent. */
+  allowPrivateHosts?: boolean;
+  /** Finds the addresses of an endpoint host. It asks DNS when absent. */
+  resolveHost?: ResolveHost;
   /** Log lines go here instead of stdout. Tests use it to inspect what is logged. */
   logStream?: NodeJS.WritableStream;
   /** When each try to undo a lost create runs, in ms after the failure. A timeout skips the first. */
@@ -295,6 +301,9 @@ function partnerName(body: unknown): string {
   const length = typeof name === 'string' ? [...name].length : 0;
   if (typeof name !== 'string' || length < 1 || length > 100) {
     issues.push({ field: 'name', message: 'must be 1 to 100 characters' });
+  } else {
+    const broken = brokenTextIssue('name', name);
+    if (broken !== undefined) issues.push(broken);
   }
   if (issues.length > 0 || typeof name !== 'string') throw invalid(issues);
   return name;
@@ -506,7 +515,7 @@ function withTracing(app: FastifyInstance, declareRoutes: (app: FastifyInstance)
 
 /** Builds the portal HTTP server. Every route checks its token before it reads the body. */
 export function buildApp(options: AppOptions): FastifyInstance {
-  const { operatorToken, allowHttp } = options;
+  const { operatorToken, allowHttp, allowPrivateHosts = false, resolveHost = createHostResolver() } = options;
   const svix = guarded(options.svix);
   const logging = { level: 'info', redact: REDACTED_PATHS, serializers: { req: requestLogEntry } };
   const app = Fastify({
@@ -659,8 +668,12 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
     app.post('/v1/endpoints', partnerOnly, async (request, reply) => {
       const partnerId = partnerOf(request);
-      const checked = checkEndpointInput(request.body, { allowHttp });
+      const checked = checkEndpointInput(request.body, { allowHttp, allowPrivateHosts });
       if (!checked.ok) throw invalid(checked.details);
+      // One text covers a private name, an unknown one, and a DNS fault, so no partner can map the network (ADR-0050).
+      if (!allowPrivateHosts && !(await isPublicHost(new URL(checked.value.url).hostname, resolveHost))) {
+        throw invalid([{ field: 'url', message: 'must name a host whose DNS addresses are all public' }]);
+      }
       const endpoint = await registerEndpoint(svix, { undos, log: request.log }, partnerId, checked.value);
       return reply.code(201).send(endpointView(endpoint));
     });

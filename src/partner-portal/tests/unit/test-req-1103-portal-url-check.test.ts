@@ -15,7 +15,7 @@ let partner: { id: string; token: string };
 
 async function start(allowHttp: boolean): Promise<void> {
   svix = createFakeSvix();
-  app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp, logStream: quietLogStream() });
+  app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp, allowPrivateHosts: allowHttp, logStream: quietLogStream() });
   const res = await app.inject({
     method: 'POST',
     url: '/v1/partners',

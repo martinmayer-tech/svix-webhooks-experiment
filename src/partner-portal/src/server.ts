@@ -40,6 +40,7 @@ async function main(): Promise<void> {
     svix: createPortalSvix(settings.svixServerUrl, settings.svixAuthToken),
     operatorToken: settings.operatorToken,
     allowHttp: settings.allowHttp,
+    allowPrivateHosts: settings.allowPrivateHosts,
     limits,
     tls,
   });

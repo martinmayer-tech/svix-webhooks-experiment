@@ -26,12 +26,60 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T23:15:02Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T23:16:55Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `113` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000040 and 0000053 pulled in whole, 0000056 in part. Every other entry needs a pack change (2026-12-27T23:16:55Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-27T23:16:55Z)
+- P0 exchange (problem): Q: what gap does row 21 close? / A: a name can point inside, a fault can void a token, and a disabled endpoint looks healthy [source: roadmap row 21, 0000053, 0000056] (2026-12-27T23:16:55Z)
+- P0 exchange (DNS doubt): Q: what happens on a DNS fault? / A: the portal refuses the URL, because a partner can cause the fault [source: agent, good practice] (2026-12-27T23:16:55Z)
+- P0 exchange (NFR): Q: what targets? / A: 3 s for a lookup and 500 open undos [source: agent] (2026-12-27T23:16:55Z)
+- Scope Lock (happy path): a partner registers a public name and sees it in the list [source: agent] (2026-12-27T23:16:55Z)
+- Scope Lock (first-run path): a local run sets both switches and registers a loopback receiver [source: agent] (2026-12-27T23:16:55Z)
+- Scope Lock (error path): a name that points to a private address gets 400 [source: agent] (2026-12-27T23:16:55Z)
+- Scope Lock (cross-session continuity): the old token works after a lost reissue and a restart [source: agent] (2026-12-27T23:16:55Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-27T23:16:55Z)
+- Version: 0.20.0, a minor bump from 0.19.0 (2026-12-27T23:16:55Z)
+- Design confirmed: agent (2026-12-27T23:16:55Z)
+- Complete: P0 (2026-12-27T23:16:55Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T23:16:55Z` |
+| End | `2026-12-27T23:17:44Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `49` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-27T23:17:44Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T23:17:44Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-public-hosts (2026-12-27T23:17:45Z)
+- GREEN: U1-public-hosts (2026-12-27T23:19:04Z)
+- Done: U1-public-hosts (code, inline, none, 2026-12-27T23:19:04Z)
+- Tests run: REQ-2101: test-req-2101-public-hosts.test.ts, test-req-2102-clean-input.test.ts, and the portal unit suite (2026-12-27T23:19:04Z)

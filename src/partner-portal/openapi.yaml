@@ -340,6 +340,7 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: Text with a control character or a lone surrogate gets 400 VALIDATION_ERROR.
     Partner:
       type: object
       required: [id, name, createdAt]
@@ -430,7 +431,9 @@ components:
               type: string
               pattern: '^[A-Za-z][A-Za-z0-9-]{0,63}$'
               default: X-API-Key
-              description: Reserved and hop-by-hop names get 400, as do the svix-, x-svix-, webhook-, and x-amz- prefixes.
+              description: >-
+                Reserved, cookie, and hop-by-hop names get 400, as do the svix-, x-svix-, webhook-, x-amz-,
+                x-amzn-, and x-forwarded- prefixes.
             key:
               $ref: '#/components/schemas/SecretValue'
         - type: object
@@ -472,12 +475,14 @@ components:
             ignores case. Text with whitespace, a control character, a backslash, or an @ before the host
             gets 400 VALIDATION_ERROR. The portal stores, returns, and sends the normalised form, such as
             https://hooks.example.com/ for https://Hooks.Example.COM.
-            With PORTAL_ALLOW_HTTP off, a host that is loopback, private, shared, link-local, or in
+            With PORTAL_ALLOW_PRIVATE_HOSTS off, a host that is loopback, private, shared, link-local, or in
             another special-purpose or IPv6 translation range that ADR-0033 lists, or a localhost name,
-            gets 400 VALIDATION_ERROR. The test reads the parsed host and does no DNS lookup.
+            gets 400 VALIDATION_ERROR. So does a name whose DNS records hold any such address or no address,
+            and a name that DNS cannot resolve within 3 s.
         description:
           type: string
           maxLength: 200
+          description: Text with a control character or a lone surrogate gets 400 VALIDATION_ERROR.
         eventTypes:
           type: array
           minItems: 1

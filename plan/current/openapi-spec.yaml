@@ -1,0 +1,20 @@
+openapi: 3.1.0
+info:
+  title: Portal endpoint safety
+  version: 0.20.0
+  description: >-
+    The run adds two reply fields to the partner-portal contract and no path. The full contract is
+    src/partner-portal/openapi.yaml.
+paths:
+  /v1/partners/{partnerId}/token:
+    post:
+      operationId: reissuePartnerToken
+      responses:
+        '200':
+          description: A partner with a token. oldTokenRevoked is false when Svix did not confirm the last write.
+  /v1/endpoints:
+    get:
+      operationId: listEndpoints
+      responses:
+        '200':
+          description: The endpoints of the partner. Each one holds disabled, a boolean.

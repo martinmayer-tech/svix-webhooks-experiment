@@ -143,6 +143,7 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
       // The specs send over 600 requests a minute from one address (ADR-0045).
       RATE_LIMIT_PER_MINUTE: '100000',
       PORTAL_ALLOW_HTTP: 'true',
+      PORTAL_ALLOW_PRIVATE_HOSTS: 'true',
     });
 
     // One partner and one Bearer endpoint on the receiver port, as the REQ-506 receiver spec does.

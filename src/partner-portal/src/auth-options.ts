@@ -35,7 +35,7 @@ const SECRET_PATTERN = /^[!-~]{1,512}$/;
 const USERNAME_PATTERN = /^[!-9;-~]{1,128}$/;
 const HEADER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
 // Svix v1.105.0 refuses several of these, including every name from 'age' to 'warning' (ADR-0036).
-// The rest are hop-by-hop or request-control headers that a proxy may drop or act on (S-006).
+// The rest are cookies and headers that a proxy may drop or act on (REQ-1302, REQ-2102).
 const RESERVED_HEADERS = new Set([
   'age',
   'authorization',
@@ -46,8 +46,10 @@ const RESERVED_HEADERS = new Set([
   'content-length',
   'content-location',
   'content-type',
+  'cookie',
   'expect',
   'expires',
+  'forwarded',
   'host',
   'http2-settings',
   'keep-alive',
@@ -61,10 +63,12 @@ const RESERVED_HEADERS = new Set([
   'transfer-encoding',
   'upgrade',
   'user-agent',
+  'via',
   'warning',
+  'x-real-ip',
 ]);
 // Svix v1.105.0 refuses 'x-amzn-' names too (ADR-0036).
-const RESERVED_PREFIXES = ['svix-', 'x-svix-', 'webhook-', 'x-amz-', 'x-amzn-'];
+const RESERVED_PREFIXES = ['svix-', 'x-svix-', 'webhook-', 'x-amz-', 'x-amzn-', 'x-forwarded-'];
 const SECRET_MESSAGE = 'must be 1 to 512 visible ASCII characters, with no spaces';
 const MAX_EVENT_TYPES = 11;
 
@@ -181,8 +185,9 @@ export function checkAuth(body: unknown, field = 'auth'): Checked<AuthIn> {
 }
 
 // Whitespace, control characters (U+0000 to U+001F, U+007F), and a backslash. The URL parser
-// strips or rewrites each of these, so the stored text would differ from what the partner sent.
+// strips or rewrites each of these and a lone surrogate, so the stored text would differ from what the partner sent.
 function hasUnsafeUrlText(raw: string): boolean {
+  if (/\p{Cs}/u.test(raw)) return true;
   for (const char of raw) {
     const code = char.charCodeAt(0);
     if (code <= 0x1f || code === 0x7f || char === '\\' || /\s/.test(char)) return true;
@@ -202,7 +207,13 @@ function hasUserPart(raw: string): boolean {
 const URL_MAX_LENGTH = 2048;
 const URL_LENGTH_ISSUE: FieldError = { field: 'url', message: 'must be an absolute URL of 2048 characters or fewer' };
 
-function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): string | undefined {
+/** What an endpoint URL may name. Each switch is for local runs. */
+export interface UrlRules {
+  allowHttp: boolean;
+  allowPrivateHosts: boolean;
+}
+
+function checkUrl(raw: unknown, { allowHttp, allowPrivateHosts }: UrlRules, issues: FieldError[]): string | undefined {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > URL_MAX_LENGTH) {
     issues.push({ ...URL_LENGTH_ISSUE });
     return undefined;
@@ -234,7 +245,7 @@ function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): strin
   const protocol = parsed?.protocol;
   if (parsed !== undefined && (protocol === 'https:' || (allowHttp && protocol === 'http:'))) {
     // The parser folds hex, whole-number, octal, and short IPv4 forms, so one test meets them all.
-    if (!allowHttp && isPrivateHost(parsed.hostname)) {
+    if (!allowPrivateHosts && isPrivateHost(parsed.hostname)) {
       issues.push({ field: 'url', message: 'must not name a loopback, private, or link-local host' });
       return undefined;
     }
@@ -250,8 +261,22 @@ function checkUrl(raw: unknown, allowHttp: boolean, issues: FieldError[]): strin
   return undefined;
 }
 
+// \p{Cc} is a control character and \p{Cs} a lone surrogate. Svix refuses most of them with 422 (REQ-2102).
+const BROKEN_TEXT = /[\p{Cc}\p{Cs}]/u;
+const BROKEN_TEXT_MESSAGE = 'must not hold control characters or broken text';
+
+/** The issue of a text that Svix would refuse or a log could not show, or undefined. */
+export function brokenTextIssue(field: string, value: string): FieldError | undefined {
+  return BROKEN_TEXT.test(value) ? { field, message: BROKEN_TEXT_MESSAGE } : undefined;
+}
+
 function checkDescription(raw: unknown, issues: FieldError[]): string {
   if (raw === undefined) return '';
+  const broken = typeof raw === 'string' ? brokenTextIssue('description', raw) : undefined;
+  if (broken !== undefined) {
+    issues.push(broken);
+    return '';
+  }
   // JSON Schema maxLength counts code points, not UTF-16 units.
   if (typeof raw === 'string' && [...raw].length <= 200) return raw;
   issues.push({
@@ -288,13 +313,13 @@ function checkEventTypes(raw: unknown, issues: FieldError[]): string[] {
 }
 
 /** Checks an endpoint registration body. Every bad field is reported in one reply. */
-export function checkEndpointInput(body: unknown, opts: { allowHttp: boolean }): Checked<EndpointInput> {
+export function checkEndpointInput(body: unknown, rules: UrlRules): Checked<EndpointInput> {
   if (!isObject(body)) {
     return failed([{ field: 'body', message: 'must be an object' }]);
   }
   const issues: FieldError[] = [];
   rejectExtras(body, ['url', 'description', 'eventTypes', 'auth'], (name) => name, issues);
-  const url = checkUrl(body['url'], opts.allowHttp, issues);
+  const url = checkUrl(body['url'], rules, issues);
   const description = checkDescription(body['description'], issues);
   const eventTypes = checkEventTypes(body['eventTypes'], issues);
   let auth: AuthIn | undefined;

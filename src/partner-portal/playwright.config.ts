@@ -56,6 +56,7 @@ export default defineConfig({
         // The specs send over 600 requests a minute from one address (ADR-0045).
         RATE_LIMIT_PER_MINUTE: '100000',
         PORTAL_ALLOW_HTTP: 'true',
+        PORTAL_ALLOW_PRIVATE_HOSTS: 'true',
         PORT: String(portalPort),
         HOST: '127.0.0.1',
       },

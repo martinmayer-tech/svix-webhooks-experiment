@@ -26,7 +26,7 @@ function createPartner(name: string) {
 
 async function start(allowHttp: boolean): Promise<void> {
   svix = createFakeSvix();
-  app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp, logStream: quietLogStream() });
+  app = buildApp({ svix, operatorToken: OPERATOR_TOKEN, allowHttp, allowPrivateHosts: allowHttp, logStream: quietLogStream() });
   partner = (await createPartner('Acme')).json() as { id: string; token: string };
 }
 
