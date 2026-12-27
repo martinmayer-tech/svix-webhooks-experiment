@@ -324,10 +324,10 @@ Svix runs in a container, so its loopback is not the Mac loopback. Svix reaches 
    export PORTAL_OPERATOR_TOKEN=$(openssl rand -base64 32)
    ```
 
-4. Start the portal. `PORTAL_ALLOW_HTTP=true` lets the portal register an `http` receiver URL. Expected output: a log line with `Server listening` and port 3200.
+4. Start the portal. The two `PORTAL_ALLOW_` switches let the portal register an `http` receiver on this Mac. Expected output: a log line with `Server listening` and port 3200.
 
    ```sh
-   PORTAL_ALLOW_HTTP=true SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
+   PORTAL_ALLOW_HTTP=true PORTAL_ALLOW_PRIVATE_HOSTS=true SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
    ```
 
 5. In the second terminal, start a receiver. It prints the `Authorization` header of each call. It listens on all interfaces, so Docker Engine on Linux can reach it too. Stop it when the check ends. Expected output: `receiver ready` at once.

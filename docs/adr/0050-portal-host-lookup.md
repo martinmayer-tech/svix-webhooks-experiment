@@ -1,7 +1,7 @@
 ---
 title: "ADR 0050: the portal looks each host name up, and private hosts have their own switch"
 summary: "The portal refuses an endpoint whose host has any private address or none. PORTAL_ALLOW_PRIVATE_HOSTS opens private hosts, apart from http."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.20.0"
 ---

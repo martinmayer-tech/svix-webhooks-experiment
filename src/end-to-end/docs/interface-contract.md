@@ -51,7 +51,7 @@ Each child and the Chromium browser inherit five runner keys only: `PATH`, `HOME
 |------|---------|
 | 3800 | `core-api` |
 | 3801 | `webhook-dispatcher` |
-| 3802 | `partner-portal`, with `PORTAL_ALLOW_HTTP=true` |
+| 3802 | `partner-portal`, with `PORTAL_ALLOW_HTTP=true` and `PORTAL_ALLOW_PRIVATE_HOSTS=true` |
 | 3810 to 3813 | `partner-receiver` for None, Bearer, API key, and Basic |
 | 3820 to 3823 | `partner-bff`. BFF 382n reads receiver 381n |
 | 3830 | `partner-site`, which reads the Bearer BFF on 3821. REQ-901 only |

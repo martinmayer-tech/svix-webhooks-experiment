@@ -11,9 +11,9 @@
 | The page runs injected script from an endpoint URL or description (R-007) | low | medium | The page sets text with `textContent`. The policy blocks inline script |
 | Partner listing grows with every Svix application (R-008) | low | low | Accepted for a proof |
 | A custom key header value is readable through the Svix API (R-009) | medium | medium | A probe showed that Svix masks only `Authorization` and `X-Api-Key`. The portal never returns a header value. The Svix token stays an operator secret |
-| A DNS name that resolves to a private address still passes the host check (0000048 R-001) | medium | medium | Accepted. The Svix default subnet blocklist refuses private addresses at send time (ADR-0033) |
-| A run registers a loopback endpoint with `PORTAL_ALLOW_HTTP` off and now gets 400 (0000048 R-002) | low | medium | Every Playwright config and the end-to-end support file turn the switch on |
-| A deploy turns `PORTAL_ALLOW_HTTP` on and so loses the private host check (0000048 R-003) | low | medium | The switch opens both `http` and private hosts. The quirks and contract docs state it. Production keeps the switch off |
+| A DNS name changes to a private address after the host check (0000048 R-001, 0000062 R-001) | medium | medium | The portal checks each address at registration (ADR-0050). The Svix default subnet blocklist refuses private addresses at send time |
+| A run registers a loopback endpoint with `PORTAL_ALLOW_PRIVATE_HOSTS` off and gets 400 (0000048 R-002, 0000062 R-002) | low | medium | Every Playwright config, the end-to-end support file, and the Mac guide turn both switches on |
+| A deploy turns `PORTAL_ALLOW_PRIVATE_HOSTS` on and so loses the private host check (0000048 R-003) | low | medium | `PORTAL_ALLOW_HTTP` alone keeps the check. The contract marks the switch as local only |
 | A router error reply or log line echoes the raw path (0000048 R-007) | low | medium | The handler sends a fixed message and logs the error code only. REQ-1204 tests check the reply and the log |
 | A metadata restore also fails after a failed header write, so the view shows the new auth type while Svix sends the old header (0000049 R-004) | low | medium | The portal logs `webhook service undo failed` with the operation, the Svix status, and the partner id. The partner can repeat the change |
 | An application delete also fails after a failed onboarding, so a pending partner stays listed (0000049 R-005) | low | low | The log line names the step. The pending partner holds no valid token, so it cannot act |
@@ -23,11 +23,13 @@
 | Svix applies a create after the last undo try, so a leftover stays (0000051 R-003) | low | medium | Accepted. One `webhook service create unconfirmed` warning names the operation, and the partner for an endpoint |
 | A start error, an undo line, or a raw reply holds a secret or request bytes (0000051 R-008) | low | high | Each text is fixed. REQ-1503, REQ-1504, and REQ-1506 assert it with a marker value |
 | A long Svix outage makes each failed create add up to 4 delete calls (0000051 R-010) | medium | low | Accepted. Each call takes at most 5 s, and no try starts more than about 15 s after the failure |
-| A token reissue loses its reply, so the old token stops working and nobody holds the new one (ADR-0042) | low | medium | Accepted. The operator sees 502 and reissues the token again |
+| The old token still works after a reissue whose second write failed (0000062 R-004) | low | medium | The reply holds `oldTokenRevoked: false`, and one error line names the partner. The operator reissues again |
+| A DNS fault refuses a good URL (0000062 R-003) | low | low | The partner sees 400 for `url` and can repeat the call |
+| The undo cap leaves a leftover endpoint during a long outage (0000062 R-005) | low | low | One warning names the partner for each |
 | The stop rule closes a socket before its reply leaves the process (0000051 R-004) | low | medium | The rule waits 250 ms after the last reply ends. REQ-1502 AC-3 reads a full reply across the stop |
 | A running set-up holds a setting that the new checks refuse (0000051 R-007) | low | medium | The start error names the variable and never its value. Each token the Mac guide makes passes the check |
 | `HOST=localhost` binds two addresses, and a stop cuts a reply on the second one (0000051 R-013) | low | low | Accepted. The default is `127.0.0.1`, which binds one address |
 | Callers behind one shared address or proxy share a count, so one of them can lock out the rest (0000057 R-001) | low | medium | The window is 60 s, and the operator can raise the limit. No proxy sits in front today |
 | A certificate expires while the service runs, so each client refuses it (0000059) | medium | high | The log names the expiry at each load. `SIGHUP` loads the renewed files with no restart |
 
-Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000049 come from feature 0000049-test-round-3. Rows marked 0000050 come from feature 0000050-test-round-4. Rows marked 0000051 come from feature 0000051-test-round-5. The other R-numbers come from feature 0000022.
+Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000049 come from feature 0000049-test-round-3. Rows marked 0000050 come from feature 0000050-test-round-4. Rows marked 0000051 come from feature 0000051-test-round-5. Rows marked 0000062 come from feature 0000062-portal-endpoint-safety. The other R-numbers come from feature 0000022.

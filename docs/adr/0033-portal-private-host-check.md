@@ -65,3 +65,7 @@ Local runs and the system suites register `http://127.0.0.1` endpoints with `POR
 ## Related ADRs
 
 - ADR-0019 - related-to
+
+## Revision
+
+2026-12-27: ADR-0050 amends this ADR. The portal also looks each host name up, and `PORTAL_ALLOW_PRIVATE_HOSTS` opens private hosts in place of `PORTAL_ALLOW_HTTP`.

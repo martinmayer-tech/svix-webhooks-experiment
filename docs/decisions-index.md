@@ -55,8 +55,8 @@
 | [ADR-0047](adr/0047-tls-in-each-service.md) | TLS in each service, and no clear text beyond loopback | accepted |
 | [ADR-0048](adr/0048-outbox-file.md) | core-api keeps its outbox in a local file | accepted |
 | [ADR-0049](adr/0049-dispatch-at-scale.md) | 32 Svix calls in flight, and a measured partner count | accepted |
-| [ADR-0050](adr/0050-portal-host-lookup.md) | The portal looks each host name up, and private hosts have their own switch | proposed |
-| [ADR-0051](adr/0051-two-step-token-reissue.md) | A token reissue takes two writes | proposed |
+| [ADR-0050](adr/0050-portal-host-lookup.md) | The portal looks each host name up, and private hosts have their own switch | accepted |
+| [ADR-0051](adr/0051-two-step-token-reissue.md) | A token reissue takes two writes | accepted |
 
 ## Status key
 

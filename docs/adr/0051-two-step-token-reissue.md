@@ -1,7 +1,7 @@
 ---
 title: "ADR 0051: a token reissue takes two writes"
 summary: "The portal stages the next token hash beside the old one, and then drops the old one. No fault leaves a partner without a token that works."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.20.0"
 ---

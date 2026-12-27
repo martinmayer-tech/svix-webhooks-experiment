@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000059-tls"
-version: "0.19.0"
+feature: "0000062-portal-endpoint-safety"
+version: "0.20.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -115,9 +115,9 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 110
+    unit: 114
     integration: 0
-    e2e: 3
+    e2e: 4
   techDebt: []
   quirks:
     - "Delivery is at least once, and a Svix 409 on a repeat eventId counts as sent (docs/quirks.md)"
@@ -129,7 +129,7 @@ quality:
     - "The Svix message id is a span event on the process span (docs/quirks.md)"
     - "The application list makes its own short root trace each batch (docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
-    - "A router error starts no server span, a known gap (docs/quirks.md)"
+    - "A router error starts no server span. Any but a bad URL leaves one line with its code (REQ-2107, docs/quirks.md)"
     - "The request log line names the route template, and an unmatched request logs no url (REQ-1204, docs/quirks.md)"
     - "Each SQS call races its own abort signal, since requestTimeout bounds a try and misses a stalled body (ADR-0041, docs/quirks.md)"
     - "A batch in hand with a hung SQS can hold a stop for up to 50 s (ADR-0041, docs/quirks.md)"
@@ -141,10 +141,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000061-dispatch-at-scale-2026-12-27"
+  domainKnowledgePath: "plan/_archive/0000062-portal-endpoint-safety-2026-12-27"
 metadata:
   createdAt: "2026-12-12T03:13:00Z"
-  updatedAt: "2026-12-27T22:15:00Z"
+  updatedAt: "2026-12-27T23:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
