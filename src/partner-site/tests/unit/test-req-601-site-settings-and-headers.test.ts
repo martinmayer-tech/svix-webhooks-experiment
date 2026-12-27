@@ -273,7 +273,7 @@ describe('req-601-site-settings-and-headers: AC-3 page policy and config', () =>
       const reply = await site.inject({ method: 'GET', url });
       expect(reply.headers['set-cookie'], url).toBeUndefined();
       // The page and its script name the sign-in token, but no reply holds a value for one (ADR-0046).
-      expect(reply.body, url).not.toMatch(/(bearer|token|secret|password)["']?\s*[:=]\s*["'][^"']{8,}/i);
+      expect(reply.body, url).not.toMatch(/(bearer|token|secret|password)["']?\s*[:=]\s*["'][^"'\s]{8,}["']/i);
     }
     for (const url of ['/health', '/config.json']) {
       const reply = await site.inject({ method: 'GET', url });

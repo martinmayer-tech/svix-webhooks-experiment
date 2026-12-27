@@ -91,3 +91,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-site-sign-in (2026-12-27T21:38:28Z)
 - Done: U2-site-sign-in (code, inline, none, 2026-12-27T21:38:28Z)
 - Tests run: REQ-1703: src/partner-site/tests/system/req-1703-site-sign-in.spec.ts (2026-12-27T21:38:28Z)
+- Rework: REQ-1703 (U2-site-sign-in): the U2 GREEN mark came with one site unit test still red. Its pattern matched the page's own message text. The pattern now needs a value with no space, and all 112 site unit tests pass (2026-12-27T21:38:50Z)
