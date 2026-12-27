@@ -91,3 +91,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-quiet-logs (2026-12-27T23:22:17Z)
 - Done: U3-quiet-logs (code, inline, none, 2026-12-27T23:22:17Z)
 - Tests run: REQ-2107: test-req-2107 in three components, and their unit suites (2026-12-27T23:22:17Z)
+- RED: U4-living-docs (2026-12-27T23:22:35Z)
