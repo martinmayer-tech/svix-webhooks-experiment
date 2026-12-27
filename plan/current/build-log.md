@@ -63,7 +63,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
-- Complete: P1 (2026-12-27T23:17:44Z)
+- Complete: P1 (2026-12-27T23:19:04Z). Corrected from 23:17:44Z: the prose hook refused the plan commit, so the plan landed in the first U1 commit, `2ce2685`
 
 ### P2: Implement
 

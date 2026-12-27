@@ -8,6 +8,7 @@
 
 ## Improvement suggestions
 
+- P1: check that the plan commit exists before P2 opens. The prose hook refused it over one long sentence, and the agent missed that. The plan reached git with the first code commit, and the agent corrected the P1 end time in the build log.
 - P1: when a design holds a cap, test it with more faults in a row than the cap.
 
 ## Stops and rework
