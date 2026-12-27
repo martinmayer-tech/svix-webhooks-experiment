@@ -22,11 +22,11 @@ As an operator, I find no partner input in a request log line, and a line for ea
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Template
+- [x] AC-1: Template
   - Given a request with a marker in its path or query, on a known and an unknown route
   - When the portal or the BFF logs it
   - Then no line holds the marker
-- [ ] AC-2: Router error
+- [x] AC-2: Router error
   - Given a router error that is not a 400
   - When the dispatcher answers 404
   - Then one error line holds its code

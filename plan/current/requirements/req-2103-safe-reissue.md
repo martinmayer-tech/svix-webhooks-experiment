@@ -24,15 +24,15 @@ As an operator, I can reissue a token during a Svix fault, so that the partner a
 
 ## Acceptance Criteria
 
-- [ ] AC-1: First write lost
+- [x] AC-1: First write lost
   - Given a Svix that stores the first write and loses its reply
   - When the operator reissues the token
   - Then the reply is 502 and the old token still works
-- [ ] AC-2: Second write lost
+- [x] AC-2: Second write lost
   - Given a Svix that fails or loses the second write
   - When the operator reissues the token
   - Then the reply holds a token that works, and `oldTokenRevoked` is false
-- [ ] AC-3: No fault
+- [x] AC-3: No fault
   - Given a Svix that answers
   - When the operator reissues the token
   - Then the new token works, the old one gets 401, and `oldTokenRevoked` is true

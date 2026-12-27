@@ -22,11 +22,11 @@ As a partner, I see which of my endpoints get no webhooks, so that I can replace
 
 ## Acceptance Criteria
 
-- [ ] AC-1: View
+- [x] AC-1: View
   - Given one enabled and one disabled endpoint
   - When the partner lists them
   - Then `disabled` is false for the first and true for the second
-- [ ] AC-2: Page
+- [x] AC-2: Page
   - Given a disabled endpoint
   - When the partner opens the page
   - Then its line says that it gets no webhooks

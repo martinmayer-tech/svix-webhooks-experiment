@@ -21,7 +21,7 @@ As an operator, I know that a Svix outage cannot fill the memory of the portal.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Cap
+- [x] AC-1: Cap
   - Given 500 open undos
   - When one more create gets lost
   - Then the portal logs one line, makes no delete call, and returns 502

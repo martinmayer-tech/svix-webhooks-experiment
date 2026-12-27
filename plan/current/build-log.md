@@ -70,12 +70,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T23:17:44Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T23:33:15Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `931` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -98,3 +98,54 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-living-docs (2026-12-27T23:30:00Z)
 - Done: U4-living-docs (docs, inline, none, 2026-12-27T23:30:00Z)
 - Tests run: REQ-2101: the unit suites of three components after the review fixes (2026-12-27T23:30:00Z)
+- Tests run: full suite: 1523 passed, 0 failed (2026-12-27T23:33:15Z)
+- Complete: P2 (2026-12-27T23:33:15Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T23:33:15Z` |
+| End | `2026-12-27T23:33:15Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-27T23:33:15Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T23:33:15Z` |
+| End | `2026-12-27T23:33:15Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-27T23:33:15Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `18` |
+| Total wall clock (s) | `1093` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |

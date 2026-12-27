@@ -22,11 +22,11 @@ As a partner, I know that no cache keeps my token or signing secret.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Secrets
+- [x] AC-1: Secrets
   - Given an onboarding, a reissue, and a signing secret read
   - When each one answers
   - Then each reply carries `no-store`
-- [ ] AC-2: Policy
+- [x] AC-2: Policy
   - Given the page
   - When a browser loads it
   - Then the policy holds both directives, and the forms still work

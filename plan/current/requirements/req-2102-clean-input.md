@@ -22,11 +22,11 @@ As a partner, I get a clear error for text or a header name that Svix refuses, s
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Text
+- [x] AC-1: Text
   - Given a name or a description with U+0000, U+0085, or a lone surrogate
   - When the caller sends it
   - Then the reply is 400 that names the field
-- [ ] AC-2: Header names
+- [x] AC-2: Header names
   - Given each new reserved name in any letter case
   - When a partner sends it as `headerName`
   - Then the reply is 400 that names `auth.headerName`

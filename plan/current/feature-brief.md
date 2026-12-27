@@ -114,12 +114,12 @@ The north star asks for a system that is ready for a first real partner. That pa
 
 ## Acceptance Criteria
 
-- [ ] AC-1: The portal refuses a host with any private address, or with none.
-- [ ] AC-2: A failed reissue never leaves a partner without a token that works.
-- [ ] AC-3: The endpoint list and the page mark a disabled endpoint.
-- [ ] AC-4: The portal holds at most 500 open undos.
-- [ ] AC-5: A secret reply carries `no-store`, and no portal or BFF request line holds the raw path.
-- [ ] AC-6: Text and header names that Svix refuses get 400.
+- [x] AC-1: The portal refuses a host with any private address, or with none.
+- [x] AC-2: A failed reissue never leaves a partner without a token that works.
+- [x] AC-3: The endpoint list and the page mark a disabled endpoint.
+- [x] AC-4: The portal holds at most 500 open undos.
+- [x] AC-5: A secret reply carries `no-store`, and no portal or BFF request line holds the raw path.
+- [x] AC-6: Text and header names that Svix refuses get 400.
 
 ## Environment
 

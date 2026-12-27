@@ -24,15 +24,15 @@ As an operator, I know that no partner can register a name that points inside my
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Private name
+- [x] AC-1: Private name
   - Given a name whose records hold one public and one private address
   - When a partner registers it
   - Then the reply is 400 for `url`, and Svix gets no call
-- [ ] AC-2: Doubt
+- [x] AC-2: Doubt
   - Given a name with no record, a DNS fault, or a DNS server that never answers
   - When a partner registers it
   - Then the reply is the same 400 within 3 s
-- [ ] AC-3: Two switches
+- [x] AC-3: Two switches
   - Given `PORTAL_ALLOW_HTTP` on and `PORTAL_ALLOW_PRIVATE_HOSTS` off
   - When a partner registers `http://127.0.0.1/` and `http://hooks.example.com/`
   - Then the first gets 400 and the second gets 201
