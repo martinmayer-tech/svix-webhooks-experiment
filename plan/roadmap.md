@@ -28,7 +28,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 14 | 0000050-test-round-4 | Test-and-fix round 4 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#16](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/16) |
 | 15 | 0000051-test-round-5 | Test-and-fix round 5 | Edge-case tests over every shipped component, with each bug fixed or filed. Moves tests added, bugs found, and bugs fixed (ADR-0016) | shipped | [#17](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/17) |
 | 16 | 0000057-rate-limits | Rate limits on the public APIs | `core-api`, the portal, and the BFF answer 429 to a caller over its limit, so no caller can guess keys or fill memory without limit. Moves open medium findings (0000029, 0000040 S-002, 0000042 S-005) | shipped | [#19](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/19) |
-| 17 | 0000058-bff-sign-in | BFF sign-in and host check | A partner signs in before the site shows any webhook, and the BFF refuses a foreign `Host`. Moves open medium findings (0000042 S-001) | active | - |
+| 17 | 0000058-bff-sign-in | BFF sign-in and host check | A partner signs in before the site shows any webhook, and the BFF refuses a foreign `Host`. Moves open medium findings (0000042 S-001) | shipped | [#20](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/20) |
 | 18 | 0000059-tls | TLS on every reachable service | Each service takes a certificate, and refuses to listen beyond loopback without one. Moves open medium findings (0000040 S-001, 0000042 S-002, 0000054 S-008) | planned | - |
 | 19 | 0000060-durable-outbox | Durable event outbox | `core-api` keeps each unsent event in a local file, so a crash loses none. No database joins the stack. Moves open medium findings (0000037) | planned | - |
 | 20 | 0000061-dispatch-at-scale | Dispatch delay by partner count | The dispatch delay p95 stays under 2 s at a measured partner count, and the docs state that count. Moves the dispatch delay p95 (0000039) | planned | - |
@@ -78,3 +78,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T21:05:04Z: 0000057-rate-limits set to active (first planned row).
 - 2026-12-27T21:26:07Z: 0000057-rate-limits set to shipped (PR 19 squashed into main).
 - 2026-12-27T21:26:07Z: 0000058-bff-sign-in set to active (first planned row).
+- 2026-12-27T21:53:20Z: 0000058-bff-sign-in set to shipped (PR 20 squashed into main).
