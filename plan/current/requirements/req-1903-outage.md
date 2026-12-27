@@ -24,15 +24,15 @@ As an operator, I can lose the bus for an hour and lose no event, so that an AWS
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Long outage
+- [x] AC-1: Long outage
   - Given a bus that fails 20 calls in a row
   - When it answers again
   - Then every event arrives, and no wait passed 30 s
-- [ ] AC-2: Refused entry
+- [x] AC-2: Refused entry
   - Given a bus that refuses one entry each time
   - When 5 calls carried it
   - Then `core-api` drops it with one error line, and sends the others
-- [ ] AC-3: Stop during an outage
+- [x] AC-3: Stop during an outage
   - Given events left at a stop
   - When `core-api` closes
   - Then the file holds them, and a log line counts them as kept

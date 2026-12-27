@@ -108,12 +108,12 @@ The north star asks for a system that is ready for a first real partner. A partn
 
 ## Acceptance Criteria
 
-- [ ] AC-1: After a `SIGKILL` during a bus outage, a restart sends the event of every answered write.
-- [ ] AC-2: A bus outage of any length loses no event below the outbox limit.
-- [ ] AC-3: A stop with events left keeps them for the next start.
-- [ ] AC-4: A damaged line costs that line only, and a log line counts it.
-- [ ] AC-5: A second process on the same file does not start.
-- [ ] AC-6: A disk fault never fails a request, and a log line names it.
+- [x] AC-1: After a `SIGKILL` during a bus outage, a restart sends the event of every answered write.
+- [x] AC-2: A bus outage of any length loses no event below the outbox limit.
+- [x] AC-3: A stop with events left keeps them for the next start.
+- [x] AC-4: A damaged line costs that line only, and a log line counts it.
+- [x] AC-5: A second process on the same file does not start.
+- [x] AC-6: A disk fault never fails a request, and a log line names it.
 
 ## Environment
 

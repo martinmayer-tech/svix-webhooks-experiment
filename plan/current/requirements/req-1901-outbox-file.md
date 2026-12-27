@@ -24,16 +24,16 @@ As an operator, I know that each accepted write has its event on disk, so that a
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Write and clean-up
+- [x] AC-1: Write and clean-up
   - Given an outbox with a file
   - When an event joins and the bus accepts it
   - Then the file holds the event until then, and zero bytes after it
   - And past the size limit, the file keeps the waiting events only
-- [ ] AC-2: Setting
+- [x] AC-2: Setting
   - Given `EVENTS_PUBLISHER=eventbridge`
   - When `EVENT_OUTBOX_FILE` is missing, or names a folder or a file that `core-api` cannot write
   - Then the start stops with a line that names the setting and holds no path
-- [ ] AC-3: Disk fault
+- [x] AC-3: Disk fault
   - Given a disk that refuses a write
   - When an event joins
   - Then the request succeeds, the event still goes out, and one error line names the fault

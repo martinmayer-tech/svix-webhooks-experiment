@@ -23,15 +23,15 @@ As a partner, I still get the events that waited when `core-api` stopped, so tha
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Crash
+- [x] AC-1: Crash
   - Given a bus that refuses each call, and writes with a 2xx answer
   - When `core-api` gets `SIGKILL`, the bus comes back, and `core-api` starts again
   - Then the bus gets the event of every answered write, in write order
-- [ ] AC-2: Damage
+- [x] AC-2: Damage
   - Given a file with a damaged line and a torn last line
   - When `core-api` starts
   - Then it sends every other event, logs the count of damaged lines, and keeps a copy of the file
-- [ ] AC-3: Second process
+- [x] AC-3: Second process
   - Given a running `core-api`
   - When a second one starts on the same file
   - Then the second one stops with a line that names the setting

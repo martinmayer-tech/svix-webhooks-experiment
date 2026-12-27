@@ -71,12 +71,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T22:23:07Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T22:45:22Z` |
+| Wall clock | `22` |
+| Wall clock (s) | `1335` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -94,3 +94,54 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3-living-docs (docs, inline, none, 2026-12-27T22:29:36Z)
 - Tests run: REQ-1901: docs/mac-run-guide.md through the guide tests, and docs-check.mjs ship (2026-12-27T22:29:37Z)
 - Rework: REQ-1901, REQ-1902, REQ-1903 (U1-outbox-file): the security review found S-001 to S-011 (2026-12-27T22:42:05Z)
+- Tests run: full suite: 1434 passed, 0 failed (2026-12-27T22:45:22Z)
+- Complete: P2 (2026-12-27T22:45:22Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T22:45:22Z` |
+| End | `2026-12-27T22:45:22Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-27T22:45:22Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T22:45:22Z` |
+| End | `2026-12-27T22:45:22Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-27T22:45:22Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `24` |
+| Total wall clock (s) | `1473` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
