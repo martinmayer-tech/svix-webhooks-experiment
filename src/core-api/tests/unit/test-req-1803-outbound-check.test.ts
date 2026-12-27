@@ -9,6 +9,7 @@ describe('test-req-1803-outbound-check', () => {
         EVENTS_PUBLISHER: 'eventbridge',
         EVENT_BUS_NAME: 'bus',
         AWS_REGION: 'eu-west-2',
+        EVENT_OUTBOX_FILE: 'outbox.jsonl',
         EVENTBRIDGE_ENDPOINT: url,
       });
     const message = 'EVENTBRIDGE_ENDPOINT must use https unless its host is a loopback address.';

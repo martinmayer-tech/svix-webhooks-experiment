@@ -30,10 +30,10 @@ describe('req-004-publisher-settings: EVENTS_PUBLISHER picks none or eventbridge
     const settings = loadPublisherSettings(env);
 
     expect(settings).toEqual({ publisher: 'none' });
-    expect(read.filter((key) => /^(AWS_|EVENT_BUS_NAME|EVENTBRIDGE_)/.test(key))).toEqual([]);
+    expect(read.filter((key) => /^(AWS_|EVENT_BUS_NAME|EVENT_OUTBOX_FILE|EVENTBRIDGE_)/.test(key))).toEqual([]);
 
     const clientFactory = vi.fn();
-    const sink = createEventSink(settings, silentLog, clientFactory);
+    const sink = await createEventSink(settings, silentLog, clientFactory);
     sink.enqueue({
       id: '7b1d6c2e-8f0a-4a52-9a43-0f9d8f3c2b11',
       type: 'category.deleted',

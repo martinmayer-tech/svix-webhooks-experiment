@@ -1,6 +1,7 @@
 import type { ApiEvent } from '@svix-webhooks-experiment/api-events';
 import { startPublishSpan, type EventSpan } from '@svix-webhooks-experiment/tracing';
 import type { PutEventsClient, PutEventsEntry, PutEventsResult } from './client.js';
+import type { OutboxFile } from './outbox-file.js';
 import type { EventSink } from './sink.js';
 
 /** The two log levels the drainer uses. Fastify's `app.log` meets it. */
@@ -13,6 +14,8 @@ export interface OutboxOptions {
   client: PutEventsClient;
   busName: string;
   log: EventLog;
+  /** Keeps the waiting events across a crash (ADR-0048). Without it, they live in memory only. */
+  file?: OutboxFile;
   batchSize?: number;
   maxTries?: number;
   baseDelayMs?: number;
@@ -31,6 +34,9 @@ export type Outbox = EventSink & {
 /** The AWS cap on the counted bytes of one `PutEvents` request (256 KB). */
 export const MAX_REQUEST_BYTES = 262_144;
 
+/** The longest wait between two calls in an outage. */
+const MAX_DELAY_MS = 30_000;
+
 /** The fixed bytes AWS counts for an entry's `Time` field. */
 const TIME_BYTES = 14;
 
@@ -47,7 +53,7 @@ export function entrySize(entry: PutEventsEntry): number {
   );
 }
 
-/** An event in the outbox, the number of `PutEvents` calls that carried it, and its publish span. */
+/** An event in the outbox, the number of times the bus refused its entry, and its publish span. */
 interface QueuedEvent {
   event: ApiEvent;
   tries: number;
@@ -92,13 +98,13 @@ async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T, 
 }
 
 /**
- * The in-memory outbox and its drainer. A route enqueues and returns at once.
+ * The outbox and its drainer. A route enqueues and returns at once.
  * The drainer takes batches from the queue in write order and retries a failure with backoff.
  * A partial failure retries only the failed entries, so a retried entry may reach EventBridge
- * after later entries (ADR-0035).
+ * after later entries (ADR-0035). A call that fails as a whole uses up no try, so an outage drops nothing (ADR-0048).
  */
 export function createOutbox(options: OutboxOptions): Outbox {
-  const { client, busName, log } = options;
+  const { client, busName, log, file } = options;
   const batchSize = options.batchSize ?? 10;
   const maxTries = options.maxTries ?? 5;
   const baseDelayMs = options.baseDelayMs ?? 200;
@@ -107,13 +113,21 @@ export function createOutbox(options: OutboxOptions): Outbox {
   const closeTimeoutMs = options.closeTimeoutMs ?? 2000;
   const sleep = options.sleep ?? unrefSleep;
 
-  const queue: QueuedEvent[] = [];
+  // The process that made a kept event ended its span, so the entry carries the kept header and gets no second span.
+  const queue: QueuedEvent[] = (file?.kept ?? []).map(({ event, trace }) => ({
+    event,
+    tries: 0,
+    span: { xrayHeader: trace, run: (work) => work(), end: () => undefined },
+  }));
   let draining: Promise<void> | undefined;
   let inFlight: AbortController | undefined;
   // The batch the drainer is sending. close() counts it with the queue, and no event sits in both.
   let inFlightBatch: QueuedEvent[] = [];
   let closing = false;
   let stopped = false;
+  // The calls that failed in a row, and the way for close() to end the wait after one.
+  let failedCalls = 0;
+  let wake = () => undefined as void;
 
   // Each try sends the same header, so a retried entry stays in the trace of its first try.
   const toEntry = ({ event, span }: QueuedEvent): PutEventsEntry => ({
@@ -159,16 +173,25 @@ export function createOutbox(options: OutboxOptions): Outbox {
     return batch;
   }
 
-  /** Sends one batch and returns the events that failed. A thrown call fails the whole batch. */
+  /** Sends one batch and returns the events to retry. A thrown call fails the whole batch and uses up no try. */
   async function sendBatch(taken: BatchItem[]): Promise<QueuedEvent[]> {
     const batch = taken.map(({ queued }) => queued);
     let result: PutEventsResult;
     try {
       result = await putEvents(taken.map(({ entry }) => entry));
-    } catch {
+    } catch (error) {
+      failedCalls += 1;
+      if (!stopped) {
+        // The name only, such as AccessDeniedException. The message can hold an account or a URL.
+        const reason = error instanceof Error ? error.name : 'unknown';
+        log.error({ reason, waiting: queue.length + batch.length }, 'event bus call failed, events wait');
+      }
       return batch;
     }
-    return batch.filter((_queued, index) => Boolean(result.Entries?.[index]?.ErrorCode));
+    failedCalls = 0;
+    const refused = batch.filter((_queued, index) => Boolean(result.Entries?.[index]?.ErrorCode));
+    for (const queued of refused) queued.tries += 1;
+    return refused;
   }
 
   /** Logs and drops each failed event that has used its last try. Returns the events left to retry. */
@@ -180,14 +203,21 @@ export function createOutbox(options: OutboxOptions): Outbox {
       const { id: eventId, type: eventType } = queued.event;
       log.error({ eventId, eventType }, `event dropped after ${maxTries} tries`);
       queued.span.end(true);
+      file?.done([eventId]);
       return false;
     });
   }
 
-  /** The backoff before the next try. It starts at `baseDelayMs` and doubles with each try. */
+  /** The wait before the next call. It starts at `baseDelayMs` and doubles with each failure, up to `MAX_DELAY_MS`. */
   function backoffMs(retry: QueuedEvent[]): number {
-    const tries = Math.max(...retry.map((queued) => queued.tries));
-    return baseDelayMs * 2 ** (tries - 1);
+    const failures = failedCalls > 0 ? failedCalls : Math.max(...retry.map((queued) => queued.tries));
+    return Math.min(baseDelayMs * 2 ** (failures - 1), Math.max(baseDelayMs, MAX_DELAY_MS));
+  }
+
+  /** Waits for the backoff, or until close() starts. A wait of 30 s would use up the whole final drain. */
+  async function pause(ms: number): Promise<void> {
+    if (closing) return sleep(Math.min(ms, baseDelayMs));
+    await Promise.race([sleep(ms), new Promise<void>((resolve) => (wake = resolve))]);
   }
 
   /** The drainer. It sends the outbox head in batches until the outbox is empty or closed. */
@@ -195,17 +225,14 @@ export function createOutbox(options: OutboxOptions): Outbox {
     while (queue.length > 0 && !stopped) {
       const taken = takeBatch();
       const batch = taken.map(({ queued }) => queued);
-      for (const queued of batch) {
-        queued.tries += 1;
-      }
       inFlightBatch = batch;
       const failed = await sendBatch(taken).finally(() => {
         inFlightBatch = [];
       });
-      for (const queued of batch) {
-        if (!failed.includes(queued)) queued.span.end();
-      }
-      log.info({ sent: batch.length - failed.length, failed: failed.length }, 'event batch sent');
+      const sent = batch.filter((queued) => !failed.includes(queued));
+      for (const queued of sent) queued.span.end();
+      file?.done(sent.map((queued) => queued.event.id));
+      log.info({ sent: sent.length, failed: failed.length }, 'event batch sent');
 
       if (stopped) {
         // close() aborted this call and counted its events in `dropped`, so their spans end here, once.
@@ -216,7 +243,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
       if (retry.length > 0) {
         // Failed events go back to the head. Later entries may already have reached EventBridge.
         queue.unshift(...retry);
-        await sleep(backoffMs(retry));
+        await pause(backoffMs(retry));
       }
     }
   }
@@ -246,6 +273,8 @@ export function createOutbox(options: OutboxOptions): Outbox {
     }
   }
 
+  if (queue.length > 0) kick();
+
   return {
     enqueue(event) {
       if (stopped) {
@@ -272,9 +301,11 @@ export function createOutbox(options: OutboxOptions): Outbox {
             'event outbox full, oldest event dropped',
           );
           oldest.span.end(true);
+          file?.done([oldest.event.id]);
         }
       }
       queue.push(queued);
+      file?.add({ event, trace: queued.span.xrayHeader });
       kick();
     },
 
@@ -289,14 +320,17 @@ export function createOutbox(options: OutboxOptions): Outbox {
         return;
       }
       closing = true;
+      wake();
       // A ref'd deadline holds the process until the final drain ends. `closeTimeoutMs` caps the wait.
       await withDeadline(flush(), closeTimeoutMs, () => undefined, false);
       stopped = true;
       // The drainer ends the spans of the aborted batch. close() ends the spans of the queue.
-      const dropped = queue.length + inFlightBatch.length;
+      const left = queue.length + inFlightBatch.length;
       inFlight?.abort();
-      if (dropped > 0) {
-        log.error({ dropped }, 'event outbox closed with events left');
+      const isKept = (await file?.close()) ?? false;
+      if (left > 0) {
+        if (isKept) log.info({ kept: left }, 'event outbox closed, events kept in the file');
+        else log.error({ dropped: left }, 'event outbox closed with events left');
         for (const queued of queue) queued.span.end(true);
       }
     },
