@@ -70,9 +70,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T22:57:19Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T23:10:16Z` |
+| Wall clock | `12` |
+| Wall clock (s) | `777` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -92,3 +92,54 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-living-docs (2026-12-27T23:07:10Z)
 - Done: U3-living-docs (docs, inline, none, 2026-12-27T23:07:10Z)
 - Tests run: REQ-2002: docs-check.mjs ship and the load spec at six loads, twice each (2026-12-27T23:07:10Z)
+- Tests run: full suite: 1437 passed, 0 failed (2026-12-27T23:10:16Z)
+- Complete: P2 (2026-12-27T23:10:16Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T23:10:16Z` |
+| End | `2026-12-27T23:10:16Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-27T23:10:16Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T23:10:16Z` |
+| End | `2026-12-27T23:10:16Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-27T23:10:16Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `14` |
+| Total wall clock (s) | `891` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |

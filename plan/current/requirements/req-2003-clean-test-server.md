@@ -22,7 +22,7 @@ As a developer, I can run the tests many times on one Svix server, so that old a
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Clean-up
+- [x] AC-1: Clean-up
   - Given a Svix server with one application
   - When every system suite has run
   - Then the server holds that one application only

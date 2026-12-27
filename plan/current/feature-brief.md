@@ -105,9 +105,9 @@ The north star asks for a system that is ready for a first real partner. An oper
 
 ## Acceptance Criteria
 
-- [ ] AC-1: The dispatcher keeps at most `SVIX_MAX_IN_FLIGHT` calls open.
-- [ ] AC-2: A spec measures a p95 under 2 s at 100 partners, and the docs state the count, the rate, and the machine.
-- [ ] AC-3: A system suite leaves no Svix application that it made.
+- [x] AC-1: The dispatcher keeps at most `SVIX_MAX_IN_FLIGHT` calls open.
+- [x] AC-2: A spec measures a p95 under 2 s at 100 partners, and the docs state the count, the rate, and the machine.
+- [x] AC-3: A system suite leaves no Svix application that it made.
 
 ## Environment
 

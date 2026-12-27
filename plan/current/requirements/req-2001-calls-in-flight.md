@@ -22,11 +22,11 @@ As an operator, I can set how many Svix calls run at once, so that a distant Svi
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Cap
+- [x] AC-1: Cap
   - Given a limit of 5 and 40 calls to make
   - When the sender runs
   - Then it reaches 5 calls in flight and never 6
-- [ ] AC-2: Setting
+- [x] AC-2: Setting
   - Given a value of `0`, `257`, `1.5`, or a word
   - When the dispatcher starts
   - Then the start stops with a line that names the setting and its range
