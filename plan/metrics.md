@@ -29,6 +29,7 @@ summary: "One row per shipped feature, so each feature is measured against the o
 | 0000058-bff-sign-in | #20 | 1287 | 91 | not recorded | 24 | 1 | 0 | 1 | 0 | 0 | 12 |
 | 0000059-tls | #21 | 1318 | 93 | not recorded | 25 | 1 | 0 | 1 | 0 | 0 | 12 |
 | 0000060-durable-outbox | #22 | 1340 | 94 | 3.0 | 26 | 1 | 0 | 1 | 0 | 0 | 11 |
+| 0000061-dispatch-at-scale | #23 | 1342 | 95 | not recorded | 20 | 0 | 0 | 0 | 0 | 0 | 10 |
 
 ## Trend after 0000021
 
