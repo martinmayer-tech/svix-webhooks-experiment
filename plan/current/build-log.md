@@ -26,12 +26,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T22:55:25Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T22:56:46Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `81` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000039 pulled in whole. Every other entry stays for a later row or a pack change (2026-12-27T22:56:46Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-27T22:56:46Z)
+- P0 exchange (problem): Q: what gap does row 20 close? / A: nobody knows the partner count that keeps the delay under 2 s [source: roadmap row 20, 0000039] (2026-12-27T22:56:46Z)
+- P0 exchange (limit): Q: what sets the limit? / A: Svix on one machine, and the 8 calls in flight across a network [source: discovery probes] (2026-12-27T22:56:46Z)
+- P0 exchange (NFR): Q: what target? / A: p95 under 2 s at 100 partners and 5 events a second [source: agent, discovery probes] (2026-12-27T22:56:46Z)
+- Scope Lock (happy path): 100 partners get each event under 2 s [source: agent] (2026-12-27T22:56:46Z)
+- Scope Lock (first-run path): no setting exists, and the default serves [source: agent] (2026-12-27T22:56:46Z)
+- Scope Lock (error path): a bad value stops the start [source: agent] (2026-12-27T22:56:46Z)
+- Scope Lock (cross-session continuity): a second test run finds no application of the first [source: agent] (2026-12-27T22:56:46Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-27T22:56:46Z)
+- Version: 0.19.0, a minor bump from 0.18.0 (2026-12-27T22:56:46Z)
+- Design confirmed: agent (2026-12-27T22:56:46Z)
+- Complete: P0 (2026-12-27T22:56:46Z)
