@@ -51,6 +51,8 @@ Inherited failures: none.
 
 Breaches: 0. The gate reports and does not block. Counts come from marker lines only.
 
+The real highest rework count is 1. The agent's rework line named three requirements, and the script counts a line with one.
+
 ## Dispatch by class and tier
 
 | Class | Tier | Units | Rework |
