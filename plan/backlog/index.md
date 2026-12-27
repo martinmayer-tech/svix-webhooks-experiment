@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "12 backlog entries across 3 themes."
+summary: "11 backlog entries across 3 themes."
 ---
 # Backlog index
 
