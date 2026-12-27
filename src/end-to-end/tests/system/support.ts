@@ -347,6 +347,8 @@ export class EndToEndStack {
     await Promise.all([
       this.startService('core-api', PORTS.coreApi, {
         CORE_API_KEYS: required('E2E_TEST_CORE_API_KEY'),
+        // The specs send over 600 requests a minute from one address (ADR-0045).
+        RATE_LIMIT_PER_MINUTE: '100000',
         EVENTS_PUBLISHER: 'eventbridge',
         EVENT_BUS_NAME: queueName,
         EVENTBRIDGE_ENDPOINT: fakeAws.url,
@@ -362,6 +364,8 @@ export class EndToEndStack {
         SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
         SVIX_AUTH_TOKEN: svixToken,
         PORTAL_OPERATOR_TOKEN: required('E2E_TEST_OPERATOR_TOKEN'),
+        // The specs send over 600 requests a minute from one address (ADR-0045).
+        RATE_LIMIT_PER_MINUTE: '100000',
         PORTAL_ALLOW_HTTP: 'true',
       }),
     ]);
@@ -438,6 +442,8 @@ export class EndToEndStack {
           path.bffPort,
           {
             RECEIVER_URL: localUrl(path.receiverPort),
+            // The specs send over 600 requests a minute from one address (ADR-0045).
+            RATE_LIMIT_PER_MINUTE: '100000',
             RECEIVER_READ_TOKEN: readTokenOf(path),
             ...(path.bffPort === options.siteBffPort ? { BFF_ALLOWED_ORIGIN: localUrl(PORTS.site) } : {}),
           },

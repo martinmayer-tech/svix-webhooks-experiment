@@ -119,6 +119,8 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
     );
     await startService('core-api', PORTS.coreApi, {
       CORE_API_KEYS: coreApiKey,
+      // The specs send over 600 requests a minute from one address (ADR-0045).
+      RATE_LIMIT_PER_MINUTE: '100000',
       EVENTS_PUBLISHER: 'eventbridge',
       EVENT_BUS_NAME: 'svix-webhooks-experiment-trace-test',
       EVENTBRIDGE_ENDPOINT: fakeAwsUrl,
@@ -134,6 +136,8 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
       SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
       SVIX_AUTH_TOKEN: svixToken,
       PORTAL_OPERATOR_TOKEN: operatorToken,
+      // The specs send over 600 requests a minute from one address (ADR-0045).
+      RATE_LIMIT_PER_MINUTE: '100000',
       PORTAL_ALLOW_HTTP: 'true',
     });
 
@@ -167,6 +171,8 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
     });
     await startService('partner-bff', PORTS.bff, {
       RECEIVER_URL: localUrl(PORTS.receiver),
+      // The specs send over 600 requests a minute from one address (ADR-0045).
+      RATE_LIMIT_PER_MINUTE: '100000',
       RECEIVER_READ_TOKEN: readToken,
     });
     await startService('partner-site', PORTS.site, {

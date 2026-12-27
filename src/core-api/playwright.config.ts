@@ -36,6 +36,8 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         CORE_API_KEYS: apiKey,
+        // The specs send over 600 requests a minute from one address (ADR-0045).
+        RATE_LIMIT_PER_MINUTE: '100000',
         PORT: String(port),
         HOST: '127.0.0.1',
         EVENTS_PUBLISHER: 'eventbridge',

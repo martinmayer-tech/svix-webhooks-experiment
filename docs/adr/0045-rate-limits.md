@@ -1,7 +1,7 @@
 ---
 title: "ADR 0045: rate limits in memory, with one small limiter per service"
 summary: "Four services count callers in a fixed 60 s window, in memory. An address gets 429 after 600 requests or 20 wrong credentials. The receiver limits only wrong read tokens."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.15.0"
 ---

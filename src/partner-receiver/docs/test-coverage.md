@@ -19,8 +19,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1502 bounded queue and stop: the receiver stop | 8 | none |
 | REQ-1503 same errors everywhere: the receiver part | 7 | none |
 | REQ-1504 settings that can work: the receiver part | 55 | none |
+| REQ-1605 receiver limit | 2 | none |
 
-The total is 228 unit tests in 15 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 230 unit tests in 16 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## System tests
 

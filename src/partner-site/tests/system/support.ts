@@ -129,6 +129,8 @@ export class SiteStack {
     if (this.bff?.running) return;
     this.bff = new ChildService('bff', bffDir, {
       RECEIVER_URL: RECEIVER_ORIGIN,
+      // The specs send over 600 requests a minute from one address (ADR-0045).
+      RATE_LIMIT_PER_MINUTE: '100000',
       RECEIVER_READ_TOKEN: this.readToken,
       BFF_ALLOWED_ORIGIN: SITE_ORIGIN,
       PORT: '3400',

@@ -101,3 +101,7 @@ The 404 for an unknown route goes out before the service reads the body. If that
 ## The uuid format takes plain ids only
 
 `ajv-formats` 3.0.1 also accepts a `urn:uuid:` prefix. The stores compare plain ids, so a prefixed filter used to return 200 with no rows. `createAjv` in `src/validator.ts` registers its own `uuid` format after `addFormats` (ADR-0043). `api-events` holds the same pattern, so a change needs both edits.
+
+## The limiter is one of four copies
+
+`src/rate-limit.ts` is the same file in `core-api`, `partner-portal`, `partner-bff`, and `partner-receiver` (ADR-0045). A `core-api` unit test fails when the copies differ, so a change needs the same edit in all four. The store tracks 10,000 callers for each limit. A flood of more callers pushes the oldest one out, blocked or not.

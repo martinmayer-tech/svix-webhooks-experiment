@@ -20,4 +20,4 @@
 - Delivery and retries. The Svix server owns them.
 - The event schemas. `api-events` owns them.
 - Webhook views and the summary for a site. `partner-bff` owns them.
-- The partner site and rate limiting.
+- The partner site.

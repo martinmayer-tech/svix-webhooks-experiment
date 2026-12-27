@@ -51,6 +51,8 @@ export default defineConfig({
         SVIX_SERVER_URL: svixServerUrl,
         SVIX_AUTH_TOKEN: process.env['PORTAL_TEST_SVIX_TOKEN'],
         PORTAL_OPERATOR_TOKEN: process.env['PORTAL_TEST_OPERATOR_TOKEN'],
+        // The specs send over 600 requests a minute from one address (ADR-0045).
+        RATE_LIMIT_PER_MINUTE: '100000',
         PORTAL_ALLOW_HTTP: 'true',
         PORT: String(portalPort),
         HOST: '127.0.0.1',

@@ -50,7 +50,7 @@
 | [ADR-0042](adr/0042-portal-undo-after-a-lost-create-reply.md) | The portal clears a create whose reply it never got | accepted |
 | [ADR-0043](adr/0043-shared-input-rules-in-every-service.md) | The round 3 and 4 input rules reach every service | accepted |
 | [ADR-0044](adr/0044-first-real-partner-roadmap.md) | Split the first real partner goal into six rows | accepted |
-| [ADR-0045](adr/0045-rate-limits.md) | Rate limits in memory, with one small limiter per service | proposed |
+| [ADR-0045](adr/0045-rate-limits.md) | Rate limits in memory, with one small limiter per service | accepted |
 
 ## Status key
 

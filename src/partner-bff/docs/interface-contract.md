@@ -54,6 +54,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | 400 | `VALIDATION_ERROR` | The list query breaks the contract. `details` names each field. A receiver 400 on a `GET /v1/webhooks` call also gives 400, with no `details`. A path with a broken percent code also gets 400 |
 | 400 | `VALIDATION_ERROR` | Raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Raw HTTP errors (ADR-0039, REQ-1405) |
 | 404 | `NOT_FOUND` | No stored event has the id, the id is outside the contract pattern, the route does not exist, or a path part is over 1024 characters. An unknown route gets 404 before the body parser, whatever its body (ADR-0043, REQ-1503). If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
+| 429 | `RATE_LIMITED` | An address sent over 600 requests in a minute. See Rate limits |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The reply carries one fixed message |
 | 502 | `UPSTREAM_ERROR` | The receiver failed, replied outside its contract, or took over 2 s. A receiver 400 on a read call or a summary call also gives 502. The reply carries one fixed message |
 
@@ -71,6 +72,15 @@ Fastify's router refuses some paths before any route or hook runs. So these repl
 - No reply holds the raw path. The request log line names a refused path as `(router error)`.
 
 Every other BFF reply carries `X-Content-Type-Options: nosniff` too, set by a root `onSend` hook (ADR-0032).
+
+## Rate limits
+
+Every route except `/health` counts against the address.
+
+- A count lasts 60 s from the caller's first request. A restart clears it.
+- The 429 holds `Retry-After`, the whole seconds to wait.
+- An IPv6 address counts by its /64 network.
+- The service ignores `X-Forwarded-For`. Behind a proxy, all callers share one count (ADR-0045).
 
 ## Raw HTTP errors
 
@@ -103,6 +113,7 @@ The raw reply carries no CORS header, since Node parsed no `Origin`.
 | `BFF_ALLOWED_ORIGIN` | One origin with no path, such as `http://localhost:5173` | None, so no CORS header |
 | `PORT` | 1 to 65535 | `3400` |
 | `HOST` | An IP address or a host name | `127.0.0.1` |
+| `RATE_LIMIT_PER_MINUTE` | A whole number from 1 to 1000000. The most requests from one caller in a minute | `600` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |

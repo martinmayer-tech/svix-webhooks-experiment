@@ -12,7 +12,6 @@
 - The receiver, BFF, and site, which roadmap row 6 adds.
 - Metrics and log export to CloudWatch.
 - Partner self sign-up, passwords, and single sign-on.
-- Rate limiting.
 
 ## Deferred
 

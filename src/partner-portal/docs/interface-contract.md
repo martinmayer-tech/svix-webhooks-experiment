@@ -90,6 +90,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | 400 | `VALIDATION_ERROR` | A body that is not UTF-8 JSON, raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Request bodies and Raw HTTP errors |
 | 401 | `UNAUTHORIZED` | The token is missing, malformed, unknown, or wrong |
 | 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist. A path part over 100 characters also gets 404. An unknown route gets 404 before the body parser and the token check. If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
+| 429 | `RATE_LIMITED` | An address sent over 600 requests in a minute, a partner did, or an address sent 20 wrong tokens. See Rate limits |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
 | 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. `svixStatus` holds an HTTP status only, so a timeout or a lost connection gives none. Each Svix call makes one try with a 5 s timeout, so a hung Svix gives 502 in about 5 s (ADR-0038, REQ-1402). If Svix stops answering between the two calls of a change, the undo waits 5 s as well, and the 502 takes about 10 s (ADR-0042) |
 
@@ -100,6 +101,15 @@ Router errors come before any route or hook, so they also come before the token 
 - Any other router error gets 500 `INTERNAL_ERROR`. The log line names the error code only.
 - Each of these replies carries `X-Content-Type-Options: nosniff`, as every other portal reply does (ADR-0032).
 - No reply holds the raw path. The request log line names a refused path as `(router error)`.
+
+## Rate limits
+
+Every route except `/health` counts against the address. An operator or partner route then checks the count of wrong tokens, before it reads the token or Svix. A partner that passes counts against its own limit. A failed Svix call is no wrong token.
+
+- A count lasts 60 s from the caller's first request. A restart clears it.
+- The 429 holds `Retry-After`, the whole seconds to wait.
+- An IPv6 address counts by its /64 network.
+- The service ignores `X-Forwarded-For`. Behind a proxy, all callers share one count (ADR-0045).
 
 ## Raw HTTP errors
 
@@ -175,6 +185,8 @@ A stop also ends each open create and undo within 1 s, after the HTTP server has
 | `PORTAL_ALLOW_HTTP` | `true` or `false` | `false` |
 | `PORT` | 1 to 65535 | `3200` |
 | `HOST` | An IP address or a host name | `127.0.0.1` |
+| `RATE_LIMIT_PER_MINUTE` | A whole number from 1 to 1000000. The most requests from one caller in a minute | `600` |
+| `AUTH_FAILURES_PER_MINUTE` | A whole number from 1 to 1000000. The most wrong credentials from one address in a minute | `20` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |
