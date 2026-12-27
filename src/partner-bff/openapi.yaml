@@ -2,8 +2,8 @@ openapi: 3.1.0
 x-service: partner-bff
 info:
   title: partner-bff
-  version: 0.12.0
-  description: Reads one partner's receiver with the read token and serves webhook views and a summary for a site.
+  version: 0.13.0
+  description: Reads one partner's receiver with the read token and serves webhook views and a summary to a caller with the sign-in token. A preflight from the allowed origin to a /v1 path gets 204.
 servers:
   - url: http://localhost:3400
 security: []
@@ -33,11 +33,15 @@ paths:
             application/yaml:
               schema:
                 type: string
+        '421':
+          $ref: '#/components/responses/MisdirectedRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
   /v1/webhooks:
     get:
       operationId: listWebhooks
+      security:
+        - SignInToken: []
       tags: [bff-webhooks]
       description: One receiver list call. The BFF checks the query itself before the call.
       parameters:
@@ -53,6 +57,10 @@ paths:
                 $ref: '#/components/schemas/WebhookList'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '421':
+          $ref: '#/components/responses/MisdirectedRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
         '502':
@@ -60,6 +68,8 @@ paths:
   /v1/webhooks/{id}:
     get:
       operationId: getWebhook
+      security:
+        - SignInToken: []
       tags: [bff-webhooks]
       parameters:
         - $ref: '#/components/parameters/EventId'
@@ -72,8 +82,12 @@ paths:
                 $ref: '#/components/schemas/WebhookView'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '421':
+          $ref: '#/components/responses/MisdirectedRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
         '502':
@@ -81,6 +95,8 @@ paths:
   /v1/summary:
     get:
       operationId: getSummary
+      security:
+        - SignInToken: []
       tags: [bff-webhooks]
       description: One receiver list call with limit 1. The counts come from its stats.
       responses:
@@ -90,11 +106,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Summary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '421':
+          $ref: '#/components/responses/MisdirectedRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
 components:
+  securitySchemes:
+    SignInToken:
+      type: http
+      scheme: bearer
+      description: The value of BFF_SIGN_IN_TOKEN.
   parameters:
     Limit:
       name: limit
@@ -138,6 +163,23 @@ components:
             type: integer
             minimum: 1
             maximum: 60
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: The sign-in token is missing or wrong.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    MisdirectedRequest:
+      description: The Host header names a host that this BFF does not serve.
       content:
         application/json:
           schema:
@@ -253,7 +295,7 @@ components:
           properties:
             code:
               type: string
-              enum: [VALIDATION_ERROR, NOT_FOUND, RATE_LIMITED, UPSTREAM_ERROR, INTERNAL_ERROR]
+              enum: [VALIDATION_ERROR, UNAUTHORIZED, NOT_FOUND, MISDIRECTED_REQUEST, RATE_LIMITED, UPSTREAM_ERROR, INTERNAL_ERROR]
             message:
               type: string
             details:

@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadSettings } from '../../src/settings.js';
+import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const ORIGIN = 'https://site.test';
 const NOT_FOUND = '{"error":{"code":"NOT_FOUND","message":"The route does not exist."}}';
@@ -19,15 +20,15 @@ afterEach(async () => {
 });
 
 function newBff(): FastifyInstance {
-  const app = buildApp({
+  const app = signedIn(buildApp({
     settings: loadSettings({
       RECEIVER_URL: 'http://receiver.test:3300',
-      RECEIVER_READ_TOKEN: 'bff-read-token-test-value-0123456789',
+      RECEIVER_READ_TOKEN: 'bff-read-token-test-value-0123456789', BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN,
       BFF_ALLOWED_ORIGIN: ORIGIN,
     }),
     logger: false,
     fetch: async () => new Response('{}', { status: 500 }),
-  });
+  }));
   openApps.push(app);
   return app;
 }

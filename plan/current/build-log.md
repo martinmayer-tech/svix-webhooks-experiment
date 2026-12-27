@@ -67,3 +67,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: 1,260 unit and 82 system tests passed in a clean clone, exit 0 (2026-12-27T21:31:45Z)
 - Complete: P1 (2026-12-27T21:31:45Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T21:32:28Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-bff-sign-in (2026-12-27T21:32:44Z)
+- GREEN: U1-bff-sign-in (2026-12-27T21:34:16Z)
+- Done: U1-bff-sign-in (code, inline, none, 2026-12-27T21:34:16Z)
+- Tests run: REQ-1701: src/partner-bff/tests/unit/test-req-1701-bff-token.test.ts (2026-12-27T21:34:16Z)
+- Tests run: REQ-1702: src/partner-bff/tests/unit/test-req-1702-host-allowlist.test.ts (2026-12-27T21:34:16Z)

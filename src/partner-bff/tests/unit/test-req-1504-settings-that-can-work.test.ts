@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadSettings } from '../../src/settings.js';
+import { SIGN_IN_TOKEN } from './support.js';
 
 const COMPONENT_DIR = fileURLToPath(new URL('../../', import.meta.url));
 const TSX_BIN = fileURLToPath(new URL('../../../../node_modules/.bin/tsx', import.meta.url));
@@ -13,7 +14,7 @@ const HOST_MESSAGE = 'HOST must be an IP address or a host name.';
 const TOKEN_MESSAGE = 'RECEIVER_READ_TOKEN must hold visible ASCII characters only, with no space.';
 
 function env(changes: Record<string, string>): Record<string, string> {
-  return { RECEIVER_URL: 'http://127.0.0.1:3300', RECEIVER_READ_TOKEN: READ_TOKEN, ...changes };
+  return { RECEIVER_URL: 'http://127.0.0.1:3300', RECEIVER_READ_TOKEN: READ_TOKEN, BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN, ...changes };
 }
 
 function thrownMessage(changes: Record<string, string>): string {

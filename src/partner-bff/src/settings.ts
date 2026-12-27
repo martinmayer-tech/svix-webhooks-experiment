@@ -1,8 +1,13 @@
 import { isIP } from 'node:net';
+import { allowedHostNames, sameSpelling } from './host-names.js';
 
 export interface BffSettings {
   receiverUrl: string;
   receiverReadToken: string;
+  /** The token that a caller of each /v1 route sends (ADR-0046). */
+  signInToken: string;
+  /** The host names that the BFF serves (ADR-0046). */
+  allowedHosts: ReadonlySet<string>;
   allowedOrigin: string | undefined;
   port: number;
   host: string;
@@ -10,7 +15,7 @@ export interface BffSettings {
 
 type Env = Record<string, string | undefined>;
 
-const READ_TOKEN_MIN_LENGTH = 32;
+const TOKEN_MIN_LENGTH = 32;
 // Visible ASCII. A header cannot carry any other character safely (ADR-0043).
 const VISIBLE_ASCII = /^[!-~]+$/;
 
@@ -78,25 +83,53 @@ function hostSetting(raw: string | undefined): string {
   return raw;
 }
 
+/** Takes a token of 32 or more visible ASCII characters. Outer space goes, so a token file with a final line break works. */
+function tokenSetting(env: Env, name: string): string {
+  const token = required(env, name).trim();
+  if (token.length < TOKEN_MIN_LENGTH) {
+    throw new Error(`${name} must hold at least ${TOKEN_MIN_LENGTH} characters.`);
+  }
+  if (!VISIBLE_ASCII.test(token)) {
+    throw new Error(`${name} must hold visible ASCII characters only, with no space.`);
+  }
+  return token;
+}
+
+/** Splits a list of host names on commas. An IPv6 address needs brackets, as in a Host header. */
+function hostNames(name: string, raw: string | undefined): string[] {
+  if (raw === undefined) return [];
+  return raw.split(',').map((part) => {
+    const host = part.trim();
+    const valid = host.startsWith('[') ? host.endsWith(']') && isIP(host.slice(1, -1)) === 6 : HOST_NAME.test(host);
+    const spelling = valid ? sameSpelling(host) : undefined;
+    if (spelling === undefined) {
+      throw new Error(`${name} must be host names split by commas, with no scheme or port.`);
+    }
+    return spelling;
+  });
+}
+
 /**
  * Reads the BFF settings. A missing or bad value throws an error that names the variable.
  * The start stops on that error, so no default hides a typo in a required setting.
  */
 export function loadSettings(env: Env): BffSettings {
-  // `fetch` drops outer space from a header value, so a token file with a final line break works.
-  const receiverReadToken = required(env, 'RECEIVER_READ_TOKEN').trim();
-  if (receiverReadToken.length < READ_TOKEN_MIN_LENGTH) {
-    throw new Error(`RECEIVER_READ_TOKEN must hold at least ${READ_TOKEN_MIN_LENGTH} characters.`);
+  const receiverReadToken = tokenSetting(env, 'RECEIVER_READ_TOKEN');
+  const receiverUrl = absoluteHttpUrl('RECEIVER_URL', required(env, 'RECEIVER_URL'));
+  const signInToken = tokenSetting(env, 'BFF_SIGN_IN_TOKEN');
+  // A browser holds the sign-in token, so it must not open the receiver as well.
+  if (signInToken === receiverReadToken) {
+    throw new Error('BFF_SIGN_IN_TOKEN must differ from RECEIVER_READ_TOKEN.');
   }
-  if (!VISIBLE_ASCII.test(receiverReadToken)) {
-    throw new Error('RECEIVER_READ_TOKEN must hold visible ASCII characters only, with no space.');
-  }
+  const host = hostSetting(read(env, 'HOST'));
   const allowedOrigin = read(env, 'BFF_ALLOWED_ORIGIN');
   return {
-    receiverUrl: absoluteHttpUrl('RECEIVER_URL', required(env, 'RECEIVER_URL')),
+    receiverUrl,
     receiverReadToken,
+    signInToken,
+    allowedHosts: allowedHostNames(host, hostNames('BFF_ALLOWED_HOSTS', read(env, 'BFF_ALLOWED_HOSTS'))),
     allowedOrigin: allowedOrigin === undefined ? undefined : originOnly('BFF_ALLOWED_ORIGIN', allowedOrigin),
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3400),
-    host: hostSetting(read(env, 'HOST')),
+    host,
   };
 }
