@@ -1,4 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 // The dispatch flow needs a real Svix server (ADR-0015). CI runs it as a service container.
@@ -78,6 +80,7 @@ export default defineConfig({
         HOST: '127.0.0.1',
         EVENTS_PUBLISHER: 'eventbridge',
         EVENT_BUS_NAME: 'svix-webhooks-experiment-dispatch-test',
+        EVENT_OUTBOX_FILE: join(tmpdir(), `core-api-${randomUUID()}.jsonl`),
         EVENTBRIDGE_ENDPOINT: fakeURL,
       },
     },

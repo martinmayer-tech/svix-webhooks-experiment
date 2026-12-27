@@ -1,11 +1,12 @@
 import { createEventBridgeClient, type EventBridgeClientSettings, type PutEventsClient } from './client.js';
 import { createOutbox, type EventLog } from './outbox.js';
+import { openOutboxFile } from './outbox-file.js';
 import { createNoopSink, type EventSink } from './sink.js';
 import { refuseClearText } from '../tls.js';
 
 export type PublisherSettings =
   | { publisher: 'none' }
-  | { publisher: 'eventbridge'; busName: string; region: string; endpoint?: string };
+  | { publisher: 'eventbridge'; busName: string; region: string; outboxFile: string; endpoint?: string };
 
 type Env = Record<string, string | undefined>;
 
@@ -31,10 +32,15 @@ export function loadPublisherSettings(env: Env): PublisherSettings {
     throw new Error('EVENTS_PUBLISHER must be none or eventbridge.');
   }
   const busName = required(env, 'EVENT_BUS_NAME');
+  // AWS refuses every event for another name, and the drainer would then drop each one as invalid.
+  if (!/^[/.\-_A-Za-z0-9:]{1,1600}$/.test(busName)) {
+    throw new Error('EVENT_BUS_NAME must be the name or the ARN of an event bus.');
+  }
   const region = required(env, 'AWS_REGION');
+  const outboxFile = required(env, 'EVENT_OUTBOX_FILE');
   const endpoint = env['EVENTBRIDGE_ENDPOINT'];
   if (endpoint === undefined || endpoint === '') {
-    return { publisher, busName, region };
+    return { publisher, busName, region, outboxFile };
   }
   let protocol: string | undefined;
   try {
@@ -46,18 +52,19 @@ export function loadPublisherSettings(env: Env): PublisherSettings {
     throw new Error('EVENTBRIDGE_ENDPOINT must be an http or https URL.');
   }
   refuseClearText('EVENTBRIDGE_ENDPOINT', new URL(endpoint));
-  return { publisher, busName, region, endpoint };
+  return { publisher, busName, region, outboxFile, endpoint };
 }
 
-/** Builds the event sink the publisher selects. `none` builds no AWS client. */
-export function createEventSink(
+/** Builds the event sink the publisher selects. `none` builds no AWS client and opens no file. */
+export async function createEventSink(
   settings: PublisherSettings,
   log: EventLog,
   clientFactory: (settings: EventBridgeClientSettings) => PutEventsClient = createEventBridgeClient,
-): EventSink {
+): Promise<EventSink> {
   if (settings.publisher === 'none') {
     return createNoopSink();
   }
   const client = clientFactory(settings);
-  return createOutbox({ client, busName: settings.busName, log });
+  const file = await openOutboxFile(settings.outboxFile, log);
+  return createOutbox({ client, busName: settings.busName, log, file });
 }

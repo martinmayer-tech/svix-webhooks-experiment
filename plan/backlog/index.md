@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "12 backlog entries across 3 themes."
+summary: "11 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -18,7 +18,6 @@ summary: "12 backlog entries across 3 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000039 | Dispatch delay grows with the Svix application count | medium | open | 2026-12-12 |
-| 0000037 | A durable event outbox that survives a restart | low | open | 2026-12-08 |
 
 ## security
 

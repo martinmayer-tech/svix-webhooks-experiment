@@ -95,7 +95,7 @@ describe('req-003-eventbridge-publisher: the outbox drains to EventBridge in bat
     await outbox.close();
   });
 
-  it('AC-2: a thrown call and a failed entry retry after 200 ms and 400 ms, and 5 failed tries log and drop the event', async () => {
+  it('AC-2: a thrown call and a failed entry each retry after 200 ms, and 5 refusals log and drop the event', async () => {
     // A thrown call, then one failed entry, then success.
     const delivered: string[] = [];
     const flaky = fakeClient((entries, call) => {
@@ -106,7 +106,7 @@ describe('req-003-eventbridge-publisher: the outbox drains to EventBridge in bat
       entries.forEach((entry, index) => {
         if (call === 1 && index === 1) {
           result.FailedEntryCount = 1;
-          result.Entries!.push({ ErrorCode: 'InternalFailure', ErrorMessage: 'try again' });
+          result.Entries!.push({ ErrorCode: 'MalformedDetail', ErrorMessage: 'try again' });
         } else {
           delivered.push((JSON.parse(entry.Detail) as ApiEvent).id);
           result.Entries!.push({ EventId: randomUUID() });
@@ -124,15 +124,13 @@ describe('req-003-eventbridge-publisher: the outbox drains to EventBridge in bat
 
     expect(flaky.calls.map((call) => call.length)).toEqual([2, 2, 1]);
     expect(JSON.parse(flaky.calls[2]![0]!.Detail)).toEqual(pair[1]);
-    expect(flakySleep.waits).toEqual([200, 400]);
+    expect(flakySleep.waits).toEqual([200, 200]);
     expect(delivered).toEqual(pair.map((event) => event.id));
     expect(flakyOutbox.size()).toBe(0);
     await flakyOutbox.close();
 
-    // A client that always fails.
-    const broken = fakeClient(() => {
-      throw new Error('service unavailable');
-    });
+    // A bus that always refuses the entry.
+    const broken = fakeClient(() => ({ FailedEntryCount: 1, Entries: [{ ErrorCode: 'MalformedDetail' }] }));
     const brokenSleep = recordingSleep();
     const brokenLog = recordingLog();
     const brokenOutbox = createOutbox({ client: broken, busName, log: brokenLog, sleep: brokenSleep });
@@ -161,7 +159,7 @@ describe('req-003-eventbridge-publisher: the outbox drains to EventBridge in bat
     };
     const client = fakeClient((entries) => ({
       FailedEntryCount: entries.length,
-      Entries: entries.map(() => ({ ErrorCode: 'InternalFailure', ErrorMessage: 'try again' })),
+      Entries: entries.map(() => ({ ErrorCode: 'MalformedDetail', ErrorMessage: 'try again' })),
     }));
     const log = recordingLog();
     const outbox = createOutbox({ client, busName, log, sleep: recordingSleep() });

@@ -12,7 +12,7 @@ version: "0.10.0"
 **Owner:** core-api
 **Schema Version:** 0.10.0
 
-> This file defines the data that `core-api` owns. Each store is an in-memory `Map` per resource (ADR-0004). The outbox is an in-memory queue (ADR-0010). The component holds no tables.
+> This file defines the data that `core-api` owns. Each store is an in-memory `Map` per resource (ADR-0004). The outbox is an in-memory queue (ADR-0010) with a copy in one local file (ADR-0048). The component holds no tables.
 
 ## Tables
 
@@ -86,7 +86,7 @@ version: "0.10.0"
 **Relationships:**
 - Each order belongs to one customer. Lines copy product data, so a product delete leaves orders intact.
 
-### outbox (in-memory queue)
+### outbox (in-memory queue and local file)
 
 | Field | Type | Nullable | Default | Constraints |
 |-------|------|----------|---------|------------|
@@ -94,7 +94,7 @@ version: "0.10.0"
 | event.type | string | no | none | one of the 11 `EVENT_TYPES` of `api-events` |
 | event.occurredAt | ISO-8601 string | no | the record write time: `createdAt` for a create, `updatedAt` for an update or status change, a time later than the record's `updatedAt` for a delete, so a delete sorts after every write to that record | set once |
 | event.data | object | no | none | passes `validateEvent` for the event type |
-| tries | integer | no | 0 | 0 to 5. The drainer adds 1 for each `PutEvents` call that carries the event |
+| tries | integer | no | 0 | 0 to 5. The drainer adds 1 each time the bus refuses the entry in an answered call. The file does not hold it, so a restart sets it to 0 |
 
 **Indexes:**
 - None. The queue keeps write order. The drainer takes entries from the head, up to 10 entries and 262,144 counted bytes. A partial failure retries only the failed entries. A retried entry may arrive after later entries, because EventBridge keeps no order (ADR-0035).
@@ -102,12 +102,20 @@ version: "0.10.0"
 **Limits:**
 - At most 10,000 entries. A full outbox drops the oldest entry and logs its `id` and `type` at error level.
 - An entry leaves the queue when `PutEvents` accepts it.
-- An entry also leaves the queue when its fifth try fails. The drainer logs its `id` and `type` at error level.
+- An entry also leaves the queue when the bus refuses it for the fifth time. The drainer logs its `id` and `type` at error level.
+- A call that fails as a whole uses up no try. An entry with an AWS fault code uses up none either (ADR-0048).
+
+**File:**
+- `EVENT_OUTBOX_FILE` names it. It is JSON Lines, and only its owner can read it (mode 0600).
+- An add line holds `event` and `trace`, the X-Ray header of the publish span. A done line holds `done`, a list of ids that need no more work.
+- `core-api` appends the add line before the route answers, with no disk sync. The file survives the death of the process. A power loss can lose its last lines.
+- The file goes to zero bytes when no event waits. Past 64 MB, `core-api` writes the waiting events to a fresh file.
+- A start queues each event with no done line, in write order. A damaged line costs that line only, and `core-api` keeps a copy at `{path}.damaged-{epoch ms}`.
 
 **Relationships:**
 - One entry for each successful write. A later update makes a new resource object, so the entry keeps the state from its own write.
 
-**Classification:** confidential for `customer.*` events. The test data uses fake names and emails. The logs never hold an event body.
+**Classification:** confidential for `customer.*` events. The test data uses fake names and emails. The logs never hold an event body. The outbox file holds bodies while an event waits, and a `.damaged-` copy holds them until the operator deletes it.
 
 ## Invariants
 
@@ -126,3 +134,4 @@ version: "0.10.0"
 | M-002 | 0.2.0 | Add categories, customers, and orders, and an optional product `categoryId` | applied | no |
 | M-003 | 0.3.0 | Add the in-memory outbox | applied | no |
 | M-004 | 0.10.0 | Cap `Money.amount` at 9007199254740991 | applied | no |
+| M-005 | 0.18.0 | Keep the outbox in a local file | applied | no |

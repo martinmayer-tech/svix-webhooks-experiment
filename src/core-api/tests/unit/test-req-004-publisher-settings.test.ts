@@ -30,10 +30,10 @@ describe('req-004-publisher-settings: EVENTS_PUBLISHER picks none or eventbridge
     const settings = loadPublisherSettings(env);
 
     expect(settings).toEqual({ publisher: 'none' });
-    expect(read.filter((key) => /^(AWS_|EVENT_BUS_NAME|EVENTBRIDGE_)/.test(key))).toEqual([]);
+    expect(read.filter((key) => /^(AWS_|EVENT_BUS_NAME|EVENT_OUTBOX_FILE|EVENTBRIDGE_)/.test(key))).toEqual([]);
 
     const clientFactory = vi.fn();
-    const sink = createEventSink(settings, silentLog, clientFactory);
+    const sink = await createEventSink(settings, silentLog, clientFactory);
     sink.enqueue({
       id: '7b1d6c2e-8f0a-4a52-9a43-0f9d8f3c2b11',
       type: 'category.deleted',
@@ -56,5 +56,16 @@ describe('req-004-publisher-settings: EVENTS_PUBLISHER picks none or eventbridge
     expect(message).toContain('EVENTS_PUBLISHER');
     expect(message).toContain('none');
     expect(message).toContain('eventbridge');
+  });
+
+  it('refuses a bus name that AWS cannot accept, and accepts a name and an ARN (ADR-0048)', () => {
+    const load = (name: string) =>
+      loadPublisherSettings({ EVENTS_PUBLISHER: 'eventbridge', EVENT_BUS_NAME: name, AWS_REGION: 'eu-west-2', EVENT_OUTBOX_FILE: 'outbox.jsonl' });
+    for (const name of ['bus marker', 'bus!', 'x'.repeat(1601)]) {
+      expect(() => load(name)).toThrow(new Error('EVENT_BUS_NAME must be the name or the ARN of an event bus.'));
+    }
+    for (const name of ['default', 'arn:aws:events:eu-west-2:123456789012:event-bus/orders_1.x']) {
+      expect(load(name)).toMatchObject({ busName: name });
+    }
   });
 });

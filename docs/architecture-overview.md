@@ -47,11 +47,11 @@ flowchart LR
     K -->|awsxray, Mac only| X[AWS X-Ray and CloudWatch]
 ```
 
-`core-api` puts each event in an in-memory outbox and replies without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once, and a consumer drops a repeat by `Detail.id`. Events can arrive out of order, so each event carries its write time (ADR-0035). The default publisher `none` discards each event.
+`core-api` puts each event in an outbox file and replies without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once. A consumer drops repeats by `Detail.id`. Events can arrive out of order, so each event carries its write time (ADR-0035). The default publisher `none` discards each event.
 
 An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It creates one message per event in each Svix application, with at most 8 calls in flight. It deletes an invalid body at once. It keeps a valid message until every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix. Each dispatcher and portal Svix call makes one try of at most 5 s (ADR-0038). Each SQS call has a limit too (ADR-0041).
 
-An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. An endpoint with auth starts disabled until the portal writes its header. Svix sends the header with each delivery. The portal undoes a half-done or lost Svix change where it can (ADR-0036, ADR-0042).
+An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. An endpoint with auth starts disabled until the portal writes its header. Svix sends the header with each delivery. The portal undoes a half-done Svix change where it can (ADR-0036, ADR-0042).
 
 Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the auth header, signature, `svix-timestamp` pattern, `svix-id` pattern, repeat `svix-id`, and schema, in that order (ADR-0022, ADR-0031, ADR-0037). It keeps at most `RECEIVER_MAX_EVENTS` events and drops the oldest first (ADR-0021). The BFF binds to loopback and holds the read token server-side (ADR-0023). It needs a sign-in token and an allowed `Host` (ADR-0046).
 
@@ -71,7 +71,7 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 | In-memory categories store | core-api | none |
 | In-memory customers store | core-api | none |
 | In-memory orders store | core-api | none |
-| In-memory event outbox | core-api | none |
+| Event outbox, in memory and in a local file | core-api | none |
 | Svix event types and messages, in Svix PostgreSQL | Svix server | webhook-dispatcher, through the Svix API only |
 | Partner applications, endpoints, and endpoint headers, in Svix PostgreSQL | partner-portal | webhook-dispatcher lists application ids only, through the Svix API |
 | SQS dispatch queue | Amazon SQS | webhook-dispatcher |
@@ -97,14 +97,14 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 ## Key Architectural Decisions
 
 - ADR-0002: each service uses TypeScript on Node 22 with Fastify in one npm workspace.
-- ADR-0003: `core-api` takes its request schemas from `openapi.yaml`.
-- ADR-0004: `core-api` holds data in memory.
+- ADR-0003: `openapi.yaml` holds the `core-api` request schemas.
+- ADR-0004: `core-api` data stays in memory.
 - ADR-0005: partners call `core-api` with an API key.
 - ADR-0007: an order copies each product price and moves through a fixed status machine.
 - ADR-0008: `core-api` refuses a missing reference and an orphaning delete.
 - ADR-0009: the `api-events` library owns the 11 event schemas, their types, and the validator.
-- ADR-0010: `core-api` queues events in memory and delivers them at least once.
-- ADR-0011: `core-api` publishes through the AWS SDK EventBridge client behind a settings switch.
+- ADR-0010 and ADR-0048: `core-api` queues events in a file and delivers them at least once.
+- ADR-0011: `core-api` publishes through the AWS SDK EventBridge client.
 - ADR-0013: an EventBridge rule feeds an SQS queue with a dead-letter queue, and the dispatcher long-polls it.
 - ADR-0014: one Svix application per partner, with fan-out to every application and `eventId` set to `Detail.id`.
 - ADR-0015: the dispatcher uses the `svix` SDK against the pinned open-source Svix server on PostgreSQL 16.
@@ -115,7 +115,7 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 - ADR-0021: `partner-receiver` owns the received events in a capped memory store, and each list reply counts the whole store.
 - ADR-0022: the receiver checks auth and signature first. A repeat gets 204, and a failed check gets one fixed 401.
 - ADR-0023: `partner-bff` allows one CORS origin.
-- ADR-0024: `partner-site` serves a static page whose script calls `partner-bff` across origins under a page policy.
+- ADR-0024: `partner-site` serves a static page whose script calls `partner-bff` across origins.
 - ADR-0026: the `tracing` library holds every OpenTelemetry pin and its own Fastify plugin.
 - ADR-0027: traces cross EventBridge and SQS through the X-Ray header, and the receiver joins by `event.id`.
 - ADR-0028: the ADOT collector runs from Docker Hub, and only the Mac guide exports to AWS.

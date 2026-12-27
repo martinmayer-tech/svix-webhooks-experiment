@@ -30,7 +30,7 @@ This table maps each north-star item to the specs that prove it in CI and to the
 | Each webhook has its own payload shape | `src/core-api/tests/system/req-201-system-event-flow.spec.ts`, `src/webhook-dispatcher/tests/system/req-305-system-dispatch-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts` | [Svix dispatch check](#svix-dispatch-check) |
 | A BFF service, a website, and a receiving API for each partner | `src/partner-receiver/tests/system/req-506-system-receiver-flow.spec.ts`, `src/partner-site/tests/system/req-602-summary-and-list.spec.ts`, `src/partner-site/tests/system/req-603-filter-paging-detail.spec.ts`, `src/partner-site/tests/system/req-604-empty-and-error-states.spec.ts`, `src/partner-site/tests/system/req-605-system-site-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | [Partner receiver and BFF check](#partner-receiver-and-bff-check), [Partner site check](#partner-site-check) |
 | One observability system that works with OpenTelemetry | `src/tracing/tests/system/req-805-system-trace-flow.spec.ts` | [CloudWatch tracing check](#cloudwatch-tracing-check) |
-| An event bus that carries the API events that become webhooks | `src/core-api/tests/system/req-201-system-event-flow.spec.ts`, `src/core-api/tests/system/nfr-201-event-delay.spec.ts`, `src/webhook-dispatcher/tests/system/req-305-system-dispatch-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | [EventBridge bus check](#eventbridge-bus-check) |
+| An event bus that carries the API events that become webhooks | `src/core-api/tests/system/req-201-system-event-flow.spec.ts`, `src/core-api/tests/system/nfr-201-event-delay.spec.ts`, `src/core-api/tests/system/req-1902-crash-restart.spec.ts`, `src/webhook-dispatcher/tests/system/req-305-system-dispatch-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | [EventBridge bus check](#eventbridge-bus-check) |
 
 ## EventBridge bus check
 
@@ -93,7 +93,7 @@ The profile needs these actions.
 1. In the first terminal, start `core-api` with the publisher on. The log shows `event publisher ready` with the bus and region.
 
    ```sh
-   CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment AWS_REGION={region} npm start --workspace @svix-webhooks-experiment/core-api
+   CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment EVENT_OUTBOX_FILE=$HOME/core-api-outbox.jsonl AWS_REGION={region} npm start --workspace @svix-webhooks-experiment/core-api
    ```
 
 2. In a second terminal, define four shell helpers.
@@ -137,13 +137,14 @@ The profile needs these actions.
 
 2. Compare the output with the expected result.
 
-The check passes when the first line shows 12, and each event has `source` `core-api`. The `detail-type` values cover all 11 event types. Each type appears once, except `customer.created`, which appears twice. The second `customer.created` comes from the customer that the run deletes. If an event is missing, look in the `core-api` terminal for an `event dropped after 5 tries` line. It names the event id and type.
+The check passes when the first line shows 12, and each event has `source` `core-api`. The `detail-type` values cover all 11 event types. Each type appears once, except `customer.created`, which appears twice. The second `customer.created` comes from the customer that the run deletes. If an event is missing, look in the `core-api` terminal for an `event bus call failed, events wait` line. It names the AWS error, and the events stay in the outbox file until the next start.
 
 ### Clean up
 
-1. Remove the target, the rule, the log group, the policy, and the bus.
+1. Remove the outbox file, the target, the rule, the log group, the policy, and the bus.
 
    ```sh
+   rm $HOME/core-api-outbox.jsonl
    aws events remove-targets --rule core-api-check --event-bus-name svix-webhooks-experiment --ids log-group
    aws events delete-rule --name core-api-check --event-bus-name svix-webhooks-experiment
    aws logs delete-log-group --log-group-name /aws/events/svix-webhooks-experiment
@@ -226,7 +227,7 @@ The profile needs these actions, on top of the ones for the bus check.
 2. In the first terminal, start `core-api` with the publisher on. The log shows `event publisher ready`.
 
    ```sh
-   CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment AWS_REGION={region} npm start --workspace @svix-webhooks-experiment/core-api
+   CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment EVENT_OUTBOX_FILE=$HOME/core-api-outbox.jsonl AWS_REGION={region} npm start --workspace @svix-webhooks-experiment/core-api
    ```
 
 3. In a third terminal, export `QUEUE_URL` and `SVIX_AUTH_TOKEN` with the values from the second terminal. Then start the dispatcher. The log shows `Server listening`.
@@ -267,9 +268,10 @@ The check passes when the list holds one message with `eventType` `product.creat
 
 ### Clean up
 
-1. Stop the dispatcher with Ctrl+C. Then remove the target, the rule, both queues, and the bus.
+1. Stop the dispatcher with Ctrl+C. Then remove the outbox file, the target, the rule, both queues, and the bus.
 
    ```sh
+   rm $HOME/core-api-outbox.jsonl
    aws events remove-targets --rule core-api-dispatch --event-bus-name svix-webhooks-experiment --ids dispatch-queue
    aws events delete-rule --name core-api-dispatch --event-bus-name svix-webhooks-experiment
    aws sqs delete-queue --queue-url "$QUEUE_URL"
@@ -714,7 +716,7 @@ The profile needs the actions of the Svix dispatch check, and these.
 2. In the fourth terminal, start `core-api` in the background with the publisher on. Choose any `{api-key}`. Expected output: a log line with `event publisher ready`.
 
    ```sh
-   CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment npm start --workspace @svix-webhooks-experiment/core-api &
+   CORE_API_KEYS={api-key} EVENTS_PUBLISHER=eventbridge EVENT_BUS_NAME=svix-webhooks-experiment EVENT_OUTBOX_FILE=$HOME/core-api-outbox.jsonl npm start --workspace @svix-webhooks-experiment/core-api &
    ```
 
 3. Start the dispatcher in the background. Expected output: a log line with `Server listening` and port 3100.
@@ -766,10 +768,11 @@ docker logs ravintio-cloudwatch-collector --tail 20
 
 ### Clean up
 
-1. In the fourth terminal, stop the site, `core-api`, and the dispatcher. Then unset the shell variables. Expected output: the shell reports each job as done or terminated.
+1. In the fourth terminal, stop the site, `core-api`, and the dispatcher. Then remove the outbox file and unset the shell variables. Expected output: the shell reports each job as done or terminated.
 
    ```sh
    kill %1 %2 %3
+   rm $HOME/core-api-outbox.jsonl
    unset AWS_PROFILE AWS_REGION QUEUE_URL SVIX_AUTH_TOKEN OTEL_EXPORTER_OTLP_ENDPOINT
    ```
 

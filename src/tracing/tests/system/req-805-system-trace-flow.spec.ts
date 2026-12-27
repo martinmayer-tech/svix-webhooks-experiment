@@ -1,5 +1,7 @@
 // REGRESSION-CANDIDATE: covers the span path from six services through a real ADOT collector, tagged for human review
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { ATTRIBUTE_ALLOWLIST } from '../../src/export-filter.js';
 import {
@@ -124,6 +126,7 @@ test.describe('req-805-system-trace-flow: spans from six services through the AD
       RATE_LIMIT_PER_MINUTE: '100000',
       EVENTS_PUBLISHER: 'eventbridge',
       EVENT_BUS_NAME: 'svix-webhooks-experiment-trace-test',
+      EVENT_OUTBOX_FILE: join(tmpdir(), `core-api-${randomUUID()}.jsonl`),
       EVENTBRIDGE_ENDPOINT: fakeAwsUrl,
     });
     await startService('webhook-dispatcher', PORTS.dispatcher, {

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 const port = Number(process.env['CORE_API_PORT'] ?? 3000);
@@ -44,6 +46,7 @@ export default defineConfig({
         HOST: '127.0.0.1',
         EVENTS_PUBLISHER: 'eventbridge',
         EVENT_BUS_NAME: busName,
+        EVENT_OUTBOX_FILE: join(tmpdir(), `core-api-${randomUUID()}.jsonl`),
         AWS_REGION: 'eu-west-2',
         EVENTBRIDGE_ENDPOINT: fakeURL,
         // These are not credentials. The SDK needs a key pair to sign, and the fake ignores the signature.

@@ -155,7 +155,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(tracingPlugin);
   app.setValidatorCompiler(contractValidator);
   const events =
-    options.events ?? (options.publisher ? createEventSink(options.publisher, app.log) : createNoopSink());
+    options.events ?? (options.publisher ? await createEventSink(options.publisher, app.log) : createNoopSink());
   app.addHook('onClose', async () => {
     await events.close();
   });

@@ -53,11 +53,14 @@ Delivery rules:
 - A route enqueues the event after the store write and before the response. It never waits for the bus.
 - The drainer takes up to 10 events from the queue head for each `PutEvents` call, with a 5 s call timeout. The queue keeps write order.
 - A batch also holds at most 262,144 counted bytes. `entrySize` counts the UTF-8 bytes of `Source`, `DetailType`, and `Detail`, plus 14 for the time. The drainer closes a batch before the entry that would pass either limit. A batch always holds at least one entry (REQ-1102).
-- A thrown call retries the whole batch. If only some entries fail, only those entries retry. A retried entry may arrive after later entries, since EventBridge keeps no order. A consumer that needs order sorts by `occurredAt` (ADR-0035).
-- Backoff starts at 200 ms and doubles. An event gets at most 5 tries. After the last try the drainer logs the event `id` and `type` at error level and drops the event.
+- A call that fails as a whole retries the whole batch and uses up no try. It logs `event bus call failed, events wait` at error level, with the error name and the count. An answer in which each entry fails, one with `InternalFailure`, `InternalException`, or `ThrottlingException`, counts as such a call.
+- After a `ValidationException`, each event of the batch goes alone. The bad one drops after 5 tries, and the others arrive. If only some entries fail, only those entries retry. A retried entry may arrive after later entries, since EventBridge keeps no order. A consumer that needs order sorts by `occurredAt` (ADR-0035).
+- Backoff starts at 200 ms and doubles. It stays at 30 s at most. An entry that the bus refuses in an answered call gets at most 5 tries. After the last try the drainer logs the event `id` and `type` at error level and drops the event.
 - An event whose entry alone passes 262,144 counted bytes never joins the outbox. The outbox drops it as it arrives and makes no AWS call. It logs `event dropped, entry over 262144 bytes` at error level (ADR-0034, REQ-1202). The line holds `eventId`, `eventType`, and `size`. An entry of exactly 262,144 bytes still sends.
+- `EVENT_OUTBOX_FILE` keeps each waiting event. The next start sends what a crash or a stop left, before any later event (ADR-0048).
+- A disk fault fails no request. The event waits in memory, and one error line names the fault. `core-api` tries the file again every 5 s.
 - The outbox holds at most 10,000 events. A full outbox drops the oldest.
-- `app.close()` drains once more, with a 2 s limit. If events remain, it logs `event outbox closed with events left` at error level. The `dropped` count holds the queued events and the batch whose call `close()` aborts (REQ-1301).
+- `app.close()` drains once more, with a 2 s limit. If events remain in the file, it logs `event outbox closed, events kept in the file` with the `kept` count. If the file has a fault, it logs `event outbox closed with events left` at error level with the `dropped` count. The count holds the queued events and the batch whose call `close()` aborts (REQ-1301).
 - Delivery is at least once. A consumer drops a repeat by `Detail.id`.
 - The log holds one line for each batch with the count sent and failed. It never holds an event body.
 - With tracing on, each event gets a publish span when the route enqueues it. Its X-Ray header rides on the entry as `TraceHeader`, and every try sends the same header (ADR-0027). With tracing off, the entry has no `TraceHeader`.
@@ -148,6 +151,7 @@ The outbox then drains once more, with its own 2 s limit. So a stop with events 
 | `AUTH_FAILURES_PER_MINUTE` | no | The most wrong credentials from one address in a minute, from 1 to 1000000. The default is 20. |
 | `EVENTS_PUBLISHER` | no | `none` or `eventbridge`. The default is `none`, which discards every event and builds no AWS client. |
 | `EVENT_BUS_NAME` | with `eventbridge` | The EventBridge bus that receives the events. |
+| `EVENT_OUTBOX_FILE` | with `eventbridge` | The file that keeps each event until the bus accepts it. Its folder must exist, be local, and have a path under 80 bytes. |
 | `AWS_REGION` | with `eventbridge` | The AWS region of the bus. |
 | `EVENTBRIDGE_ENDPOINT` | no | An `http` or `https` URL that replaces the SDK endpoint. The tests point it at the local fake. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | The OTLP/HTTP collector URL, such as `http://127.0.0.1:4318`. Unset means tracing off. |
@@ -157,7 +161,9 @@ The outbox then drains once more, with its own 2 s limit. So a stop with events 
 A bad publisher setting stops the start with exit code 1 and one line that names the variable. These values are bad:
 
 - An unknown `EVENTS_PUBLISHER`. The message is `EVENTS_PUBLISHER must be none or eventbridge.` and never holds the value (REQ-1504).
-- A missing `EVENT_BUS_NAME` or `AWS_REGION`.
+- A missing `EVENT_BUS_NAME`, `AWS_REGION`, or `EVENT_OUTBOX_FILE`.
+- An `EVENT_OUTBOX_FILE` that `core-api` cannot write, or that another `core-api` process uses.
+- An `EVENT_BUS_NAME` that is not a bus name or an ARN.
 - An `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL.
 
 A bad `PORT` stops the start with exit code 1 and the line `PORT must be a whole number from 1 to 65535.` (ADR-0040). A `HOST` of any other form gives `HOST must be an IP address or a host name.` Neither line echoes the value.
