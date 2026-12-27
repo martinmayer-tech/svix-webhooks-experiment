@@ -158,7 +158,7 @@ describe('req-303-svix-sender: the sender creates one message per event and appl
       },
     };
 
-    const results = await createSender(api).sendBatch([orderCreated(EVENT_ID), orderCreated(SECOND_EVENT_ID)]);
+    const results = await createSender(api, 8).sendBatch([orderCreated(EVENT_ID), orderCreated(SECOND_EVENT_ID)]);
 
     expect(peak).toBeLessThanOrEqual(8);
     expect(peak).toBeGreaterThan(1);

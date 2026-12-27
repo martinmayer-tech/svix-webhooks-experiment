@@ -19,3 +19,5 @@
 Each rate limit count lives in the memory of its own service for one minute (ADR-0045). No component shares a count.
 
 Each service holds its own copy of `src/tls.ts` and serves HTTPS from two PEM files (ADR-0047). No component shares a certificate.
+
+Each system suite that uses Svix deletes the Svix applications that it made (ADR-0049).

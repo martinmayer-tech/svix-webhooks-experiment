@@ -54,6 +54,8 @@ const dummyAws = { AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', AWS
 
 export default defineConfig({
   testDir: './tests/system',
+  // Deletes the Svix applications of the run (REQ-2003).
+  globalSetup: './tests/system/svix-clean-up.ts',
   testMatch: '**/*.spec.ts',
   workers: 1,
   retries: 0,

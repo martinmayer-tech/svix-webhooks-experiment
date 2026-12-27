@@ -44,8 +44,8 @@ async function sendToApp(api: SvixMessageApi, appId: string, event: EventDetail)
 }
 
 // A one-at-a-time loop grows the delay with each partner. An unbounded burst overloads Svix.
-// Eight calls in flight keeps the delay flat for a proof-sized partner count.
-const MAX_IN_FLIGHT = 8;
+// With 20 ms of network delay to Svix, 32 calls send three times as fast as 8 (ADR-0049).
+export const DEFAULT_MAX_IN_FLIGHT = 32;
 
 /** Runs `work` on each item with at most `limit` calls in flight. Results keep input order. */
 async function mapWithLimit<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
@@ -62,7 +62,7 @@ async function mapWithLimit<T, R>(items: T[], limit: number, work: (item: T) => 
   return results;
 }
 
-export function createSender(api: SvixMessageApi): Sender {
+export function createSender(api: SvixMessageApi, maxInFlight = DEFAULT_MAX_IN_FLIGHT): Sender {
   return {
     async sendBatch(events, scope = noScope) {
       let appIds: string[];
@@ -76,7 +76,7 @@ export function createSender(api: SvixMessageApi): Sender {
       }
       // One call per event and application. A retry after a failure meets 409 at the apps that accepted it.
       const pairs = events.flatMap((event) => appIds.map((appId) => ({ event, appId })));
-      const accepted = await mapWithLimit(pairs, MAX_IN_FLIGHT, ({ event, appId }) =>
+      const accepted = await mapWithLimit(pairs, maxInFlight, ({ event, appId }) =>
         scope(event, () => sendToApp(api, appId, event)),
       );
       return events.map((event, index): SendResult => {

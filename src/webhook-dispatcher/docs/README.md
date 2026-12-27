@@ -46,7 +46,17 @@ The system tests need Svix server v1.105.0 with PostgreSQL 16. The test run star
    docker compose -f src/webhook-dispatcher/deploy/compose.yaml down -v
    ```
 
+The run deletes each Svix application that joined during it. Do not create a partner on that server while a test runs.
+
 The tests sign a Svix token from `SVIX_JWT_SECRET`. The repo holds no token and no secret.
+
+## Measure the dispatch delay
+
+Run steps 1 to 3 above. Then set a partner count and an event rate for the load spec. It prints the p95 and fails at 2 s.
+
+```sh
+DISPATCH_LOAD_PARTNERS=200 DISPATCH_LOAD_RATE=5 npm run test:system -w @svix-webhooks-experiment/webhook-dispatcher -- partner-count
+```
 
 ## Send spans
 

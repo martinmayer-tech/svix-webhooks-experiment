@@ -54,6 +54,7 @@
 | [ADR-0046](adr/0046-bff-sign-in-token-and-host-allowlist.md) | One sign-in token per BFF, held in page memory, and a host allowlist | accepted |
 | [ADR-0047](adr/0047-tls-in-each-service.md) | TLS in each service, and no clear text beyond loopback | accepted |
 | [ADR-0048](adr/0048-outbox-file.md) | core-api keeps its outbox in a local file | accepted |
+| [ADR-0049](adr/0049-dispatch-at-scale.md) | 32 Svix calls in flight, and a measured partner count | accepted |
 
 ## Status key
 

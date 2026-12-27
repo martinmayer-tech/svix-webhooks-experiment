@@ -30,8 +30,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 16 | 0000057-rate-limits | Rate limits on the public APIs | `core-api`, the portal, and the BFF answer 429 to a caller over its limit, so no caller can guess keys or fill memory without limit. Moves open medium findings (0000029, 0000040 S-002, 0000042 S-005) | shipped | [#19](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/19) |
 | 17 | 0000058-bff-sign-in | BFF sign-in and host check | A partner signs in before the site shows any webhook, and the BFF refuses a foreign `Host`. Moves open medium findings (0000042 S-001) | shipped | [#20](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/20) |
 | 18 | 0000059-tls | TLS on every reachable service | Each service takes a certificate, and refuses to listen beyond loopback without one. Moves open medium findings (0000040 S-001, 0000042 S-002, 0000054 S-008) | shipped | [#21](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/21) |
-| 19 | 0000060-durable-outbox | Durable event outbox | `core-api` keeps each unsent event in a local file, so a crash loses none. No database joins the stack. Moves open medium findings (0000037) | active | - |
-| 20 | 0000061-dispatch-at-scale | Dispatch delay by partner count | The dispatch delay p95 stays under 2 s at a measured partner count, and the docs state that count. Moves the dispatch delay p95 (0000039) | planned | - |
+| 19 | 0000060-durable-outbox | Durable event outbox | `core-api` keeps each unsent event in a local file, so a crash loses none. No database joins the stack. Moves open medium findings (0000037) | shipped | [#22](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/22) |
+| 20 | 0000061-dispatch-at-scale | Dispatch delay by partner count | The dispatch delay p95 stays under 2 s at a measured partner count, and the docs state that count. Moves the dispatch delay p95 (0000039) | active | - |
 | 21 | 0000062-portal-endpoint-safety | Portal endpoint safety | The portal refuses names that resolve to private addresses, marks a disabled endpoint, and never voids a token it could not replace. Moves open medium findings (0000053, 0000056, 0000040) | planned | - |
 
 ## Change log
@@ -82,3 +82,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T21:53:27Z: 0000059-tls set to active (first planned row).
 - 2026-12-27T22:20:43Z: 0000059-tls set to shipped (PR 21 squashed into main).
 - 2026-12-27T22:20:49Z: 0000060-durable-outbox set to active (first planned row).
+- 2026-12-27T22:55:12Z: 0000060-durable-outbox set to shipped (PR 22 squashed into main).
+- 2026-12-27T22:55:25Z: 0000061-dispatch-at-scale set to active (first planned row).
