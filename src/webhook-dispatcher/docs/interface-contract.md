@@ -69,7 +69,7 @@ Each message sets these fields.
 - The application list stops on a repeated iterator or after 1000 pages. Either fault fails the batch, as a Svix fault does (0000050 S-001).
 - A 5xx reply or a timeout fails at once. SQS redelivery replaces the SDK retries, and the idempotency key stays the event id.
 - A 2xx or a 409 from Svix counts as sent.
-- The sender keeps at most 8 Svix calls in flight for each batch.
+- The sender keeps at most `SVIX_MAX_IN_FLIGHT` Svix calls in flight, 32 by default (ADR-0049).
 - An event counts as failed if any application fails. The other applications still get it.
 - If the application list fails, every event in the batch counts as failed.
 - A failed event keeps its queue message. SQS returns it after the visibility timeout.
@@ -130,6 +130,7 @@ A process span ends with error status when its event counts as failed. A router 
 | `SQS_WAIT_SECONDS` | 0 to 20 | `20` |
 | `SVIX_SERVER_URL` | An http or https URL with no user part, query, or fragment. A path or a final slash is valid | Required |
 | `SVIX_AUTH_TOKEN` | A Svix token of visible ASCII characters, `!` to `~`. The dispatcher drops outer whitespace | Required |
+| `SVIX_MAX_IN_FLIGHT` | 1 to 256. The Svix calls open at once | `32` |
 | `PORT` | 1 to 65535 | `3100` |
 | `HOST` | An IP address or a host name. Any address beyond loopback needs both TLS files | `127.0.0.1` |
 | `TLS_CERT_FILE` | The path of a PEM certificate, with its chain. It needs `TLS_KEY_FILE` | Unset. The service serves HTTP |

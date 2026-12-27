@@ -1,7 +1,7 @@
 ---
 title: "ADR 0049: 32 Svix calls in flight, and a measured partner count"
 summary: "A setting caps the Svix calls in flight, and a load spec proves the dispatch delay at 100 partners."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.19.0"
 ---

@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "11 backlog entries across 3 themes."
+summary: "10 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -12,12 +12,6 @@ summary: "11 backlog entries across 3 themes."
 |----|-------|----------|--------|-------|
 | 0000030 | pack-tests fails in a host repo | high | open | 2026-12-08 |
 | 0000038 | The P2 start check counts out-of-phase pack update commits | low | open | 2026-12-08 |
-
-## quality
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000039 | Dispatch delay grows with the Svix application count | medium | open | 2026-12-12 |
 
 ## security
 

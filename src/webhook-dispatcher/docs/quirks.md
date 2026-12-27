@@ -22,7 +22,27 @@ An `onRequest` hook in the routes scope answers 404 `NOT_FOUND` for a request th
 
 ## One application list for each batch
 
-The sender lists every Svix application once per batch (R-007). It then sends with at most 8 calls in flight. A one-at-a-time loop let the delay grow with each partner, and an unbounded burst overloaded Svix. A later row can cache the list.
+The sender lists every Svix application once per batch (R-007). 200 applications list in 11 ms, so a cache would gain little, and a new partner would miss events until it expired (ADR-0049).
+
+## The dispatch delay grows with partners times events
+
+Each event costs one Svix call per partner. A Svix server on one machine of 4 cores takes about 2,000 calls a second, whatever the number in flight. Below that rate the delay stays small. Above it, the queue grows.
+
+| Partners | Events a second | Calls a second | Delay p95 |
+|----------|-----------------|----------------|-----------|
+| 100 | 5 | 500 | 77 ms |
+| 100 | 10 | 1,000 | 70 ms |
+| 100 | 15 | 1,500 | 106 ms |
+| 200 | 5 | 1,000 | 116 ms |
+| 500 | 2 | 1,000 | 268 ms |
+| 1,000 | 1 | 1,000 | 584 ms |
+
+The agent measured these on 2026-12-27 with one dispatcher, Svix v1.105.0, and PostgreSQL on that machine. Each run lasted 5 s. The applications had no endpoint. With an endpoint each, 200 partners at 5 events a second gave 169 ms.
+
+- A burst takes its calls divided by 2,000, in seconds. For 100 partners, 50 events at once passed 2 s.
+- A Svix server on another host adds its network delay to each call. With 20 ms, a burst took 7.5 s at 8 calls in flight, 2.6 s at 32, and 1.9 s at 64. Raise `SVIX_MAX_IN_FLIGHT` there.
+- A full batch is 10 events. Keep the visibility timeout of the queue above the time of 10 calls per partner. The default of 30 s holds for 1,000 partners.
+- To measure another machine, see [README.md](README.md#measure-the-dispatch-delay).
 
 ## The Svix message id is a span event
 
@@ -62,7 +82,7 @@ A stop aborts an open receive, but it keeps a batch that SQS has returned. Each 
 
 ## Events can arrive out of order
 
-The sender keeps up to 8 Svix calls in flight for each batch. Two events that `core-api` sends close together can reach a partner in either order. SQS and EventBridge keep no order either. A partner that needs order sorts by `occurredAt` (ADR-0035).
+The sender keeps several Svix calls in flight for each batch. Two events that `core-api` sends close together can reach a partner in either order. SQS and EventBridge keep no order either. A partner that needs order sorts by `occurredAt` (ADR-0035).
 
 ## Raw HTTP errors get 400 in the envelope
 
