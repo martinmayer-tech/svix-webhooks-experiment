@@ -17,3 +17,5 @@
 | end-to-end | [component.yml](../src/end-to-end/component.yml) | [purpose.md](../src/end-to-end/docs/purpose.md) | [interface-contract.md](../src/end-to-end/docs/interface-contract.md) | no. It writes only through public APIs |
 
 Each rate limit count lives in the memory of its own service for one minute (ADR-0045). No component shares a count.
+
+Each service holds its own copy of `src/tls.ts` and serves HTTPS from two PEM files (ADR-0047). No component shares a certificate.

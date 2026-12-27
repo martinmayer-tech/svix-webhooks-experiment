@@ -132,7 +132,9 @@ The raw reply carries no CORS header, since Node parsed no `Origin`.
 | `BFF_ALLOWED_HOSTS` | Host names split by commas, with no scheme or port. An IPv6 address needs brackets | None beyond the names above |
 | `BFF_ALLOWED_ORIGIN` | One origin with no path, such as `http://localhost:5173` | None, so no CORS header |
 | `PORT` | 1 to 65535 | `3400` |
-| `HOST` | An IP address or a host name | `127.0.0.1` |
+| `HOST` | An IP address or a host name. Any address beyond loopback needs both TLS files | `127.0.0.1` |
+| `TLS_CERT_FILE` | The path of a PEM certificate, with its chain. It needs `TLS_KEY_FILE` | Unset. The service serves HTTP |
+| `TLS_KEY_FILE` | The path of its PEM key, with no passphrase. It needs `TLS_CERT_FILE` | Unset |
 | `RATE_LIMIT_PER_MINUTE` | A whole number from 1 to 1000000. The most requests from one caller in a minute | `600` |
 | `AUTH_FAILURES_PER_MINUTE` | A whole number from 1 to 1000000. The most wrong tokens from one address in a minute | `20` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
@@ -142,6 +144,18 @@ The raw reply carries no CORS header, since Node parsed no `Origin`.
 A missing or bad value stops the start with exit code 1. The error names the variable and never echoes its value. A bad `RECEIVER_URL` gets `RECEIVER_URL must be an absolute http or https URL with no user part.` (ADR-0037, REQ-1304). The BFF keeps a valid URL as given, path and port included. `src/settings.ts` exports `loadSettings`.
 
 Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504). A read token with a space or a letter outside ASCII gives `RECEIVER_READ_TOKEN must hold visible ASCII characters only, with no space.`
+
+## TLS
+
+With both TLS files set, the BFF serves HTTPS only, with TLS 1.2 or later (ADR-0047). These rules apply:
+
+- With neither file, a `HOST` beyond loopback stops the start. No setting turns this off.
+- A file that the service can't read, a pair that does not match, or a certificate that is not valid now stops the start. The error names the setting only.
+- `SIGHUP` loads renewed files with no restart. A bad pair changes nothing and logs an error.
+- The start and each reload log `certificateExpiresAt`.
+- A client gets 10 s to finish the handshake.
+
+`RECEIVER_URL` must use `https` unless its host is a loopback address. It carries a token on each call. The error is `RECEIVER_URL must use https unless its host is a loopback address.` A redirect from the receiver gives 502. `NODE_EXTRA_CA_CERTS` adds a private authority.
 
 ## Spans
 

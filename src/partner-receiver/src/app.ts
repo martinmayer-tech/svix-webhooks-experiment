@@ -9,6 +9,7 @@ import { deliveryAuthOk, readTokenOk, sendsBearerToken, singleHeader } from './a
 import { callerAddress, createLimiter, DEFAULT_FAILURE_LIMIT, RATE_LIMITED } from './rate-limit.js';
 import type { ReceiverSettings } from './settings.js';
 import { addStopRule } from './stop-rule.js';
+import { serverOptions, type TlsSettings } from './tls.js';
 import { decodeCursor, encodeCursor, EventStore, type PageQuery, type StoredEvent } from './store.js';
 
 export interface AppOptions {
@@ -19,6 +20,8 @@ export interface AppOptions {
   now?: () => Date;
   /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
   limits?: { failures?: number; now?: () => number };
+  /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
+  tls?: TlsSettings | undefined;
 }
 
 interface FieldError {
@@ -278,7 +281,7 @@ function createServer(options: AppOptions): FastifyInstance {
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
-    http: { requireHostHeader: false },
+    ...serverOptions(options.tls),
     // A request that arrives during a stop gets its reply, not a 503 that no contract lists (ADR-0041).
     return503OnClosing: false,
   });

@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000058-bff-sign-in"
-version: "0.16.0"
+feature: "0000059-tls"
+version: "0.17.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -26,6 +26,7 @@ responsibilities:
   - "Refuse a HOST, token, API key, or Basic user name that no request can match, and never echo it (ADR-0043, REQ-1504)"
   - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
   - "Limit wrong read tokens per address on the read routes, with a 429 and Retry-After, and never limit a delivery (ADR-0045, REQ-1605)"
+  - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not log a header value, a secret, a token, or a body"
@@ -109,10 +110,11 @@ risk:
     - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
     - "0000057 R-001 callers behind one address or proxy share a count"
+    - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 231
+    unit: 233
     integration: 0
     e2e: 5
   techDebt: []
@@ -127,7 +129,7 @@ quality:
     - "The SDK accepts a signed timestamp with a plus sign, trailing letters, or a decimal part. A pattern check after the signature refuses them (ADR-0037, docs/quirks.md)"
     - "The SDK decodes the signing secret body at start, and its message never reaches the error (ADR-0037, docs/quirks.md)"
     - "Each list reply carries stats over the whole store, whatever the filter (ADR-0021, docs/quirks.md)"
-    - "Svix in a Compose container reaches the receiver only with HOST=0.0.0.0 (docs/quirks.md)"
+    - "Svix in a Compose container reaches the receiver only with HOST=0.0.0.0, which needs TLS (docs/quirks.md)"
     - "A repeat delivery span carries no event attributes (docs/quirks.md)"
     - "The receiver sets span attributes through the tracing package (docs/quirks.md)"
     - "Each route sits after the tracing plugin, or its incoming request line lacks the ids (docs/quirks.md)"
@@ -136,13 +138,14 @@ quality:
     - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
     - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
     - "src/rate-limit.ts is one of four copies, and a core-api test compares them (ADR-0045, docs/quirks.md)"
+    - "src/tls.ts is one of six copies, and SIGHUP renews the first address of HOST=localhost only (ADR-0047, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000058-bff-sign-in-2026-12-27"
+  domainKnowledgePath: "plan/_archive/0000059-tls-2026-12-27"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
-  updatedAt: "2026-12-27T21:44:50Z"
+  updatedAt: "2026-12-27T22:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

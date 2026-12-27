@@ -19,8 +19,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1504 settings that can work: the site part | 5 | none |
 | REQ-1703 site sign-in | none | `tests/system/req-1703-site-sign-in.spec.ts` |
 | REQ-1507 site fetch limit | 22 | none. The REQ-602 to REQ-604 specs still drive the page in Chromium |
+| REQ-1801 start check: the site part | 2 | none |
+| REQ-1803 outbound check: the site part | 1 | none |
+| REQ-1804 TLS flow | none | `tests/system/req-1804-tls-flow.spec.ts` |
 
-The total is 112 unit tests in 11 files. The unit files are these:
+The total is 115 unit tests in 13 files. The unit files are these:
 
 - `tests/unit/test-u1-scaffold.test.ts` checks the workspace dependencies and the contract routes.
 - `tests/unit/test-req-601-site-settings-and-headers.test.ts` checks the settings, the routes, the page policy, the config, and the static page.
@@ -33,8 +36,9 @@ The total is 112 unit tests in 11 files. The unit files are these:
 - `tests/unit/test-req-1502-stop-rule.test.ts` checks the stop rule alone, with pipelined, reset, and router-error sockets.
 - `tests/unit/test-req-1504-settings-that-can-work.test.ts` checks the `HOST` rule and the start error.
 - `tests/unit/test-req-1507-site-fetch-limit.test.ts` runs the page script with a fake clock. It covers the 10 s limit, late failures, and the config retry.
+- `tests/unit/test-req-1801-start-check.test.ts` and `tests/unit/test-req-1803-outbound-check.test.ts` check the TLS settings and the `SITE_BFF_URL` scheme.
 
-The system specs start a real receiver, a real BFF, and the site, then drive the page in Chromium. They feed events with signed deliveries straight to the receiver, so they need no Svix server. The total is 23 system tests in 5 specs. The component has no integration tests.
+The system specs start a real receiver, a real BFF, and the site, then drive the page in Chromium. They feed events with signed deliveries straight to the receiver, so they need no Svix server. The total is 25 system tests in 6 specs. The component has no integration tests.
 
 ## Commands
 

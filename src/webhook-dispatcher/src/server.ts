@@ -6,6 +6,7 @@ import { createSender } from './sender.js';
 import { createQueueApi } from './sqs-api.js';
 import { loadDispatcherSettings, type DispatcherSettings } from './settings.js';
 import { createSvixApis } from './svix-api.js';
+import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
 
 /**
  * Names a start fault. A system fault gives its call and code, such as `listen EADDRINUSE`, because its
@@ -20,8 +21,10 @@ function describeStartFault(error: unknown): string {
 
 async function main(): Promise<void> {
   let settings: DispatcherSettings;
+  let tls: TlsSettings | undefined;
   try {
     settings = loadDispatcherSettings(process.env);
+    tls = tlsSettings(process.env, settings.host);
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);
@@ -45,7 +48,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const app = buildApp({ logger: true });
+  const app = buildApp({ logger: true, tls });
   const consumer = createConsumer({
     queue: createQueueApi({
       queueUrl: settings.queueUrl,
@@ -76,6 +79,7 @@ async function main(): Promise<void> {
     });
   }
 
+  announceTls(app, tls);
   await app.listen({ port: settings.port, host: settings.host });
   consumer.start();
 }

@@ -1,5 +1,6 @@
 import { isIP } from 'node:net';
 import { allowedHostNames, sameSpelling } from './host-names.js';
+import { refuseClearText } from './tls.js';
 
 export interface BffSettings {
   receiverUrl: string;
@@ -46,6 +47,8 @@ function absoluteHttpUrl(name: string, value: string): string {
   if (parsed === undefined || !httpScheme || parsed.username !== '' || parsed.password !== '') {
     throw new Error(`${name} must be an absolute http or https URL with no user part.`);
   }
+  // The value carries a secret on each call, so clear text stays on this host (ADR-0047).
+  refuseClearText(name, parsed);
   return value;
 }
 

@@ -14,7 +14,7 @@ The site serves one partner's page. The page reads that partner's BFF from the b
 
 3. Open `http://127.0.0.1:3500/` in a browser, and sign in with that token.
 
-Keep the default `HOST`. The settings are in [interface-contract.md](interface-contract.md).
+Any `HOST` beyond loopback needs TLS (ADR-0047). The settings are in [interface-contract.md](interface-contract.md).
 
 ## Run the unit tests
 

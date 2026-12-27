@@ -12,6 +12,7 @@ import { Webhook } from 'svix';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadSettings } from '../../src/settings.js';
+import { certificateFiles } from './certificates.js';
 
 type Env = Record<string, string>;
 
@@ -107,7 +108,7 @@ describe('req-1504-settings-that-can-work: AC-1 HOST', () => {
   ])('exits 1 with one line that holds no value for %s', (_label, host, line) => {
     const result = spawnSync(TSX_BIN, ['src/server.ts'], {
       cwd: RECEIVER_ROOT,
-      env: { PATH: process.env['PATH'] ?? '', ...envWith({ HOST: host, PORT: '3399' }) },
+      env: { PATH: process.env['PATH'] ?? '', ...envWith({ HOST: host, PORT: '3399', ...certificateFiles() }) },
       encoding: 'utf8',
       timeout: 20_000,
     });

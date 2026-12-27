@@ -26,6 +26,7 @@ summary: "One row per shipped feature, so each feature is measured against the o
 | 0000050-test-round-4 | #16 | 896 | 81 | not recorded | 27 | 14 | 1 | 2 | 0 | 0 | 13 |
 | 0000051-test-round-5 | #17 | 1233 | 81 | not recorded | 29 | 15 | 1 | 2 | 0 | 0 | 13 |
 | 0000057-rate-limits | #19 | 1260 | 82 | not recorded | 32 | 1 | 1 | 2 | 0 | 0 | 12 |
+| 0000058-bff-sign-in | #20 | 1287 | 91 | not recorded | 24 | 1 | 0 | 1 | 0 | 0 | 12 |
 
 ## Trend after 0000021
 

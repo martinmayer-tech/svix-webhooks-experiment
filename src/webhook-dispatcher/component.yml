@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000051-test-round-5"
-version: "0.14.0"
+feature: "0000059-tls"
+version: "0.17.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -25,6 +25,8 @@ responsibilities:
   - "Abort an open receive on a stop, and finish the sends and deletes of a batch in hand (ADR-0041, REQ-1502)"
   - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
   - "Stop within 2 s with no request open and no batch in hand, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
+  - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
+  - "Refuse http in the Svix and SQS URLs unless the host is a loopback address, and refuse a Svix redirect (ADR-0047, REQ-1803)"
 exceptions:
   - "Must not persist data to any database"
   - "Must not write to Svix PostgreSQL except through the Svix API"
@@ -107,10 +109,11 @@ risk:
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
+    - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 104
+    unit: 110
     integration: 0
     e2e: 3
   techDebt: []
@@ -132,13 +135,14 @@ quality:
     - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
     - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
     - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
+    - "src/tls.ts is one of six copies, and SIGHUP renews the first address of HOST=localhost only (ADR-0047, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
+  domainKnowledgePath: "plan/_archive/0000059-tls-2026-12-27"
 metadata:
   createdAt: "2026-12-12T03:13:00Z"
-  updatedAt: "2026-12-26T19:50:00Z"
+  updatedAt: "2026-12-27T22:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

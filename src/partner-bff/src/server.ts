@@ -2,6 +2,7 @@ import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
 import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
 import { loadSettings, type BffSettings } from './settings.js';
+import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
 
 /**
  * Names a start fault. A system fault gives its call and code, such as `listen EADDRINUSE`, because its
@@ -16,10 +17,12 @@ function describeStartFault(error: unknown): string {
 
 async function main(): Promise<void> {
   let settings: BffSettings;
+  let tls: TlsSettings | undefined;
   let limits: { requests: number; failures: number };
   let tracing: Tracing;
   try {
     settings = loadSettings(process.env);
+    tls = tlsSettings(process.env, settings.host);
     limits = {
       requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
       failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
@@ -32,7 +35,7 @@ async function main(): Promise<void> {
   }
 
   // The read token goes only to the receiver call. Nothing here prints it or the sign-in token.
-  const app = buildApp({ settings, limits });
+  const app = buildApp({ settings, limits, tls });
 
   let shuttingDown = false;
   const shutdown = async (): Promise<void> => {
@@ -52,6 +55,7 @@ async function main(): Promise<void> {
     });
   }
 
+  announceTls(app, tls);
   await app.listen({ port: settings.port, host: settings.host });
 }
 

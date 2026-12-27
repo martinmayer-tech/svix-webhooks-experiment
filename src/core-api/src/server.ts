@@ -3,6 +3,7 @@ import { buildApp } from './app.js';
 import { loadPublisherSettings, type PublisherSettings } from './events/settings.js';
 import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
 import { loadServerSettings, type ServerSettings } from './settings.js';
+import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
 
 const apiKeys = (process.env['CORE_API_KEYS'] ?? '')
   .split(',')
@@ -16,10 +17,12 @@ if (apiKeys.length === 0) {
 
 // The key check stays first, so a start with no key names CORE_API_KEYS whatever PORT holds.
 let server: ServerSettings;
+let tls: TlsSettings | undefined;
 let publisher: PublisherSettings;
 let limits: { requests: number; failures: number };
 try {
   server = loadServerSettings(process.env);
+  tls = tlsSettings(process.env, server.host);
   publisher = loadPublisherSettings(process.env);
   limits = {
     requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
@@ -57,7 +60,7 @@ async function failStart(error: unknown): Promise<never> {
   process.exit(1);
 }
 
-const app = await buildApp({ apiKeys, logger: true, publisher, limits }).catch(failStart);
+const app = await buildApp({ apiKeys, logger: true, publisher, limits, tls }).catch(failStart);
 
 // The start line names the publisher, and for eventbridge the bus and region. It never holds a credential.
 app.log.info(
@@ -77,4 +80,5 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
+announceTls(app, tls);
 await app.listen({ port: server.port, host: server.host }).catch(failStart);

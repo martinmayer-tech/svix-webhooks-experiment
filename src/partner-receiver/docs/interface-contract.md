@@ -121,7 +121,9 @@ Node checks the `Host` header before `clientErrorHandler` runs, so the server se
 | `RECEIVER_READ_TOKEN` | 32 or more visible ASCII characters, `!` to `~` | Required |
 | `RECEIVER_MAX_EVENTS` | 1 to 100000 | `1000` |
 | `PORT` | 1 to 65535 | `3300` |
-| `HOST` | An IP address or a host name | `127.0.0.1` |
+| `HOST` | An IP address or a host name. Any address beyond loopback needs both TLS files | `127.0.0.1` |
+| `TLS_CERT_FILE` | The path of a PEM certificate, with its chain. It needs `TLS_KEY_FILE` | Unset. The service serves HTTP |
+| `TLS_KEY_FILE` | The path of its PEM key, with no passphrase. It needs `TLS_CERT_FILE` | Unset |
 | `AUTH_FAILURES_PER_MINUTE` | A whole number from 1 to 1000000. The most wrong credentials from one address in a minute | `20` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
@@ -136,6 +138,16 @@ A missing or bad value stops the start with exit code 1. The error names the var
 Any other `HOST` form gives `HOST must be an IP address or a host name.` A listen fault prints only its call and code, such as `getaddrinfo ENOTFOUND`. The system message would show the `HOST` value (ADR-0043, REQ-1504).
 
 At start, the receiver builds the SDK `Webhook` from `RECEIVER_SIGNING_SECRET`, which decodes the base64 body. A body the SDK refuses stops the start with the fixed message `RECEIVER_SIGNING_SECRET must be whsec_ followed by a base64 key.` A key shorter than 24 bytes gets the same message (S-007). The SDK message never reaches the error (ADR-0037, REQ-1303). `src/settings.ts` exports `loadSettings`.
+
+## TLS
+
+With both TLS files set, the receiver serves HTTPS only, with TLS 1.2 or later (ADR-0047). These rules apply:
+
+- With neither file, a `HOST` beyond loopback stops the start. No setting turns this off.
+- A file that the service can't read, a pair that does not match, or a certificate that is not valid now stops the start. The error names the setting only.
+- `SIGHUP` loads renewed files with no restart. A bad pair changes nothing and logs an error.
+- The start and each reload log `certificateExpiresAt`.
+- A client gets 10 s to finish the handshake.
 
 ## Spans
 

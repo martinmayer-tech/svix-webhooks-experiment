@@ -27,4 +27,4 @@ The dispatcher reads AWS credentials from the SDK default chain. The repo holds 
 | Svix server v1.105.0 | Holds applications, event types, and messages. Tests, CI, and the Mac run it with `postgres:16` |
 | ADOT collector | With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the dispatcher sends its spans there over OTLP/HTTP (ADR-0028) |
 
-The Compose file at `deploy/compose.yaml` starts Svix and PostgreSQL. The system tests use a local fake for SQS and EventBridge.
+The Compose file at `deploy/compose.yaml` starts Svix and PostgreSQL. `deploy/compose.trust.yaml` makes that Svix trust one more certificate (ADR-0047). The system tests use a local fake for SQS and EventBridge.

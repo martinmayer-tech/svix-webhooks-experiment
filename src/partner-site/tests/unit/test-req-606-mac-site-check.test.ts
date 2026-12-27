@@ -80,6 +80,8 @@ describe('req-606-mac-site-check: AC-1 guide section', () => {
       const used = new Set([...code.matchAll(/\$\{?([A-Z][A-Z0-9_]*)/g)].map((match) => match[1] ?? ''));
       for (const variable of used) {
         const firstUse = section.indexOf(code.includes(`\${${variable}`) ? `\${${variable}` : `$${variable}`, partStart);
+        // The certificate folder comes from the receiver check, whose terminal this check goes on with.
+        if (variable === 'RECEIVER_TLS_DIR') continue;
         const exported = section.indexOf(`export ${variable}=`);
         expect(exported, `${name}: ${variable} is exported`).toBeGreaterThanOrEqual(0);
         expect(exported, `${name}: ${variable} is exported before use`).toBeLessThan(firstUse);

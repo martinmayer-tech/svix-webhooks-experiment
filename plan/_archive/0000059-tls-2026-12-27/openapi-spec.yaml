@@ -1,0 +1,6 @@
+openapi: 3.1.0
+info:
+  title: TLS on every reachable service
+  version: 0.17.0
+  description: The run changes the scheme that a service speaks. It adds no path, field, or reply.
+paths: {}

@@ -59,7 +59,7 @@ The site serves a static page and a plain script (ADR-0024). The script reads th
 
 Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to a collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). Svix carries no trace header, so `event.id` joins the delivery trace to the first.
 
-Every service error uses the `core-api` envelope (ADR-0032). Unreadable raw HTTP gets 400 in it (ADR-0039). A stop answers open requests, then closes every socket (ADR-0041). ADR-0045 limits callers.
+Every service error uses the `core-api` envelope (ADR-0032). Unreadable raw HTTP gets 400 in it (ADR-0039). A stop answers open requests, then closes every socket (ADR-0041). ADR-0045 limits callers. Beyond loopback, each service needs TLS (ADR-0047).
 
 The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts the chain as child processes and drives the pages in Chromium.
 
@@ -92,7 +92,7 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 | Amazon SQS | AWS service | webhook-dispatcher |
 | Svix server and PostgreSQL | container | webhook-dispatcher, partner-portal, partner-receiver, end-to-end |
 | ADOT Collector, pinned by ADR-0028 | container | tracing, for all six services |
-| AWS X-Ray, shown in CloudWatch | AWS service | tracing, through the collector on the Mac only |
+| AWS X-Ray, shown in CloudWatch | AWS service | tracing, through the collector, Mac only |
 
 ## Key Architectural Decisions
 
@@ -114,7 +114,7 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 - ADR-0020: each partner runs one `partner-receiver` and one `partner-bff` process.
 - ADR-0021: `partner-receiver` owns the received events in a capped memory store, and each list reply counts the whole store.
 - ADR-0022: the receiver checks auth and signature first. A repeat gets 204, and a failed check gets one fixed 401.
-- ADR-0023: `partner-bff` binds to loopback and allows one CORS origin.
+- ADR-0023: `partner-bff` allows one CORS origin.
 - ADR-0024: `partner-site` serves a static page whose script calls `partner-bff` across origins under a page policy.
 - ADR-0026: the `tracing` library holds every OpenTelemetry pin and its own Fastify plugin.
 - ADR-0027: traces cross EventBridge and SQS through the X-Ray header, and the receiver joins by `event.id`.

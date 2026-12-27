@@ -1,0 +1,9 @@
+# Lets the Compose Svix server trust one more certificate, such as the one of a local receiver (ADR-0047).
+# Export SVIX_TRUST_FILE as the absolute path of a PEM file. Use it with `-f compose.yaml -f compose.trust.yaml`.
+# It suits a check on one computer. A receiver with a public certificate does not need it.
+services:
+  svix:
+    environment:
+      SSL_CERT_FILE: /etc/svix-trust.pem
+    volumes:
+      - ${SVIX_TRUST_FILE:?set SVIX_TRUST_FILE}:/etc/svix-trust.pem:ro

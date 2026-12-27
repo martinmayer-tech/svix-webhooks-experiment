@@ -9,7 +9,7 @@ import { loadSettings } from '../../src/settings.js';
 import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const READ_TOKEN = 'bff-read-token-test-value-0123456789';
-const RECEIVER_URL = 'http://receiver.test:3300';
+const RECEIVER_URL = 'https://receiver.test:3300';
 const ORIGIN = 'https://site.test';
 const ENVELOPE = '{"error":{"code":"VALIDATION_ERROR","message":"The request cannot be read."}}';
 const BIG_HEADER = 'q'.repeat(20000);

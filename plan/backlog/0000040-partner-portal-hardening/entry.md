@@ -1,6 +1,6 @@
 ---
 title: "Backlog Entry: 0000040 - Harden the partner portal before production"
-summary: "The P3 security review left five medium and low portal findings open. Each suits a local proof but needs action before production."
+summary: "The P3 security review left three low portal findings open. Each suits a local proof but needs action before production."
 status: "open"
 priority: "medium"
 theme: "security"
@@ -18,7 +18,6 @@ theme: "security"
 
 The P3 security review of `partner-portal` found no critical or high issue. It left these findings open:
 
-- S-001, medium: the portal serves plain HTTP. A reachable `HOST` exposes tokens.
 - S-004, low: replies that carry a token or a signing secret lack `Cache-Control: no-store`.
 - S-005, low: JSON replies and `/openapi.yaml` lack `nosniff`. The page policy lacks `base-uri` and `form-action`.
 - S-007, low: the reserved header list lacks `Cookie`, `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `Via`, and `Expect`.
@@ -27,14 +26,13 @@ S-003, the unmasked custom key header in Svix, stays with risk R-009.
 
 ## Suggested Action
 
-- Put TLS in front of the portal, or refuse a non-loopback `HOST` without it.
 - Add `no-store` to secret replies and `nosniff` to every reply. Add `base-uri 'none'` and `form-action 'self'` to the page policy.
 - Widen the reserved header list.
 
 ## Observable condition
 
-A new security review of `partner-portal` lists S-001, S-004, S-005, and S-007 as mitigated.
+A new security review of `partner-portal` lists S-004, S-005, and S-007 as mitigated.
 
 ## Why Deferred
 
-Row 0000057 added the rate limits (S-002). The north star asks for a local proof. The test rounds after row 8 own production hardening (ADR-0016).
+Row 0000057 added the rate limits (S-002). Row 0000059 added TLS (S-001). The north star asks for a local proof. The test rounds after row 8 own production hardening (ADR-0016).

@@ -1,6 +1,7 @@
 import { createEventBridgeClient, type EventBridgeClientSettings, type PutEventsClient } from './client.js';
 import { createOutbox, type EventLog } from './outbox.js';
 import { createNoopSink, type EventSink } from './sink.js';
+import { refuseClearText } from '../tls.js';
 
 export type PublisherSettings =
   | { publisher: 'none' }
@@ -44,6 +45,7 @@ export function loadPublisherSettings(env: Env): PublisherSettings {
   if (protocol !== 'http:' && protocol !== 'https:') {
     throw new Error('EVENTBRIDGE_ENDPOINT must be an http or https URL.');
   }
+  refuseClearText('EVENTBRIDGE_ENDPOINT', new URL(endpoint));
   return { publisher, busName, region, endpoint };
 }
 

@@ -9,7 +9,7 @@ import { SIGN_IN_TOKEN } from './support.js';
 const ORIGIN = 'https://site.test';
 const READ_TOKEN = 'bff-read-token-test-value-0123456789';
 const ENV = {
-  RECEIVER_URL: 'http://receiver.test:3300',
+  RECEIVER_URL: 'https://receiver.test:3300',
   RECEIVER_READ_TOKEN: READ_TOKEN,
   BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN,
   BFF_ALLOWED_ORIGIN: ORIGIN,

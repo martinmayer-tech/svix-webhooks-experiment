@@ -90,6 +90,18 @@ Node checks the `Host` header before `clientErrorHandler` runs, so the server se
 - Once no request has been open for 250 ms, the service closes every remaining socket. With no request open, the HTTP server closes within 2 s.
 - After 8 s, the service closes every socket, whatever it carries.
 
+## TLS
+
+With both TLS files set, the site serves HTTPS only, with TLS 1.2 or later (ADR-0047). These rules apply:
+
+- With neither file, a `HOST` beyond loopback stops the start. No setting turns this off.
+- A file that the service can't read, a pair that does not match, or a certificate that is not valid now stops the start. The error names the setting only.
+- `SIGHUP` loads renewed files with no restart. A bad pair changes nothing and logs an error.
+- The start and each reload log `certificateExpiresAt`.
+- A client gets 10 s to finish the handshake.
+
+`SITE_BFF_URL` must use `https` unless its host is a loopback address. The page sends the sign-in token there. The error is `SITE_BFF_URL must use https unless its host is a loopback address.`
+
 ## Spans
 
 With tracing on, the site sends a `{method} {route template}` server span for each request as `partner-site`. The span carries the method, the route, and the status code only. The page in the browser makes no span.
@@ -100,7 +112,9 @@ With tracing on, the site sends a `{method} {route template}` server span for ea
 |----------|--------|---------|
 | `SITE_BFF_URL` | An `http` or `https` URL with no path, query, fragment, or credentials | Required |
 | `PORT` | 1 to 65535 | `3500` |
-| `HOST` | An IP address or a host name | `127.0.0.1` |
+| `HOST` | An IP address or a host name. Any address beyond loopback needs both TLS files | `127.0.0.1` |
+| `TLS_CERT_FILE` | The path of a PEM certificate, with its chain. It needs `TLS_KEY_FILE` | Unset. The service serves HTTP |
+| `TLS_KEY_FILE` | The path of its PEM key, with no passphrase. It needs `TLS_CERT_FILE` | Unset |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |

@@ -48,10 +48,6 @@ The page holds the token in memory only. A reload or a new tab asks for it again
 
 A sign-in reads the summary and the list at once. A wrong token fails both, so 10 wrong tries in a minute reach the BFF limit of 20.
 
-## Loopback is the only safe bind
-
-The sign-in token crosses plain HTTP. Keep the default `HOST` until roadmap row 0000059 adds TLS (ADR-0046).
-
 ## A malformed URL gets 404
 
 Fastify's router raises a URL such as `/%zz` or `/%E0%A4%A` before any route or hook runs. It sends that error to the `frameworkErrors` option, not to the error handler. The site answers it there with 404 `NOT_FOUND` in the `core-api` envelope and sets `nosniff` itself, because the `onSend` hook does not run. It logs no error line.
@@ -77,3 +73,7 @@ A `clientErrorHandler` in `src/app.ts` answers raw HTTP that Node refuses before
 `src/stop-rule.ts` holds the stop rule (ADR-0041). Each of the six services keeps its own copy, so a change needs the same edit in all six. By default, a stop closes a keep-alive socket only if it is idle when the stop starts. It then waits for a socket that sent nothing, or one whose last reply kept it alive. The rule closes every socket once no request has been open for 250 ms. It closes every socket after 8 s, whatever it carries. A request that never ends its body holds a stop for those 8 s.
 
 `return503OnClosing` is `false`, because no contract lists 503. `HOST=localhost` can bind a second address. A stop can cut a reply in flight on that one (0000051 R-013).
+
+## TLS is one of six copies
+
+`src/tls.ts` is the same file in all six services, and a `core-api` test compares them (ADR-0047). `HOST=localhost` can bind two addresses, and `SIGHUP` renews the certificate of the first one only. The stop rule misses a silent socket on the second one. With TLS on, closing the terminal does not stop the service, because `SIGHUP` means reload. A socket that never finishes its handshake counts as a silent socket, so a stop closes it.

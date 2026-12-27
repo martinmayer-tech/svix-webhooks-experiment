@@ -2,6 +2,7 @@ import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
 import { DEFAULT_FAILURE_LIMIT, limitSetting } from './rate-limit.js';
 import { loadSettings, type ReceiverSettings } from './settings.js';
+import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
 
 /**
  * Names a start fault. A system fault gives its call and code, such as `listen EADDRINUSE`, because its
@@ -16,10 +17,12 @@ function describeStartFault(error: unknown): string {
 
 async function main(): Promise<void> {
   let settings: ReceiverSettings;
+  let tls: TlsSettings | undefined;
   let limits: { failures: number };
   let tracing: Tracing;
   try {
     settings = loadSettings(process.env);
+    tls = tlsSettings(process.env, settings.host);
     limits = {
       failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
     };
@@ -31,7 +34,7 @@ async function main(): Promise<void> {
   }
 
   // The secrets go only to the verifier and the auth checks. Nothing here prints them.
-  const app = buildApp({ settings, logger: process.stdout, limits });
+  const app = buildApp({ settings, logger: process.stdout, limits, tls });
 
   let shuttingDown = false;
   const shutdown = async (): Promise<void> => {
@@ -51,6 +54,7 @@ async function main(): Promise<void> {
     });
   }
 
+  announceTls(app, tls);
   await app.listen({ port: settings.port, host: settings.host });
 }
 

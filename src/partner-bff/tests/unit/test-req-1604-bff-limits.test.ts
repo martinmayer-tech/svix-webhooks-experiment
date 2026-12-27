@@ -8,7 +8,7 @@ import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const ORIGIN = 'https://site.test';
 const ENV = {
-  RECEIVER_URL: 'http://receiver.test:3300',
+  RECEIVER_URL: 'https://receiver.test:3300',
   RECEIVER_READ_TOKEN: 'bff-read-token-test-value-0123456789', BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN,
   BFF_ALLOWED_ORIGIN: ORIGIN,
 };

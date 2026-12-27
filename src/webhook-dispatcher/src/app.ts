@@ -8,10 +8,13 @@ import Fastify, {
 } from 'fastify';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import { addStopRule } from './stop-rule.js';
+import { serverOptions, type TlsSettings } from './tls.js';
 
 export interface AppOptions {
   /** True logs to stdout at info. Tests pass a level and a stream to inspect what is logged. */
   logger?: boolean | { level: string; stream: Writable };
+  /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
+  tls?: TlsSettings | undefined;
 }
 
 /** The core-api error envelope (ADR-0032). */
@@ -122,7 +125,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     logger: loggerOption(options.logger),
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
-    http: { requireHostHeader: false },
+    ...serverOptions(options.tls),
     return503OnClosing: false,
   });
   addStopRule(app);

@@ -52,7 +52,7 @@ describe('REQ-1304 AC-1: a receiver URL with a user part stops the start', () =>
 describe('REQ-1304 AC-2 and AC-3: a receiver 400', () => {
   function startBff(): FastifyInstance {
     const app = signedIn(buildApp({
-      settings: loadSettings({ RECEIVER_URL: 'http://receiver.test:3300', RECEIVER_READ_TOKEN: READ_TOKEN, BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN }),
+      settings: loadSettings({ RECEIVER_URL: 'https://receiver.test:3300', RECEIVER_READ_TOKEN: READ_TOKEN, BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN }),
       logger: false,
       fetch: async () => new Response('{}', { status: 400 }),
     }));

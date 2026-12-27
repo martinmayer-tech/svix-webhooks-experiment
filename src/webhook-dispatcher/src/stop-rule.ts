@@ -12,11 +12,21 @@ const LIMIT_MS = 8000;
 export function addStopRule(app: FastifyInstance): void {
   /** The replies each socket still owes, in the order of its requests. An idle socket keeps an empty set. */
   const open = new Map<Socket, Set<ServerResponse>>();
+  /** Every TCP socket. Over TLS, Node lists a socket only after its handshake, so one can stay silent unseen. */
+  const sockets = new Set<Socket>();
   let stopping = false;
   let quiet: NodeJS.Timeout | undefined;
   let limit: NodeJS.Timeout | undefined;
 
-  const closeSockets = () => app.server.closeAllConnections();
+  app.server.on('connection', (socket) => {
+    sockets.add(socket);
+    socket.once('close', () => sockets.delete(socket));
+  });
+
+  const closeSockets = () => {
+    app.server.closeAllConnections();
+    for (const socket of sockets) socket.destroy();
+  };
   const waitForQuiet = () => {
     clearTimeout(quiet);
     if (!stopping) return;

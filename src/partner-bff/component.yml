@@ -1,13 +1,13 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000058-bff-sign-in"
-version: "0.16.0"
+feature: "0000059-tls"
+version: "0.17.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
 summary: "Reads one partner's receiver with the read token and serves webhook views and a summary for a site."
-systemContext: "A Fastify service that one partner runs beside its partner-receiver (ADR-0020). It binds to loopback and holds the read token server-side (ADR-0023). partner-site reads it with the sign-in token (ADR-0046)."
+systemContext: "A Fastify service that one partner runs beside its partner-receiver (ADR-0020). It binds to loopback by default and holds the read token server-side (ADR-0023). partner-site reads it with the sign-in token (ADR-0046)."
 responsibilities:
   - "Serve webhook views: the stored event plus resource, action, and subjectId"
   - "Serve a summary with total, a count per event type, and lastReceivedAt from one receiver call (ADR-0021)"
@@ -26,6 +26,8 @@ responsibilities:
   - "Refuse a HOST or read token that can never work, and never echo it (ADR-0043, REQ-1504)"
   - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
   - "Limit requests per address, with a 429, Retry-After, and the CORS headers (ADR-0045, REQ-1604)"
+  - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
+  - "Refuse http in RECEIVER_URL unless its host is a loopback address (ADR-0047, REQ-1803)"
 exceptions:
   - "Must not own or store data"
   - "Must not send the read token in a reply body or header"
@@ -104,10 +106,11 @@ risk:
     - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
     - "0000057 R-001 callers behind one address or proxy share a count"
+    - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 181
+    unit: 185
     integration: 0
     e2e: 0
   techDebt: []
@@ -127,13 +130,14 @@ quality:
     - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
     - "The host check answers before the token check, and a preflight needs no token (ADR-0046, docs/quirks.md)"
     - "src/rate-limit.ts is one of four copies, and a core-api test compares them (ADR-0045, docs/quirks.md)"
+    - "src/tls.ts is one of six copies, and SIGHUP renews the first address of HOST=localhost only (ADR-0047, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000058-bff-sign-in-2026-12-27"
+  domainKnowledgePath: "plan/_archive/0000059-tls-2026-12-27"
 metadata:
   createdAt: "2026-12-13T03:59:00Z"
-  updatedAt: "2026-12-27T21:40:00Z"
+  updatedAt: "2026-12-27T22:15:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
