@@ -89,3 +89,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2-measure-and-clean (code, inline, none, 2026-12-27T23:00:59Z)
 - Tests run: REQ-2002, REQ-2003: req-2002-partner-count.spec.ts and the five system suites that use Svix (2026-12-27T23:00:59Z)
 - RED: U3-living-docs (2026-12-27T23:01:00Z)
+- GREEN: U3-living-docs (2026-12-27T23:07:10Z)
+- Done: U3-living-docs (docs, inline, none, 2026-12-27T23:07:10Z)
+- Tests run: REQ-2002: docs-check.mjs ship and the load spec at six loads, twice each (2026-12-27T23:07:10Z)
