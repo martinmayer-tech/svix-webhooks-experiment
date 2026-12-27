@@ -37,6 +37,9 @@ export const MAX_REQUEST_BYTES = 262_144;
 /** The longest wait between two calls in an outage. */
 const MAX_DELAY_MS = 30_000;
 
+/** The entry error codes that name a fault of AWS and not of the entry. They count as an outage (ADR-0048). */
+const AWS_FAULTS: ReadonlySet<string> = new Set(['InternalFailure', 'InternalException', 'ThrottlingException']);
+
 /** The fixed bytes AWS counts for an entry's `Time` field. */
 const TIME_BYTES = 14;
 
@@ -101,7 +104,7 @@ async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T, 
  * The outbox and its drainer. A route enqueues and returns at once.
  * The drainer takes batches from the queue in write order and retries a failure with backoff.
  * A partial failure retries only the failed entries, so a retried entry may reach EventBridge
- * after later entries (ADR-0035). A call that fails as a whole uses up no try, so an outage drops nothing (ADR-0048).
+ * after later entries (ADR-0035). A fault of AWS uses up no try, so an outage drops nothing (ADR-0048).
  */
 export function createOutbox(options: OutboxOptions): Outbox {
   const { client, busName, log, file } = options;
@@ -114,11 +117,14 @@ export function createOutbox(options: OutboxOptions): Outbox {
   const sleep = options.sleep ?? unrefSleep;
 
   // The process that made a kept event ended its span, so the entry carries the kept header and gets no second span.
-  const queue: QueuedEvent[] = (file?.kept ?? []).map(({ event, trace }) => ({
-    event,
-    tries: 0,
-    span: { xrayHeader: trace, run: (work) => work(), end: () => undefined },
-  }));
+  const kept = (file?.kept ?? []).map(
+    ({ event, trace }): QueuedEvent => ({
+      event,
+      tries: 0,
+      span: { xrayHeader: trace, run: (work) => work(), end: () => undefined },
+    }),
+  );
+  const queue: QueuedEvent[] = [];
   let draining: Promise<void> | undefined;
   let inFlight: AbortController | undefined;
   // The batch the drainer is sending. close() counts it with the queue, and no event sits in both.
@@ -127,6 +133,8 @@ export function createOutbox(options: OutboxOptions): Outbox {
   let stopped = false;
   // The calls that failed in a row, and the way for close() to end the wait after one.
   let failedCalls = 0;
+  // The events of a batch that AWS refused as invalid. Each goes alone, so one bad entry holds up no other.
+  let alone = 0;
   let wake = () => undefined as void;
 
   // Each try sends the same header, so a retried entry stays in the trace of its first try.
@@ -137,6 +145,16 @@ export function createOutbox(options: OutboxOptions): Outbox {
     EventBusName: busName,
     ...(span.xrayHeader === '' ? {} : { TraceHeader: span.xrayHeader }),
   });
+
+  /** Drops an entry over `MAX_REQUEST_BYTES`. AWS refuses that request, so the entry can never send. */
+  function dropOversize(queued: QueuedEvent): boolean {
+    const size = entrySize(toEntry(queued));
+    if (size <= MAX_REQUEST_BYTES) return false;
+    const { id: eventId, type: eventType } = queued.event;
+    log.error({ eventId, eventType, size }, `event dropped, entry over ${MAX_REQUEST_BYTES} bytes`);
+    queued.span.end(true);
+    return true;
+  }
 
   /** One `PutEvents` call. A call that runs past `callTimeoutMs` is aborted and counts as thrown. */
   async function putEvents(entries: PutEventsEntry[]): Promise<PutEventsResult> {
@@ -163,7 +181,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
     for (const queued of queue) {
       const entry = toEntry(queued);
       const size = entrySize(entry);
-      if (batch.length === batchSize || (batch.length > 0 && bytes + size > MAX_REQUEST_BYTES)) {
+      if (batch.length === (alone > 0 ? 1 : batchSize) || (batch.length > 0 && bytes + size > MAX_REQUEST_BYTES)) {
         break;
       }
       batch.push({ queued, entry });
@@ -173,25 +191,40 @@ export function createOutbox(options: OutboxOptions): Outbox {
     return batch;
   }
 
-  /** Sends one batch and returns the events to retry. A thrown call fails the whole batch and uses up no try. */
+  /** Counts an outage. The log gets the error name only, because the message can hold an account or a URL. */
+  function noteOutage(reason: string, waiting: number): void {
+    failedCalls += 1;
+    if (!stopped) log.error({ reason, waiting }, 'event bus call failed, events wait');
+  }
+
+  /** Sends one batch and returns the events to retry. Only a fault of the entry itself uses up a try. */
   async function sendBatch(taken: BatchItem[]): Promise<QueuedEvent[]> {
     const batch = taken.map(({ queued }) => queued);
-    let result: PutEventsResult;
+    const waiting = queue.length + batch.length;
+    let results: NonNullable<PutEventsResult['Entries']>;
     try {
-      result = await putEvents(taken.map(({ entry }) => entry));
+      results = (await putEvents(taken.map(({ entry }) => entry))).Entries ?? [];
+      if (results.length !== batch.length) throw new Error('The answer lacks a result for each entry.');
     } catch (error) {
-      failedCalls += 1;
-      if (!stopped) {
-        // The name only, such as AccessDeniedException. The message can hold an account or a URL.
-        const reason = error instanceof Error ? error.name : 'unknown';
-        log.error({ reason, waiting: queue.length + batch.length }, 'event bus call failed, events wait');
+      const reason = error instanceof Error ? error.name : 'unknown';
+      if (reason !== 'ValidationException') {
+        noteOutage(reason, waiting);
+      } else if (batch.length > 1) {
+        alone = batch.length;
+      } else {
+        for (const queued of batch) queued.tries += 1;
       }
       return batch;
     }
-    failedCalls = 0;
-    const refused = batch.filter((_queued, index) => Boolean(result.Entries?.[index]?.ErrorCode));
-    for (const queued of refused) queued.tries += 1;
-    return refused;
+    const codes = results.map((entry) => entry.ErrorCode);
+    batch.forEach((queued, index) => {
+      const code = codes[index];
+      if (code && !AWS_FAULTS.has(code)) queued.tries += 1;
+    });
+    const fault = codes.find((code) => code && AWS_FAULTS.has(code));
+    if (fault && codes.every(Boolean)) noteOutage(fault, waiting);
+    else failedCalls = 0;
+    return batch.filter((_queued, index) => Boolean(codes[index]));
   }
 
   /** Logs and drops each failed event that has used its last try. Returns the events left to retry. */
@@ -210,7 +243,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
 
   /** The wait before the next call. It starts at `baseDelayMs` and doubles with each failure, up to `MAX_DELAY_MS`. */
   function backoffMs(retry: QueuedEvent[]): number {
-    const failures = failedCalls > 0 ? failedCalls : Math.max(...retry.map((queued) => queued.tries));
+    const failures = failedCalls > 0 ? failedCalls : Math.max(1, ...retry.map((queued) => queued.tries));
     return Math.min(baseDelayMs * 2 ** (failures - 1), Math.max(baseDelayMs, MAX_DELAY_MS));
   }
 
@@ -240,6 +273,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
         return;
       }
       const retry = dropSpent(failed);
+      if (batch.length === 1 && retry.length === 0) alone = Math.max(0, alone - 1);
       if (retry.length > 0) {
         // Failed events go back to the head. Later entries may already have reached EventBridge.
         queue.unshift(...retry);
@@ -273,6 +307,10 @@ export function createOutbox(options: OutboxOptions): Outbox {
     }
   }
 
+  for (const queued of kept) {
+    if (dropOversize(queued)) file?.done([queued.event.id]);
+    else queue.push(queued);
+  }
   if (queue.length > 0) kick();
 
   return {
@@ -283,16 +321,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
       }
       // The publish span starts here, under the request span that is active in the route.
       const queued: QueuedEvent = { event, tries: 0, span: startPublishSpan(event) };
-      // AWS refuses a request over `MAX_REQUEST_BYTES`, so an entry that size alone never joins the queue.
-      const size = entrySize(toEntry(queued));
-      if (size > MAX_REQUEST_BYTES) {
-        log.error(
-          { eventId: event.id, eventType: event.type, size },
-          `event dropped, entry over ${MAX_REQUEST_BYTES} bytes`,
-        );
-        queued.span.end(true);
-        return;
-      }
+      if (dropOversize(queued)) return;
       if (queue.length >= capacity) {
         const oldest = queue.shift();
         if (oldest) {

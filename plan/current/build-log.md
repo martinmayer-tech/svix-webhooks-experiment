@@ -93,3 +93,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-living-docs (2026-12-27T22:29:36Z)
 - Done: U3-living-docs (docs, inline, none, 2026-12-27T22:29:36Z)
 - Tests run: REQ-1901: docs/mac-run-guide.md through the guide tests, and docs-check.mjs ship (2026-12-27T22:29:37Z)
+- Rework: REQ-1901, REQ-1902, REQ-1903 (U1-outbox-file): the security review found S-001 to S-011 (2026-12-27T22:42:05Z)

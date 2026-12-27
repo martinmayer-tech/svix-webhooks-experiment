@@ -55,7 +55,7 @@ function accepted(entries: PutEventsEntry[]): PutEventsResult {
 }
 
 function rejected(entries: PutEventsEntry[]): PutEventsResult {
-  return { FailedEntryCount: entries.length, Entries: entries.map(() => ({ ErrorCode: 'InternalFailure' })) };
+  return { FailedEntryCount: entries.length, Entries: entries.map(() => ({ ErrorCode: 'MalformedDetail' })) };
 }
 
 const silentLog: EventLog = { info: () => undefined, error: () => undefined };

@@ -103,19 +103,19 @@ version: "0.10.0"
 - At most 10,000 entries. A full outbox drops the oldest entry and logs its `id` and `type` at error level.
 - An entry leaves the queue when `PutEvents` accepts it.
 - An entry also leaves the queue when the bus refuses it for the fifth time. The drainer logs its `id` and `type` at error level.
-- A call that fails as a whole uses up no try (ADR-0048).
+- A call that fails as a whole uses up no try. An entry with an AWS fault code uses up none either (ADR-0048).
 
 **File:**
 - `EVENT_OUTBOX_FILE` names it. It is JSON Lines, and only its owner can read it (mode 0600).
 - An add line holds `event` and `trace`, the X-Ray header of the publish span. A done line holds `done`, a list of ids that need no more work.
 - `core-api` appends the add line before the route answers, with no disk sync. The file survives the death of the process. A power loss can lose its last lines.
 - The file goes to zero bytes when no event waits. Past 64 MB, `core-api` writes the waiting events to a fresh file.
-- A start queues each event with no done line, in write order. A damaged line costs that line only, and `core-api` copies the file to `{path}.damaged`.
+- A start queues each event with no done line, in write order. A damaged line costs that line only, and `core-api` keeps a copy at `{path}.damaged-{epoch ms}`.
 
 **Relationships:**
 - One entry for each successful write. A later update makes a new resource object, so the entry keeps the state from its own write.
 
-**Classification:** confidential for `customer.*` events. The test data uses fake names and emails. The logs never hold an event body. The outbox file holds bodies while an event waits, and a `.damaged` copy holds them until the operator deletes it.
+**Classification:** confidential for `customer.*` events. The test data uses fake names and emails. The logs never hold an event body. The outbox file holds bodies while an event waits, and a `.damaged-` copy holds them until the operator deletes it.
 
 ## Invariants
 

@@ -49,7 +49,7 @@ describe('test-req-1903-outage', () => {
           Entries: entries.map((entry) => {
             if (entry.Detail.includes(bad.id)) {
               refused += 1;
-              return { ErrorCode: 'InternalFailure' };
+              return { ErrorCode: 'MalformedDetail' };
             }
             accepted.push(entry.Detail);
             return { EventId: 'x' };
@@ -85,5 +85,53 @@ describe('test-req-1903-outage', () => {
     const next = await openOutboxFile(path, recordingLog());
     expect(next.kept.map(({ event }) => event)).toEqual(events);
     await next.close();
+  });
+
+  it('AC-1: an AWS fault on each entry, or an answer with no results, counts as an outage', async () => {
+    for (const code of ['InternalFailure', 'InternalException', 'ThrottlingException', undefined]) {
+      let calls = 0;
+      const client: PutEventsClient = {
+        async putEvents(entries) {
+          calls += 1;
+          if (calls > 8) return { Entries: entries.map(() => ({ EventId: 'x' })) };
+          return code === undefined ? {} : { Entries: entries.map(() => ({ ErrorCode: code })) };
+        },
+      };
+      const waits: number[] = [];
+      const log = recordingLog();
+      const outbox = createOutbox({ client, busName: 'bus', log, sleep: async (ms) => void waits.push(ms) });
+      outbox.enqueue(deletedEvent());
+      outbox.enqueue(deletedEvent());
+      await outbox.flush();
+      expect(waits, code).toEqual([200, 400, 800, 1600, 3200, 6400, 12_800, 25_600]);
+      expect(log.lines.filter((line) => line.message.startsWith('event dropped'))).toEqual([]);
+      await outbox.close();
+    }
+  });
+
+  it('AC-2: an entry that fails its whole call goes alone, and drops after 5 calls', async () => {
+    const [good, bad, last] = [deletedEvent(), deletedEvent(), deletedEvent()];
+    const batches: number[] = [];
+    const accepted: string[] = [];
+    const client: PutEventsClient = {
+      async putEvents(entries) {
+        batches.push(entries.length);
+        if (entries.some((entry) => entry.Detail.includes(bad.id))) {
+          throw Object.assign(new Error('entry too large'), { name: 'ValidationException' });
+        }
+        accepted.push(...entries.map((entry) => (JSON.parse(entry.Detail) as { id: string }).id));
+        return { Entries: entries.map(() => ({ EventId: 'x' })) };
+      },
+    };
+    const log = recordingLog();
+    const outbox = createOutbox({ client, busName: 'bus', log, sleep: async () => undefined });
+    for (const event of [good, bad, last]) outbox.enqueue(event);
+    await outbox.flush();
+    expect(accepted).toEqual([good.id, last.id]);
+    expect(batches).toEqual([3, 1, 1, 1, 1, 1, 1, 1]);
+    expect(log.lines.filter((line) => line.message === 'event dropped after 5 tries')).toEqual([
+      { level: 'error', fields: { eventId: bad.id, eventType: bad.type }, message: 'event dropped after 5 tries' },
+    ]);
+    await outbox.close();
   });
 });

@@ -19,7 +19,8 @@ As an operator, I can lose the bus for an hour and lose no event, so that an AWS
 
 - A `PutEvents` call that fails as a whole uses up no try of its events.
 - The wait starts at 200 ms, doubles, and stays at 30 s.
-- An entry that the bus refuses in an answered call still drops after 5 tries.
+- An entry with `InternalFailure`, `InternalException`, or `ThrottlingException` uses up no try either.
+- An entry that the bus refuses for its own fault still drops after 5 tries, and blocks no other entry.
 
 ## Acceptance Criteria
 

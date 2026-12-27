@@ -74,7 +74,18 @@ The queue keeps write order, and a retry goes back to the head. But a partial fa
 
 ## A socket guards the outbox file
 
-`core-api` listens on a Unix socket in the temp folder while it holds the file. A second process on the same file finds the socket and stops. The guard works for processes that share one temp folder on one host.
+`core-api` listens on a Unix socket named `.outbox-{hash}.sock` beside the file. A second process on the same file finds the socket and stops. The guard works for processes on one host.
+
+- The folder must allow sockets. Some network drives and Docker Desktop folder mounts do not, so use a Docker volume there.
+- A crash leaves the socket file. The next start replaces it, and waits 100 ms to see that no other start did the same.
+
+## A damaged outbox file leaves a copy
+
+A start that finds a damaged line copies the file to `{path}.damaged-{epoch ms}`. The copy can hold customer names and emails, and `core-api` never deletes it. Read it, then delete it. That start needs free disk space for the copy. A start with no damaged line needs none.
+
+## A slow bus gets repeats
+
+A call that passes 5 s counts as failed, so its events go again. If the bus accepts them but answers late each time, the same events repeat about every 35 s until it recovers. A consumer drops each repeat by `Detail.id`.
 
 ## A missing bus blocks the queue
 

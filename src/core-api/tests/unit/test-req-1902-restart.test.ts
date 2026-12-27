@@ -1,14 +1,16 @@
 // REQ-1902: a start sends the events that the last process left (ADR-0048).
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import fs, { readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { openOutboxFile } from '../../src/events/outbox-file.js';
 import { createOutbox } from '../../src/events/outbox.js';
 import { deletedEvent, fakeBus, outboxPath, recordingLog } from './outbox-support.js';
 
 const IN_USE = 'EVENT_OUTBOX_FILE names a file that another core-api process uses.';
+const copies = (path: string) => readdirSync(dirname(path)).filter((name) => name.includes('.damaged-'));
 const line = (value: unknown) => `${JSON.stringify(value)}\n`;
 
 describe('test-req-1902-restart', () => {
@@ -40,6 +42,7 @@ describe('test-req-1902-restart', () => {
       line({ event: { id: 'x' }, trace: '' }),
       line({ event: { ...second, type: 'no.such' }, trace: '' }),
       line({ done: 'x' }),
+      line({ done: [{ toString: 1 }] }),
       line(null),
       '\0\0\0\n',
       line({ event: second, trace: '' }),
@@ -50,16 +53,56 @@ describe('test-req-1902-restart', () => {
     const file = await openOutboxFile(path, log);
 
     expect(file.kept.map(({ event }) => event)).toEqual([first, second]);
-    expect(log.lines).toEqual([{ level: 'error', fields: { kept: 2, damaged: 6 }, message: 'event outbox file read, damaged lines skipped' }]);
-    expect(readFileSync(`${path}.damaged`, 'utf8')).toBe(text);
+    expect(log.lines).toEqual([{ level: 'error', fields: { kept: 2, damaged: 7 }, message: 'event outbox file read, damaged lines skipped' }]);
+    expect(copies(path)).toHaveLength(1);
+    const copy = `${dirname(path)}/${copies(path)[0]}`;
+    expect(readFileSync(copy, 'utf8')).toBe(text);
+    expect(fs.statSync(copy).mode & 0o777).toBe(0o600);
     expect(readFileSync(path, 'utf8')).toBe(line({ event: first, trace: '' }) + line({ event: second, trace: '' }));
     await file.close();
 
-    writeFileSync(`${path}2`, line({ event: first, trace: '' }) + '{"event":{"id":"torn');
-    const torn = await openOutboxFile(`${path}2`, recordingLog());
+    const tornPath = outboxPath();
+    writeFileSync(tornPath, line({ event: first, trace: '' }) + '{"event":{"id":"torn');
+    const torn = await openOutboxFile(tornPath, recordingLog());
     expect(torn.kept).toHaveLength(1);
-    expect(existsSync(`${path}2.damaged`)).toBe(false);
+    expect(copies(tornPath)).toEqual([]);
+    expect(readFileSync(tornPath, 'utf8')).toBe(line({ event: first, trace: '' }));
     await torn.close();
+  });
+
+  it('AC-2: a file of another kind keeps a copy, even with no line end', async () => {
+    const path = outboxPath();
+    writeFileSync(path, 'notes of the operator');
+    const file = await openOutboxFile(path, recordingLog());
+    expect(readFileSync(`${dirname(path)}/${copies(path)[0]}`, 'utf8')).toBe('notes of the operator');
+    await file.close();
+  });
+
+  it('AC-2: a start needs no free disk space when no line is damaged', async () => {
+    const path = outboxPath();
+    const event = deletedEvent();
+    writeFileSync(path, line({ event, trace: '' }) + '{"done":["cut');
+    const full = vi.spyOn(fs, 'writeSync').mockImplementation(() => {
+      throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' });
+    });
+    const file = await openOutboxFile(path, recordingLog());
+    full.mockRestore();
+    expect(file.kept).toEqual([{ event, trace: '' }]);
+    await file.close();
+  });
+
+  it('AC-2: a kept event over the bus limit drops at the start and blocks nothing', async () => {
+    const path = outboxPath();
+    const [large, small] = [deletedEvent(), deletedEvent()];
+    writeFileSync(path, line({ event: { ...large, pad: 'x'.repeat(262_144) }, trace: '' }) + line({ event: small, trace: '' }));
+    const log = recordingLog();
+    const bus = fakeBus();
+    const outbox = createOutbox({ client: bus.client, busName: 'bus', log, file: await openOutboxFile(path, log) });
+    await outbox.flush();
+    expect(bus.ids()).toEqual([small.id]);
+    expect(log.lines.filter((entry) => entry.message === 'event dropped, entry over 262144 bytes')).toHaveLength(1);
+    expect(readFileSync(path, 'utf8')).toBe('');
+    await outbox.close();
   });
 
   it('AC-3: a second opener fails while the first is open, by any name of the file, and works after it closes', async () => {
@@ -70,6 +113,25 @@ describe('test-req-1902-restart', () => {
     await expect(openOutboxFile(`${path}.link`, recordingLog())).rejects.toThrow(new Error(IN_USE));
     await first.close();
     await (await openOutboxFile(path, recordingLog())).close();
+    expect(readdirSync(dirname(path)).filter((name) => name.endsWith('.sock'))).toEqual([]);
+  });
+
+  it('AC-3: of several openers at once after a crash, one at most gets the file', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const path = outboxPath();
+      const first = await openOutboxFile(path, recordingLog());
+      const socket = `${dirname(path)}/${readdirSync(dirname(path)).find((name) => name.endsWith('.sock'))}`;
+      // A crash leaves the socket with no listener.
+      fs.renameSync(socket, `${socket}.old`);
+      await first.close();
+      fs.renameSync(`${socket}.old`, socket);
+
+      const results = await Promise.allSettled(Array.from({ length: 4 }, () => openOutboxFile(path, recordingLog())));
+      const open = results.filter((result) => result.status === 'fulfilled');
+      expect(open).toHaveLength(1);
+      await expect(openOutboxFile(path, recordingLog())).rejects.toThrow(new Error(IN_USE));
+      for (const result of open) await result.value.close();
+    }
   });
 
   it('AC-3: a file opens again after its process got SIGKILL', async () => {

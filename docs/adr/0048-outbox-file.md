@@ -23,10 +23,11 @@ ADR-0010 keeps the outbox in memory, so a crash loses each waiting event. The dr
 - `EVENT_OUTBOX_FILE` names a JSON Lines file. `EVENTS_PUBLISHER=eventbridge` needs it.
 - `enqueue` appends the event before the route answers, with no disk sync. A sent or dropped event gets a done line.
 - The file goes to zero bytes when no event waits. Past 64 MB, `core-api` writes the waiting events to a fresh file and renames it.
-- A start queues each event with no done line. It skips a damaged line, counts it in the log, and copies the file to `{path}.damaged`.
-- A Unix socket in the temp folder guards the file against a second process. The system frees it when the process dies.
-- A disk fault never fails a request. The event stays in memory, and `core-api` writes a fresh file when the disk works.
-- A call that fails as a whole uses up no try. The wait stays at 30 s at most. An entry that the bus refuses still drops after 5 tries.
+- A start queues each event with no done line. It skips a damaged line, counts it in the log, and keeps a copy of the file.
+- A Unix socket beside the file guards it against a second process. The system frees it when the process dies. The folder path must be under 80 bytes.
+- A disk fault never fails a request. The event stays in memory, and `core-api` tries the file again every 5 s.
+- A call that fails as a whole uses up no try. So does an entry with `InternalFailure`, `InternalException`, or `ThrottlingException`. The wait stays at 30 s at most. An entry that the bus refuses still drops after 5 tries.
+- After a `ValidationException`, each event of the batch goes alone, so one bad entry blocks no other.
 - This amends ADR-0010. Its limit of 10,000 events, its batches, and its at-least-once rule stand.
 
 ## Alternatives Considered

@@ -35,9 +35,9 @@
 - Append: `enqueue` appends before the route answers. The operating system keeps the line when the process dies.
 - Clean-up: the file goes to zero bytes when no event waits. Past 64 MB, `core-api` writes the waiting events to a fresh file.
 - Start: read the lines, skip a damaged one, and queue each event with no done line, in its first order. A torn last line is a write that nobody got an answer for.
-- Guard: a Unix socket in the temp folder, named by a hash of the path. The operating system frees it when the process dies.
-- Outage: a call that fails as a whole uses up no try. The wait doubles from 200 ms to at most 30 s. An entry that the bus refuses by itself still drops after 5 tries.
-- Disk fault: the event stays in memory, and `core-api` writes a fresh file when the disk works again.
+- Guard: a Unix socket beside the file, named by a hash of the path. The operating system frees it when the process dies.
+- Outage: a call that fails as a whole uses up no try, and neither does an entry with an AWS fault code. The wait doubles from 200 ms to at most 30 s. An entry that the bus refuses by itself still drops after 5 tries.
+- Disk fault: the event stays in memory, and `core-api` tries the file again every 5 s.
 - Dependency order: the file and the drainer, then the crash test, then docs.
 - Data ownership: `core-api` owns the file. No other component reads it.
 

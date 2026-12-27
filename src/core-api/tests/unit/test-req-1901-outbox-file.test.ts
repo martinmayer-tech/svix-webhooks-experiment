@@ -1,5 +1,5 @@
 // REQ-1901: core-api keeps each waiting event in a local file (ADR-0048).
-import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import fs from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -75,32 +75,64 @@ describe('test-req-1901-outbox-file', () => {
     }
   });
 
-  it('AC-3: a disk fault fails no enqueue, logs once, and the file recovers with every waiting event', async () => {
+  it('AC-2: a folder with a path too long for the guard stops the start', async () => {
+    const folder = join(dirname(outboxPath()), 'x'.repeat(90));
+    mkdirSync(folder);
+    await expect(openOutboxFile(join(folder, 'outbox.jsonl'), recordingLog())).rejects.toThrow(
+      new Error('EVENT_OUTBOX_FILE must be in a local folder that core-api can write, with a path under 80 bytes.'),
+    );
+  });
+
+  it('AC-3: a disk fault fails no enqueue, logs once, and the file recovers by itself', async () => {
     const path = outboxPath();
     const log = recordingLog();
-    let now = 0;
-    const file = await openOutboxFile(path, log, { now: () => now });
+    const file = await openOutboxFile(path, log, { retryMs: 60 });
     const bus = fakeBus(false);
     const outbox = createOutbox({ client: bus.client, busName: 'bus', log, file, sleep: () => new Promise(() => undefined) });
-    const full = vi.spyOn(fs, 'writeSync').mockImplementation(() => {
-      throw Object.assign(new Error(`ENOSPC: no space left, write ${path}`), { code: 'ENOSPC' });
-    });
-
     const events = [deletedEvent(), deletedEvent(), deletedEvent()];
     outbox.enqueue(events[0]!);
+
+    // Each write leaves half a line and then fails, as a full disk does.
+    const real = fs.writeSync;
+    const full = vi.spyOn(fs, 'writeSync').mockImplementation(((fd: number, bytes: Buffer) => {
+      real(fd, bytes, 0, Math.floor(bytes.length / 2));
+      throw Object.assign(new Error(`ENOSPC: no space left, write ${path}`), { code: 'ENOSPC' });
+    }) as unknown as typeof fs.writeSync);
     outbox.enqueue(events[1]!);
+    outbox.enqueue(events[2]!);
+    await new Promise((resolve) => setTimeout(resolve, 150));
     const faults = () => log.lines.filter((line) => line.message.startsWith('event outbox file fault'));
     expect(faults()).toEqual([
       { level: 'error', fields: { code: 'ENOSPC' }, message: 'event outbox file fault, events wait in memory only' },
     ]);
+    // The fault leaves whole lines only, and no other file.
+    expect(readFileSync(path, 'utf8')).toBe(`${JSON.stringify({ event: events[0], trace: '' })}\n`);
+    expect(readdirSync(dirname(path)).filter((name) => !name.endsWith('.sock'))).toEqual(['outbox.jsonl']);
 
     full.mockRestore();
-    now = 5000;
-    outbox.enqueue(events[2]!);
+    await vi.waitFor(() => expect(log.lines.at(-1)?.message).toBe('event outbox file works again'));
     const kept = readFileSync(path, 'utf8').trim().split('\n').map((line) => (JSON.parse(line) as { event: unknown }).event);
     expect(kept).toEqual(events);
-    expect(log.lines.at(-1)?.message).toBe('event outbox file works again');
     expect(faults()).toHaveLength(1);
     await outbox.close();
+  });
+
+  it('AC-3: a send during a disk fault reaches the file after it, and a failed rewrite leaves no draft', async () => {
+    const path = outboxPath();
+    const file = await openOutboxFile(path, recordingLog(), { retryMs: 30, maxBytes: 300 });
+    const [first, second, third] = [deletedEvent(), deletedEvent(), deletedEvent()];
+    file.add({ event: first, trace: '' });
+    const sync = vi.spyOn(fs, 'fsyncSync').mockImplementation(() => {
+      throw Object.assign(new Error('EIO'), { code: 'EIO' });
+    });
+    file.add({ event: second, trace: '' });
+    file.done([first.id]);
+    file.add({ event: third, trace: '' });
+    expect(readdirSync(dirname(path)).filter((name) => !name.endsWith('.sock'))).toEqual(['outbox.jsonl']);
+    sync.mockRestore();
+    await file.close();
+    const next = await openOutboxFile(path, recordingLog());
+    expect(next.kept.map(({ event }) => event)).toEqual([second, third]);
+    await next.close();
   });
 });

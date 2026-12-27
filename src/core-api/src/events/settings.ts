@@ -32,6 +32,10 @@ export function loadPublisherSettings(env: Env): PublisherSettings {
     throw new Error('EVENTS_PUBLISHER must be none or eventbridge.');
   }
   const busName = required(env, 'EVENT_BUS_NAME');
+  // AWS refuses every event for another name, and the drainer would then drop each one as invalid.
+  if (!/^[/.\-_A-Za-z0-9:]{1,1600}$/.test(busName)) {
+    throw new Error('EVENT_BUS_NAME must be the name or the ARN of an event bus.');
+  }
   const region = required(env, 'AWS_REGION');
   const outboxFile = required(env, 'EVENT_OUTBOX_FILE');
   const endpoint = env['EVENTBRIDGE_ENDPOINT'];
