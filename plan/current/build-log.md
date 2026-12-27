@@ -73,9 +73,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T21:09:08Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T21:18:49Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `581` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -111,3 +111,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-1604 (U4-bff-limits): the review found that a page script can't read Retry-After, so the 429 now exposes it (2026-12-27T21:17:58Z)
 - Self-corrections: 1. P3 fixed review finding S-001 (2026-12-27T21:17:58Z)
 - Rework: REQ-1602 (U2-core-api-limits): req-004 sends over 20 wrong keys in a minute, so the core-api test config raises the failure limit (2026-12-27T21:18:24Z)
+- Tests run: full suite: 1317 passed, 25 failed. req-004 passed the failure limit, and the test config now raises it (2026-12-27T21:18:49Z)
+- Complete: P2 (2026-12-27T21:18:49Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T21:18:49Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Dispatch: security review of the rate limits by one fresh subagent. It ran beside the clean-clone suite (2026-12-27T21:18:49Z)
