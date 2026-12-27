@@ -139,7 +139,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000051-test-round-5-2026-12-26"
+  domainKnowledgePath: "plan/_archive/0000057-rate-limits-2026-12-27"
 metadata:
   createdAt: "2026-12-13T03:55:00Z"
   updatedAt: "2026-12-27T21:13:50Z"
