@@ -26,12 +26,44 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T21:26:07Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T21:30:46Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `279` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000042 S-001 pulled in. Every other entry stays for a later row or a pack change (2026-12-27T21:30:45Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-27T21:30:45Z)
+- P0 exchange (problem): Q: what gap does row 17 close? / A: anyone who can reach a BFF reads its partner's events, whatever the Host header says [source: roadmap row 17, discovery probe] (2026-12-27T21:30:45Z)
+- P0 exchange (credential): Q: a pasted token, a session cookie, or single sign-on? / A: a pasted token in page memory, as the portal does. ADR-0046 weighs the three [source: agent, ADR-0024] (2026-12-27T21:30:45Z)
+- P0 exchange (host): Q: which host names does the BFF accept? / A: the loopback names, a specific HOST, and BFF_ALLOWED_HOSTS [source: 0000042 S-001] (2026-12-27T21:30:45Z)
+- P0 exchange (default): Q: may the BFF start with no token? / A: no. A start with no guard would hide the gap this row closes [source: agent] (2026-12-27T21:30:45Z)
+- P0 exchange (NFR): Q: what target? / A: 20 judged failures per address per minute, and no token in a log, URL, reply, or browser store [source: ADR-0045] (2026-12-27T21:30:46Z)
+- Scope Lock (happy path): a user signs in with the token and sees the summary and rows [source: agent] (2026-12-27T21:30:46Z)
+- Scope Lock (first-run path): a BFF with no sign-in token stops its start and names the variable [source: agent] (2026-12-27T21:30:46Z)
+- Scope Lock (error path): a wrong token shows no data and a message, and too many tries show the wait [source: agent] (2026-12-27T21:30:46Z)
+- Scope Lock (cross-session continuity): a reload asks for the token again [source: agent] (2026-12-27T21:30:46Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-27T21:30:46Z)
+- Version: 0.16.0, a minor bump from 0.15.0 (2026-12-27T21:30:46Z)
+- Design confirmed: agent (2026-12-27T21:30:46Z)
+- Complete: P0 (2026-12-27T21:30:46Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T21:31:45Z` |
+| End | `2026-12-27T21:31:45Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: 1,260 unit and 82 system tests passed in a clean clone, exit 0 (2026-12-27T21:31:45Z)
+- Complete: P1 (2026-12-27T21:31:45Z)
