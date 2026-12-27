@@ -37,28 +37,16 @@ const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const MAX_PARAM_LENGTH = 1024;
 const REDACTED_PATHS = ['req.headers.authorization'];
 const PREFLIGHT_MAX_AGE_S = 600;
-const ROUTER_ERROR_PATH = '(router error)';
 const OPENAPI_YAML = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8');
 
-/** True when the router refuses the path: a broken percent code, or a part over the parameter limit. */
-function isRouterErrorPath(path: string): boolean {
-  if (path.split('/').some((part) => part.length > MAX_PARAM_LENGTH)) return true;
-  try {
-    decodeURIComponent(path);
-    return false;
-  } catch {
-    return true;
-  }
-}
-
-/** The Fastify request entry, except that a path the router refuses is never logged (REQ-1204). */
+/**
+ * The request log entry names the route template, never the raw path, query, or a header, since a
+ * caller can put a secret in each one (REQ-1204, REQ-2107). An unmatched request logs no url.
+ */
 function requestLogEntry(request: FastifyRequest) {
-  const path = request.url.split('?', 1)[0] ?? '';
-  const version = request.headers['accept-version'];
   return {
     method: request.method,
-    url: isRouterErrorPath(path) ? ROUTER_ERROR_PATH : request.url,
-    version: Array.isArray(version) ? version[0] : version,
+    url: request.routeOptions.url,
     host: request.host,
     remoteAddress: request.ip,
     remotePort: request.socket?.remotePort,

@@ -88,7 +88,6 @@ const BEARER_PATTERN = /^Bearer +(\S+) *$/i;
 const REDACTED_PATHS = ['req.headers.authorization'];
 // Fastify's default parameter limit. A longer path part is a router error.
 const MAX_PARAM_LENGTH = 100;
-const ROUTER_ERROR_PATH = '(router error)';
 const PAGE_HEADERS = {
   'content-security-policy': "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
@@ -385,25 +384,14 @@ function endpointTarget(request: FastifyRequest<{ Params: EndpointParams }>) {
   };
 }
 
-/** True when the router refuses the path: a broken percent code, or a part over the parameter limit. */
-function isRouterErrorPath(path: string): boolean {
-  if (path.split('/').some((part) => part.length > MAX_PARAM_LENGTH)) return true;
-  try {
-    decodeURIComponent(path);
-    return false;
-  } catch {
-    return true;
-  }
-}
-
-/** The Fastify request entry, except that a path the router refuses is never logged (REQ-1204). */
+/**
+ * The request log entry names the route template, never the raw path, query, or a header, since a
+ * caller can put a secret in each one (REQ-1204, REQ-2107). An unmatched request logs no url.
+ */
 function requestLogEntry(request: FastifyRequest) {
-  const path = request.url.split('?', 1)[0] ?? '';
-  const version = request.headers['accept-version'];
   return {
     method: request.method,
-    url: isRouterErrorPath(path) ? ROUTER_ERROR_PATH : request.url,
-    version: Array.isArray(version) ? version[0] : version,
+    url: request.routeOptions.url,
     host: request.host,
     remoteAddress: request.ip,
     remotePort: request.socket?.remotePort,
