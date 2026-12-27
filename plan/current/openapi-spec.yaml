@@ -1,0 +1,43 @@
+openapi: 3.1.0
+info:
+  title: BFF sign-in additions
+  version: 0.16.0
+  description: The bearer scheme and the two replies that partner-bff adds to its own contract. It adds no path.
+paths: {}
+components:
+  securitySchemes:
+    SignInToken:
+      type: http
+      scheme: bearer
+      description: The value of BFF_SIGN_IN_TOKEN.
+  responses:
+    Unauthorized:
+      description: The sign-in token is missing or wrong. The code is UNAUTHORIZED.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    MisdirectedRequest:
+      description: The Host header names a host that this BFF does not serve. The code is MISDIRECTED_REQUEST.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
