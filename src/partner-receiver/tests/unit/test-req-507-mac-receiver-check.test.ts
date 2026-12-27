@@ -140,7 +140,7 @@ describe('req-507-mac-receiver-check: AC-2 delivery check', () => {
 
   it('reads the event back through the BFF with resource product', () => {
     const check = part('Check');
-    expect(codeOf(check)).toContain('curl -sS http://127.0.0.1:3400/v1/webhooks');
+    expect(codeOf(check)).toContain('curl -sS -H "Authorization: Bearer $BFF_SIGN_IN_TOKEN" http://127.0.0.1:3400/v1/webhooks');
     expect(check).toContain('`resource` `product`');
     expect(check).toContain('`GET /v1/webhooks`');
   });

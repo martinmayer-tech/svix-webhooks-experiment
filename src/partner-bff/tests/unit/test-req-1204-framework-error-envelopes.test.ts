@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { buildApp } from '../../src/app.js';
 import { loadSettings } from '../../src/settings.js';
+import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const READ_TOKEN = 'bff-read-token-test-value-0123456789';
 const RECEIVER_URL = 'http://receiver.test:3300';
@@ -38,15 +39,15 @@ function startBff(env: Record<string, string> = {}): Started {
       done();
     },
   });
-  const settings = loadSettings({ RECEIVER_URL, RECEIVER_READ_TOKEN: READ_TOKEN, ...env });
-  started.app = buildApp({
+  const settings = loadSettings({ RECEIVER_URL, RECEIVER_READ_TOKEN: READ_TOKEN, BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN, ...env });
+  started.app = signedIn(buildApp({
     settings,
     logger: { level: 'info', stream },
     fetch: async () => {
       started.calls += 1;
       return new Response('{}', { status: 500 });
     },
-  });
+  }));
   openApps.push(started.app);
   return started;
 }
@@ -102,9 +103,9 @@ describe('req-1204-framework-error-envelopes: CORS headers match other error rep
 });
 
 describe('req-1204-framework-error-envelopes: the contract lists the 400 reply', () => {
-  it('lists 400 BadRequest on GET /v1/webhooks/{id} at version 0.12.0', () => {
+  it('lists 400 BadRequest on GET /v1/webhooks/{id} at version 0.13.0', () => {
     const contract = parse(readFileSync(new URL('../../openapi.yaml', import.meta.url), 'utf8'));
-    expect(contract.info.version).toBe('0.12.0');
+    expect(contract.info.version).toBe('0.13.0');
     expect(contract.paths['/v1/webhooks/{id}'].get.responses['400']).toEqual({
       $ref: '#/components/responses/BadRequest',
     });

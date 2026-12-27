@@ -24,9 +24,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1504 settings that can work: the portal part | 37 | none |
 | REQ-1505 portal request bodies | 10 | none |
 | REQ-1506 portal lost replies | 36 | none |
-| REQ-1603 portal limits | 5 | none |
+| REQ-1603 portal limits | 6 | none |
 
-The total is 432 unit tests in 20 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 433 unit tests in 20 files, and 6 system tests in 2 files. Three of the system tests drive Chromium. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Latency
 

@@ -476,9 +476,10 @@ The receiver listens on all interfaces, so that Svix reaches it through `host.do
    HOST=0.0.0.0 npm start --workspace @svix-webhooks-experiment/partner-receiver &
    ```
 
-6. Start the BFF in the background against the receiver on loopback. Keep its default host. Expected output: a log line with `Server listening` and port 3400.
+6. Make a sign-in token, then start the BFF in the background against the receiver on loopback. Keep its default host. Expected output: a log line with `Server listening` and port 3400.
 
    ```sh
+   export BFF_SIGN_IN_TOKEN=$(openssl rand -hex 32)
    RECEIVER_URL=http://127.0.0.1:3300 npm start --workspace @svix-webhooks-experiment/partner-bff &
    ```
 
@@ -493,16 +494,23 @@ The receiver listens on all interfaces, so that Svix reaches it through `host.do
 1. Allow a few seconds for the delivery. Then list the webhooks through the BFF. Expected output: JSON whose `data` holds one item with `eventType` `product.created`, `resource` `product`, and `action` `created`.
 
    ```sh
-   curl -sS http://127.0.0.1:3400/v1/webhooks
+   curl -sS -H "Authorization: Bearer $BFF_SIGN_IN_TOKEN" http://127.0.0.1:3400/v1/webhooks
    ```
 
 2. Read the summary through the BFF. Expected output: JSON with `total` 1 and `byEventType` `{"product.created":1}`.
 
    ```sh
-   curl -sS http://127.0.0.1:3400/v1/summary
+   curl -sS -H "Authorization: Bearer $BFF_SIGN_IN_TOKEN" http://127.0.0.1:3400/v1/summary
    ```
 
-The check passes when `GET /v1/webhooks` on the BFF lists the event with `resource` `product`.
+3. Read the summary with no token, then with a foreign host name. Expected output: `401`, then `421` (ADR-0046).
+
+   ```sh
+   curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3400/v1/summary
+   curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: evil.example' -H "Authorization: Bearer $BFF_SIGN_IN_TOKEN" http://127.0.0.1:3400/v1/summary
+   ```
+
+The check passes when `GET /v1/webhooks` on the BFF lists the event with `resource` `product`, and step 3 prints both codes.
 
 If the list is empty, read the receiver log lines in the second terminal. A `401` status means that the secret or the Bearer token does not match the endpoint. No request line means that Svix can't reach the receiver. Then read the Svix log. Expected output: the last 20 Svix log lines.
 
@@ -516,7 +524,7 @@ docker compose -f src/webhook-dispatcher/deploy/compose.yaml logs svix --tail 20
 
    ```sh
    kill %1 %2
-   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN RECEIVER_AUTH_TYPE
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_AUTH_TYPE
    ```
 
 2. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
@@ -537,7 +545,7 @@ The check needs these:
 - The two terminals from the receiver and BFF check, and a third terminal at the repo root.
 - Safari and Chrome.
 
-Each step names its command and its expected output. No step writes a token or a secret to a file. The site holds no token, and the BFF keeps the read token server-side (ADR-0024).
+Each step names its command and its expected output. No step writes a token or a secret to a file. The BFF keeps the read token server-side. The page holds the sign-in token in memory only (ADR-0046).
 
 The site and the BFF stay on loopback. The BFF allows one CORS origin, so the set-up restarts it with the site origin `http://127.0.0.1:3500`.
 
@@ -549,9 +557,11 @@ The site and the BFF stay on loopback. The BFF allows one CORS origin, so the se
    kill %2
    ```
 
-2. In the same terminal, start the BFF again with the site origin. This terminal still holds the `RECEIVER_READ_TOKEN` export. Expected output: a log line with `Server listening` and port 3400.
+2. In the same terminal, make another sign-in token and copy it to the clipboard. Then start the BFF again with the site origin. This terminal still holds the `RECEIVER_READ_TOKEN` export. Expected output: a log line with `Server listening` and port 3400.
 
    ```sh
+   export BFF_SIGN_IN_TOKEN=$(openssl rand -hex 32)
+   printf %s "$BFF_SIGN_IN_TOKEN" | pbcopy
    BFF_ALLOWED_ORIGIN=http://127.0.0.1:3500 RECEIVER_URL=http://127.0.0.1:3300 npm start --workspace @svix-webhooks-experiment/partner-bff
    ```
 
@@ -569,19 +579,20 @@ The site and the BFF stay on loopback. The BFF allows one CORS origin, so the se
    curl -sS http://127.0.0.1:3500/config.json
    ```
 
-2. Read the BFF summary as the page does, with the site origin. Expected output: the header `access-control-allow-origin: http://127.0.0.1:3500`, then JSON with `total` 1.
+2. Take the token from the clipboard, and read the BFF summary as the page does. Expected output: the header `access-control-allow-origin: http://127.0.0.1:3500`, then JSON with `total` 1.
 
    ```sh
-   curl -sS -i -H 'Origin: http://127.0.0.1:3500' http://127.0.0.1:3400/v1/summary
+   export BFF_SIGN_IN_TOKEN=$(pbpaste)
+   curl -sS -i -H 'Origin: http://127.0.0.1:3500' -H "Authorization: Bearer $BFF_SIGN_IN_TOKEN" http://127.0.0.1:3400/v1/summary
    ```
 
-3. Open `http://127.0.0.1:3500/` in Safari. Expected output: the **Partner webhooks** page with a **Summary** part and a **Webhooks** table.
+3. Open `http://127.0.0.1:3500/` in Safari. Expected output: the **Partner webhooks** page with a **Sign-in token** field, and no webhook. Paste the token and select **Sign in**. Expected output: a **Summary** part and a **Webhooks** table.
 
 4. Open `http://127.0.0.1:3500/` in Chrome. Expected output: the same page as in Safari.
 
 ### Check
 
-Do steps 1 to 3 in Safari, then in Chrome.
+Do steps 1 to 4 in Safari, then in Chrome.
 
 1. Read the **Summary** part. Expected output: **Total** shows `1`, and the counts list shows `product.created: 1`.
 
@@ -589,27 +600,31 @@ Do steps 1 to 3 in Safari, then in Chrome.
 
 3. Select **Open** on the row. Expected output: the **Detail** part shows the webhook id and the payload as indented JSON. The payload holds `"name": "Check product"`.
 
-4. In the second terminal, stop the BFF with Ctrl+C. Then select **Refresh** in Safari and in Chrome. Expected output: each page shows `The webhook service is not reachable.` and no rows.
+4. Select **Sign out**, then **Sign in** with a wrong token. Expected output: `Signed out.`, then `The sign-in token is not right.` No webhook shows. Then sign in with the right token again.
 
-The check passes when the page in Safari and in Chrome lists the event with resource `product` and shows its payload.
+5. In the second terminal, stop the BFF with Ctrl+C. Then select **Refresh** in Safari and in Chrome. Expected output: each page shows `The webhook service is not reachable.` and no rows.
 
-If the page shows `The webhook service is not reachable.` before step 4, open the browser console. A CORS error means that `BFF_ALLOWED_ORIGIN` does not match the site origin. Press Ctrl+C in the second terminal, then repeat set-up step 2.
+The check passes when the page in Safari and in Chrome lists the event with resource `product` and shows its payload. It must show no webhook while signed out.
+
+If the page shows `The webhook service is not reachable.` before step 5, open the browser console. A CORS error means that `BFF_ALLOWED_ORIGIN` does not match the site origin. Press Ctrl+C in the second terminal, then repeat set-up step 2.
 
 ### Clean up
 
 This clean-up replaces the clean-up of the receiver and BFF check.
 
-1. In the third terminal, stop the site. Expected output: the shell reports job 1 as done or terminated.
+1. In the third terminal, stop the site, clear the clipboard, and unset the token. Expected output: the shell reports job 1 as done or terminated.
 
    ```sh
    kill %1
+   pbcopy < /dev/null
+   unset BFF_SIGN_IN_TOKEN
    ```
 
-2. In the second terminal, stop the receiver. The BFF stopped in check step 4. Then unset the shell variables. Expected output: the shell reports job 1 as done or terminated.
+2. In the second terminal, stop the receiver. The BFF stopped in check step 5. Then unset the shell variables. Expected output: the shell reports job 1 as done or terminated.
 
    ```sh
    kill %1
-   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN RECEIVER_AUTH_TYPE
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_AUTH_TYPE
    ```
 
 3. In the first terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.
@@ -744,7 +759,7 @@ docker logs ravintio-cloudwatch-collector --tail 20
 
    ```sh
    kill %1
-   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN RECEIVER_AUTH_TYPE OTEL_EXPORTER_OTLP_ENDPOINT
+   unset PORTAL_OPERATOR_TOKEN SVIX_AUTH_TOKEN PARTNER_REPLY PARTNER_ID PARTNER_TOKEN ENDPOINT_ID RECEIVER_AUTH_TOKEN RECEIVER_SIGNING_SECRET RECEIVER_READ_TOKEN BFF_SIGN_IN_TOKEN RECEIVER_AUTH_TYPE OTEL_EXPORTER_OTLP_ENDPOINT
    ```
 
 3. In the second terminal, stop the portal with Ctrl+C. Then stop the containers, delete the database volume, and unset the shell variables. Expected output: the `postgres` and `svix` containers show `Removed`.

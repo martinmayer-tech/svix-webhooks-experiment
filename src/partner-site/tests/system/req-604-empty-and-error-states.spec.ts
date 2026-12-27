@@ -18,7 +18,7 @@ async function expectErrorState(page: Page): Promise<void> {
 /** Opens the page with rows, the summary, the detail, and Older page on show. */
 async function openWithRows(page: Page): Promise<void> {
   await stack.deliverAll(Array.from({ length: 21 }, () => 'customer.created' as const));
-  await page.goto('/');
+  await stack.openSite(page);
   await expect(rows(page)).toHaveCount(20);
   await expect(page.locator('#summary-total')).toHaveText('21');
   await expect(page.locator('#older-page')).toBeVisible();
@@ -36,7 +36,7 @@ test.describe('req-604-empty-and-error-states: loading, empty, and error message
   });
 
   test('AC-1: an empty store shows No webhooks yet., no row, a total of 0, and Never', async ({ page }) => {
-    await page.goto('/');
+    await stack.openSite(page);
 
     await expect(page.locator('#status')).toHaveText(EMPTY);
     await expect(rows(page)).toHaveCount(0);
@@ -48,7 +48,7 @@ test.describe('req-604-empty-and-error-states: loading, empty, and error message
 
   test('AC-1: an empty filtered list shows the same message', async ({ page }) => {
     await stack.deliverAll(['product.created']);
-    await page.goto('/');
+    await stack.openSite(page);
     await expect(rows(page)).toHaveCount(1);
     await expect(page.locator('#status')).toHaveText('');
 
@@ -63,7 +63,7 @@ test.describe('req-604-empty-and-error-states: loading, empty, and error message
     await openWithRows(page);
 
     await stack.stopReceiver();
-    expect((await fetch(`${BFF_ORIGIN}/v1/summary`)).status).toBe(502);
+    expect((await fetch(`${BFF_ORIGIN}/v1/summary`, { headers: { authorization: `Bearer ${stack.signInToken}` } })).status).toBe(502);
     await page.locator('#refresh').click();
     await expectErrorState(page);
 
@@ -94,7 +94,7 @@ test.describe('req-604-empty-and-error-states: loading, empty, and error message
       },
     );
 
-    await page.goto('/');
+    await stack.openSite(page);
     await expect.poll(() => held).toBe(1);
     await expect(page.locator('#status')).toHaveText(LOADING);
     await expect(rows(page)).toHaveCount(0);

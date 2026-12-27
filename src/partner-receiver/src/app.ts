@@ -5,7 +5,7 @@ import { EVENT_TYPES, validateEvent } from '@svix-webhooks-experiment/api-events
 import { recordDeliveryAttributes, tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { Webhook } from 'svix';
-import { deliveryAuthOk, readTokenOk, singleHeader } from './auth.js';
+import { deliveryAuthOk, readTokenOk, sendsBearerToken, singleHeader } from './auth.js';
 import { callerAddress, createLimiter, DEFAULT_FAILURE_LIMIT, RATE_LIMITED } from './rate-limit.js';
 import type { ReceiverSettings } from './settings.js';
 import { addStopRule } from './stop-rule.js';
@@ -394,7 +394,8 @@ function registerReadRoutes(
       throw new ReceiverError(429, RATE_LIMITED.code, RATE_LIMITED.message);
     }
     if (!readTokenOk(readToken, request.headers)) {
-      failuresByAddress.take(address);
+      // A request with no token guesses nothing, and any web page can send one, so it never counts (ADR-0045).
+      if (sendsBearerToken(request.headers)) failuresByAddress.take(address);
       throw refused();
     }
   };

@@ -92,7 +92,7 @@ The validator does not coerce a body: `{"name": 123}` returns 400 `VALIDATION_ER
 
 ## Rate limits
 
-Every route except `/health` counts against the address. A route that needs a key then checks the count of wrong keys, before it judges the key. A right key counts against its own limit.
+Every route except `/health` counts against the address. A route that needs a key then checks the count of wrong keys, before it judges the key. A call with no key gets 401 and does not count. A right key counts against its own limit.
 
 - A count lasts 60 s from the caller's first request. A restart clears it.
 - The 429 holds `Retry-After`, the whole seconds to wait.

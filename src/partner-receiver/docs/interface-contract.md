@@ -80,7 +80,7 @@ Every other receiver reply carries `X-Content-Type-Options: nosniff` too, set by
 
 ## Rate limits
 
-The two read routes check the count of wrong read tokens before they judge the token. `POST /webhooks` has no limit. Svix sends for every partner from one address, so another partner could cause failures there and block real events.
+The two read routes check the count of wrong read tokens before they judge the token. A call with no read token gets 401 and does not count. `POST /webhooks` has no limit. Svix sends for every partner from one address, so another partner could cause failures there and block real events.
 
 - A count lasts 60 s from the caller's first request. A restart clears it.
 - The 429 holds `Retry-After`, the whole seconds to wait.

@@ -20,6 +20,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadSettings } from '../../src/settings.js';
+import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 type LogLine = Record<string, unknown> & { msg?: string };
 
@@ -39,7 +40,7 @@ function traced(): InMemorySpanExporter {
 }
 
 function bffFor(receiverUrl: string, logger: false | { level: string; stream: Writable } = false): FastifyInstance {
-  const app = buildApp({ settings: loadSettings({ RECEIVER_URL: receiverUrl, RECEIVER_READ_TOKEN: READ_TOKEN }), logger });
+  const app = signedIn(buildApp({ settings: loadSettings({ RECEIVER_URL: receiverUrl, RECEIVER_READ_TOKEN: READ_TOKEN, BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN }), logger }));
   apps.push(app);
   return app;
 }
@@ -107,7 +108,7 @@ describe('req-803-partner-services: AC-1 the BFF under its own name', () => {
     const env = {
       PATH: process.env.PATH ?? '',
       RECEIVER_URL: 'http://127.0.0.1:9',
-      RECEIVER_READ_TOKEN: READ_TOKEN,
+      RECEIVER_READ_TOKEN: READ_TOKEN, BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN,
       PORT: String(40000 + Math.floor(Math.random() * 20000)),
       OTEL_SDK_DISABLED: 'maybe',
     };

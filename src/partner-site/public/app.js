@@ -1,5 +1,6 @@
 // The partner site page. It reads one partner's BFF and writes every value with textContent or value.
-// It keeps no data between loads and sends no credentials.
+// It keeps the sign-in token in memory only, and sends it to the BFF alone (ADR-0046).
+// It keeps no data between loads and sends no cookie.
 'use strict';
 /* global document, fetch, URLSearchParams, AbortController, setTimeout, clearTimeout */
 
@@ -8,9 +9,15 @@ const FETCH_LIMIT_MS = 10_000;
 const LOADING = 'Loading webhooks.';
 const EMPTY = 'No webhooks yet.';
 const UNREACHABLE = 'The webhook service is not reachable.';
+const WRONG_TOKEN = 'The sign-in token is not right.';
+const SIGNED_OUT = 'Signed out.';
+// A header value can hold no other character safely, so such a token cannot be right.
+const VISIBLE_ASCII = /^[!-~]+$/;
 
 const byId = (id) => document.getElementById(id);
 
+// Empty while signed out.
+let signInToken = '';
 let bffUrl = '';
 let eventTypes = [];
 let olderCursor = null;
@@ -25,18 +32,25 @@ function showStatus(text) {
   byId('status').textContent = text;
 }
 
+/** A reply with a status other than 200. The wait comes from a 429. */
+class ReplyError extends Error {
+  constructor(reply) {
+    super(`The call failed with status ${reply.status}.`);
+    this.status = reply.status;
+    this.waitSeconds = reply.status === 429 ? Number(reply.headers.get('retry-after')) || 60 : 0;
+  }
+}
+
 /**
  * Reads one JSON reply. Any reply other than 200, a network fault, or a body that is not JSON throws.
  * A reply that has not ended after FETCH_LIMIT_MS, its body included, throws as well.
  */
-async function readJson(url) {
+async function readJson(url, headers = {}) {
   const limit = new AbortController();
   const timer = setTimeout(() => limit.abort(), FETCH_LIMIT_MS);
   try {
-    const reply = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: limit.signal });
-    if (reply.status !== 200) {
-      throw new Error(`The call failed with status ${reply.status}.`);
-    }
+    const reply = await fetch(url, { headers, credentials: 'omit', cache: 'no-store', signal: limit.signal });
+    if (reply.status !== 200) throw new ReplyError(reply);
     // The await keeps the timer running until the body ends.
     return await reply.json();
   } finally {
@@ -45,7 +59,7 @@ async function readJson(url) {
 }
 
 function readBff(path) {
-  return readJson(`${bffUrl}${path}`);
+  return readJson(`${bffUrl}${path}`, { authorization: `Bearer ${signInToken}` });
 }
 
 function listPath(cursor) {
@@ -74,10 +88,10 @@ function setOlderCursor(cursor) {
 }
 
 /**
- * The error state: the message, and no rows, summary, detail, or older page. It moves every
- * counter on first, so each request still open counts as late and its reply is dropped.
+ * Clears the rows, summary, detail, and older page. It moves every counter on first, so each
+ * request still open counts as late and its reply is dropped.
  */
-function showError() {
+function clearData() {
   latestSummary += 1;
   latestList += 1;
   latestDetail += 1;
@@ -85,7 +99,27 @@ function showError() {
   clearSummary();
   clearDetail();
   setOlderCursor(null);
-  showStatus(UNREACHABLE);
+}
+
+/** Drops the token and every value on show, and brings the form back. */
+function signOut(text) {
+  signInToken = '';
+  byId('type-filter').value = '';
+  clearData();
+  byId('signed-in').hidden = true;
+  byId('sign-in').hidden = false;
+  byId('token').focus();
+  showStatus(text);
+}
+
+/** The error state: a message and no data. A 401 also ends the sign-in. */
+function showError(error) {
+  if (error.status === 401) {
+    signOut(WRONG_TOKEN);
+    return;
+  }
+  clearData();
+  showStatus(error.status === 429 ? `Too many tries. Wait ${error.waitSeconds} seconds, then refresh.` : UNREACHABLE);
 }
 
 function renderSummary(summary) {
@@ -147,8 +181,8 @@ async function showSummaryReply(summaryRequest, listRequest) {
   try {
     const summary = await readBff('/v1/summary');
     if (summaryRequest === latestSummary) renderSummary(summary);
-  } catch {
-    if (summaryRequest === latestSummary && listRequest === latestList) showError();
+  } catch (error) {
+    if (summaryRequest === latestSummary && listRequest === latestList) showError(error);
   }
 }
 
@@ -157,8 +191,8 @@ async function showListReply(listRequest, cursor) {
   try {
     const list = await readBff(listPath(cursor));
     if (listRequest === latestList) renderList(list);
-  } catch {
-    if (listRequest === latestList) showError();
+  } catch (error) {
+    if (listRequest === latestList) showError(error);
   }
 }
 
@@ -187,8 +221,8 @@ async function openWebhook(id) {
     byId('detail-id').textContent = view.id;
     byId('detail-data').textContent = JSON.stringify(view.data, null, 2);
     byId('detail').hidden = false;
-  } catch {
-    if (detailRequest === latestDetail && listRequest === latestList) showError();
+  } catch (error) {
+    if (detailRequest === latestDetail && listRequest === latestList) showError(error);
   }
 }
 
@@ -210,8 +244,9 @@ async function loadConfig() {
     const config = await readJson('/config.json');
     bffUrl = config.bffUrl;
     eventTypes = config.eventTypes;
-  } catch {
-    showError();
+  } catch (error) {
+    // After a sign-out the page shows no error for a load that nobody waits for.
+    if (signInToken !== '') showError(error);
     return;
   } finally {
     configLoading = false;
@@ -222,12 +257,28 @@ async function loadConfig() {
   byId('older-page').addEventListener('click', () => loadList(olderCursor));
 }
 
-/** Loads the page, and the config first if no load of it has succeeded. A click during that load adds nothing. */
+/** Loads the data, and the config first if no load of it has succeeded. A click during that load adds nothing. */
 async function load() {
   if (configLoading) return;
   if (!configLoaded) await loadConfig();
-  if (configLoaded) await refresh();
+  if (configLoaded && signInToken !== '') await refresh();
 }
 
+/** Takes the token from the form and loads the data. The BFF judges the token on the first read. */
+async function signIn(event) {
+  event.preventDefault();
+  const token = byId('token').value.trim();
+  byId('token').value = '';
+  if (!VISIBLE_ASCII.test(token)) {
+    showStatus(WRONG_TOKEN);
+    return;
+  }
+  signInToken = token;
+  byId('sign-in').hidden = true;
+  byId('signed-in').hidden = false;
+  await load();
+}
+
+byId('sign-in').addEventListener('submit', signIn);
+byId('sign-out').addEventListener('click', () => signOut(SIGNED_OUT));
 byId('refresh').addEventListener('click', () => load());
-load();

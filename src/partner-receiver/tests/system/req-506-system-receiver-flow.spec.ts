@@ -15,6 +15,7 @@ import {
   readHeaders,
   registerEndpoint,
   sendSvixMessage,
+  signInHeaders,
   startBff,
   startReceiver,
   waitFor,
@@ -49,7 +50,7 @@ test.describe('req-506-system-receiver-flow: Svix deliveries through four receiv
   let bff: ChildService;
 
   const bffGet = async <T>(path: string): Promise<{ status: number; body: T }> => {
-    const reply = await getJson<T>(bffUrl(path));
+    const reply = await getJson<T>(bffUrl(path), signInHeaders());
     bffReplies.push(reply.raw);
     return reply;
   };
@@ -196,6 +197,7 @@ test.describe('req-506-system-receiver-flow: Svix deliveries through four receiv
 
   test('AC-3: no log line or BFF reply holds a secret, and no log line holds an event body value', async () => {
     const secrets = [...receivers.values()].flatMap((handle) => handle.secrets);
+    secrets.push(signInHeaders().authorization.slice('Bearer '.length));
     const logs = services.map((service) => service.output()).join('\n');
     expect(logs.length).toBeGreaterThan(0);
     expect(logs).toContain('delivery stored');

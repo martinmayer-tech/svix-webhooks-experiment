@@ -59,6 +59,16 @@ describe('test-req-1605-receiver-limits', () => {
     expect((await read(READ_TOKEN, '203.0.113.2')).statusCode).toBe(200);
   });
 
+  // A web page on any site can make a browser send a request with no credential, so none may count (0000058 S-001).
+  it('AC-1: reads with no token get 401 and never block the right one', async () => {
+    const { read } = build();
+    for (let i = 0; i < 40; i += 1) {
+      const reply = await app?.inject({ url: '/v1/events', remoteAddress: '203.0.113.1' });
+      expect(reply?.statusCode).toBe(401);
+    }
+    expect((await read(READ_TOKEN)).statusCode).toBe(200);
+  });
+
   it('AC-2: bad signatures and wrong read tokens never block a real delivery from the same address', async () => {
     const { read, deliver } = build();
     for (let i = 0; i < 50; i += 1) expect((await deliver(`bad_${i}`, false)).statusCode).toBe(401);

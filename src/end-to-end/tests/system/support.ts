@@ -308,6 +308,14 @@ export const svixUrl = (path: string) => `${required('SVIX_SERVER_URL').replace(
 export const bearerHeader = (token: string) => ({ authorization: `Bearer ${token}` });
 export const endpointUrlOf = (path: PartnerPath) => `${localUrl(path.receiverPort)}/webhooks`;
 export const readTokenOf = (path: PartnerPath) => required(`E2E_TEST_READ_TOKEN_${path.receiverPort}`);
+/** The token that opens the path's BFF. */
+export const signInTokenOf = (path: PartnerPath) => required(`E2E_TEST_SIGN_IN_TOKEN_${path.receiverPort}`);
+/** The header that a signed-in caller of the BFF on this port sends. */
+export function signInHeaderOf(bffPort: number) {
+  const path = PATHS.find((candidate) => candidate.bffPort === bffPort);
+  if (path === undefined) throw new Error(`No partner path has a BFF on port ${bffPort}.`);
+  return bearerHeader(signInTokenOf(path));
+}
 
 /** The auth label the portal page shows beside each endpoint. */
 export const AUTH_LABELS: Record<AuthType, string> = {
@@ -445,6 +453,7 @@ export class EndToEndStack {
             // The specs send over 600 requests a minute from one address (ADR-0045).
             RATE_LIMIT_PER_MINUTE: '100000',
             RECEIVER_READ_TOKEN: readTokenOf(path),
+            BFF_SIGN_IN_TOKEN: signInTokenOf(path),
             ...(path.bffPort === options.siteBffPort ? { BFF_ALLOWED_ORIGIN: localUrl(PORTS.site) } : {}),
           },
           `partner-bff ${path.bffPort}`,

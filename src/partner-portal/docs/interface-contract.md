@@ -104,7 +104,7 @@ Router errors come before any route or hook, so they also come before the token 
 
 ## Rate limits
 
-Every route except `/health` counts against the address. An operator or partner route then checks the count of wrong tokens, before it reads the token or Svix. A partner that passes counts against its own limit. A failed Svix call is no wrong token.
+Every route except `/health` counts against the address. An operator or partner route then checks the count of wrong tokens, before it reads the token or Svix. A call with no token gets 401 and does not count. A partner that passes counts against its own limit. A failed Svix call is no wrong token.
 
 - A count lasts 60 s from the caller's first request. A restart clears it.
 - The 429 holds `Retry-After`, the whole seconds to wait.

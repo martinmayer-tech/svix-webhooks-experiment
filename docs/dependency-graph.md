@@ -57,7 +57,7 @@ Dotted edges are test-only calls. No runtime component calls `end-to-end`.
 | partner-bff | api-events | Import | `EVENT_TYPES` |
 | partner-site | api-events | Import | `EVENT_TYPES` |
 | Partner browser | partner-site | HTTP for the page, the script, and the config | `src/partner-site/openapi.yaml` |
-| Partner browser | partner-bff | REST that the site page sends from the site origin, with no credentials | `src/partner-bff/openapi.yaml` |
+| Partner browser | partner-bff | REST that the site page sends from the site origin, with the sign-in token | `src/partner-bff/openapi.yaml` |
 | core-api, webhook-dispatcher, partner-portal, partner-receiver, partner-bff, partner-site | tracing | Import | `startTracing`, `tracingPlugin`, and the span helpers in `src/tracing/src/index.ts` |
 | tracing, inside each service | ADOT collector | OTLP JSON over HTTP, when `OTEL_EXPORTER_OTLP_ENDPOINT` holds a URL | `POST {endpoint}/v1/traces` |
 | ADOT collector | AWS X-Ray | `awsxray` exporter, on the Mac only | `src/tracing/collector/cloudwatch.yaml` |

@@ -1,18 +1,20 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000057-rate-limits"
-version: "0.15.0"
+feature: "0000058-bff-sign-in"
+version: "0.16.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
 summary: "Reads one partner's receiver with the read token and serves webhook views and a summary for a site."
-systemContext: "A Fastify service that one partner runs beside its partner-receiver (ADR-0020). It binds to loopback and holds the read token server-side (ADR-0023). Roadmap row 0000041 builds the site on it."
+systemContext: "A Fastify service that one partner runs beside its partner-receiver (ADR-0020). It binds to loopback and holds the read token server-side (ADR-0023). partner-site reads it with the sign-in token (ADR-0046)."
 responsibilities:
   - "Serve webhook views: the stored event plus resource, action, and subjectId"
   - "Serve a summary with total, a count per event type, and lastReceivedAt from one receiver call (ADR-0021)"
   - "Check the list query before the receiver call, and make at most one receiver call per request"
   - "Answer 502 UPSTREAM_ERROR with a fixed message for a receiver fault, a reply outside the contract, or no reply within 2 s"
+  - "Serve each /v1 route only to a caller with the sign-in token, and judge at most 20 wrong tokens per address per minute (ADR-0046, REQ-1701)"
+  - "Refuse a Host header off the allowlist with 421, and answer the preflight of the allowed origin (ADR-0046, REQ-1702)"
   - "Send the read token only to the receiver, and allow one CORS origin from BFF_ALLOWED_ORIGIN (ADR-0023)"
   - "Serve the contract and GET /health"
   - "Answer each router error in the error envelope with nosniff and the CORS headers: 400 for a bad URL, 404 for a path part over 1024 characters (ADR-0032, REQ-1204)"
@@ -32,7 +34,7 @@ purpose:
   notResponsibleFor:
     - "Checking and keeping deliveries, which partner-receiver owns"
     - "The event schemas, which api-events owns"
-    - "The partner site and user sign-in, which roadmap row 0000041 adds"
+    - "The partner site and its sign-in form, which partner-site owns"
 stack:
   language: "typescript"
   runtime: "node"
@@ -81,7 +83,8 @@ scope:
     - "Unit tests, and the receiver system tests that read events through the BFF"
     - "The Mac guide steps"
   outOfScope:
-    - "The partner site and user sign-in, which roadmap row 0000041 adds"
+    - "The partner site, which partner-site owns"
+    - "Named users, passwords, and single sign-on (ADR-0046)"
     - "Metrics and log export to CloudWatch"
     - "Caching or keeping events"
   deferred: []
@@ -89,7 +92,9 @@ risk:
   level: "medium"
   items:
     - "0000023 R-001 the read token reaches a log line or a BFF reply"
-    - "0000023 R-005 the BFF has no user sign-in, so any local caller reads the events"
+    - "0000058 A-002 the sign-in token leaks, so its holder reads the events"
+    - "0000058 S-002 a web page on any site uses up the request limit of a user's address"
+    - "0000058 R-003 the allowlist misses a real host name"
     - "0000023 R-010 the summary reads stats from one list call, so a wrong count goes unseen"
     - "0000048 R-007 a router error reply or log line echoes the raw path"
     - "0000048 R-011 the read contract gains a 400 reply against the brief"
@@ -102,7 +107,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 157
+    unit: 181
     integration: 0
     e2e: 0
   techDebt: []
@@ -120,14 +125,15 @@ quality:
     - "Raw HTTP errors and an oversized header get 400, not 431. requireHostHeader is false, and an onRequest hook answers a missing HTTP/1.1 Host (ADR-0039, docs/quirks.md)"
     - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
     - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
+    - "The host check answers before the token check, and a preflight needs no token (ADR-0046, docs/quirks.md)"
     - "src/rate-limit.ts is one of four copies, and a core-api test compares them (ADR-0045, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000057-rate-limits-2026-12-27"
+  domainKnowledgePath: "plan/_archive/0000058-bff-sign-in-2026-12-27"
 metadata:
   createdAt: "2026-12-13T03:59:00Z"
-  updatedAt: "2026-12-27T21:13:50Z"
+  updatedAt: "2026-12-27T21:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

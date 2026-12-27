@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp, type FetchLike } from '../../src/app.js';
 import { loadSettings } from '../../src/settings.js';
+import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const EMPTY_LIST = { data: [], nextCursor: null, stats: { total: 0, byEventType: {} } };
 
@@ -18,14 +19,14 @@ afterEach(async () => {
 });
 
 async function listenBff(fetch: FetchLike): Promise<{ app: FastifyInstance; port: number }> {
-  const app = buildApp({
+  const app = signedIn(buildApp({
     settings: loadSettings({
       RECEIVER_URL: 'http://receiver.test:3300',
-      RECEIVER_READ_TOKEN: 'bff-read-token-test-value-0123456789',
+      RECEIVER_READ_TOKEN: 'bff-read-token-test-value-0123456789', BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN,
     }),
     logger: false,
     fetch,
-  });
+  }));
   openApps.push(app);
   await app.listen({ port: 0, host: '127.0.0.1' });
   return { app, port: (app.server.address() as AddressInfo).port };
@@ -87,7 +88,7 @@ describe('REQ-1502 AC-3: the BFF stops within 2 s and answers the open request',
     await openIdle(port);
     await open(port);
     const held = await open(port);
-    held.socket.write('GET /v1/summary HTTP/1.1\r\nHost: x\r\n\r\n');
+    held.socket.write(`GET /v1/summary HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer ${SIGN_IN_TOKEN}\r\n\r\n`);
     await expect.poll(() => asked).toBe(true);
 
     const closing = timeClose(app);

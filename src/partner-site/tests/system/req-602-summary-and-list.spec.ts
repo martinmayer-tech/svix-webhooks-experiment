@@ -14,9 +14,9 @@ test.describe('req-602-summary-and-list: the summary and the newest webhooks fir
 
   test('AC-1: the summary shows the total, a count per event type, and the newest receipt time', async ({ page }) => {
     await stack.deliverAll(['product.created', 'order.status-changed', 'product.created']);
-    const newest = (await bffList('limit=1')).data[0];
+    const newest = (await bffList(stack.signInToken, 'limit=1')).data[0];
 
-    await page.goto('/');
+    await stack.openSite(page);
 
     await expect(page.locator('#summary-total')).toHaveText('3');
     const counts = page.locator('#summary-counts li[data-event-type]');
@@ -35,9 +35,9 @@ test.describe('req-602-summary-and-list: the summary and the newest webhooks fir
     const types = ['product.created', 'customer.created', 'order.created', 'order.status-changed'] as const;
     const sent = await stack.deliverAll(Array.from({ length: 25 }, (_, i) => types[i % types.length] ?? 'product.created'));
     const expected = sent.slice(5).reverse();
-    const views = (await bffList()).data;
+    const views = (await bffList(stack.signInToken)).data;
 
-    await page.goto('/');
+    await stack.openSite(page);
 
     await expect(rows(page)).toHaveCount(20);
     expect(await rowIds(page)).toEqual(expected.map((event) => event.svixId));
@@ -58,7 +58,7 @@ test.describe('req-602-summary-and-list: the summary and the newest webhooks fir
 
   test('AC-3: Refresh reads the summary and the first page again and keeps the selected type', async ({ page }) => {
     await stack.deliverAll(['product.created', 'customer.created']);
-    await page.goto('/');
+    await stack.openSite(page);
     await expect(page.locator('#summary-total')).toHaveText('2');
     await expect(rows(page)).toHaveCount(2);
 

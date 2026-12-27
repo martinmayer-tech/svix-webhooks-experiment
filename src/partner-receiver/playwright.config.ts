@@ -31,6 +31,7 @@ function svixToken(secret: string): string {
 process.env['RECEIVER_TEST_SVIX_TOKEN'] ??= svixToken(jwtSecret);
 process.env['RECEIVER_TEST_OPERATOR_TOKEN'] ??= randomBytes(32).toString('base64url');
 process.env['RECEIVER_TEST_READ_TOKEN'] ??= randomBytes(32).toString('base64url');
+process.env['RECEIVER_TEST_SIGN_IN_TOKEN'] ??= randomBytes(32).toString('base64url');
 process.env['RECEIVER_TEST_PORTAL_URL'] = portalURL;
 
 // Only the portal starts here. The four receivers need each endpoint's signing secret, which exists only

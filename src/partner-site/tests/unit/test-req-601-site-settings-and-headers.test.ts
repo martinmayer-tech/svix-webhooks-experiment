@@ -272,6 +272,11 @@ describe('req-601-site-settings-and-headers: AC-3 page policy and config', () =>
     for (const url of ['/health', '/', '/app.js', '/config.json']) {
       const reply = await site.inject({ method: 'GET', url });
       expect(reply.headers['set-cookie'], url).toBeUndefined();
+      // The page and its script name the sign-in token, but no reply holds a value for one (ADR-0046).
+      expect(reply.body, url).not.toMatch(/(bearer|token|secret|password)["']?\s*[:=]\s*["'][^"'\s]{8,}["']/i);
+    }
+    for (const url of ['/health', '/config.json']) {
+      const reply = await site.inject({ method: 'GET', url });
       expect(reply.body, url).not.toMatch(/authorization|bearer|token|secret|password/i);
     }
   });
@@ -313,9 +318,10 @@ describe('req-601-site-settings-and-headers: the static page and its script', ()
     expect(script).toContain('textContent');
   });
 
-  it('req-601-site-settings-and-headers: the script keeps no data and sends no credentials to the BFF', () => {
+  it('req-601-site-settings-and-headers: the script keeps no data, and only a BFF read sends the token', () => {
     expect(script).not.toMatch(/localStorage|sessionStorage|document\.cookie|indexedDB/);
-    expect(script).not.toMatch(/authorization/i);
+    expect(script.match(/authorization/gi)).toHaveLength(1);
+    expect(script).toMatch(/readJson\(`\$\{bffUrl\}\$\{path\}`, \{ authorization:/);
     expect(script).toContain("credentials: 'omit'");
     expect(script).toContain('/config.json');
     expect(script).toContain('encodeURIComponent');

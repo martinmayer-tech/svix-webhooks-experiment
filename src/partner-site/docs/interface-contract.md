@@ -30,11 +30,11 @@ Every reply carries `x-content-type-options: nosniff`, an unknown route included
 
 ## BFF calls from the page
 
-The page reads `/config.json`, then calls the BFF at `bffUrl`. Each call sends `credentials: 'omit'` and `cache: 'no-store'`.
+Before sign-in the page calls nothing. After it, the page reads `/config.json`, then calls the BFF at `bffUrl`. Each BFF call sends the sign-in token as `Authorization: Bearer`, with `credentials: 'omit'` and `cache: 'no-store'` (ADR-0046).
 
 | Page action | BFF call |
 |-------------|----------|
-| Load and **Refresh** | `GET /v1/summary` and `GET /v1/webhooks?limit=20` with the selected `eventType` |
+| **Sign in** and **Refresh** | `GET /v1/summary` and `GET /v1/webhooks?limit=20` with the selected `eventType` |
 | Filter change | `GET /v1/webhooks?limit=20` with the selected `eventType` |
 | **Older page** | `GET /v1/webhooks?limit=20` with the selected `eventType` and the `nextCursor` as `cursor` |
 | **Open** on a row | `GET /v1/webhooks/{id}` |
@@ -49,6 +49,9 @@ The page handles the summary reply and the list reply apart. Each reply, success
 
 | State | Text |
 |-------|------|
+| Signed out | The sign-in form alone. **Sign out** shows `Signed out.` and drops the token, the data, the type filter, and the reply of every open request |
+| Wrong token | `The sign-in token is not right.` A 401 on any call signs the page out |
+| Too many tries | `Too many tries. Wait {n} seconds, then refresh.` The wait comes from `Retry-After` |
 | Loading | `Loading webhooks.` |
 | Empty | `No webhooks yet.` |
 | Error | `The webhook service is not reachable.` The page clears the rows, the summary, and the detail. It hides **Older page**. It drops the reply of every request still open, so no late reply fills the page or opens the detail (REQ-1404) |

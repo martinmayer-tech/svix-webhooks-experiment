@@ -18,6 +18,8 @@ import {
   localUrl,
   p95,
   readTokenOf,
+  signInHeaderOf,
+  signInTokenOf,
   required,
   subjectIdOf,
   waitFor,
@@ -72,7 +74,9 @@ test.describe('end-to-end full flow on one stack', () => {
 
   /** Reads one BFF list and scans its reply body for the run's secrets. */
   const readBff = async (port: number): Promise<Webhook[]> => {
-    const reply = await callJson<{ data: Webhook[] }>(`${localUrl(port)}/v1/webhooks?limit=100`);
+    const reply = await callJson<{ data: Webhook[] }>(`${localUrl(port)}/v1/webhooks?limit=100`, {
+      headers: signInHeaderOf(port),
+    });
     scan.scan(`BFF ${port} reply`, reply.raw);
     expect(reply.status, `BFF ${port}`).toBe(200);
     return reply.body.data;
@@ -96,6 +100,7 @@ test.describe('end-to-end full flow on one stack', () => {
       basicPassword,
       Buffer.from(`${BASIC_USERNAME}:${basicPassword}`).toString('base64'),
       ...PATHS.map(readTokenOf),
+      ...PATHS.map(signInTokenOf),
     );
     // `startCore` fails unless the portal answers 201 to the partner create.
     const partner = await stack.startCore();
@@ -236,6 +241,10 @@ test.describe('end-to-end full flow on one stack', () => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(localUrl(PORTS.site));
+      const sitePath = PATHS.find((path) => path.bffPort === SITE_BFF_PORT);
+      if (sitePath === undefined) throw new Error('No partner path feeds the site.');
+      await page.getByLabel('Sign-in token').fill(signInTokenOf(sitePath));
+      await page.getByRole('button', { name: 'Sign in' }).click();
       const rows = page.locator('#webhook-rows tr[data-testid="webhook-row"]');
       await expect(rows).toHaveCount(12);
       const types = await rows.locator('td[data-column="type"]').allInnerTexts();
@@ -305,8 +314,8 @@ test.describe('end-to-end full flow on one stack', () => {
     });
 
     test('req-903-flow-timing AC-2: no secret in a page, reply, or log', () => {
-      // Four signing secrets, each with and without its prefix, join the 12 start values and the partner token.
-      expect(scan.size).toBe(21);
+      // Four signing secrets, each with and without its prefix, join the 16 start values and the partner token.
+      expect(scan.size).toBe(25);
       expect(stack.services).toHaveLength(12);
       for (const service of stack.services) scan.scan(`${service.name} log`, service.output());
       expect([...scan.findings]).toEqual([]);

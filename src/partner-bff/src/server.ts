@@ -1,6 +1,6 @@
 import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
-import { DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
+import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
 import { loadSettings, type BffSettings } from './settings.js';
 
 /**
@@ -16,12 +16,13 @@ function describeStartFault(error: unknown): string {
 
 async function main(): Promise<void> {
   let settings: BffSettings;
-  let limits: { requests: number };
+  let limits: { requests: number; failures: number };
   let tracing: Tracing;
   try {
     settings = loadSettings(process.env);
     limits = {
       requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
+      failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
     };
     // Tracing starts before the app, so the fetch instrumentation is in place for every call.
     tracing = startTracing('partner-bff', process.env);
@@ -30,7 +31,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // The read token goes only to the receiver call. Nothing here prints it.
+  // The read token goes only to the receiver call. Nothing here prints it or the sign-in token.
   const app = buildApp({ settings, limits });
 
   let shuttingDown = false;

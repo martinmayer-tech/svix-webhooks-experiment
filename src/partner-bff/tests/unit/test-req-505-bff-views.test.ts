@@ -20,6 +20,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadSettings } from '../../src/settings.js';
+import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const READ_TOKEN = 'bff-read-token-test-value-0123456789';
 const RECEIVER_URL = 'http://receiver.test:3300';
@@ -101,7 +102,7 @@ const AC1_EVENTS: StoredEvent[] = [
 ];
 
 function baseEnv(extra: Env = {}): Env {
-  return { RECEIVER_URL, RECEIVER_READ_TOKEN: READ_TOKEN, ...extra };
+  return { RECEIVER_URL, RECEIVER_READ_TOKEN: READ_TOKEN, BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN, ...extra };
 }
 
 function storedEvent(
@@ -202,7 +203,7 @@ function startBff(
   env: Env = {},
   logger: false | { level: string; stream: Writable } = false,
 ): FastifyInstance {
-  const app = buildApp({ settings: loadSettings(baseEnv(env)), fetch: receiver.fetch, logger });
+  const app = signedIn(buildApp({ settings: loadSettings(baseEnv(env)), fetch: receiver.fetch, logger }));
   openApps.push(app);
   return app;
 }
@@ -703,10 +704,13 @@ describe('req-505-bff-views: the read token never reaches a reply', () => {
       url: '/v1/summary',
       headers: { authorization: `Bearer ${CALLER_SENTINEL}` },
     });
+    // This call passes the token check, so the receiver call runs with the read token.
+    expect((await app.inject({ method: 'GET', url: '/v1/summary' })).statusCode).toBe(200);
 
     expect(sink.text()).toContain('/v1/summary');
     expect(sink.text()).not.toContain(CALLER_SENTINEL);
     expect(sink.text()).not.toContain(READ_TOKEN);
+    expect(sink.text()).not.toContain(SIGN_IN_TOKEN);
   });
 });
 

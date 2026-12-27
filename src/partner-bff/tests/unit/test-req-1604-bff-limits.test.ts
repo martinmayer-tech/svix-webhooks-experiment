@@ -4,11 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadSettings } from '../../src/settings.js';
+import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const ORIGIN = 'https://site.test';
 const ENV = {
   RECEIVER_URL: 'http://receiver.test:3300',
-  RECEIVER_READ_TOKEN: 'bff-read-token-test-value-0123456789',
+  RECEIVER_READ_TOKEN: 'bff-read-token-test-value-0123456789', BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN,
   BFF_ALLOWED_ORIGIN: ORIGIN,
 };
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -22,7 +23,7 @@ afterEach(async () => {
 describe('test-req-1604-bff-limits', () => {
   it('AC-1: the sixth request gets 429 with the wait, nosniff, and CORS headers, and no receiver call', async () => {
     let calls = 0;
-    const bff = buildApp({
+    const bff = signedIn(buildApp({
       settings: loadSettings(ENV),
       logger: false,
       limits: { requests: 5 },
@@ -30,7 +31,7 @@ describe('test-req-1604-bff-limits', () => {
         calls += 1;
         return new Response('{}', { status: 500 });
       },
-    });
+    }));
     app = bff;
     const get = (url: string, remoteAddress = '203.0.113.1') => bff.inject({ url, remoteAddress, headers: { origin: ORIGIN } });
     for (let i = 0; i < 5; i += 1) expect((await get('/v1/summary')).statusCode).toBe(502);

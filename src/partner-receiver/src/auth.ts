@@ -67,6 +67,11 @@ export function deliveryAuthOk(settings: ReceiverSettings, headers: IncomingHttp
   }
 }
 
+/** True when the call sends a bearer token, right or wrong. */
+export function sendsBearerToken(headers: IncomingHttpHeaders): boolean {
+  return authorizationCredential(headers, BEARER_PATTERN) !== undefined;
+}
+
 /** Checks the read token of a read call: `Authorization: Bearer {RECEIVER_READ_TOKEN}`. */
 export function readTokenOk(readToken: string, headers: IncomingHttpHeaders): boolean {
   return sentAndSame(authorizationCredential(headers, BEARER_PATTERN), readToken);

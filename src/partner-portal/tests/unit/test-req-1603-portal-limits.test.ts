@@ -66,6 +66,19 @@ describe('test-req-1603-portal-limits', () => {
     expect((await get(OPERATOR_TOKEN, '203.0.113.1', '/v1/partners')).statusCode).toBe(429);
   });
 
+  // A web page on any site can make a browser send a request with no credential, so none may count (0000058 S-001).
+  it('AC-1: calls with no token get 401 and never block the right one', async () => {
+    const { get, partner } = build({});
+    const token = await partner('Acme');
+    for (const url of ['/v1/endpoints', '/v1/partners']) {
+      for (let i = 0; i < 20; i += 1) {
+        const reply = await apps[0]?.inject({ url, remoteAddress: '203.0.113.1' });
+        expect(reply?.statusCode).toBe(401);
+      }
+    }
+    expect((await get(token)).statusCode).toBe(200);
+  });
+
   it('AC-2: a Svix fault is no failed credential', async () => {
     const { get, partner, state } = build({});
     const token = await partner('Acme');

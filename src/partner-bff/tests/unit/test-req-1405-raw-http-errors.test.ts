@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadSettings } from '../../src/settings.js';
+import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const READ_TOKEN = 'bff-read-token-test-value-0123456789';
 const RECEIVER_URL = 'http://receiver.test:3300';
@@ -41,10 +42,10 @@ afterEach(async () => {
 function newBff(): FastifyInstance {
   const settings = loadSettings({
     RECEIVER_URL,
-    RECEIVER_READ_TOKEN: READ_TOKEN,
+    RECEIVER_READ_TOKEN: READ_TOKEN, BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN,
     BFF_ALLOWED_ORIGIN: ORIGIN,
   });
-  const app = buildApp({ settings, logger: false, fetch: async () => new Response('{}', { status: 500 }) });
+  const app = signedIn(buildApp({ settings, logger: false, fetch: async () => new Response('{}', { status: 500 }) }));
   openApps.push(app);
   return app;
 }
