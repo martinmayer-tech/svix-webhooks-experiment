@@ -3,6 +3,7 @@ import { buildApp } from './app.js';
 import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
 import { loadPortalSettings, type PortalSettings } from './settings.js';
 import { createPortalSvix } from './svix-api.js';
+import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
 
 /**
  * Names a start fault. A system fault gives its call and code, such as `listen EADDRINUSE`, because its
@@ -17,10 +18,12 @@ function describeStartFault(error: unknown): string {
 
 async function main(): Promise<void> {
   let settings: PortalSettings;
+  let tls: TlsSettings | undefined;
   let limits: { requests: number; failures: number };
   let tracing: Tracing;
   try {
     settings = loadPortalSettings(process.env);
+    tls = tlsSettings(process.env, settings.host);
     limits = {
       requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
       failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
@@ -38,6 +41,7 @@ async function main(): Promise<void> {
     operatorToken: settings.operatorToken,
     allowHttp: settings.allowHttp,
     limits,
+    tls,
   });
 
   let shuttingDown = false;
@@ -59,6 +63,7 @@ async function main(): Promise<void> {
   }
 
   await app.listen({ port: settings.port, host: settings.host });
+  announceTls(app, tls);
 }
 
 main().catch((error: unknown) => {

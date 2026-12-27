@@ -4,11 +4,14 @@ import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import type { SiteSettings } from './settings.js';
 import { addStopRule } from './stop-rule.js';
+import { serverOptions, type TlsSettings } from './tls.js';
 
 export interface AppOptions {
   settings: SiteSettings;
   /** A Fastify logger option. Tests pass one to inspect what is logged. */
   logger?: false | { level: string; stream: NodeJS.WritableStream };
+  /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
+  tls?: TlsSettings | undefined;
 }
 
 const INDEX_HTML = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -165,7 +168,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     logController: new LogController({ disableRequestLogging: true }),
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
-    http: { requireHostHeader: false },
+    ...serverOptions(options.tls),
     // A request that arrives during a stop still gets its contract reply (ADR-0041).
     return503OnClosing: false,
   });

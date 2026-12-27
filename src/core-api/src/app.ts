@@ -14,6 +14,7 @@ import { createInMemoryOrderStore, type OrderStore } from './orders.js';
 import { LIST_ROUTES, pageNumberError, pageNumberIssue } from './page-numbers.js';
 import { callerAddress, createLimiter, DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT } from './rate-limit.js';
 import { addStopRule } from './stop-rule.js';
+import { serverOptions, type TlsSettings } from './tls.js';
 import { createInMemoryStore, type ProductStore } from './store.js';
 import type { SchemaFor } from './routes/common.js';
 import { registerCategoryRoutes } from './routes/categories.js';
@@ -36,6 +37,8 @@ export interface AppOptions {
   publisher?: PublisherSettings;
   /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
   limits?: { requests?: number; failures?: number; now?: () => number };
+  /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
+  tls?: TlsSettings | undefined;
 }
 
 const routesByApp = new WeakMap<FastifyInstance, Operation[]>();
@@ -144,7 +147,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     logger: options.logger ?? false,
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
-    http: { requireHostHeader: false },
+    ...serverOptions(options.tls),
     return503OnClosing: false,
   });
   addStopRule(app);

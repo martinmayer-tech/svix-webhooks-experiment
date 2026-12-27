@@ -16,6 +16,7 @@ import type { BffSettings } from './settings.js';
 import { callerAddress, createLimiter, DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, RATE_LIMITED } from './rate-limit.js';
 import { isSignInToken, sentToken } from './sign-in.js';
 import { addStopRule } from './stop-rule.js';
+import { serverOptions, type TlsSettings } from './tls.js';
 import { toWebhookView } from './webhook-view.js';
 
 export type { FetchLike } from './receiver-client.js';
@@ -27,6 +28,8 @@ export interface AppOptions {
   logger?: false | { level: string; stream: NodeJS.WritableStream };
   /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
   limits?: { requests?: number; failures?: number; now?: () => number };
+  /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
+  tls?: TlsSettings | undefined;
 }
 
 const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -298,7 +301,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     frameworkErrors: routerErrorHandler(settings.allowedOrigin),
     clientErrorHandler,
-    http: { requireHostHeader: false },
+    ...serverOptions(options.tls),
     // A request on an open socket during a stop gets its answer. No contract lists 503 (ADR-0041).
     return503OnClosing: false,
   });

@@ -66,3 +66,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-27T21:57:03Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T21:57:04Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-tls-in-services (2026-12-27T21:57:04Z)
+- GREEN: U1-tls-in-services (2026-12-27T22:01:06Z)
+- Done: U1-tls-in-services (code, inline, none, 2026-12-27T22:01:06Z)
+- Tests run: REQ-1801, REQ-1802: test-req-1801-start-check.test.ts in six services, and src/core-api/tests/unit/test-req-1802-https-service.test.ts. The silent-socket test failed on the old stop rule (2026-12-27T22:01:06Z)
+- Baseline: 1,287 unit and 91 system tests passed in a clean clone, exit 0 (2026-12-27T22:01:06Z)

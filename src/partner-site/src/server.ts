@@ -1,6 +1,7 @@
 import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
 import { loadSettings, type SiteSettings } from './settings.js';
+import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
 
 /**
  * Names a start fault. A system fault gives its call and code, such as `listen EADDRINUSE`, because its
@@ -15,9 +16,11 @@ function describeStartFault(error: unknown): string {
 
 async function main(): Promise<void> {
   let settings: SiteSettings;
+  let tls: TlsSettings | undefined;
   let tracing: Tracing;
   try {
     settings = loadSettings(process.env);
+    tls = tlsSettings(process.env, settings.host);
     // Tracing starts before the app, so the fetch instrumentation is in place for every call.
     tracing = startTracing('partner-site', process.env);
   } catch (error) {
@@ -25,7 +28,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const app = buildApp({ settings });
+  const app = buildApp({ settings, tls });
 
   let shuttingDown = false;
   const shutdown = async (): Promise<void> => {
@@ -46,6 +49,7 @@ async function main(): Promise<void> {
   }
 
   await app.listen({ port: settings.port, host: settings.host });
+  announceTls(app, tls);
 }
 
 main().catch((error: unknown) => {

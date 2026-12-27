@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadDispatcherSettings } from '../../src/settings.js';
+import { certificateFiles } from './certificates.js';
 
 const DISPATCHER_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const HOST_MESSAGE = 'HOST must be an IP address or a host name.';
@@ -97,7 +98,7 @@ describe('req-1504-settings-that-can-work: AC-1 HOST', () => {
   });
 
   it('req-1504-settings-that-can-work: AC-1 a start with a HOST that does not resolve exits 1 and hides it', async () => {
-    const result = await startServer({ SVIX_SERVER_URL: await svixStandIn(), PORT: '3999', HOST: 'host-marker.invalid' });
+    const result = await startServer({ SVIX_SERVER_URL: await svixStandIn(), PORT: '3999', HOST: 'host-marker.invalid', ...certificateFiles() });
 
     expect(result.code, result.output).toBe(1);
     expect(result.output).toMatch(/^Dispatcher failed to start: getaddrinfo [A-Z_]+$/m);

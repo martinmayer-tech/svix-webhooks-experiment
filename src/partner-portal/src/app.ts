@@ -28,6 +28,7 @@ import {
   RATE_LIMITED,
 } from './rate-limit.js';
 import { addStopRule } from './stop-rule.js';
+import { serverOptions, type TlsSettings } from './tls.js';
 import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
 import { digestsMatch, issuePartnerToken, parsePartnerToken, sha256Hex, tokensMatch } from './tokens.js';
 import { createUndoRunner, DEFAULT_UNDO_WAITS_MS, undoQuietly, type CreateTarget, type UndoRunner } from './undo.js';
@@ -42,6 +43,8 @@ export interface AppOptions {
   undoWaitsMs?: readonly number[];
   /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
   limits?: { requests?: number; failures?: number; now?: () => number };
+  /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
+  tls?: TlsSettings | undefined;
 }
 
 declare module 'fastify' {
@@ -511,7 +514,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     frameworkErrors: sendRouterError,
     clientErrorHandler,
-    http: { requireHostHeader: false },
+    ...serverOptions(options.tls),
     // No contract lists 503, so a request that arrives during a stop gets its own reply (ADR-0041).
     return503OnClosing: false,
   });

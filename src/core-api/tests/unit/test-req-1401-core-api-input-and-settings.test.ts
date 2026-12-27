@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ApiEvent } from '@svix-webhooks-experiment/api-events';
 import { buildApp } from '../../src/app.js';
 import { loadServerSettings } from '../../src/settings.js';
+import { certificateFiles } from './certificates.js';
 
 const CORE_API_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TSX_BIN = fileURLToPath(new URL('../../../../node_modules/.bin/tsx', import.meta.url));
@@ -210,7 +211,7 @@ describe('req-1401-core-api-input-and-settings: refuse unreadable text, route ea
     }, 30_000);
 
     it('keeps the HOST value out of the failed-to-start line when HOST does not resolve', async () => {
-      const result = await startServer({ CORE_API_KEYS: apiKey, PORT: '3999', HOST: 'host-marker.invalid' });
+      const result = await startServer({ CORE_API_KEYS: apiKey, PORT: '3999', HOST: 'host-marker.invalid', ...certificateFiles() });
       expect(result.code).toBe(1);
       const failures = result.output.split('\n').filter((line) => line.startsWith('core-api failed to start:'));
       expect(failures, result.output).toHaveLength(1);

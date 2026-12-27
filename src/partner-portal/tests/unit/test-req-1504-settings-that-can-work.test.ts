@@ -6,6 +6,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadPortalSettings } from '../../src/settings.js';
+import { certificateFiles } from './certificates.js';
 
 const PORTAL_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TSX_BIN = fileURLToPath(new URL('../../../../node_modules/.bin/tsx', import.meta.url));
@@ -81,7 +82,7 @@ describe('req-1504-settings-that-can-work: HOST', () => {
   it(
     'AC-1: a HOST that does not resolve exits 1 and never shows its value',
     async () => {
-      const { code, output } = await startServer({ PORT: '3999', HOST: 'host-marker.invalid' });
+      const { code, output } = await startServer({ PORT: '3999', HOST: 'host-marker.invalid', ...certificateFiles() });
       expect(code).toBe(1);
       expect(output.trim()).toMatch(/^Partner portal failed to start: getaddrinfo E[A-Z_]+$/);
       expect(output).not.toContain('host-marker');

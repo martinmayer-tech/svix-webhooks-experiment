@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadSettings } from '../../src/settings.js';
 import { SIGN_IN_TOKEN } from './support.js';
+import { certificateFiles } from './certificates.js';
 
 const COMPONENT_DIR = fileURLToPath(new URL('../../', import.meta.url));
 const TSX_BIN = fileURLToPath(new URL('../../../../node_modules/.bin/tsx', import.meta.url));
@@ -73,7 +74,7 @@ describe('REQ-1504 AC-1: a bad HOST never shows its value', () => {
   }, 25_000);
 
   it('exits 1 on a listen fault with the call and code only', async () => {
-    const { code, output } = await startExit({ PORT: '5292', HOST: 'host-marker.invalid' });
+    const { code, output } = await startExit({ PORT: '5292', HOST: 'host-marker.invalid', ...certificateFiles() });
 
     expect(code).toBe(1);
     expect(output).toMatch(/^Partner BFF failed to start: getaddrinfo E[A-Z_]+\n$/);
