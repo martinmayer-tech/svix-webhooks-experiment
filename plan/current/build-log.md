@@ -26,12 +26,27 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T21:53:27Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-27T21:55:43Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `136` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000040 S-001, 0000042 S-002 and S-008, and 0000054 S-008 pulled in. Every other entry stays for a later row or a pack change (2026-12-27T21:55:43Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-27T21:55:43Z)
+- P0 exchange (problem): Q: what gap does row 18 close? / A: tokens and events cross the network in clear text once a service listens beyond loopback [source: roadmap row 18, 0000042 S-002] (2026-12-27T21:55:43Z)
+- P0 exchange (where): Q: TLS in each service, or a proxy in front? / A: in each service. ADR-0047 weighs both [source: agent, roadmap row 18] (2026-12-27T21:55:43Z)
+- P0 exchange (escape): Q: may a setting turn the start check off? / A: no. A proxy on another host would still get clear text [source: agent] (2026-12-27T21:55:43Z)
+- P0 exchange (renewal): Q: does a renewal need a restart? / A: no. A restart empties the receiver store, so SIGHUP reloads the files [source: ADR-0021] (2026-12-27T21:55:43Z)
+- P0 exchange (NFR): Q: what targets? / A: TLS 1.2 or later, and the ADR-0041 stop times [source: discovery probe] (2026-12-27T21:55:43Z)
+- Scope Lock (happy path): an operator sets two files, and the service serves HTTPS on any address [source: agent] (2026-12-27T21:55:43Z)
+- Scope Lock (first-run path): HOST=0.0.0.0 alone stops the start and names both settings [source: agent] (2026-12-27T21:55:43Z)
+- Scope Lock (error path): an expired certificate or a wrong key stops the start [source: agent] (2026-12-27T21:55:43Z)
+- Scope Lock (cross-session continuity): SIGHUP loads renewed files, and the receiver keeps its events [source: agent] (2026-12-27T21:55:43Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-27T21:55:43Z)
+- Version: 0.17.0, a minor bump from 0.16.0 (2026-12-27T21:55:43Z)
+- Design confirmed: agent (2026-12-27T21:55:43Z)
+- Complete: P0 (2026-12-27T21:55:43Z)
