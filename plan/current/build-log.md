@@ -64,3 +64,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-27T22:57:19Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-27T22:57:19Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: 1,340 unit and 94 system tests passed in a clean clone of the merged tree, exit 0 (2026-12-27T22:57:19Z)
+- RED: U1-calls-in-flight (2026-12-27T22:57:19Z)
+- GREEN: U1-calls-in-flight (2026-12-27T22:58:08Z)
+- Done: U1-calls-in-flight (code, inline, none, 2026-12-27T22:58:08Z)
+- Tests run: REQ-2001: test-req-2001-calls-in-flight.test.ts and the webhook-dispatcher unit tests (2026-12-27T22:58:08Z)

@@ -55,7 +55,7 @@ async function main(): Promise<void> {
       region: settings.region,
       ...(settings.sqsEndpoint === undefined ? {} : { endpoint: settings.sqsEndpoint }),
     }),
-    sender: createSender(svix.messages),
+    sender: createSender(svix.messages, settings.maxInFlight),
     logger: app.log,
     waitSeconds: settings.waitSeconds,
   });

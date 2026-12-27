@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { DEFAULT_MAX_IN_FLIGHT } from './sender.js';
 import { refuseClearText } from './tls.js';
 
 export interface DispatcherSettings {
@@ -8,6 +9,8 @@ export interface DispatcherSettings {
   waitSeconds: number;
   svixServerUrl: string;
   svixAuthToken: string;
+  /** The most Svix calls open at once (ADR-0049). */
+  maxInFlight: number;
   port: number;
   host: string;
 }
@@ -15,6 +18,8 @@ export interface DispatcherSettings {
 type Env = Record<string, string | undefined>;
 
 const MAX_WAIT_SECONDS = 20;
+// A typo above this could flood Svix.
+const MAX_IN_FLIGHT_LIMIT = 256;
 
 /** An unset or empty variable counts as missing. */
 function read(env: Env, name: string): string | undefined {
@@ -120,6 +125,7 @@ export function loadDispatcherSettings(env: NodeJS.ProcessEnv): DispatcherSettin
     svixServerUrl: svixUrl('SVIX_SERVER_URL', required(env, 'SVIX_SERVER_URL')),
     // `fetch` drops outer space from a header value, so a token file with a final line break works.
     svixAuthToken: headerToken('SVIX_AUTH_TOKEN', required(env, 'SVIX_AUTH_TOKEN').trim()),
+    maxInFlight: wholeNumber('SVIX_MAX_IN_FLIGHT', read(env, 'SVIX_MAX_IN_FLIGHT'), 1, MAX_IN_FLIGHT_LIMIT, DEFAULT_MAX_IN_FLIGHT),
     port: wholeNumber('PORT', read(env, 'PORT'), 1, 65535, 3100),
     host: hostSetting(read(env, 'HOST')),
   };

@@ -93,6 +93,7 @@ Base: `origin/main` at `0fb2c88`, read after `git fetch origin`.
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1-calls-in-flight | none | src/webhook-dispatcher/src/sender.ts, src/webhook-dispatcher/src/settings.ts, src/webhook-dispatcher/src/server.ts, src/webhook-dispatcher/tests/unit/test-req-2001-calls-in-flight.test.ts, src/webhook-dispatcher/tests/unit/test-req-304-dispatcher-settings-and-health.test.ts | 1 | The spec measures the changed sender | none |
+| U2-measure-and-clean | U1-calls-in-flight | src/webhook-dispatcher/tests/system/req-2002-partner-count.spec.ts, src/webhook-dispatcher/tests/system/svix-clean-up.ts, src/webhook-dispatcher/playwright.config.ts, src/partner-portal/playwright.config.ts, src/partner-receiver/playwright.config.ts, src/tracing/playwright.config.ts, src/end-to-end/playwright.config.ts | 2 | The docs hold its numbers | the Svix server |
 | U3-living-docs | U1-calls-in-flight, U2-measure-and-clean | src/webhook-dispatcher/component.yml, src/webhook-dispatcher/docs/interface-contract.md, src/webhook-dispatcher/docs/quirks.md, src/webhook-dispatcher/docs/risk.md, src/webhook-dispatcher/docs/test-coverage.md, src/webhook-dispatcher/docs/README.md, docs/architecture-overview.md, docs/decisions-index.md, docs/component-registry.md, product.yml | 3 | It describes the finished code | none |
 
 The agent builds all three units in its own context, because each one depends on the last.
