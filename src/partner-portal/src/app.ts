@@ -20,6 +20,13 @@ import {
   type EndpointInput,
   type FieldError,
 } from './auth-options.js';
+import {
+  callerAddress,
+  createLimiter,
+  DEFAULT_FAILURE_LIMIT,
+  DEFAULT_REQUEST_LIMIT,
+  RATE_LIMITED,
+} from './rate-limit.js';
 import { addStopRule } from './stop-rule.js';
 import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
 import { digestsMatch, issuePartnerToken, parsePartnerToken, sha256Hex, tokensMatch } from './tokens.js';
@@ -33,6 +40,8 @@ export interface AppOptions {
   logStream?: NodeJS.WritableStream;
   /** When each try to undo a lost create runs, in ms after the failure. A timeout skips the first. */
   undoWaitsMs?: readonly number[];
+  /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
+  limits?: { requests?: number; failures?: number; now?: () => number };
 }
 
 declare module 'fastify' {
@@ -517,6 +526,20 @@ export function buildApp(options: AppOptions): FastifyInstance {
     return payload;
   });
   registerHostCheck(app);
+  const { requests = DEFAULT_REQUEST_LIMIT, failures = DEFAULT_FAILURE_LIMIT, now } = options.limits ?? {};
+  const requestsByAddress = createLimiter(requests, now);
+  const requestsByPartner = createLimiter(requests, now);
+  const failuresByAddress = createLimiter(failures, now);
+  // Throws the 429 when there is a wait. The error handler sends it in the envelope.
+  const refuseOver = (reply: FastifyReply, waitSeconds: number): void => {
+    if (waitSeconds === 0) return;
+    reply.header('retry-after', waitSeconds);
+    throw new PortalError(429, RATE_LIMITED.code, RATE_LIMITED.message);
+  };
+  // /health skips every limit, so a health check never fails under load (ADR-0045).
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.routeOptions.url !== '/health') refuseOver(reply, requestsByAddress.take(callerAddress(request.ip)));
+  });
   registerEarlyNotFound(app);
   registerJsonParser(app);
 
@@ -525,6 +548,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
       request.log.error({ operation: error.operation, svixStatus: error.svixStatus }, 'webhook service call failed');
     }
     if (error instanceof PortalError) {
+      // Only a wrong credential counts. A failed Svix call gives 502.
+      if (error.statusCode === 401) failuresByAddress.take(callerAddress(request.ip));
       return reply.code(error.statusCode).send(errorBody(error.code, error.message, error.details));
     }
     const status = statusOf(error);
@@ -543,18 +568,24 @@ export function buildApp(options: AppOptions): FastifyInstance {
     if (token === undefined || !tokensMatch(token, operatorToken)) throw unauthorized();
   };
 
-  const requirePartner = async (request: FastifyRequest): Promise<void> => {
+  const requirePartner = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const token = bearerToken(request);
     const parsed = token === undefined ? undefined : parsePartnerToken(token);
     if (token === undefined || parsed === undefined) throw unauthorized();
     const partner = await svix.getApplication(parsed.partnerId);
     if (partner === undefined || !isPartner(partner)) throw unauthorized();
     if (!digestsMatch(partner.metadata['tokenSha256'] ?? '', sha256Hex(token))) throw unauthorized();
+    refuseOver(reply, requestsByPartner.take(partner.id));
     request.partnerId = partner.id;
   };
 
-  const operatorOnly = { onRequest: requireOperator };
-  const partnerOnly = { onRequest: requirePartner };
+  // Runs before the token check, so a blocked address gets no judgement and costs no Svix read.
+  const refuseBlocked = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    refuseOver(reply, failuresByAddress.blocked(callerAddress(request.ip)));
+  };
+
+  const operatorOnly = { onRequest: [refuseBlocked, requireOperator] };
+  const partnerOnly = { onRequest: [refuseBlocked, requirePartner] };
 
   withTracing(app, (app) => {
     // Public routes.

@@ -20,6 +20,7 @@ version: "0.15.0"
 
 ## Out of Scope
 
+- A limit on `POST /webhooks` in the receiver. Svix sends for every partner from one address, so a limit there could block real events.
 - The dispatcher and the partner site. The dispatcher serves only `/health`, and the site serves static files.
 - Counts shared between instances of one service. The story map names it as a gap.
 - A message in the partner site for a 429. The site shows its general error.

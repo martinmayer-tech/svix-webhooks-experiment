@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Duplex } from 'node:stream';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
-import { createAuthHook } from './auth.js';
+import { createAuthHook, sendRateLimited } from './auth.js';
 import { createInMemoryCategoryStore, type CategoryStore } from './categories.js';
 import { CONTRACT_PATH, loadContract, routeSchema, type Operation } from './contract.js';
 import { createInMemoryCustomerStore, type CustomerStore } from './customers.js';
@@ -12,6 +12,7 @@ import { createEventSink, type PublisherSettings } from './events/settings.js';
 import { createNoopSink, type EventSink } from './events/sink.js';
 import { createInMemoryOrderStore, type OrderStore } from './orders.js';
 import { LIST_ROUTES, pageNumberError, pageNumberIssue } from './page-numbers.js';
+import { callerAddress, createLimiter, DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT } from './rate-limit.js';
 import { addStopRule } from './stop-rule.js';
 import { createInMemoryStore, type ProductStore } from './store.js';
 import type { SchemaFor } from './routes/common.js';
@@ -33,6 +34,8 @@ export interface AppOptions {
   events?: EventSink;
   /** Builds the event sink with Fastify's logger when `events` is absent. Default: the no-op sink. */
   publisher?: PublisherSettings;
+  /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
+  limits?: { requests?: number; failures?: number; now?: () => number };
 }
 
 const routesByApp = new WeakMap<FastifyInstance, Operation[]>();
@@ -172,7 +175,20 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         .send(unreadableRequestBody());
     }
   });
-  app.addHook('onRequest', createAuthHook(apiKeys));
+  const { requests = DEFAULT_REQUEST_LIMIT, failures = DEFAULT_FAILURE_LIMIT, now } = options.limits ?? {};
+  const requestsByAddress = createLimiter(requests, now);
+  // The address limit comes before the key check. /health skips it, so a health check never fails under load.
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.routeOptions.url === '/health') return;
+    const wait = requestsByAddress.take(callerAddress(request.ip));
+    if (wait > 0) {
+      await sendRateLimited(reply, wait);
+    }
+  });
+  app.addHook(
+    'onRequest',
+    createAuthHook(apiKeys, { failures: createLimiter(failures, now), requests: createLimiter(requests, now) }),
+  );
   // A request that matches no route gets 404 here, after the key check and before the body parser,
   // so its body never decides the reply (ADR-0040).
   app.addHook('onRequest', async (request, reply) => {

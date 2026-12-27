@@ -52,7 +52,7 @@
 - The failed auth limit applies only on routes that need a credential.
 - The portal counts a failure after Svix answers. Tries in flight at that moment can pass the limit of 20. The address limit bounds them at 600.
 - Only a wrong credential counts as a failure. A failed Svix call does not.
-- The receiver counts a wrong auth value, a bad signature, and a wrong read token. After 20, it answers 429 before it reads the body.
+- The receiver counts wrong read tokens only. `POST /webhooks` has no limit, because Svix sends for every partner from one address.
 - The 429 reply holds `RATE_LIMITED`, a fixed message, and `Retry-After` in whole seconds.
 - Settings per service: `RATE_LIMIT_PER_MINUTE` (default 600) and `AUTH_FAILURES_PER_MINUTE` (default 20). Each takes a whole number from 1 to 1,000,000. The BFF has only the first, and the receiver only the second.
 - Dependency order: the module first, then the four services, then docs.

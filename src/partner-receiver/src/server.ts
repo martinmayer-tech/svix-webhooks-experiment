@@ -1,5 +1,6 @@
 import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
+import { DEFAULT_FAILURE_LIMIT, limitSetting } from './rate-limit.js';
 import { loadSettings, type ReceiverSettings } from './settings.js';
 
 /**
@@ -15,9 +16,13 @@ function describeStartFault(error: unknown): string {
 
 async function main(): Promise<void> {
   let settings: ReceiverSettings;
+  let limits: { failures: number };
   let tracing: Tracing;
   try {
     settings = loadSettings(process.env);
+    limits = {
+      failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
+    };
     // Tracing starts before the app, so the fetch instrumentation is in place for every call.
     tracing = startTracing('partner-receiver', process.env);
   } catch (error) {
@@ -26,7 +31,7 @@ async function main(): Promise<void> {
   }
 
   // The secrets go only to the verifier and the auth checks. Nothing here prints them.
-  const app = buildApp({ settings, logger: process.stdout });
+  const app = buildApp({ settings, logger: process.stdout, limits });
 
   let shuttingDown = false;
   const shutdown = async (): Promise<void> => {

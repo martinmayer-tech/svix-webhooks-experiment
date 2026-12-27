@@ -89,6 +89,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /v1/events/{id}:
     get:
       operationId: getEvent
@@ -110,6 +112,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     DeliveryBearer:
@@ -185,6 +189,19 @@ components:
         type: string
         pattern: '^[A-Za-z0-9_-]{1,128}$'
   responses:
+    RateLimited:
+      description: The caller sent too many requests or too many wrong credentials.
+      headers:
+        Retry-After:
+          description: The seconds to wait before the next try.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     BadRequest:
       description: The request breaks the contract or the event schema.
       content:
@@ -307,7 +324,7 @@ components:
           properties:
             code:
               type: string
-              enum: [VALIDATION_ERROR, UNAUTHORIZED, NOT_FOUND, PAYLOAD_TOO_LARGE, INTERNAL_ERROR]
+              enum: [VALIDATION_ERROR, UNAUTHORIZED, NOT_FOUND, PAYLOAD_TOO_LARGE, RATE_LIMITED, INTERNAL_ERROR]
             message:
               type: string
             details:

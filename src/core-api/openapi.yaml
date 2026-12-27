@@ -38,6 +38,8 @@ paths:
             application/yaml:
               schema:
                 type: string
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/products:
     get:
       operationId: listProducts
@@ -62,6 +64,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       operationId: createProduct
       tags: [products]
@@ -84,6 +88,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/products/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -103,6 +109,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     patch:
       operationId: updateProduct
       tags: [products]
@@ -127,6 +135,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteProduct
       tags: [products]
@@ -139,6 +149,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/categories:
     get:
       operationId: listCategories
@@ -157,6 +169,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       operationId: createCategory
       tags: [categories]
@@ -179,6 +193,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/categories/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -198,6 +214,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     patch:
       operationId: updateCategory
       tags: [categories]
@@ -222,6 +240,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteCategory
       tags: [categories]
@@ -236,6 +256,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/customers:
     get:
       operationId: listCustomers
@@ -254,6 +276,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       operationId: createCustomer
       tags: [customers]
@@ -276,6 +300,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/customers/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -295,6 +321,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     patch:
       operationId: updateCustomer
       tags: [customers]
@@ -319,6 +347,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteCustomer
       tags: [customers]
@@ -333,6 +363,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/orders:
     get:
       operationId: listOrders
@@ -357,6 +389,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       operationId: createOrder
       tags: [orders]
@@ -379,6 +413,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/orders/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -398,6 +434,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/orders/{id}/status:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -425,6 +463,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     ApiKeyAuth:
@@ -458,6 +498,19 @@ components:
         maximum: 9007199254740991
         default: 0
   responses:
+    RateLimited:
+      description: The caller sent too many requests or too many wrong credentials.
+      headers:
+        Retry-After:
+          description: The seconds to wait before the next try.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     ValidationError:
       description: The request breaks the contract.
       content:

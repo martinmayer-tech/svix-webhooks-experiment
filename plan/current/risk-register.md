@@ -20,7 +20,7 @@ version: "0.15.0"
 | R-003 | technical | A system test trips a default limit and fails at random | medium | medium | A suite that sends more sets its own limit in its config | open |
 | R-004 | technical | The four copies of the module drift apart | low | medium | A unit test compares the four files | open |
 | R-005 | security | Portal tries in flight at once pass the failure limit | medium | low | The address limit bounds them at 600 a minute | open |
-| R-006 | operational | Svix gets a 429 from the receiver after 20 bad signatures | low | medium | Svix tries again on its schedule. A wrong signing secret fails every delivery in any case | open |
+| R-006 | security | A flood of refused deliveries reaches the receiver with no limit | low | medium | Each one costs one hash. The body cap is 256 KiB. A limit by address would let one partner block the events of another | open |
 
 ## Assumptions Logged as Risks
 

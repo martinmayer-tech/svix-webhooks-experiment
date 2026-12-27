@@ -82,3 +82,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1-limiter (2026-12-27T21:09:09Z)
+- GREEN: U1-limiter (2026-12-27T21:11:32Z)
+- Done: U1-limiter (content, inline, none, 2026-12-27T21:11:32Z)
+- RED: U2-core-api-limits (2026-12-27T21:11:32Z)
+- RED: U3-portal-limits (2026-12-27T21:11:32Z)
+- RED: U4-bff-limits (2026-12-27T21:11:32Z)
+- RED: U5-receiver-limits (2026-12-27T21:11:32Z)
+- GREEN: U2-core-api-limits (2026-12-27T21:12:00Z)
+- Done: U2-core-api-limits (content, inline, none, 2026-12-27T21:12:00Z)
+- GREEN: U3-portal-limits (2026-12-27T21:12:00Z)
+- Done: U3-portal-limits (content, inline, none, 2026-12-27T21:12:00Z)
+- GREEN: U4-bff-limits (2026-12-27T21:12:00Z)
+- Done: U4-bff-limits (content, inline, none, 2026-12-27T21:12:00Z)
+- GREEN: U5-receiver-limits (2026-12-27T21:12:00Z)
+- Done: U5-receiver-limits (content, inline, none, 2026-12-27T21:12:00Z)

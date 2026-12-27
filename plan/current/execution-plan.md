@@ -21,7 +21,7 @@
 | [req-1602-core-api-limits.md](requirements/req-1602-core-api-limits.md) | Address, key, and failure limits in `core-api` |
 | [req-1603-portal-limits.md](requirements/req-1603-portal-limits.md) | Address, partner, and failure limits in the portal |
 | [req-1604-bff-limits.md](requirements/req-1604-bff-limits.md) | The address limit in the BFF |
-| [req-1605-receiver-limits.md](requirements/req-1605-receiver-limits.md) | The failure limit in the receiver |
+| [req-1605-receiver-limits.md](requirements/req-1605-receiver-limits.md) | The failure limit on the receiver reads |
 
 | Brief criterion | Requirement |
 |-----------------|-------------|

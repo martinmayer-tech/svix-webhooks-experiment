@@ -1,5 +1,6 @@
 import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
+import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
 import { loadPortalSettings, type PortalSettings } from './settings.js';
 import { createPortalSvix } from './svix-api.js';
 
@@ -16,9 +17,14 @@ function describeStartFault(error: unknown): string {
 
 async function main(): Promise<void> {
   let settings: PortalSettings;
+  let limits: { requests: number; failures: number };
   let tracing: Tracing;
   try {
     settings = loadPortalSettings(process.env);
+    limits = {
+      requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
+      failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
+    };
     // Tracing starts before the app, so the fetch instrumentation is in place for every call.
     tracing = startTracing('partner-portal', process.env);
   } catch (error) {
@@ -31,6 +37,7 @@ async function main(): Promise<void> {
     svix: createPortalSvix(settings.svixServerUrl, settings.svixAuthToken),
     operatorToken: settings.operatorToken,
     allowHttp: settings.allowHttp,
+    limits,
   });
 
   let shuttingDown = false;

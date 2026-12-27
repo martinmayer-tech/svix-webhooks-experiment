@@ -38,7 +38,7 @@ The north star now asks for a system that is ready for a first real partner. Tod
 | `core-api` | service | existing | Limits requests per address and per key, and failed key checks per address |
 | `partner-portal` | service | existing | Limits requests per address and per partner, and failed token checks per address |
 | `partner-bff` | service | existing | Limits requests per address |
-| `partner-receiver` | service | existing | Limits failed auth and failed signatures per address. Never limits a valid delivery |
+| `partner-receiver` | service | existing | Limits wrong read tokens per address. Never limits a delivery |
 
 ### Data Ownership
 
@@ -115,7 +115,7 @@ The north star now asks for a system that is ready for a first real partner. Tod
 
 - [ ] AC-1: Request 601 from one address in one window gets 429 `RATE_LIMITED` with `Retry-After`, in `core-api`, the portal, and the BFF.
 - [ ] AC-2: After 20 wrong credentials from one address, the next try gets 429, and the service judges no credential. The portal makes no Svix read.
-- [ ] AC-3: A valid delivery to the receiver never gets a 429 for the request rate.
+- [ ] AC-3: A valid delivery to the receiver never gets a 429.
 - [ ] AC-4: Each contract lists the 429 on every operation that can send it.
 - [ ] AC-5: A bad limit setting stops the start with a message that names the variable.
 

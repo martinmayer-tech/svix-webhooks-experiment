@@ -12,6 +12,7 @@ import { BffError, errorBody, eventNotFound, UpstreamError } from './errors.js';
 import { parseListQuery } from './list-query.js';
 import { createReceiverClient, type FetchLike } from './receiver-client.js';
 import type { BffSettings } from './settings.js';
+import { callerAddress, createLimiter, DEFAULT_REQUEST_LIMIT, RATE_LIMITED } from './rate-limit.js';
 import { addStopRule } from './stop-rule.js';
 import { toWebhookView } from './webhook-view.js';
 
@@ -22,6 +23,8 @@ export interface AppOptions {
   fetch?: FetchLike;
   /** A Fastify logger option. Tests pass one to inspect what is logged. */
   logger?: false | { level: string; stream: NodeJS.WritableStream };
+  /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
+  limits?: { requests?: number; now?: () => number };
 }
 
 const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -176,6 +179,18 @@ function registerHostCheck(app: FastifyInstance): void {
   });
 }
 
+/** Refuses an address over its request limit. /health skips it, so a health check never fails under load (ADR-0045). */
+function registerRequestLimit(app: FastifyInstance, { requests = DEFAULT_REQUEST_LIMIT, now }: NonNullable<AppOptions['limits']>): void {
+  const requestsByAddress = createLimiter(requests, now);
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.routeOptions.url === '/health') return;
+    const wait = requestsByAddress.take(callerAddress(request.ip));
+    if (wait > 0) {
+      return reply.code(429).header('retry-after', wait).send(errorBody(RATE_LIMITED.code, RATE_LIMITED.message));
+    }
+  });
+}
+
 /**
  * Answers an unknown route before the body parser runs, so a broken or large body still gets 404
  * (ADR-0043). The onSend hooks add nosniff and the CORS headers, as on any other reply.
@@ -226,6 +241,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerErrorHandlers(app);
   registerCors(app, settings.allowedOrigin);
   registerHostCheck(app);
+  registerRequestLimit(app, options.limits ?? {});
   registerEarlyNotFound(app);
 
   withTracing(app, (app) => {

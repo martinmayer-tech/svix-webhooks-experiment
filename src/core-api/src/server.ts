@@ -1,6 +1,7 @@
 import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
 import { loadPublisherSettings, type PublisherSettings } from './events/settings.js';
+import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
 import { loadServerSettings, type ServerSettings } from './settings.js';
 
 const apiKeys = (process.env['CORE_API_KEYS'] ?? '')
@@ -16,9 +17,14 @@ if (apiKeys.length === 0) {
 // The key check stays first, so a start with no key names CORE_API_KEYS whatever PORT holds.
 let server: ServerSettings;
 let publisher: PublisherSettings;
+let limits: { requests: number; failures: number };
 try {
   server = loadServerSettings(process.env);
   publisher = loadPublisherSettings(process.env);
+  limits = {
+    requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
+    failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
+  };
 } catch (error) {
   console.error((error as Error).message);
   process.exit(1);
@@ -51,7 +57,7 @@ async function failStart(error: unknown): Promise<never> {
   process.exit(1);
 }
 
-const app = await buildApp({ apiKeys, logger: true, publisher }).catch(failStart);
+const app = await buildApp({ apiKeys, logger: true, publisher, limits }).catch(failStart);
 
 // The start line names the publisher, and for eventbridge the bus and region. It never holds a credential.
 app.log.info(

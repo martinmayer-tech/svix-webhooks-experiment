@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { errorEnvelope } from './errors.js';
+import { callerAddress, type Limiter, RATE_LIMITED } from './rate-limit.js';
 
 const API_PREFIX = '/api/v1/';
 
@@ -33,16 +34,44 @@ function requiresKey(request: FastifyRequest): boolean {
   }
 }
 
-export function createAuthHook(keys: readonly string[]) {
+/** The limits the key check applies: wrong keys per address, and requests per key. */
+export interface KeyLimits {
+  failures: Limiter;
+  requests: Limiter;
+}
+
+export function sendRateLimited(reply: FastifyReply, waitSeconds: number): FastifyReply {
+  return reply
+    .code(429)
+    .header('retry-after', waitSeconds)
+    .send(errorEnvelope(RATE_LIMITED.code, RATE_LIMITED.message));
+}
+
+export function createAuthHook(keys: readonly string[], limits: KeyLimits) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     if (!requiresKey(request)) {
       return;
     }
+    // A blocked address gets no judgement, so a right guess looks the same as a wrong one (ADR-0045).
+    const address = callerAddress(request.ip);
+    const blocked = limits.failures.blocked(address);
+    if (blocked > 0) {
+      await sendRateLimited(reply, blocked);
+      return;
+    }
     const header = request.headers['x-api-key'];
-    if (!isValidKey(typeof header === 'string' ? header : undefined, keys)) {
+    const key = typeof header === 'string' ? header : undefined;
+    if (key === undefined || !isValidKey(key, keys)) {
+      limits.failures.take(address);
       await reply
         .code(401)
         .send(errorEnvelope('UNAUTHORIZED', 'The API key is missing or wrong.'));
+      return;
+    }
+    // The count is held under the digest, so the limiter never keeps a key.
+    const wait = limits.requests.take(digest(key).toString('hex'));
+    if (wait > 0) {
+      await sendRateLimited(reply, wait);
     }
   };
 }

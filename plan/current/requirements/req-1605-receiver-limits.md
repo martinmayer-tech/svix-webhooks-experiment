@@ -1,6 +1,6 @@
 ---
 title: "Requirement: REQ-1605 - Receiver limit"
-summary: "The receiver refuses an address after 20 failed auth or signature checks, and never limits a valid delivery."
+summary: "The receiver refuses reads from an address after 20 wrong read tokens, and never limits a delivery."
 status: "active"
 version: "0.15.0"
 ---
@@ -13,22 +13,22 @@ version: "0.15.0"
 
 ## User Story
 
-As an operator, I see guesses at the delivery auth stop, and every real event still arrives.
+As an operator, I see guesses at the read token stop, and every real event still arrives.
 
 ## Functional Requirements
 
-- `POST /webhooks` and the read routes check the failed auth limit in `onRequest`, before the body.
-- A 401 counts as one failure: a wrong auth value, a bad signature, or a wrong read token.
-- No limit applies to the count of valid requests.
-- `openapi.yaml` lists the 429 on the delivery and read operations.
+- The read routes check the failed auth limit before the read token. A wrong read token counts as one failure.
+- `POST /webhooks` has no limit. Svix sends for every partner from one address, so another partner could cause failures there and block real events (ADR-0045).
+- A refused delivery never counts as a failure.
+- `openapi.yaml` lists the 429 on the two read operations.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Failed auth limit
-  - Given 20 deliveries with a wrong auth value from one address
-  - When the address sends one more with a 300 KiB body
-  - Then it gets 429, not 413
-- [ ] AC-2: Valid deliveries pass
-  - Given the default limits
-  - When one address sends 1,000 valid deliveries
+- [ ] AC-1: Failed read limit
+  - Given 20 reads with a wrong token from one address
+  - When the address reads with the right token
+  - Then it gets 429 with `Retry-After`, and a second address with the right token gets 200
+- [ ] AC-2: Deliveries always pass
+  - Given 50 deliveries with a bad signature and 20 wrong read tokens from one address
+  - When the address sends 700 valid deliveries
   - Then each gets 204
