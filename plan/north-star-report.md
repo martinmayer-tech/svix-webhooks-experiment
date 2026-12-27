@@ -4,12 +4,20 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-26T20:20:04Z
+**Achieved:** 2026-12-27T23:42:52Z. The first goal ended at 2026-12-26T20:20:04Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-`main` holds a working local proof of Svix for partner webhooks. A partner registers an endpoint in the portal and picks its auth. An API change then travels through the event path to Svix, and the partner site shows the signed webhook. The checks against real AWS services have not run. `docs/mac-run-guide.md` lists them.
+`main` holds a local proof of Svix for partner webhooks, ready for the checks that come before a first real partner.
+
+- A partner registers an endpoint in the portal and picks its auth. An API change then reaches the partner site as a signed webhook.
+- The services limit callers, serve TLS, and check the host of each endpoint.
+- The partner site asks for a sign-in token.
+- `core-api` keeps each unsent event through a crash.
+- With 100 partners at 5 events a second, the dispatch delay p95 is 87 ms.
+
+The checks against real AWS services have not run. `docs/mac-run-guide.md` lists them.
 
 ## Shipped features
 
@@ -30,6 +38,12 @@ summary: "What the agent built towards the north star, and what remains open."
 | 13 | 0000049-test-round-3 | Test-and-fix round 3 | [#15](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/15) | 0.12.0 |
 | 14 | 0000050-test-round-4 | Test-and-fix round 4 | [#16](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/16) | 0.13.0 |
 | 15 | 0000051-test-round-5 | Test-and-fix round 5 | [#17](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/17) | 0.14.0 |
+| 16 | 0000057-rate-limits | Rate limits on the public APIs | [#19](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/19) | 0.15.0 |
+| 17 | 0000058-bff-sign-in | BFF sign-in and host check | [#20](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/20) | 0.16.0 |
+| 18 | 0000059-tls | TLS on every reachable service | [#21](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/21) | 0.17.0 |
+| 19 | 0000060-durable-outbox | Durable event outbox | [#22](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/22) | 0.18.0 |
+| 20 | 0000061-dispatch-at-scale | Dispatch delay by partner count | [#23](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/23) | 0.19.0 |
+| 21 | 0000062-portal-endpoint-safety | Portal endpoint safety | [#24](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/24) | 0.20.0 |
 
 ## Decisions
 
@@ -78,6 +92,14 @@ summary: "What the agent built towards the north star, and what remains open."
 | ADR-0041 | Bounded SQS calls and one stop rule for every service | agent |
 | ADR-0042 | The portal clears a create whose reply it never got | agent |
 | ADR-0043 | The round 3 and 4 input rules reach every service | agent |
+| ADR-0044 | Split the first real partner goal into six rows | agent |
+| ADR-0045 | Rate limits in memory, with one small limiter per service | agent |
+| ADR-0046 | One sign-in token per BFF, held in page memory, and a host allowlist | agent |
+| ADR-0047 | TLS in each service, and no clear text beyond loopback | agent |
+| ADR-0048 | core-api keeps its outbox in a local file | agent |
+| ADR-0049 | 32 Svix calls in flight, and a measured partner count | agent |
+| ADR-0050 | The portal looks each host name up, and private hosts have their own switch | agent |
+| ADR-0051 | A token reissue takes two writes | agent |
 
 ## Stops
 
@@ -90,19 +112,15 @@ summary: "What the agent built towards the north star, and what remains open."
 
 - No check has run against a real AWS account: EventBridge, SQS, X-Ray, or CloudWatch. The cloud suite uses local stand-ins for AWS and a real ADOT collector.
 - No check has run on macOS, in Docker Desktop, or in Safari.
+- The portal's host lookup has not met a public DNS server. Tests use a local one.
 - `docs/mac-run-guide.md` holds the 7 checks for the Mac.
 
 ## Open items
 
 - 0000030 (high): pack-tests fails in a host repo.
-- 0000039 (medium): Dispatch delay grows with the Svix application count.
-- 0000040 (medium): Harden the partner portal before production.
 - 0000042 (medium): Harden the partner receiver and BFF before production.
 - 0000045 (medium): Harden the tracing package before production.
-- 0000053 (medium): Close the round 2 open findings.
 - 0000054 (medium): Close the round 3 open findings.
-- 0000029 (low): Rate limit core-api.
-- 0000037 (low): A durable event outbox that survives a restart.
 - 0000038 (low): The P2 start check counts out-of-phase pack update commits.
 - 0000043 (low): Harden the partner site before production.
 - 0000046 (low): Harden the end-to-end suite.

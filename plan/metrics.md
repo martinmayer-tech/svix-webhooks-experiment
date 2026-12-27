@@ -54,9 +54,18 @@ The agent added the rows from PR 7 to PR 17 in one step after the last feature. 
 - Open medium findings: the last two rounds found none. Earlier ones stay open in the backlog.
 - Open backlog: 13 entries.
 
+## Trend after 0000062
+
+- Tests: unit tests rose from 1,233 to 1,426, and system tests from 81 to 97.
+- Dispatch delay: the p95 is 87 ms with 100 partners at 5 events a second. The target is 2 s.
+- CI: the close run took 20 to 32 s.
+- Process: no `Blocked:` stop, and no rework over the threshold of 2.
+- Agents: each feature used at most one, a fresh security reviewer. 0000061 used none.
+- Open backlog: 8 entries, down from 13.
+
 ## Improvement candidates
 
-The agent ranked these after 0000021. Later runs closed 0000031, 0000032, and 0000033. The other three stay open. No separate improvement row ran, because ADR-0016 ends the loop after test round 5.
+The agent ranked these after 0000021. Later runs closed all of them except 0000038. No separate improvement row ran, because ADR-0016 ends the loop after test round 5.
 
 | Backlog | Gap | Metric it moves |
 |---------|-----|-----------------|
