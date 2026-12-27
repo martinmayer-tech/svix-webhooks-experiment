@@ -64,6 +64,10 @@ flowchart LR
     I -->|no| OK
 ```
 
+## Deviation
+
+Each `server.ts` reads its limits through `limitSetting` in `rate-limit.ts`, so no `settings.ts` changes.
+
 ## Test impact
 
 The scan grepped `src/*/tests` for the contract files, `package.json` versions, `buildApp(`, and loops of requests.
@@ -84,10 +88,6 @@ Base: `origin/main` at `d9d4e78`, read after `git fetch origin`.
 | src/partner-portal/src/rate-limit.ts | new | U1-limiter |
 | src/partner-bff/src/rate-limit.ts | new | U1-limiter |
 | src/partner-receiver/src/rate-limit.ts | new | U1-limiter |
-| src/core-api/src/settings.ts | aa47c61 | U1-limiter |
-| src/partner-portal/src/settings.ts | aa47c61 | U1-limiter |
-| src/partner-bff/src/settings.ts | aa47c61 | U1-limiter |
-| src/partner-receiver/src/settings.ts | aa47c61 | U1-limiter |
 | src/core-api/tests/unit/test-req-1601-limiter.test.ts | new | U1-limiter |
 | src/core-api/src/app.ts | aa47c61 | U2-core-api-limits |
 | src/core-api/src/server.ts | 6f4dfb0 | U2-core-api-limits |
@@ -147,7 +147,7 @@ Base: `origin/main` at `d9d4e78`, read after `git fetch origin`.
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1-limiter | none | src/core-api/src/rate-limit.ts, src/partner-portal/src/rate-limit.ts, src/partner-bff/src/rate-limit.ts, src/partner-receiver/src/rate-limit.ts, src/core-api/src/settings.ts, src/partner-portal/src/settings.ts, src/partner-bff/src/settings.ts, src/partner-receiver/src/settings.ts, src/core-api/tests/unit/test-req-1601-limiter.test.ts | 1 | The four services import it | none |
+| U1-limiter | none | src/core-api/src/rate-limit.ts, src/partner-portal/src/rate-limit.ts, src/partner-bff/src/rate-limit.ts, src/partner-receiver/src/rate-limit.ts, src/core-api/tests/unit/test-req-1601-limiter.test.ts | 1 | The four services import it | none |
 | U2-core-api-limits | U1-limiter | src/core-api/src/app.ts, src/core-api/src/server.ts, src/core-api/openapi.yaml, src/core-api/tests/unit/test-req-1602-core-api-limits.test.ts, src/core-api/tests/system/req-1602-rate-limit.spec.ts | 2 | none | none |
 | U3-portal-limits | U1-limiter | src/partner-portal/src/app.ts, src/partner-portal/src/server.ts, src/partner-portal/openapi.yaml, src/partner-portal/tests/unit/test-req-1603-portal-limits.test.ts | 2 | none | none |
 | U4-bff-limits | U1-limiter | src/partner-bff/src/app.ts, src/partner-bff/src/server.ts, src/partner-bff/openapi.yaml, src/partner-bff/tests/unit/test-req-1604-bff-limits.test.ts | 2 | none | none |
