@@ -23,7 +23,7 @@ import { loadSettings } from '../../src/settings.js';
 import { SIGN_IN_TOKEN, signedIn } from './support.js';
 
 const READ_TOKEN = 'bff-read-token-test-value-0123456789';
-const RECEIVER_URL = 'http://receiver.test:3300';
+const RECEIVER_URL = 'https://receiver.test:3300';
 const SITE_ORIGIN = 'http://site.test:5173';
 const OTHER_ORIGIN = 'http://other.test:8080';
 const CALLER_SENTINEL = 'caller-sentinel-credential-value';

@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { isLoopback } from './tls.js';
 
 export interface PortalSettings {
   svixServerUrl: string;
@@ -43,8 +44,12 @@ function baseHttpUrl(name: string, raw: string): string {
   }
   const httpScheme = parsed?.protocol === 'http:' || parsed?.protocol === 'https:';
   const plain = parsed?.username === '' && parsed.password === '' && !/[?#]/.test(value);
-  if (!httpScheme || !plain) {
+  if (parsed === undefined || !httpScheme || !plain) {
     throw new Error(`${name} must be an absolute http or https URL with no user part, query, or fragment.`);
+  }
+  // The value carries a secret on each call, so clear text stays on this host (ADR-0047).
+  if (parsed.protocol === 'http:' && !isLoopback(parsed.hostname)) {
+    throw new Error(`${name} must use https unless its host is a loopback address.`);
   }
   return value;
 }

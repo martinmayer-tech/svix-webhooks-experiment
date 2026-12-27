@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { isLoopback } from './tls.js';
 
 export interface SiteSettings {
   /** The origin of SITE_BFF_URL. The page calls only this origin. */
@@ -49,6 +50,10 @@ function bffOrigin(name: string, value: string): string {
     throw new Error(
       `${name} must be an absolute http or https URL with no path, query, fragment, or credentials, such as http://127.0.0.1:3400.`,
     );
+  }
+  // The page sends the sign-in token there, so clear text stays on this host (ADR-0047).
+  if (url.protocol === 'http:' && !isLoopback(url.hostname)) {
+    throw new Error(`${name} must use https unless its host is a loopback address.`);
   }
   return url.origin;
 }

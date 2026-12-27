@@ -4,7 +4,7 @@ import { type EventList, parseEventList, parseStoredEvent, type StoredEvent } fr
 /** A fetch-compatible call. Every receiver call goes through it, and it honours init.signal. */
 export type FetchLike = (
   input: string | URL | Request,
-  init?: { headers?: Record<string, string>; signal?: AbortSignal },
+  init?: { headers?: Record<string, string>; signal?: AbortSignal; redirect?: 'error' },
 ) => Promise<Response>;
 
 export interface ReceiverClient {
@@ -68,6 +68,8 @@ export function createReceiverClient(receiverUrl: string, readToken: string, fet
       response = await fetchImpl(urlFor(path, query), {
         headers: { authorization: `Bearer ${readToken}` },
         signal,
+        // The read token goes to one place only, so a redirect counts as a fault (ADR-0047).
+        redirect: 'error',
       });
     } catch {
       throw new UpstreamError(operation, 'no reply in time');

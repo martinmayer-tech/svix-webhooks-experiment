@@ -86,3 +86,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1-tls-in-services (code, inline, none, 2026-12-27T22:01:06Z)
 - Tests run: REQ-1801, REQ-1802: test-req-1801-start-check.test.ts in six services, and src/core-api/tests/unit/test-req-1802-https-service.test.ts. The silent-socket test failed on the old stop rule (2026-12-27T22:01:06Z)
 - Baseline: 1,287 unit and 91 system tests passed in a clean clone, exit 0 (2026-12-27T22:01:06Z)
+- RED: U2-outbound-check (2026-12-27T22:01:06Z)
+- GREEN: U2-outbound-check (2026-12-27T22:02:32Z)
+- Done: U2-outbound-check (code, inline, none, 2026-12-27T22:02:32Z)
+- Tests run: REQ-1803: test-req-1803-outbound-check.test.ts in partner-bff, partner-portal, webhook-dispatcher, and partner-site (2026-12-27T22:02:32Z)

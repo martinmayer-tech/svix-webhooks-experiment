@@ -1,5 +1,6 @@
 import { isIP } from 'node:net';
 import { allowedHostNames, sameSpelling } from './host-names.js';
+import { isLoopback } from './tls.js';
 
 export interface BffSettings {
   receiverUrl: string;
@@ -45,6 +46,10 @@ function absoluteHttpUrl(name: string, value: string): string {
   const httpScheme = parsed?.protocol === 'http:' || parsed?.protocol === 'https:';
   if (parsed === undefined || !httpScheme || parsed.username !== '' || parsed.password !== '') {
     throw new Error(`${name} must be an absolute http or https URL with no user part.`);
+  }
+  // The value carries a secret on each call, so clear text stays on this host (ADR-0047).
+  if (parsed.protocol === 'http:' && !isLoopback(parsed.hostname)) {
+    throw new Error(`${name} must use https unless its host is a loopback address.`);
   }
   return value;
 }

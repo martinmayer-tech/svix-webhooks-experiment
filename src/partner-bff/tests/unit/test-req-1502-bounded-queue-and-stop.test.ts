@@ -21,7 +21,7 @@ afterEach(async () => {
 async function listenBff(fetch: FetchLike): Promise<{ app: FastifyInstance; port: number }> {
   const app = signedIn(buildApp({
     settings: loadSettings({
-      RECEIVER_URL: 'http://receiver.test:3300',
+      RECEIVER_URL: 'https://receiver.test:3300',
       RECEIVER_READ_TOKEN: 'bff-read-token-test-value-0123456789', BFF_SIGN_IN_TOKEN: SIGN_IN_TOKEN,
     }),
     logger: false,

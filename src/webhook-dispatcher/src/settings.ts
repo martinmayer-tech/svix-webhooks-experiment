@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { isLoopback } from './tls.js';
 
 export interface DispatcherSettings {
   queueUrl: string;
@@ -62,8 +63,12 @@ function svixUrl(name: string, raw: string): string {
     url.username === '' &&
     url.password === '' &&
     !/[?#]/.test(value);
-  if (!usable) {
+  if (url === undefined || !usable) {
     throw new Error(`${name} must be an absolute http or https URL with no user part, query, or fragment.`);
+  }
+  // The value carries a secret on each call, so clear text stays on this host (ADR-0047).
+  if (url.protocol === 'http:' && !isLoopback(url.hostname)) {
+    throw new Error(`${name} must use https unless its host is a loopback address.`);
   }
   return value;
 }
