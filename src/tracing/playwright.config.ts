@@ -40,6 +40,8 @@ process.env['TRACE_TEST_ENDPOINT_TOKEN'] ??= `bearer-${randomBytes(18).toString(
 // value. The receiver also needs the endpoint's signing secret, which exists only after registration.
 export default defineConfig({
   testDir: './tests/system',
+  // Deletes the Svix applications of the run (REQ-2003).
+  globalSetup: '../webhook-dispatcher/tests/system/svix-clean-up.ts',
   testMatch: '**/*.spec.ts',
   workers: 1,
   retries: 0,

@@ -39,6 +39,8 @@ process.env['RECEIVER_TEST_PORTAL_URL'] = portalURL;
 // capture the BFF log for the secret scan (REQ-506 AC-3). The spec stops every process it starts.
 export default defineConfig({
   testDir: './tests/system',
+  // Deletes the Svix applications of the run (REQ-2003).
+  globalSetup: '../webhook-dispatcher/tests/system/svix-clean-up.ts',
   testMatch: '**/*.spec.ts',
   workers: 1,
   retries: 0,

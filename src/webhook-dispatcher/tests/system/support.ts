@@ -47,6 +47,12 @@ export async function createSvixApp(request: APIRequestContext, label: string): 
   return ((await response.json()) as { id: string }).id;
 }
 
+/** Deletes one application, so it takes no more events. */
+export async function deleteSvixApp(request: APIRequestContext, appId: string): Promise<void> {
+  const response = await request.delete(svixUrl(`/app/${appId}/`), { headers: svixHeaders() });
+  expect(response.status()).toBe(204);
+}
+
 /** Every message in one application, newest first. */
 export async function svixMessages(request: APIRequestContext, appId: string): Promise<SvixMessage[]> {
   const messages: SvixMessage[] = [];
