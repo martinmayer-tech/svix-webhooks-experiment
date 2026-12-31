@@ -35,7 +35,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 21 | 0000062-portal-endpoint-safety | Portal endpoint safety | The portal refuses names that resolve to private addresses, marks a disabled endpoint, and never voids a token it could not replace. Moves open medium findings (0000053, 0000056, 0000040) | shipped | [#24](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/24) |
 | 22 | 0000063-partner-data-isolation | Partner data isolation | Each customer and order belongs to one partner. Its events and API records reach that partner only | shipped | [#26](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/26) |
 | 23 | 0000064-delivery-log-and-replay | Delivery log and replay | The portal shows each attempt and its response, with retry, replay from a date, and a test event | shipped | [#27](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/27) |
-| 24 | 0000065-endpoint-control | Full endpoint control | A partner changes the URL and event types, rotates the signing secret, and turns an endpoint back on | active | - |
+| 24 | 0000065-endpoint-control | Full endpoint control | A partner changes the URL and event types, rotates the signing secret, and turns an endpoint back on | shipped | [#28](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/28) |
 | 25 | 0000066-hosted-on-aws | Hosted on AWS | Production builds, containers, and infrastructure as code for every service. A trusted proxy address setting, so partners behind one load balancer do not share a rate limit. The deploy needs an AWS account from the human | planned | - |
 | 26 | 0000067-operations | Operations | Alarms, dashboards, and a dead-letter queue with redrive. A caller cannot hide its request from tracing. Moves open medium findings (0000045) | planned | - |
 | 27 | 0000068-partner-kit | Partner kit | A developer site, an event catalogue, and signature-check samples, so a partner receives a verified webhook within 15 minutes | planned | - |
@@ -100,3 +100,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T07:02:08Z: 0000064-delivery-log-and-replay set to active (first planned row).
 - 2026-12-31T07:42:17Z: 0000064-delivery-log-and-replay set to shipped (PR 27 squashed into main).
 - 2026-12-31T11:11:59Z: 0000065-endpoint-control set to active (first planned row).
+- 2026-12-31T11:47:32Z: 0000065-endpoint-control set to shipped (PR 28 squashed into main).
