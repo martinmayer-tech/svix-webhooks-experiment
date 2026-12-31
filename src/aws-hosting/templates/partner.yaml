@@ -523,6 +523,33 @@ Resources:
           ContainerPort: 3500
           TargetGroupArn: !Ref SiteTargets
 
+  # The balancer alarm of the system stack counts the server errors of this partner too (ADR-0065).
+  PartnerDownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-partner-down
+      AlarmDescription: The partner task has not been healthy for 5 minutes. Svix keeps its events and retries. See docs/operations-guide.md.
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !ImportValue
+            Fn::Sub: ${SystemStack}-Balancer
+        - Name: TargetGroup
+          Value: !GetAtt ReceiverTargets.TargetGroupFullName
+      Statistic: Maximum
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 5
+      TreatMissingData: breaching
+      AlarmActions:
+        - !ImportValue
+          Fn::Sub: ${SystemStack}-AlarmTopic
+      OKActions:
+        - !ImportValue
+          Fn::Sub: ${SystemStack}-AlarmTopic
+
 Outputs:
   LogGroup:
     Value: !Ref Logs
