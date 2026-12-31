@@ -17,6 +17,10 @@ summary: "What the agent built towards the north star, and what remains open."
 |-------|-----------|-------|----|---------|
 | {{n}} | {{feature id}} | {{title}} | {{PR link}} | {{version}} |
 
+## Speed
+
+{{The last two lines of `lead-time.mjs --since {date the goal started}`: hours from goal to merge, active hours, and Ship share.}}
+
 ## Decisions
 
 | ADR | Title | Decided by |

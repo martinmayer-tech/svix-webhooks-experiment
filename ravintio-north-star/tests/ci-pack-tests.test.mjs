@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { PACK } from "./helpers.mjs";
+import { PACK, SOURCE_ONLY, SOURCE_REPO } from "./helpers.mjs";
 
 const workflow = () => readFileSync(join(PACK, "hooks/ravintio.yml"), "utf8");
 
@@ -28,14 +28,16 @@ test("req-001-pack-tests-job: the pack-tests job runs the pack suite", () => {
 
 test("req-001-pack-tests-job: the job skips the close event and reads the repo only", () => {
   const j = job(workflow(), "pack-tests");
-  assert.match(j, /if: github\.event_name == 'pull_request' && github\.event\.action != 'closed'\n/);
+  // 0000091: the job also runs on a push, so a PR guard in a consumer can't hide a failure.
+  assert.match(j, /if: github\.event_name == 'push' \|\| \(github\.event_name == 'pull_request' && github\.event\.action != 'closed'\)\n/);
   assert.match(j, /permissions:\n\s+contents: read\n/);
   assert.doesNotMatch(j, /: write/);
 });
 
-// A repo with no workflow copy has nothing to compare, so the test skips.
+// A consumer repo may change its workflow copy, so the test runs only in the
+// source repo, and there only when the copy exists (ADR-0064).
 const COPY = join(PACK, "..", ".github/workflows/ravintio.yml");
 
-test("req-002-workflow-copy-and-live-run: the repo workflow matches the pack file", { skip: !existsSync(COPY) }, () => {
+test("req-002-workflow-copy-and-live-run: the repo workflow matches the pack file", { skip: SOURCE_REPO ? !existsSync(COPY) : SOURCE_ONLY.skip }, () => {
   assert.equal(readFileSync(COPY, "utf8"), workflow());
 });

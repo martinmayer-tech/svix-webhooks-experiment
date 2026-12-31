@@ -8,7 +8,7 @@ north-star: "plan/north-star.md"
 
 ## Features
 
-Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the first `planned` row in order.
+Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the first `planned` row in order. Each row is a bundle of about four features, or up to ten small fixes.
 
 | Order | Feature id | Title | Outcome towards the north star | Status | PR |
 |-------|-----------|-------|-------------------------------|--------|----|

@@ -2,6 +2,7 @@
 // archive each run, and the rules name them (feature 0000041).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { PACK, runScript, tempDir } from "./helpers.mjs";
@@ -184,4 +185,130 @@ test("req-003-rules: the P0 start rules, ship Steps 5 and 6, and the template na
   const template = read("templates/build-log.template.md");
   assert.doesNotMatch(template, /Copy and fill in this block/);
   assert.match(after(template, "<!--", "-->"), /build-log-phase\.mjs/);
+});
+
+// 0000077 REQ-001: run-start prints the facts P0 needs (ADR-0062).
+function factsRepo(t, fid, { version = '"0.4.0"', archives = [], backlog = [] } = {}) {
+  const dir = repo(t);
+  writeFileSync(join(dir, "plan/roadmap.md"), ROADMAP("planned").replaceAll(FID, fid));
+  writeFileSync(join(dir, "product.yml"), `id: "x"\n${version ? `version: ${version}\n` : ""}baselineCommand: "node --test"\n`);
+  for (const a of archives) {
+    // An archive given as [name, start] gets a build log with that Pipeline start (0000080).
+    const [name, start] = Array.isArray(a) ? a : [a];
+    mkdirSync(join(dir, "plan/_archive", name), { recursive: true });
+    if (start) writeFileSync(join(dir, "plan/_archive", name, "build-log.md"), `| Pipeline start | \`${start}\` |\n`);
+  }
+  for (const b of backlog) mkdirSync(join(dir, "plan/backlog", b), { recursive: true });
+  return dir;
+}
+
+test("req-001-run-start-facts: run-start prints the version, last archive, backlog, and inbox", (t) => {
+  const dir = factsRepo(t, FID, {
+    archives: ["0000004-alpha-2026-12-01", "0000006-beta-2026-12-02"],
+    backlog: ["0000011-open-item"],
+  });
+  const r = start(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Version: 0\.4\.0, next minor 0\.5\.0$/m);
+  assert.match(r.stdout, /^Last archive: plan\/_archive\/0000006-beta-2026-12-02$/m);
+  assert.match(r.stdout, /^Backlog: 0000011$/m);
+  assert.match(r.stdout, /^Skills inbox: empty$/m);
+  assert.doesNotMatch(r.stdout, /^Like run:/m);
+});
+
+test("req-001-run-start-facts: a matching archive prints the like run and the draft command", (t) => {
+  const fid = "0000009-demo-run-3";
+  const dir = factsRepo(t, fid, {
+    archives: ["0000002-demo-run-2025-01-01", "0000004-demo-run-2-2026-12-01", "0000006-other-2026-12-02"],
+  });
+  const r = start(dir, [fid]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Like run: plan\/_archive\/0000004-demo-run-2-2026-12-01$/m);
+  assert.match(r.stdout, /^Draft: node ravintio-north-star\/scripts\/p0-draft\.mjs 0000009-demo-run-3 --from plan\/_archive\/0000004-demo-run-2-2026-12-01$/m);
+});
+
+test("req-001-run-start-facts: missing facts print none and the start still succeeds", (t) => {
+  const dir = factsRepo(t, FID, { version: "" });
+  const r = start(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Version: none$/m);
+  assert.match(r.stdout, /^Last archive: none$/m);
+  assert.match(r.stdout, /^Backlog: none open$/m);
+  assert.ok(r.stdout.trim().split("\n").length < 12, "run-start prints under 12 lines");
+});
+
+// 0000080 REQ-001: archives sort by their Pipeline start, not their id (ADR-0066).
+test("req-001-archive-order: the last archive and the like run follow the start order", (t) => {
+  const fid = "0000099-demo-run-4";
+  const dir = factsRepo(t, fid, {
+    archives: [
+      ["0000010-demo-run-2-2026-12-10", "2026-12-10T04:00:00Z"],
+      ["0000009-demo-run-3-2026-12-10", "2026-12-10T05:00:00Z"],
+      ["0000011-other-2026-12-10", "2026-12-10T04:30:00Z"],
+    ],
+  });
+  const r = start(dir, [fid]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Last archive: plan\/_archive\/0000009-demo-run-3-2026-12-10$/m);
+  assert.match(r.stdout, /^Like run: plan\/_archive\/0000009-demo-run-3-2026-12-10$/m);
+});
+
+test("req-001-archive-order: an archive with no start sorts first and the facts still print", (t) => {
+  const dir = factsRepo(t, FID, {
+    archives: ["0000012-nolog-2026-12-10", ["0000005-early-2026-12-01", "2026-12-01T01:00:00Z"]],
+  });
+  const r = start(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Last archive: plan\/_archive\/0000005-early-2026-12-01$/m);
+});
+
+// 0000082 REQ-002: run-start names the phase form of the draft (ADR-0068).
+test("req-002-phase-rules: run-start names --phase 1 and --phase 3 after the Draft line", (t) => {
+  const fid = "0000009-demo-run-3";
+  const dir = factsRepo(t, fid, { archives: ["0000004-demo-run-2-2026-12-01"] });
+  const r = start(dir, [fid]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Draft P1 and P3: .*--phase 1.*--phase 3/m);
+});
+
+test("req-002-phase-rules: the plan and validate skills name the phase drafts", () => {
+  for (const [skill, n] of [["ravintio-plan", 1], ["ravintio-validate-and-accept", 3]]) {
+    const t = readFileSync(join(PACK, "skills", skill, "SKILL.md"), "utf8");
+    assert.match(t, new RegExp(`p0-draft\\.mjs[^\\n]*--phase ${n}`), skill);
+  }
+});
+
+// 0000110 REQ-004: the start warns before GitHub can reject a commit email (ADR-0081).
+function startWithEmail(t, { url, author, committer = author }) {
+  const dir = repo(t);
+  const git = (...args) => assert.equal(spawnSync("git", args, { cwd: dir }).status, 0);
+  git("init", "-q");
+  if (url) git("remote", "add", "origin", url);
+  return runScript("scripts/run-start.mjs", [FID], { cwd: dir, env: {
+    CLAUDE_CODE_SESSION_ID: "", GIT_AUTHOR_NAME: "Demo", GIT_COMMITTER_NAME: "Demo",
+    GIT_AUTHOR_EMAIL: author, GIT_COMMITTER_EMAIL: committer,
+  } });
+}
+const NOREPLY = "1+demo@users.noreply.github.com";
+const PUBLIC = "demo@example.com";
+
+test("req-004-commit-email: a GitHub origin and another address print a warning with no address", (t) => {
+  for (const url of ["https://github.com/acme/app.git", "git@github.com:acme/app.git", "ssh://git@github.com/acme/app"]) {
+    const r = startWithEmail(t, { url, author: PUBLIC });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^Commit email: warning\. .*author and committer.*git config user\.email/m);
+    assert.doesNotMatch(r.stdout + r.stderr, /example\.com/);
+  }
+  const one = startWithEmail(t, { url: "https://github.com/acme/app", author: NOREPLY, committer: PUBLIC });
+  assert.match(one.stdout, /^Commit email: warning\. The committer /m);
+});
+
+test("req-004-commit-email: a noreply address passes, and another host gets no check", (t) => {
+  const ok = startWithEmail(t, { url: "https://github.com/acme/app", author: NOREPLY });
+  assert.match(ok.stdout, /^Commit email: ok$/m);
+  for (const url of ["https://github.com.example.org/acme/app", "https://gitlab.com/github.com/app", null]) {
+    const r = startWithEmail(t, { url, author: PUBLIC });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^Commit email: not checked/m);
+  }
 });

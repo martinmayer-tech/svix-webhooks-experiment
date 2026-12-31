@@ -33,13 +33,13 @@ Read `ravintio-north-star/templates/design.template.md`, then write `plan/curren
 If the run edits a pack file, list `ravintio-north-star/` and `.claude/` in `## Component Paths`. Setup copies the pack skills and hooks to `.claude/`, and Claude Code runs that copy. If the repo also holds `src/ravintio-north-star/`, list it too. `gate-write` blocks a write to a folder the list omits.
 
 <!-- rule: p0-gate-agent-confirm -->
-When every checklist item holds, write the confirmation line under `## Confirmation`, with the time from `date -u`:
+When every checklist item holds, run `node ravintio-north-star/scripts/build-log-phase.mjs confirm`. It appends this line to `design.md` with the time built in code, so the locale can't change it:
 
 ```
 Agent confirmed against plan/north-star.md: yes // Date and Time confirmed: {DD MMM YYYY} @ {HH:MM AM/PM} UTC
 ```
 
-`gate-write` blocks code until this line exists. Append `Design confirmed: agent ({ISO-8601 timestamp})` to the build log under the P0 block.
+`gate-write` blocks code until this line exists. The command also logs `Design confirmed: agent ({ISO-8601 timestamp})` under the P0 block.
 
 <!-- rule: p0-gate-run-speed --> Read `speed` from `plan/north-star.md` and write `plan/.run-speed`. See `orchestrator-run-speed.md`.
 

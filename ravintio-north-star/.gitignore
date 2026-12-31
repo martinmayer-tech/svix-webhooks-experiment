@@ -1,6 +1,16 @@
-# Agent tool config
+# Harness copies (0000102, ADR-0078). Setup generates them from ravintio-north-star/.
 .claude/
+.codex/
+.cursor/
+.agents/
+.agent/
+.gemini/
+.github/skills/
+.windsurf/
+.clinerules/
 CLAUDE.md
+AGENTS.md
+GEMINI.md
 
 # Reply-prefix misses log, written by the check-reply-prefix hook (0000342).
 # Local to each machine and never committed.

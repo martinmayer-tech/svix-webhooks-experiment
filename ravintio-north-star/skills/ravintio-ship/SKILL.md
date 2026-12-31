@@ -36,7 +36,7 @@ Work through the steps in order. Write each step's artifacts to disk and commit 
 
 ### Step 1: Changelog
 
-Write `plan/changelog/{feature-id}-{YYYY-MM-DD}.md`. Audience: PR reviewers, the what and why, not the execution trace.
+Write `plan/changelog/{feature-id}-{YYYY-MM-DD}.md`. Audience: PR reviewers, the what and why, not the execution trace. If `run-start.mjs` printed a `Like run:` line, first run `node ravintio-north-star/scripts/ship-draft.mjs {feature-id} --from {like run}`. It drafts this file and the Step 6 sections. Fix each `Review:` line.
 
 ```markdown
 # Changelog ({feature-id}, {DD MMM YYYY})
@@ -58,7 +58,7 @@ If `plan/current/.skips` exists, record its contents in the changelog under `## 
 
 ### Step 3: Build-log summary
 
-Fill the Summary table in `plan/current/build-log.md` with `node ravintio-north-star/scripts/build-log-phase.mjs summary --self-corrections {n}`. Add `--skipped {list}` for any skipped phase. First log a `Self-corrections:` line with `build-log-phase.mjs line`. The script fills the P4 block's `End`, `Wall clock`, and `Wall clock (s)` rows and adds `Complete: P4`.
+Fill the Summary table in `plan/current/build-log.md` with `node ravintio-north-star/scripts/build-log-phase.mjs summary --self-corrections {n}`. Add `--skipped {list}` for any skipped phase. First log a `Self-corrections:` line with `build-log-phase.mjs line`. The script also closes the P4 block.
 
 <!-- rule: shp-build-log-check-run --> Then run the check before Step 4 and the archive:
 
@@ -107,21 +107,23 @@ node ravintio-north-star/scripts/build-log-check.mjs plan/current/build-log.md
 
 Do this before any push.
 
+<!-- rule: ship-loop-end-records --> For the last bundle, do `ravintio-north-star` Step 6 now.
+
 ### Step 9: PR
 
 If a local-git-only override is active, follow `references/ship-pr-exceptions.md`.
 
 <!-- rule: orc-ship-pr-autonomous --> Otherwise push the branch and raise the PR without asking.
 
-<!-- rule: shp-pr-title-body --> Title: `{feature-id}: {one-line summary}`. Here `{feature-id}` is the first 7 digits of the feature id, as in `0000392`. Body: summary bullets, key decisions, validation results, test plan. Add an `## Acceptance evidence` section with the contents of the archived `acceptance-evidence.md`. Add the same `## Workflow governance` section from `build-report.md`, or the `Workflow governance: not measured ({reason})` line. A breach does not stop ship. PR bodies carry no AI attribution. Leave out `Generated with [Claude Code]` lines (with or without a robot emoji), `Co-Authored-By:` lines that name an AI tool, and `Claude-Session:` lines or claude.ai/code session links.
+<!-- rule: shp-pr-title-body --> Title: `{feature-id}: {one-line summary}`. Here `{feature-id}` is the first 7 digits of the feature id, as in `0000392`. Body: summary bullets, key decisions, validation results, test plan. Add an `## Acceptance evidence` section with the contents of the archived `acceptance-evidence.md`. Add the same `## Workflow governance` section from `build-report.md`, or the `Workflow governance: not measured ({reason})` line. A breach does not stop ship. PR bodies carry no AI attribution, such as `Co-Authored-By:` or `Claude-Session:` lines.
 
-<!-- rule: shp-pr-attribution-check --> Before the PR create call, write the PR body to a temporary file and run `node ravintio-north-star/scripts/check-attribution.mjs <file>` on it, with no `--head-ref`. If it fails, remove the attribution lines and rerun. If it still fails, stop:
+<!-- rule: shp-pr-attribution-check --> Before the PR create call, run `check-attribution.mjs` on the body. The `--pr` mode below runs it. If it fails, remove the attribution lines and rerun. If it still fails, stop:
 
 ```
 P4 Ship: Blocked: attribution line in the PR body.
 ```
 
-<!-- rule: orc-ship-pr-credential-scan --> Also scan the PR body for credential patterns, such as `ghp_`, `github_pat_`, `AKIA`, `sk-`, `xox`, and `-----BEGIN` private-key headers. If one matches, stop, and never print the value:
+<!-- rule: orc-ship-pr-credential-scan --> Also scan the body for credential patterns, such as `ghp_` or `AKIA`. The `--pr` mode runs this scan too. If one matches, stop, and never print the value:
 
 ```
 P4 Ship: Blocked: possible credential in {path}. Remove it or confirm it is not a secret.
@@ -131,7 +133,7 @@ Use `the PR body` as `{path}`.
 
 Push the branch, then raise the PR with the REST call:
 
-<!-- rule: shp-pr-request-file --> Write the PR body, or a JSON request file with the title, head, base, and body, with the Write tool. Then run the create call as a command on its own: `gh api repos/{owner}/{repo}/pulls --input {file}`.
+<!-- rule: shp-pr-request-file --> After the archive, run `node ravintio-north-star/scripts/ship-draft.mjs {feature-id} --pr {file} --title {summary}`. It writes the request JSON with the title, head, base, and body. Without the script, write that file with the Write tool. Then run the create call as a command on its own: `gh api repos/{owner}/{repo}/pulls --input {file}`.
 
 <!-- rule: rm-ship-option1-commands -->
 ```bash

@@ -20,12 +20,12 @@ const CHANGELOG = `plan/changelog/${FID}-2026-12-06.md`;
 const LOG = readFileSync(join(PACK, "tests/fixtures/0000029-build-log.md"), "utf8")
   .split("\n").filter((l) => !/^- (P4 closed|CI duration|Merged):/.test(l)).join("\n");
 
-function fixture(rowStatus = "active") {
+function fixture(rowStatus = "active", prCell = " - ") {
   const dir = mkdtempSync(join(tmpdir(), "post-squash-"));
   mkdirSync(join(dir, ARCHIVE), { recursive: true });
   mkdirSync(join(dir, "plan/changelog"), { recursive: true });
   writeFileSync(join(dir, "plan/roadmap.md"),
-    `# Roadmap\n\n| Order | Feature id | Title | Outcome | Status | PR |\n|---|---|---|---|---|---|\n| 9 | ${FID} | CI pack tests | CI runs tests | ${rowStatus} | - |\n\n## Change log\n\n- 2026-12-06T04:08:00Z: ${FID} set to active.\n`);
+    `# Roadmap\n\n| Order | Feature id | Title | Outcome | Status | PR |\n|---|---|---|---|---|---|\n| 9 | ${FID} | CI pack tests | CI runs tests | ${rowStatus} |${prCell}|\n\n## Change log\n\n- 2026-12-06T04:08:00Z: ${FID} set to active.\n`);
   writeFileSync(join(dir, ARCHIVE, "build-log.md"), LOG);
   writeFileSync(join(dir, CHANGELOG), "# Changelog\n\n**Feature:** CI pack tests\n**PR:** pending\n");
   return dir;
@@ -67,11 +67,22 @@ test("req-002-post-squash-records: no run on the head writes no CI marker", () =
   assert.doesNotMatch(files(dir)[1], /CI duration/);
 });
 
+// 0000110 REQ-003: the human may leave the PR cell empty.
+test("req-003-empty-pr-cell: an empty PR cell gets the PR link", () => {
+  for (const cell of ["", " ", "  ", "-"]) {
+    const dir = fixture("active", cell);
+    const r = records(dir, OK);
+    assert.equal(r.status, 0, `${JSON.stringify(cell)}: ${r.stderr}`);
+    assert.ok(files(dir)[0].includes(`| shipped | [#16](https://github.com/${REPO}/pull/16) |\n`));
+  }
+});
+
 test("req-002-post-squash-records: a refusal exits 2 and changes no file", () => {
   const cases = [
     [fixture(), OK, [FID, "x", SHA, "--repo", REPO]],
     [fixture(), OK, ["../evil", "16", SHA, "--repo", REPO]],
     [fixture("planned"), OK, undefined],
+    [fixture("active", " [#9](https://github.com/acme/widget/pull/9) "), OK, undefined],
     [fixture(), { ...OK, [`repos/${REPO}/pulls/16`]: [{ exit: 1 }] }, undefined],
     [fixture(), { ...OK, [`repos/${REPO}/pulls/16`]: [{ json: { closed_at: null, head: { sha: SHA } } }] }, undefined],
     [fixture(), { ...OK, [`repos/${REPO}/pulls/16`]: [{ json: { closed_at: CLOSED, head: { sha: "c".repeat(40) } } }] }, undefined],

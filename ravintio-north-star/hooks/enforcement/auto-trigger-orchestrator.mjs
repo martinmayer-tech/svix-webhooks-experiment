@@ -10,7 +10,8 @@
  * the ravintio-orchestrator skill. The instruction appears inline in the
  * model's context before it processes the user prompt.
  *
- * If either condition fails, exits 0 silently (no output, no effect).
+ * If either condition fails, the hook gives no instruction. It still adds the
+ * clone lines below, and exits 0.
  *
  * Once per session (0000320): when it emits, the hook writes the payload's
  * session_id to plan/.orchestrator-loaded and adds that path to .git/info/exclude
@@ -21,6 +22,13 @@
  * Resume findings: both instructions end with the lines that
  * ravintio-north-star/scripts/resume-detect.mjs prints (0000243). A run that fails or
  * passes 2 seconds adds "resume detection did not run" instead.
+ *
+ * Clone check (ADR-0080, point 6): ravintio-north-star/scripts/clone-check.mjs runs
+ * once per session, also while a run is active, because a resumed run needs the
+ * warning too. The script keeps its own record in the git folder. Its lines follow
+ * the instruction, or stand alone when there is none. With no session id the hook
+ * skips the call, so it never fetches on every prompt. A missing script, an error,
+ * or a run past 6 seconds adds nothing.
  *
  * Design: ADR-003 — auto-trigger via UserPromptSubmit + CLAUDE.md fallback.
  * REQ-002.
@@ -106,6 +114,26 @@ function installCheck(cwd) {
   }
 }
 
+// Clone check: the lines that clone-check.mjs prints for this session, under a
+// fixed heading. The script runs only with a session id it can record.
+function cloneWarnings(cwd, sessionId) {
+  if (!/^[A-Za-z0-9._-]{1,100}$/.test(sessionId)) return "";
+  try {
+    const script = join(cwd, "ravintio-north-star", "scripts", "clone-check.mjs");
+    if (!existsSync(script)) return "";
+    const run = spawnSync(process.execPath, [script, cwd, "--session", sessionId], {
+      encoding: "utf-8",
+      timeout: 6000,
+      env: process.env,
+    });
+    if (run.error || run.status !== 0 || !run.stdout.trim()) return "";
+    const lines = run.stdout.trim().split("\n").map((l) => `- ${l}`).join("\n");
+    return `Clone check (tell the human once, never discard uncommitted work):\n${lines}\n`;
+  } catch {
+    return "";
+  }
+}
+
 try {
   const raw = await readStdin();
   const input = JSON.parse(raw);
@@ -115,13 +143,16 @@ try {
   const zeroDir = join(cwd, "ravintio-north-star");
   if (!existsSync(zeroDir)) process.exit(0);
 
-  // Check 2 — is the orchestrator already active?
-  const sentinelPath = join(cwd, "plan", ".orchestrator-active");
-  if (existsSync(sentinelPath)) process.exit(0);
-
-  // Once per session: the record holds the id of the session that already got the instruction.
   const sessionId = String(input?.session_id ?? "").trim();
-  if (loadedThisSession(cwd, sessionId)) process.exit(0);
+  const clone = cloneWarnings(cwd, sessionId);
+
+  // Check 2 — is the orchestrator already active?
+  // Once per session: the record holds the id of the session that already got the instruction.
+  const sentinelPath = join(cwd, "plan", ".orchestrator-active");
+  if (existsSync(sentinelPath) || loadedThisSession(cwd, sessionId)) {
+    process.stdout.write(clone);
+    process.exit(0);
+  }
 
   // Both conditions met: emit the instruction to load the orchestrator.
   // Claude Code injects this output into the model's context before the prompt.
@@ -131,7 +162,7 @@ try {
     "and the orchestrator has not been loaded yet for this session. " +
     "Load the ravintio-orchestrator skill now, before responding to the user's prompt. " +
     "Begin with resume detection as described in the skill.\n" +
-    resumeFindings(cwd) + installCheck(cwd)
+    resumeFindings(cwd) + installCheck(cwd) + clone
   );
 
   process.exit(0);

@@ -55,6 +55,9 @@ Always test the happy path for every acceptance criterion, error cases, boundary
 <!-- rule: tests-no-head-diff -->
 A test never compares the working tree with `HEAD` or another moving ref. After someone commits the work, the diff is empty and the test passes with no check. Diff against a fixed base commit, or plant a fixture in a scratch repo and diff that. `test-0000550-req-002-no-head-diffs.sh` fails any suite that runs `git diff` against `HEAD`, `HEAD~n`, `HEAD^`, `@`, `ORIG_HEAD`, or `FETCH_HEAD`.
 
+<!-- rule: tests-source-repo-only -->
+A pack test that reads a file outside the pack folder passes `SOURCE_ONLY` from `tests/helpers.mjs` as its options. Such files include `docs/`, `product.yml`, and the workflow copy. The test then skips in a repo that imports the pack. `consumer-suite.test.mjs` runs the pack suite in a scratch consumer repo and fails on a test that lacks the skip (ADR-0064).
+
 ---
 
 ## 4. Test Data
@@ -98,6 +101,18 @@ A TDD cycle runs the new test and the tests that cover the files the unit change
 At P0, the run records the suites that fail on the base commit in `plan/current/baseline-failures.md`, with `scripts/baseline-failures.mjs record`. At P3, `scripts/baseline-failures.mjs check` prints each failed suite as `inherited:` or `new:` and exits 1 on a new one. P3 stops only on a new suite and lists the inherited ones in the build report.
 
 <!-- rule: shp-ci-duration-target --> The CI duration target is 420 seconds per run. The north-star skill records each run as a `CI duration:` marker after the merge. A later governance report shows the longest one. A run above the target is a breach in the report. It never fails the gate.
+
+<!-- rule: ci-lanes --> **CI lanes.** A PR runs lint, types, unit and integration tests, a build, and the browser tests. Keep it under the target above:
+
+- Run mutation, soak, load, and extra-browser suites in a nightly workflow. Start it from `templates/nightly-workflow.template.yml`.
+- Measure with `scripts/ci-lanes.mjs` and follow the [CI lanes steps](reference/ci-lanes.md) before you move a job. If the saving is small, move nothing.
+- A failed nightly run becomes the first row of the next bundle.
+- Split the slowest suite into parallel jobs, by browser or by shard.
+- Skip the app jobs on a PR that changes only `plan/`, `docs/`, or Markdown files.
+- Set `timeout-minutes` on every job, at two to three times its usual length.
+- Set `concurrency` with `cancel-in-progress`, so a new push stops the old run.
+
+Build the whole bundle before the first push that starts CI.
 
 P3 runs the suite in a clean clone of `HEAD` with `scripts/clean-clone-test.mjs`. Untracked files, ignored caches, and local state then cannot change the result. The script prints an `OS gap:` line when the local OS is not among the `runs-on` values of the CI workflow. After a fix, P3 reruns the failed suites first and then runs the full suite once before acceptance.
 

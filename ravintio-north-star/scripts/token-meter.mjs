@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Reports a run's input tokens per build-log phase (0000043 ADR-0036).
 //
-// Usage: node token-meter.mjs <build-log> [--transcripts <dir>] [--until <time>] [--json]
+// Usage: node token-meter.mjs <build-log> [--transcripts <dir>] [--until <time|now>] [--json]
 //
 // The script reads the Pipeline start and each phase Start and End from the build log.
 // An End of "pending" reads as now. The run window runs from the Pipeline start to the
-// latest End. --until moves the window end to that time (ADR-0056). It reads every *.jsonl
+// latest End. --until moves the window end to that time (ADR-0056), and --until now to the clock. It reads every *.jsonl
 // file in the transcript folder and in each {session}/subagents/ folder. It counts each
 // assistant response once by message id and skips responses outside the window. A response
 // inside the window but outside every phase block counts under "between phases". A response
-// after the latest End counts under "post-merge".
+// after the latest End counts under "post-merge". A record with the model "<synthetic>" is
+// no response, so the script skips it (ADR-0075).
 //
 // Without --transcripts, the default folder is ~/.claude/projects/{slug}. The slug is the
 // working directory with each "/" and "." replaced by "-".
@@ -22,7 +23,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const USAGE = 'usage: token-meter.mjs <build-log> [--transcripts <dir>] [--until <time>] [--json]';
+const USAGE = 'usage: token-meter.mjs <build-log> [--transcripts <dir>] [--until <time|now>] [--json]';
 
 function refuse(message) {
   process.stderr.write(`token-meter: ${message}\n`);
@@ -43,7 +44,8 @@ function parseArgs(args) {
   if (untilFlag > 0) {
     const value = args[untilFlag + 1];
     if (!value || value.startsWith('--')) refuse('--until needs a time');
-    until = Date.parse(value);
+    // now reads the clock, so no one types a time (0000084, ADR-0070).
+    until = value === 'now' ? Date.now() : Date.parse(value);
     if (Number.isNaN(until)) refuse('--until is not a time');
   }
   return { log, folder, json: args.includes('--json'), until };
@@ -132,6 +134,8 @@ function tally(files, phases, pipelineStart, windowEnd, latestEnd) {
     const usage = entry?.type === 'assistant' ? entry.message?.usage : undefined;
     const id = entry?.message?.id;
     if (!usage || !id || seen.has(id)) continue;
+    // The harness writes a zero-token record per tool call inside a script (0000098, ADR-0075).
+    if (entry.message.model === '<synthetic>') continue;
     const at = Date.parse(entry.timestamp);
     if (Number.isNaN(at) || at < pipelineStart || at > windowEnd) continue;
     seen.add(id);

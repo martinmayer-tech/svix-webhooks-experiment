@@ -97,7 +97,9 @@ Ship is the terminal phase. It runs four steps in order.
 3. **Build assessment.** An assessment sub-agent reads the archived `build-log.md` and produces a structured efficiency report at `plan/_archive/{feature-id}-{date}/build-report.md`.
 4. **PR.** The agent checks the PR body for attribution lines, then raises the PR. It creates no tag. It waits for green CI and squash-merges the PR. If `local-git-only` is active in `ravintio-overrides/instructions/`, the agent outputs a PR description and takes the north-star conflict stop.
 
-After the merge, the `ravintio-north-star` skill makes one post-merge commit. `scripts/post-squash.mjs` writes its records: the shipped roadmap row, the `Merged:` line, the CI duration marker, the changelog PR link, and the P4 close. Ship makes no record commit after the PR exists, so CI runs once per PR head.
+`scripts/lead-time.mjs` prints the lead, active, and idle time of each archived run. `scripts/goal-next.mjs` starts the next queued goal at the loop end. `scripts/ci-lanes.mjs` prints the time per CI job, says which jobs to move to nightly, and reports a failed nightly run.
+
+After the merge, the `ravintio-north-star` skill makes one post-merge commit on the next bundle's branch. No PR holds records alone. The last bundle writes the final report in its own PR. `scripts/post-squash.mjs` writes its records: the shipped roadmap row, the `Merged:` line, the CI duration marker, the changelog PR link, and the P4 close. Ship makes no record commit after the PR exists, so CI runs once per PR head.
 
 ### Build Log
 
@@ -164,7 +166,7 @@ Setup wires the enforcement hooks into `.claude/settings.json` on every install.
 | `check-design` | UserPromptSubmit | Injects active component scope from `design.md`, or a hard STOP when no brief or sentinel exists |
 | `check-orchestrator-presence` | UserPromptSubmit | Injects a reminder banner while a pipeline is active. Hard-blocks under strict mode |
 | `auto-trigger-orchestrator` | UserPromptSubmit | Loads the orchestrator skill once per session when no pipeline is active yet |
-| `check-reply-prefix` | Stop | Warns when the final reply in an active run lacks a valid prefix, and logs each miss. Never blocks |
+| `check-reply-prefix` | Stop | Warns when a message of the turn has no time or a wrong one, or when the final reply in an active run lacks a valid prefix. Logs the misses. Never blocks |
 | `clock-context` | PostToolUse | Returns the local time as `hh:mm` after every tool call, so an agent never estimates a time. Never blocks |
 | `check-reply-writing` | Stop | Reports long sentences, blocklist words, and "I" or "you" in a run reply when the writing output style is installed. Never blocks |
 
@@ -358,6 +360,8 @@ Commit `plan/current/` artifacts throughout the pipeline run, not only at ship. 
 ### What "Optional" means
 
 The setup script generates optional paths from sources in `ravintio-north-star/`. You can safely `.gitignore` them and instruct contributors to run `setup.sh` after cloning. This keeps the repo lean. Alternatively, commit them so contributors get the files without running setup. Both approaches work.
+
+The pack `.gitignore` lists the folders and boot files of each common harness. Setup copies that file into a repo that has no `.gitignore`. If your repo already has one, setup leaves the harness lines out, so copy them from `ravintio-north-star/.gitignore`. To share a listed file of your own, add a negation rule, such as `!AGENTS.md`.
 
 `ravintio-overrides/` is never optional. It contains your customisations and must be committed to be shared.
 

@@ -7,7 +7,7 @@
 // It reads first, and writes nothing until every read and check passes:
 //   - the PR: its closed_at time, and its head commit, which must equal <sha>
 //   - the workflow runs on <sha>
-//   - plan/roadmap.md, which must hold the feature row as "active"
+//   - plan/roadmap.md, which must hold the feature row as "active", with "-" or nothing in its PR cell
 //   - the newest plan/_archive/{feature-id}-*/build-log.md
 //   - the newest plan/changelog/{feature-id}-*.md, whose PR field must read "pending"
 // Then it writes, in this order:
@@ -74,7 +74,9 @@ if (!changelogText.includes("**PR:** pending")) refuse(`${changelog} has no pend
 if (!existsSync("plan/roadmap.md")) refuse("plan/roadmap.md is missing");
 const roadmap = readFileSync("plan/roadmap.md", "utf8").split("\n");
 const row = roadmap.findIndex((l) => l.startsWith("| ") && l.includes(`| ${fid} |`));
-if (row < 0 || !roadmap[row].endsWith("| active | - |")) refuse(`the roadmap row for ${fid} is not active`);
+// The PR cell holds a dash, or the human left it empty.
+const OPEN_ROW = /\| *active *\| *-? *\|$/;
+if (row < 0 || !OPEN_ROW.test(roadmap[row])) refuse(`the roadmap row for ${fid} is not active`);
 
 // Writes. The P4 close goes first, because it checks the log and refuses with no change.
 const close = spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "build-log-close.mjs"), log, "--end", closedAt], { encoding: "utf8" });
@@ -82,7 +84,7 @@ if (close.status !== 0) refuse(`build-log-close refused: ${(close.stderr || "").
 
 const url = `https://github.com/${repo}/pull/${pr}`;
 const now = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-roadmap[row] = roadmap[row].replace(/\| active \| - \|$/, `| shipped | [#${pr}](${url}) |`);
+roadmap[row] = roadmap[row].replace(OPEN_ROW, `| shipped | [#${pr}](${url}) |`);
 const text = roadmap.join("\n").replace(/\n+$/, "") + `\n- ${now}: ${fid} set to shipped (PR ${pr} squashed into main).\n`;
 writeFileSync("plan/roadmap.md", text);
 

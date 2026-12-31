@@ -165,6 +165,8 @@ After ravintio-refactor confirms all-suite GREEN, ravintio-implement runs up to 
 
 The run speed is in `plan/.run-speed`. It holds `fast` or `standard`. A missing or unknown value counts as `standard`. See the orchestrator skill.
 
+<!-- rule: ob-bundle-branch --> **Bundles.** At either speed, P2 builds the independent features of a bundle in parallel on the one branch, in the main folder. Use no worktree. The lead builds the shared pieces first, and then dispatches one subagent per feature with the files it may write. Subagents write code and tests and commit nothing. The lead runs the suite, logs the markers, and makes one commit per feature, so a failed check points at its feature. This replaces the commit rules below for a bundle.
+
 At `fast`, a phase dispatches every unit of its fast batch in one message. It makes one `Agent` call per unit and passes `model` on each.
 
 - Units in one batch write disjoint files. A dependency manifest or lock file counts as shared, so at most one unit in a batch may add a dependency.

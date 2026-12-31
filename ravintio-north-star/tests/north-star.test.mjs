@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { PACK } from "./helpers.mjs";
+import { PACK, SOURCE_ONLY } from "./helpers.mjs";
 
 const read = (p) => readFileSync(join(PACK, p), "utf8");
 
@@ -13,7 +13,7 @@ test("req-001-north-star: template holds Goal, Limits, Quality bar, and Status",
     assert.ok(t.includes(h), `missing ${h}`);
   }
   assert.match(t, /^status: "active"$/m);
-  assert.match(t, /^speed: "standard"$/m);
+  assert.match(t, /^speed: "fast"$/m);
 });
 
 test("req-002-roadmap: template holds the feature table and a change log", () => {
@@ -45,7 +45,7 @@ test("req-001-deleted-branch-reset: Step 5 waits for the close run, then resets 
   assert.ok(wait > 0 && reset > wait, "the wait on the close run comes before the reset");
 });
 
-test("req-001-deleted-branch-reset: ADR-0008 has a revision for the deleted branch", () => {
+test("req-001-deleted-branch-reset: ADR-0008 has a revision for the deleted branch", SOURCE_ONLY, () => {
   const t = readFileSync(join(PACK, "..", "docs/adr/0008-session-branches.md"), "utf8");
   const rev = t.slice(t.indexOf("## Revision"));
   assert.ok(t.includes("## Revision"), "a revision section exists");

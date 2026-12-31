@@ -90,3 +90,24 @@ test("req-001-wall-clock-seconds: the close script sets the P4 and total seconds
   assert.match(t, /\| Total wall clock \(s\) \| `365` \|/);
   assert.match(t, /\| Total wall clock \| `6` \|/);
 });
+
+// 0000081 REQ-002: under the real clock, a GREEN in its RED's second waits (ADR-0067).
+test("req-002-green-wait: a GREEN right after its RED waits for the next second", () => {
+  const dir = mkdtempSync(join(tmpdir(), "green-wait-"));
+  const file = join(dir, "build-log.md");
+  writeFileSync(file, "# Build Log\n\n### P2: Implement\n");
+  for (const kind of ["RED", "GREEN"]) {
+    const r = runScript("scripts/build-log-mark.mjs", [kind, "U1", "--log", file], { env: { RAVINTIO_MARK_CLOCK: "" } });
+    assert.equal(r.status, 0, r.stderr);
+  }
+  const text = readFileSync(file, "utf8");
+  const red = text.match(/- RED: U1 \(([^)]+)\)/)[1];
+  const green = text.match(/- GREEN: U1 \(([^)]+)\)/)[1];
+  assert.ok(Date.parse(green) > Date.parse(red), `${green} after ${red}`);
+});
+
+test("req-002-green-wait: the implement rule names the wait", () => {
+  const t = readFileSync(join(PACK, "skills/ravintio-implement/SKILL.md"), "utf8");
+  const start = t.indexOf("<!-- rule: imp-marker-timing -->");
+  assert.match(t.slice(start, t.indexOf("\n\n", start)), /waits for the next second/);
+});

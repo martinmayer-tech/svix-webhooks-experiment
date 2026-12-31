@@ -676,9 +676,10 @@ install_enforcement_hooks() {
   local reply_writing_cmd="$launcher advisory check-reply-writing.mjs"
   local clock_cmd="$launcher advisory clock-context.mjs"
   local prose_write_cmd="$launcher advisory prose-on-write.mjs"
+  local loop_continue_cmd="$launcher advisory loop-continue.mjs"
 
   if command -v node >/dev/null 2>&1; then
-    RAVINTIO_GATE="$gate_cmd" RAVINTIO_RATCHET="$ratchet_cmd" RAVINTIO_EM_DASH="$em_dash_cmd" RAVINTIO_TRIGGER="$trigger_cmd" RAVINTIO_PRESENCE="$presence_cmd" RAVINTIO_DESIGN="$design_cmd" RAVINTIO_MERGE_GUARD="$merge_guard_cmd" RAVINTIO_FORCED_ADD="$forced_add_cmd" RAVINTIO_REPLY_PREFIX="$reply_prefix_cmd" RAVINTIO_REPLY_WRITING="$reply_writing_cmd" RAVINTIO_CLOCK="$clock_cmd" RAVINTIO_PROSE_WRITE="$prose_write_cmd" RAVINTIO_RETIRED="$RETIRED_HOOK_NAMES" RAVINTIO_SETTINGS="$settings" RAVINTIO_SETTINGS_REL="$settings_rel" node -e "$RAVINTIO_WRITE_SETTINGS_JS$RAVINTIO_SETTINGS_SHAPE_JS"'
+    RAVINTIO_GATE="$gate_cmd" RAVINTIO_RATCHET="$ratchet_cmd" RAVINTIO_EM_DASH="$em_dash_cmd" RAVINTIO_TRIGGER="$trigger_cmd" RAVINTIO_PRESENCE="$presence_cmd" RAVINTIO_DESIGN="$design_cmd" RAVINTIO_MERGE_GUARD="$merge_guard_cmd" RAVINTIO_FORCED_ADD="$forced_add_cmd" RAVINTIO_REPLY_PREFIX="$reply_prefix_cmd" RAVINTIO_REPLY_WRITING="$reply_writing_cmd" RAVINTIO_CLOCK="$clock_cmd" RAVINTIO_PROSE_WRITE="$prose_write_cmd" RAVINTIO_LOOP_CONTINUE="$loop_continue_cmd" RAVINTIO_RETIRED="$RETIRED_HOOK_NAMES" RAVINTIO_SETTINGS="$settings" RAVINTIO_SETTINGS_REL="$settings_rel" node -e "$RAVINTIO_WRITE_SETTINGS_JS$RAVINTIO_SETTINGS_SHAPE_JS"'
       const fs = require("fs"), path = require("path");
       const gate     = process.env.RAVINTIO_GATE;
       const ratchet  = process.env.RAVINTIO_RATCHET;
@@ -692,6 +693,7 @@ install_enforcement_hooks() {
       const replyWriting = process.env.RAVINTIO_REPLY_WRITING;
       const clockCmd = process.env.RAVINTIO_CLOCK;
       const proseWriteCmd = process.env.RAVINTIO_PROSE_WRITE;
+      const loopContinue = process.env.RAVINTIO_LOOP_CONTINUE;
       const sf       = process.env.RAVINTIO_SETTINGS;
       let s = {};
       // On invalid JSON, print one fixed line that names the file, write
@@ -807,11 +809,13 @@ install_enforcement_hooks() {
       );
       // Stop: check-reply-prefix warns when a reply lacks a prefix (0000200
       // req-004, idempotent). The same path-boundary match as the other events.
-      const stopModule = /(^|[\s"\x27\/\\])(check-reply-prefix|check-reply-writing)\.mjs\b/;
+      // loop-continue blocks a stop while a roadmap row is open (0000071 REQ-001).
+      const stopModule = /(^|[\s"\x27\/\\])(check-reply-prefix|check-reply-writing|loop-continue)\.mjs\b/;
       s.hooks.Stop = keepUserCommands(s.hooks.Stop || [], stopModule);
       s.hooks.Stop.push(
         {matcher:".*", hooks:[{type:"command",command:replyPrefix}]},
-        {matcher:".*", hooks:[{type:"command",command:replyWriting}]}
+        {matcher:".*", hooks:[{type:"command",command:replyWriting}]},
+        {matcher:".*", hooks:[{type:"command",command:loopContinue}]}
       );
       // PostToolUse: clock-context returns the local time after each tool call
       // (0000499 req-001, idempotent). The same path-boundary match as the other events.
@@ -828,7 +832,7 @@ install_enforcement_hooks() {
     echo "  ~ $settings_rel (enforcement hooks wired, Bash kept in the project root)"
   else
     echo "  ! Warning: node not found — skipping settings.json enforcement hook wiring"
-    echo "  ! Manually set env.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR to 1, and add gate-write, ratchet-check, em-dash-guard (Write/Edit PreToolUse), merge-guard, block-forced-add and gate-write (Bash PreToolUse), auto-trigger-orchestrator, check-orchestrator-presence and check-design (UserPromptSubmit), check-reply-prefix and check-reply-writing (Stop), clock-context and prose-on-write (PostToolUse) to $settings_rel"
+    echo "  ! Manually set env.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR to 1, and add gate-write, ratchet-check, em-dash-guard (Write/Edit PreToolUse), merge-guard, block-forced-add and gate-write (Bash PreToolUse), auto-trigger-orchestrator, check-orchestrator-presence and check-design (UserPromptSubmit), check-reply-prefix, check-reply-writing and loop-continue (Stop), clock-context and prose-on-write (PostToolUse) to $settings_rel"
   fi
 }
 
@@ -1322,6 +1326,16 @@ init_doc_manifests() {
   fi
 }
 
+# Adds a missing "## Next goals" section to the north star and offers the fast
+# speed (0000105 ADR-0080). Its output has no pipe, so the prompt sees the terminal.
+update_north_star() {
+  echo ""
+  echo "  North Star"
+  if ! command -v node >/dev/null 2>&1 || ! node "$SCRIPT_DIR/scripts/north-star-update.mjs" --root "$PROJECT_ROOT"; then
+    echo "  ! Warning: could not update plan/north-star.md, continuing" >&2
+  fi
+}
+
 setup_tool() {
   local tool="$1"
   local tool_config="$SETUP_DIR/${tool}.sh"
@@ -1672,6 +1686,7 @@ print_help() {
   echo "  --doctor                     Check the install and name each problem. Exits 1 on a problem."
   echo "  --update <source>            Copy a newer pack from <source>, commit it, and rerun setup"
   echo "                               with the flags in plan/state/<tool>.md."
+  echo "                               Every setup run checks plan/north-star.md and offers speed fast."
   echo "  --uninstall                  Reverse the setup changes and keep your own files and plan/ records."
   echo "                               Refuses while a run is active."
   echo "  -h, --help                   Print this help and exit 0."
@@ -1790,6 +1805,7 @@ echo "========================================"
 
 initialize_repo
 init_doc_manifests
+update_north_star
 activate_guardrails
 
 # Write strict-mode sentinel if --strict-orchestrator flag was passed (REQ-008)

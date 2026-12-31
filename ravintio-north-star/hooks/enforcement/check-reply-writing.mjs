@@ -35,8 +35,9 @@ const QUOTE_LENGTH = 40;
 const RULES = new Set(["sentence-length", "blocklist"]);
 
 // A run reply opens with hh:mm and a run prefix. The tail "-" guard keeps the
-// "I" in a prefix such as "I-C" from counting as a pronoun.
-const RUN_REPLY_RE = /^\d{2}:\d{2} (?:P[0-4] |I-[A-E] |Supervise:)/;
+// "I" in a prefix such as "I-C" from counting as a pronoun. Markdown marks
+// around the time and prefix do not count (ADR-0076).
+const RUN_REPLY_RE = /^[`*_]*\d{2}:\d{2} [`*_]*(?:P[0-4] |I-[A-E] |Supervise:)/;
 const PRONOUN_RE = /(?<![\w-])(?:I|[Yy]ou|[Yy]our|[Yy]ours|[Yy]ourself)(?![\w-])/g;
 
 // Finds "I" and "you" in a run reply. Code and lines that start with ">" are skipped.
