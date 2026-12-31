@@ -74,12 +74,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T12:24:49Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T13:05:06Z` |
+| Wall clock | `40` |
+| Wall clock (s) | `2417` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -99,3 +99,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-guide-and-docs (2026-12-31T12:55:01Z)
 - Tests run: REQ-2604: 10 unit tests, and the proof runs the guide commands (2026-12-31T12:55:01Z)
 - Done: U4-guide-and-docs (docs, inline, none) (2026-12-31T12:55:01Z)
+- Rework: REQ-2602 and REQ-2604 (U2-templates, U4-guide-and-docs): a review found 7 points. The agent fixed six, and R-007 records the outbox overlap. (2026-12-31T13:05:06Z)
+- GREEN: Rework (2026-12-31T13:05:06Z)
+- Tests run: REQ-2602 to REQ-2604: 31 unit tests, 2 system tests, and cfn-lint (2026-12-31T13:05:06Z)
+- Complete: P2 (2026-12-31T13:05:06Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T13:05:06Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
