@@ -9,7 +9,7 @@ const TLS = ['--env', 'TLS_CERT_FILE=/run/task/cert.pem', '--env', 'TLS_KEY_FILE
 test.describe('req-2601-hosted-start: a task makes its own certificate', () => {
   test.skip(process.platform !== 'linux', 'The containers use the host network, which Docker Desktop does not share.');
   test.afterAll(async () => {
-    await docker('rm', '--force', NAME);
+    await docker('rm', '--force', '--volumes', NAME);
     await docker('volume', 'rm', '--force', NAME);
   });
 

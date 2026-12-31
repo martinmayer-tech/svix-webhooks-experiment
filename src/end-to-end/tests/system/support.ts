@@ -122,7 +122,7 @@ const liveContainers = new Set<string>();
 process.once('exit', () => {
   for (const child of liveChildren) child.kill('SIGKILL');
   // A stopped Docker client leaves its container behind.
-  if (liveContainers.size > 0) spawnSync('docker', ['rm', '--force', ...liveContainers]);
+  if (liveContainers.size > 0) spawnSync('docker', ['rm', '--force', '--volumes', ...liveContainers]);
 });
 
 /** A process the spec starts. It keeps the output in memory, so a failed start can show it. */
@@ -196,7 +196,7 @@ export class ChildService {
     this.child.kill('SIGTERM');
     const timer = setTimeout(() => {
       this.child.kill('SIGKILL');
-      if (this.container !== undefined) spawnSync('docker', ['rm', '--force', this.container]);
+      if (this.container !== undefined) spawnSync('docker', ['rm', '--force', '--volumes', this.container]);
     }, 5_000);
     await gone;
     clearTimeout(timer);
