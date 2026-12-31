@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { CustomerStore } from '../customers.js';
 import { errorEnvelope, type ErrorDetail } from '../errors.js';
 import { newOwnedEvent, type EventSink } from '../events/sink.js';
+import { partnerScope, visible } from '../keys.js';
 import { canMove, type OrderLine, type OrderStatus, type OrderStore } from '../orders.js';
 import type { Product, ProductStore } from '../store.js';
 import {
@@ -66,7 +67,7 @@ export function registerOrderRoutes(
 ): void {
   app.get<{ Querystring: OrderQuery }>(ORDERS, { schema: schemaFor('GET', ORDERS) }, (request) => {
     const query = request.query;
-    return pageBody(orders.list(query), query);
+    return pageBody(orders.list({ ...query, partnerId: partnerScope(request) }), query);
   });
 
   app.post<{ Body: OrderCreateBody }>(ORDERS, { schema: schemaFor('POST', ORDERS) }, (request, reply) => {
@@ -74,7 +75,7 @@ export function registerOrderRoutes(
 
     // Every check runs before the write, and no await sits between them, so a refused order writes nothing.
     const details: ErrorDetail[] = [];
-    const customer = customers.get(customerId);
+    const customer = visible(request, customers.get(customerId));
     if (!customer) {
       details.push({ field: 'customerId', message: 'No customer has this id.' });
     }
@@ -119,7 +120,7 @@ export function registerOrderRoutes(
   });
 
   app.get<{ Params: IdParams }>(toRoute(ORDER), { schema: schemaFor('GET', ORDER) }, (request, reply) => {
-    const order = orders.get(request.params.id);
+    const order = visible(request, orders.get(request.params.id));
     return order ?? reply.code(404).send(notFound('order'));
   });
 
@@ -129,7 +130,7 @@ export function registerOrderRoutes(
     (request, reply) => {
       const { id } = request.params;
       const { status } = request.body;
-      const order = orders.get(id);
+      const order = visible(request, orders.get(id));
       if (!order) {
         return reply.code(404).send(notFound('order'));
       }

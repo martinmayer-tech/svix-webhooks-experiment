@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { CustomerCreate, CustomerStore, CustomerUpdate } from '../customers.js';
 import { newOwnedEvent, type EventSink } from '../events/sink.js';
+import { partnerScope, visible } from '../keys.js';
 import type { OrderStore } from '../orders.js';
 import { laterThan } from '../store.js';
 import {
@@ -36,13 +37,17 @@ export function registerCustomerRoutes(
 ): void {
   app.get<{ Querystring: PageQuery }>(CUSTOMERS, { schema: schemaFor('GET', CUSTOMERS) }, (request) => {
     const query = request.query;
-    return pageBody(customers.list(query), query);
+    return pageBody(customers.list({ ...query, partnerId: partnerScope(request) }), query);
   });
 
   app.post<{ Body: CustomerCreateBody }>(CUSTOMERS, { schema: schemaFor('POST', CUSTOMERS) }, (request, reply) => {
-    const { partnerId } = request.body;
+    const scope = partnerScope(request);
+    const { partnerId = scope } = request.body;
     if (partnerId === undefined) {
       return reply.code(400).send(invalidField('partnerId', 'An operator key must name the partner.'));
+    }
+    if (scope !== undefined && partnerId !== scope) {
+      return reply.code(400).send(invalidField('partnerId', 'A partner key can name its own partner only.'));
     }
     if (customers.byEmail(partnerId, request.body.email)) {
       return reply.code(409).send(emailTaken());
@@ -53,7 +58,7 @@ export function registerCustomerRoutes(
   });
 
   app.get<{ Params: IdParams }>(toRoute(CUSTOMER), { schema: schemaFor('GET', CUSTOMER) }, (request, reply) => {
-    const customer = customers.get(request.params.id);
+    const customer = visible(request, customers.get(request.params.id));
     return customer ?? reply.code(404).send(notFound('customer'));
   });
 
@@ -63,7 +68,7 @@ export function registerCustomerRoutes(
     (request, reply) => {
       const { id } = request.params;
       const { email } = request.body;
-      const current = customers.get(id);
+      const current = visible(request, customers.get(id));
       if (!current) {
         return reply.code(404).send(notFound('customer'));
       }
@@ -87,7 +92,7 @@ export function registerCustomerRoutes(
     { schema: schemaFor('DELETE', CUSTOMER) },
     (request, reply) => {
       const { id } = request.params;
-      const current = customers.get(id);
+      const current = visible(request, customers.get(id));
       if (!current) {
         return reply.code(404).send(notFound('customer'));
       }

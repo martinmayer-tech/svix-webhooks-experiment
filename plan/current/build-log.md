@@ -84,3 +84,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1-owned-records (2026-12-31T06:43:14Z)
 - Done: U1-owned-records (code, inline, none, 2026-12-31T06:43:14Z)
 - Tests run: REQ-2201, REQ-2204: the unit suites of six components (2026-12-31T06:43:14Z)
+- RED: U2-partner-keys (2026-12-31T06:43:14Z)
+- GREEN: U2-partner-keys (2026-12-31T06:44:23Z)
+- Done: U2-partner-keys (code, inline, none, 2026-12-31T06:44:23Z)
+- Tests run: REQ-2202, REQ-2203: the unit suite of core-api (2026-12-31T06:44:23Z)

@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import type { Duplex } from 'node:stream';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
-import { createAuthHook, sendRateLimited } from './auth.js';
+import { createAuthHook, refuseCatalogueWrite, sendRateLimited } from './auth.js';
 import { createInMemoryCategoryStore, type CategoryStore } from './categories.js';
 import { CONTRACT_PATH, loadContract, routeSchema, type Operation } from './contract.js';
 import { createInMemoryCustomerStore, type CustomerStore } from './customers.js';
 import { errorEnvelope, toErrorResponse } from './errors.js';
 import { lowercaseIds } from './ids.js';
+import { createKeyTable, type PartnerKey } from './keys.js';
 import { createEventSink, type PublisherSettings } from './events/settings.js';
 import { createNoopSink, type EventSink } from './events/sink.js';
 import { createInMemoryOrderStore, type OrderStore } from './orders.js';
@@ -24,7 +25,10 @@ import { registerProductRoutes } from './routes/products.js';
 import { contractValidator } from './validator.js';
 
 export interface AppOptions {
+  /** The operator keys. Each one reaches every record. */
   apiKeys: readonly string[];
+  /** The partner keys. Each one reaches the records of its partner (ADR-0054). */
+  partnerKeys?: readonly PartnerKey[];
   /** `true` logs to stdout. A `stream` sends the log lines there, as tests do. */
   logger?: boolean | { stream: NodeJS.WritableStream };
   store?: ProductStore;
@@ -136,6 +140,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   if (apiKeys.length === 0) {
     throw new Error('No API key is configured. Set CORE_API_KEYS to one or more keys.');
   }
+  const findCaller = createKeyTable(apiKeys, options.partnerKeys ?? []);
   const products = options.store ?? createInMemoryStore();
   const categories = options.categories ?? createInMemoryCategoryStore();
   const customers = options.customers ?? createInMemoryCustomerStore();
@@ -190,7 +195,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
   app.addHook(
     'onRequest',
-    createAuthHook(apiKeys, { failures: createLimiter(failures, now), requests: createLimiter(requests, now) }),
+    createAuthHook(findCaller, { failures: createLimiter(failures, now), requests: createLimiter(requests, now) }),
   );
   // A request that matches no route gets 404 here, after the key check and before the body parser,
   // so its body never decides the reply (ADR-0040).
@@ -199,6 +204,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       await reply.code(404).send(notFoundBody());
     }
   });
+  app.addHook('onRequest', refuseCatalogueWrite);
   // preValidation runs before Ajv coerces the query, so it sees the raw page number text (REQ-1201).
   // Fastify adds a HEAD route for each GET route, and HEAD builds the same list, so both are checked.
   app.addHook('preValidation', async (request) => {

@@ -27,6 +27,8 @@ export type OrderDraft = Omit<Order, 'id' | 'status' | 'createdAt' | 'updatedAt'
 
 export interface OrderListOptions extends ListOptions {
   customerId?: string;
+  /** Keeps the orders of one partner. Absent, the page covers every partner. */
+  partnerId?: string | undefined;
 }
 
 export interface OrderStore {
@@ -61,9 +63,10 @@ export function createInMemoryOrderStore(): OrderStore {
       return order;
     },
     get: (id) => orders.get(id),
-    list({ limit, offset, customerId }) {
+    list({ limit, offset, customerId, partnerId }) {
       const matching = [...orders.values()]
         .filter((order) => customerId === undefined || order.customerId === customerId)
+        .filter((order) => partnerId === undefined || order.partnerId === partnerId)
         .sort(byCreatedAtThenId);
       return { items: matching.slice(offset, offset + limit), total: matching.length };
     },

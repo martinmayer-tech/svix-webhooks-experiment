@@ -1,23 +1,9 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { errorEnvelope } from './errors.js';
+import { digest, partnerScope, setCaller, type FindCaller } from './keys.js';
 import { callerAddress, type Limiter, RATE_LIMITED } from './rate-limit.js';
 
 const API_PREFIX = '/api/v1/';
-
-function digest(value: string): Buffer {
-  return createHash('sha256').update(value).digest();
-}
-
-/** Compare digests, so the check takes the same time whatever the key length. */
-export function isValidKey(candidate: string | undefined, keys: readonly string[]): boolean {
-  if (candidate === undefined) {
-    return false;
-  }
-  const candidateDigest = digest(candidate);
-  // Check every key, with no early exit, so timing does not reveal which key matched.
-  return keys.reduce((found, key) => timingSafeEqual(candidateDigest, digest(key)) || found, false);
-}
 
 /** True when the request targets the key-protected API, judged on the matched route. */
 function requiresKey(request: FastifyRequest): boolean {
@@ -47,7 +33,23 @@ export function sendRateLimited(reply: FastifyReply, waitSeconds: number): Fasti
     .send(errorEnvelope(RATE_LIMITED.code, RATE_LIMITED.message));
 }
 
-export function createAuthHook(keys: readonly string[], limits: KeyLimits) {
+/** The routes whose records belong to one partner. */
+const OWNED_ROUTES = ['/api/v1/customers', '/api/v1/orders'];
+
+/**
+ * Refuses a partner key on each write outside its own records, so the shared catalogue stays with the
+ * operator (ADR-0054). A route that no one has named yet is refused too.
+ */
+export async function refuseCatalogueWrite(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  if (!requiresKey(request) || request.method === 'GET' || request.method === 'HEAD') return;
+  const route = request.routeOptions.url ?? '';
+  const owned = OWNED_ROUTES.some((prefix) => route === prefix || route.startsWith(`${prefix}/`));
+  if (!owned && partnerScope(request) !== undefined) {
+    await reply.code(403).send(errorEnvelope('FORBIDDEN', 'A partner key cannot change the catalogue.'));
+  }
+}
+
+export function createAuthHook(findCaller: FindCaller, limits: KeyLimits) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     if (!requiresKey(request)) {
       return;
@@ -61,7 +63,8 @@ export function createAuthHook(keys: readonly string[], limits: KeyLimits) {
     }
     const header = request.headers['x-api-key'];
     const key = typeof header === 'string' ? header : undefined;
-    if (key === undefined || !isValidKey(key, keys)) {
+    const caller = key === undefined ? undefined : findCaller(key);
+    if (key === undefined || caller === undefined) {
       // A request with no key guesses nothing, and any web page can send one, so it never counts (ADR-0045).
       if (key !== undefined) limits.failures.take(address);
       await reply
@@ -69,6 +72,7 @@ export function createAuthHook(keys: readonly string[], limits: KeyLimits) {
         .send(errorEnvelope('UNAUTHORIZED', 'The API key is missing or wrong.'));
       return;
     }
+    setCaller(request, caller);
     // The count is held under the digest, so the limiter never keeps a key.
     const wait = limits.requests.take(digest(key).toString('hex'));
     if (wait > 0) {
