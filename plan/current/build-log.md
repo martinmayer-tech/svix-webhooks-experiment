@@ -35,3 +35,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: the first run started with no Svix server, so the agent stopped it and started it again with test containers (2026-12-31T11:16:17Z)
+- Backlog: no entry pulled in. None covers this gap (2026-12-31T11:16:17Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-31T11:16:17Z)
+- P0 exchange (problem): Q: what gap does row 24 close? / A: a partner must register again after any change [source: roadmap row 24] (2026-12-31T11:16:17Z)
+- P0 exchange (secrets): Q: can a stolen token read a stored auth secret through a URL change? / A: yes, unless a new URL needs the auth again [source: ADR-0018, probe] (2026-12-31T11:16:17Z)
+- P0 exchange (rotation): Q: how does a receiver change its secret with no refused delivery? / A: Svix signs with both keys for 24 hours [source: probe] (2026-12-31T11:16:18Z)
+- P0 exchange (turn on): Q: do events of the time off arrive later? / A: no, so the page says so [source: probe] (2026-12-31T11:16:18Z)
+- P0 exchange (NFR): Q: what targets? / A: no change at a foreign endpoint, and no delivery refused after a rotation [source: agent] (2026-12-31T11:16:18Z)
+- Scope Lock (happy path): a partner changes the URL, and the next event reaches the new address [source: agent] (2026-12-31T11:16:18Z)
+- Scope Lock (first-run path): a partner registers an endpoint and reads its signing secret on the page [source: agent] (2026-12-31T11:16:18Z)
+- Scope Lock (error path): a new URL with no auth gets 400 when the endpoint has an auth option [source: agent] (2026-12-31T11:16:18Z)
+- Scope Lock (cross-session continuity): both secrets work while the partner updates its receiver [source: agent] (2026-12-31T11:16:18Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-31T11:16:18Z)
+- Version: 0.23.0, a minor bump from 0.22.0 (2026-12-31T11:16:18Z)
+- Run speed: fast (2026-12-31T11:16:18Z)
+- Design confirmed: agent (2026-12-31T11:16:18Z)
