@@ -45,7 +45,7 @@
         <p>Open the <a href="/">partner portal</a> and sign in with your token. Under <strong>Register an endpoint</strong>, enter the public address with <code>/webhooks</code> at its end. Leave <strong>Auth</strong> at <strong>None</strong>, and select <strong>Register</strong>.</p>
       </li>
       <li>
-        <p>Select <strong>Signing secret</strong> beside your endpoint, and copy the value. It starts with <code>whsec_</code>.</p>
+        <p>Select <strong>Signing secret</strong> beside your endpoint. Check that the heading names your URL, and copy the value. It starts with <code>whsec_</code>.</p>
       </li>
       <li>
         <p>Open a second terminal in the folder of the sample. Run this command, paste the secret, and press Enter. The terminal shows nothing while you paste.</p>
@@ -65,15 +65,16 @@
     <div class="table"><table>
       <thead><tr><th scope="col">What you see</th><th scope="col">Cause</th><th scope="col">Repair</th></tr></thead>
       <tbody>
-        <tr><td>401, and the sample prints <code>The signature is wrong</code></td><td>The secret belongs to another endpoint, or a part of it is missing</td><td>Copy the signing secret again. Stop the sample, and repeat steps 5 and 6</td></tr>
+        <tr><td>401, and the sample prints <code>The signature is wrong</code></td><td>The secret belongs to another endpoint, or a part of it is missing</td><td>Copy the signing secret again. Stop the sample with Ctrl+C, and run the commands of steps 5 and 6 in the same terminal</td></tr>
         <tr><td>401, and the sample prints <code>The time is over 5 minutes away</code></td><td>The clock of your computer is wrong</td><td>Set the clock</td></tr>
         <tr><td>404</td><td>The endpoint URL has another path</td><td>Select <strong>Change</strong>, and end the URL with <code>/webhooks</code></td></tr>
-        <tr><td>500, 502, 503, or 530</td><td>The sample does not run, or the tunnel uses another port</td><td>Start the sample, and check port 3000 on both sides</td></tr>
+        <tr><td>500, 502, 503, 530, or <code>No HTTP response came</code></td><td>The sample does not run, or the tunnel uses another port</td><td>Start the sample, and check port 3000 on both sides</td></tr>
         <tr><td>The portal says that the host must have public addresses</td><td>The URL names your own computer, or the tunnel is too new for DNS</td><td>Use the address of the tunnel. Wait a minute, and try again</td></tr>
         <tr><td>The log stays empty</td><td>The delivery is still on its way</td><td>Wait a few seconds, and select <strong>Refresh</strong></td></tr>
         <tr><td>Your own code refuses each delivery, and the sample takes them</td><td>Your framework parsed the body before you checked it</td><td>Check the raw bytes of the request</td></tr>
       </tbody>
     </table></div>
+    <p>After a repair, the webhook that failed can arrive too. So one test event can give two lines.</p>
 
     <h2 id="check">Check the signature in your own code</h2>
     <p>Anyone can send a request to your address. The signature proves that a webhook comes from us and that nobody changed it. Each delivery has three headers:</p>
@@ -100,7 +101,8 @@
     <h2 id="rules">Rules of delivery</h2>
     <ul>
       <li><strong>Answer fast.</strong> Send a status from 200 to 299 within 30 seconds. Any other answer counts as a failure, and so does a redirect.</li>
-      <li><strong>We try again.</strong> After a failure, we wait 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours, and 10 hours. The portal lists each try, and it can send a failed webhook again after that.</li>
+      <li><strong>We try again.</strong> After a failure, we wait 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours, and 10 hours. The portal lists each try.</li>
+      <li><strong>Repair first, and then retry.</strong> The portal can also send a failed webhook at once. If that try fails, the automatic tries for that webhook end. So repair your receiver and send a test event first.</li>
       <li><strong>Expect repeats.</strong> The same webhook can arrive twice. Keep each <code>svix-id</code> that you handled, and answer 204 to a repeat.</li>
       <li><strong>Expect any order.</strong> A later event can arrive first. Compare <code>occurredAt</code> before you write older data over newer data.</li>
       <li><strong>Ignore what you do not know.</strong> A later version can add an event type or a field. Do not refuse a webhook for that.</li>

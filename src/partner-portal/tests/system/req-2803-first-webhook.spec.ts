@@ -67,7 +67,11 @@ test.describe('req-2803-first-webhook: the quick start leads to a verified webho
     try {
       await signIn(page);
       const wrong = await register(page, `${sample.url}?old`);
+      await expect(page.getByLabel('Endpoint URL')).toHaveValue('');
       const right = await register(page, sample.url);
+      // Another log hides this secret, so nobody copies it for the wrong endpoint.
+      await page.getByRole('button', { name: `Deliveries of ${sample.url}?old`, exact: true }).click();
+      await expect(page.locator('#secret')).toBeHidden();
       expect(right).not.toBe(wrong);
       await sample.start(wrong, port);
       await sendTestEvent(page, sample.url);
