@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "end-to-end"
 name: "End-to-end proof"
-feature: "0000065-endpoint-control"
-version: "0.23.0"
+feature: "0000066-hosted-on-aws"
+version: "0.24.0"
 status: "active"
 type: "test-suite"
 domain: "verification"

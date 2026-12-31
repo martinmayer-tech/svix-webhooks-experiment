@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000059-tls"
-version: "0.17.0"
+feature: "0000066-hosted-on-aws"
+version: "0.24.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"

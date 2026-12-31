@@ -1,8 +1,8 @@
 # product.yml: product-level version manifest.
 id: "svix-webhooks-experiment"
 name: "Svix Partner Webhooks Proof"
-version: "0.23.0"
-feature: "0000065-endpoint-control"
+version: "0.24.0"
+feature: "0000066-hosted-on-aws"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
 baselineCommand: "npm ci && npm run lint && npm run typecheck && npm test && npm run test:system"

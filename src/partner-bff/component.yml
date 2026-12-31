@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-bff"
 name: "Partner BFF"
-feature: "0000062-portal-endpoint-safety"
-version: "0.20.0"
+feature: "0000066-hosted-on-aws"
+version: "0.24.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"

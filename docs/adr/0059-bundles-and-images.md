@@ -1,7 +1,7 @@
 ---
 title: "ADR 0059: one bundle and one image for each service"
 summary: "esbuild makes one file for each service. One Dockerfile copies it onto a small Node image with no shell."
-status: "proposed"
+status: "accepted"
 component: "service-images"
 version: "0.24.0"
 ---

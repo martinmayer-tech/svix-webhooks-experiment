@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000065-endpoint-control"
-version: "0.23.0"
+feature: "0000066-hosted-on-aws"
+version: "0.24.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"

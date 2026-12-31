@@ -64,8 +64,8 @@
 | [ADR-0056](adr/0056-test-events-from-schema-examples.md) | A test event is the example of its event schema | accepted |
 | [ADR-0057](adr/0057-endpoint-change-and-turn-on.md) | A new endpoint URL needs its auth again, and a turn-on checks the endpoint first | accepted |
 | [ADR-0058](adr/0058-signing-secret-rotation.md) | Svix makes each new signing secret, and the old one signs for 24 hours more | accepted |
-| [ADR-0059](adr/0059-bundles-and-images.md) | Each service ships as one bundle in a distroless image | proposed |
-| [ADR-0060](adr/0060-trusted-proxy-addresses.md) | Each service takes the caller address from listed proxies only | proposed |
+| [ADR-0059](adr/0059-bundles-and-images.md) | Each service ships as one bundle in a distroless image | accepted |
+| [ADR-0060](adr/0060-trusted-proxy-addresses.md) | Each service takes the caller address from listed proxies only | accepted |
 
 ## Status key
 

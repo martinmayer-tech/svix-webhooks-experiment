@@ -1,7 +1,7 @@
 ---
 title: "ADR 0060: a service believes X-Forwarded-For only from a listed proxy"
 summary: "TRUSTED_PROXY_ADDRESSES names the load balancer. Behind it, each caller gets its own rate limit."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.24.0"
 ---
