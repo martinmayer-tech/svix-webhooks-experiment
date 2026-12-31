@@ -34,6 +34,10 @@ Every event `Detail` holds these fields. Both the envelope and `data` set `addit
 
 A resource in `data` has the shape that `src/core-api/openapi.yaml` gives it.
 
+## Examples
+
+Each schema holds one entry in `examples`. Svix sends it when a partner asks for a test event (ADR-0056). It uses the event id `00000000-0000-4000-8000-000000000000`, names that start with `Example`, and the partner id `app_example`.
+
 ## Exports
 
 | Export | Meaning |

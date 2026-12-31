@@ -31,5 +31,8 @@
 | `HOST=localhost` binds two addresses, and a stop cuts a reply on the second one (0000051 R-013) | low | low | Accepted. The default is `127.0.0.1`, which binds one address |
 | Callers behind one shared address or proxy share a count, so one of them can lock out the rest (0000057 R-001) | low | medium | The window is 60 s, and the operator can raise the limit. No proxy sits in front today |
 | A certificate expires while the service runs, so each client refuses it (0000059) | medium | high | The log names the expiry at each load. `SIGHUP` loads the renewed files with no restart |
+| The response text shows a partner what a host inside the network answered (0000064 R-001) | low | high | The host check and the Svix subnet blocklist both refuse such a host before each send |
+| A partner replays again and again, and slows Svix for all (0000064 R-002) | medium | medium | One replay a minute for each endpoint |
+| A partner takes a test event for a real one (0000064 R-003) | medium | low | Each example has a fixed id and a name that starts with Example |
 
-Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000049 come from feature 0000049-test-round-3. Rows marked 0000050 come from feature 0000050-test-round-4. Rows marked 0000051 come from feature 0000051-test-round-5. Rows marked 0000062 come from feature 0000062-portal-endpoint-safety. The other R-numbers come from feature 0000022.
+Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000049 come from feature 0000049-test-round-3. Rows marked 0000050 come from feature 0000050-test-round-4. Rows marked 0000051 come from feature 0000051-test-round-5. Rows marked 0000062 come from feature 0000062-portal-endpoint-safety. Rows marked 0000064 come from feature 0000064-delivery-log-and-replay. The other R-numbers come from feature 0000022.

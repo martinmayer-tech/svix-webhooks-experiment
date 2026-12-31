@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "api-events"
 name: "API Events"
-feature: "0000063-partner-data-isolation"
-version: "0.21.0"
+feature: "0000064-delivery-log-and-replay"
+version: "0.22.0"
 status: "active"
 type: "library"
 domain: "catalogue"
@@ -12,6 +12,7 @@ responsibilities:
   - "Hold one JSON Schema (draft 2020-12) per event type under src/api-events/schemas/"
   - "Export EVENT_TYPES, one TypeScript type per event, and the ApiEvent union"
   - "Name the five owned event types, require partnerId in them, and refuse it in the catalogue types (ADR-0053, REQ-2204)"
+  - "Hold one valid example in each schema, which Svix sends as a test event (ADR-0056, REQ-2304)"
   - "Export validateEvent, which checks an event Detail against the schema for its type"
   - "Keep the event shapes in step with the response shapes in src/core-api/openapi.yaml"
   - "Accept only a plain 36-character UUID for each id in an event (ADR-0043, REQ-1501)"

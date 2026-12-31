@@ -23,6 +23,10 @@
 | DELETE | /v1/endpoints/{endpointId} | partner-portal | Delete an endpoint | partner token |
 | PUT | /v1/endpoints/{endpointId}/auth | partner-portal | Replace the auth of an endpoint. A failed header write restores the old metadata | partner token |
 | GET | /v1/endpoints/{endpointId}/secret | partner-portal | Read the Svix signing secret | partner token |
+| GET | /v1/endpoints/{endpointId}/attempts | partner-portal | List the delivery attempts with each response | partner token |
+| POST | /v1/endpoints/{endpointId}/messages/{messageId}/retry | partner-portal | Send one message to the endpoint again | partner token |
+| POST | /v1/endpoints/{endpointId}/replay | partner-portal | Replay each failed message from a date on, once a minute | partner token |
+| POST | /v1/endpoints/{endpointId}/test | partner-portal | Send a test event to this endpoint only | partner token |
 | GET | /health | partner-receiver | Liveness check. Returns `{ "status": "ok" }` on port 3300 | none |
 | GET | /openapi.yaml | partner-receiver | The served contract | none |
 | POST | /webhooks | partner-receiver | Check and keep one Svix delivery | endpoint auth header and Svix signature |

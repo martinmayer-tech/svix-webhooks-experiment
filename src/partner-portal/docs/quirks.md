@@ -91,6 +91,18 @@ Onboarding creates the Svix application with a pending hash, then writes the tok
 
 If the delete also fails, the portal logs `webhook service undo failed` with the partner id. The pending partner stays listed but holds no valid token (0000049 R-005).
 
+## Svix drops the connection on a bad cursor
+
+Svix v1.105.0 stops the request handler if the `iterator` of an attempt list is not a prefix and 27 characters. The portal would then answer 502. So it takes a `cursor` of exactly that form, and answers 400 to any other.
+
+## An attempt names no event type
+
+The attempt list of Svix holds a message id and no event type. The portal reads each message of the page once, with no payload, at most 10 at a time. A page of 50 attempts can cost 50 Svix reads.
+
+## A test event needs the schemas in Svix
+
+Svix makes a test event from the `examples` of the event schema that it holds. The dispatcher registers the schemas at its start. Start it once after an upgrade from a version before 0.22.0, or a test event gets 502.
+
 ## An empty event type list fails
 
 Svix rejects an empty `eventTypes` list. The portal omits the field when the partner sends none, and Svix then delivers every type. The contract requires at least one type when the field is present. A read returns an empty list to mean all types.

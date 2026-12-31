@@ -60,8 +60,8 @@
 | [ADR-0052](adr/0052-hosted-partner-roadmap.md) | Split the hosted partner goal into seven rows | accepted |
 | [ADR-0053](adr/0053-one-owner-per-record.md) | Each customer and order has one partner, and its events go there only | accepted |
 | [ADR-0054](adr/0054-partner-api-keys.md) | A partner key reaches the records of one partner | accepted |
-| [ADR-0055](adr/0055-delivery-log-and-replay.md) | Partners read and repeat their deliveries through the portal | proposed |
-| [ADR-0056](adr/0056-test-events-from-schema-examples.md) | A test event is the example of its event schema | proposed |
+| [ADR-0055](adr/0055-delivery-log-and-replay.md) | Partners read and repeat their deliveries through the portal | accepted |
+| [ADR-0056](adr/0056-test-events-from-schema-examples.md) | A test event is the example of its event schema | accepted |
 
 ## Status key
 

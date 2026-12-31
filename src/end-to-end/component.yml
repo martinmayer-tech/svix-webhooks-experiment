@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "end-to-end"
 name: "End-to-end proof"
-feature: "0000063-partner-data-isolation"
-version: "0.21.0"
+feature: "0000064-delivery-log-and-replay"
+version: "0.22.0"
 status: "active"
 type: "test-suite"
 domain: "verification"
@@ -17,6 +17,7 @@ responsibilities:
   - "Measure the flow time p95 over 20 writes and scan every page, BFF reply, and process log for each run secret"
   - "Check that the Mac run guide coverage table lists every north-star item and every Mac check"
   - "Delete the run's Svix application and stop every process it started"
+  - "Prove that a partner finds a failed delivery on the portal page, retries it, and sends a test event (REQ-2306)"
 exceptions:
   - "Must not change any service or its data, or write except through a public API"
   - "Must not pass an AWS_ or E2E_ value, or SVIX_JWT_SECRET, from the runner to a child process"
