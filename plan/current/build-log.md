@@ -67,7 +67,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
-- Complete: P1 (2026-12-31T14:03:34Z)
+- Complete: P1 (2026-12-31T14:04:52Z)
+- Correction: the phase script closed P1 at 14:03:34Z, but a prose breach held the commit of the plan set back until 14:04:52Z. The agent moved the line above to the time of that commit in P4
 
 ### P2: Implement
 
@@ -109,14 +110,48 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T14:20:39Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T14:26:05Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `326` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Tests run: clean clone, 1,745 unit and 151 system tests (2026-12-31T14:26:04Z)
 - Docs edit pass: 9 points, all applied (2026-12-31T14:26:04Z)
+- Complete: P3 (2026-12-31T14:26:05Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T14:26:05Z` |
+| End | `2026-12-31T14:26:05Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-31T14:26:05Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `25` |
+| Total wall clock (s) | `1508` |
+| Total agents spawned | `3` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `3` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `4` |
+| Phases skipped | `none` |

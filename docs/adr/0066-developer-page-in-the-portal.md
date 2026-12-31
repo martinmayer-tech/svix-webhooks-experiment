@@ -1,7 +1,7 @@
 ---
 title: "ADR 0066: the portal serves one public developer page, made from the event schemas"
 summary: "A partner reads the quick start, the catalogue, and the sample receivers at one address with no token."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.27.0"
 ---

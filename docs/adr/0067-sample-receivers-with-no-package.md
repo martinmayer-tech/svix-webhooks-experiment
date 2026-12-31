@@ -1,7 +1,7 @@
 ---
 title: "ADR 0067: the sample receivers use no package"
 summary: "Four short programs check the signature with the standard library of their language."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.27.0"
 ---

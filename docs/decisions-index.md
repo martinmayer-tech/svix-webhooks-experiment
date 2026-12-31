@@ -71,6 +71,8 @@
 | [ADR-0063](adr/0063-valkey-svix-queue.md) | Svix keeps its queue in Valkey on AWS | accepted |
 | [ADR-0064](adr/0064-trace-trust.md) | A service trusts the trace of a caller on its own host only | accepted |
 | [ADR-0065](adr/0065-alarms-from-logs-and-aws-metrics.md) | Alarms read AWS metrics and log lines, and the operations guide holds each repair | accepted |
+| [ADR-0066](adr/0066-developer-page-in-the-portal.md) | The portal serves one public developer page, made from the event schemas | accepted |
+| [ADR-0067](adr/0067-sample-receivers-with-no-package.md) | The sample receivers use no package | accepted |
 
 ## Status key
 

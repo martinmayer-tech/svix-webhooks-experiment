@@ -41,7 +41,7 @@
 - src/service-images/tests/
 - src/service-images/docs/
 - src/aws-hosting/
-- src/end-to-end/tests/unit/
+- src/end-to-end/
 - docs/
 - .github/workflows/ci.yml
 - eslint.config.mjs
