@@ -28,6 +28,10 @@ Make it ready for a first real partner: rate limits, TLS, BFF sign-in, a durable
 
 One real partner runs on a hosted AWS service, sees only its own data, and can find and fix a failed delivery alone. (The agent proposed this. The human approved it on 2026-12-31. See ADR-0052.)
 
+## Next goals
+
+None.
+
 ## Limits
 
 - No databases besides the one Svix needs. Data can be faked or held in memory.

@@ -8,7 +8,7 @@
 
 ```
 repo/
-- ravintio-zero/        - Â The pack (skills, templates, schemas, standards)
+- ravintio-north-star/        - Â The pack (skills, templates, schemas, standards)
 -                                 Drop this in. Don't modify it per-project.
 -
 - plan/                       - Â The specifications (organized by feature)
@@ -22,12 +22,12 @@ repo/
 
 ---
 
-## `ravintio-zero/` - The pack
+## `ravintio-north-star/` - The pack
 
-This folder is RAVINTIO Zero itself. It is the same across every project. You do not modify it per-feature - you update it when RAVINTIO Zero evolves.
+This folder is RAVINTIO North Star itself. It is the same across every project. You do not modify it per-feature - you update it when RAVINTIO North Star evolves.
 
 ```
-ravintio-zero/
+ravintio-north-star/
 - skills/           - Â Agent instructions (orchestrator + phase skills)
 - templates/        - Â File format templates for every artifact
 - schemas/          - Â JSON Schema validation definitions
@@ -100,10 +100,10 @@ src/
 ### Path Rules - src/
 
 1. **Component ID** is kebab-case, matches the `id` in `component.yml`.
-2. **component.yml is mandatory** - every component has one. Read it before any work, and update it after every build.
+2. **component.yml is mandatory** - every component has one. Read it before any work. Update it after every build.
 3. **Component-specific docs** live with the component at `src/{component-id}/docs/`. These describe the component's data contract, migrations, and technical specifics.
 4. **Feature-level docs** live in `plan/`. The component's `component.yml` references the feature via the `feature` field.
-5. **Existing components** that predate RAVINTIO gain a `component.yml` at their root.
+5. **Existing components** that predate RAVINTIO get a `component.yml` at their root as a retrofit.
 
 ---
 
@@ -127,7 +127,7 @@ plan/current/openapi-spec.yaml
 The relationship is bidirectional:
 - `design.md` lists all component IDs
 - Each `component.yml` references its feature ID
-- The plan describes WHAT, and the code IS the WHAT
+- The plan describes WHAT. The code IS the WHAT
 
 ---
 
@@ -135,7 +135,7 @@ The relationship is bidirectional:
 
 If the repo already has code:
 
-1. Drop `ravintio-zero/` into the repo root
+1. Drop `ravintio-north-star/` into the repo root
 2. Create `plan/` for the first feature
 3. Move existing components under `src/` (or leave them if they're already there)
 4. Add a `component.yml` to each existing component
@@ -143,4 +143,4 @@ If the repo already has code:
 
 ---
 
-*Templates for each file are in [ravintio-zero/templates/](../ravintio-zero/templates/). Skills reference these paths.*
+*Templates for each file are in [ravintio-north-star/templates/](../ravintio-north-star/templates/). Skills reference these paths.*

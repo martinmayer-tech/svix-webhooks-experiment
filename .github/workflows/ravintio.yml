@@ -135,7 +135,7 @@ jobs:
   # Runs the pack suite on every open or updated PR (0000029 ADR-0024). The
   # shell expands the glob, so the step runs on the runner's own Node.
   pack-tests:
-    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
     runs-on: ubuntu-latest
     permissions:
       contents: read
