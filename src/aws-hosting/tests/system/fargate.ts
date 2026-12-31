@@ -345,7 +345,8 @@ export class Fargate {
   }
 
   async logs(task: string, container: string, tail = '40'): Promise<string> {
-    const { stdout, stderr } = await run('docker', ['logs', '--tail', tail, this.nameOf(task, container)], { maxBuffer: 64 * 1024 * 1024 });
+    // Svix writes about 0.6 MB for one event to 1,000 partners.
+    const { stdout, stderr } = await run('docker', ['logs', '--tail', tail, this.nameOf(task, container)], { maxBuffer: 400 * 1024 * 1024 });
     return stdout + stderr;
   }
 

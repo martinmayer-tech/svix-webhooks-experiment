@@ -32,6 +32,8 @@ test.describe('req-2904-failure-drills: a stop under load loses no event', () =>
   let partners: LoadPartners;
   /** The id of each product whose write got a 201. */
   const accepted: string[] = [];
+  /** When each of them started. */
+  const startedAt: number[] = [];
 
   test.beforeAll(async () => {
     test.setTimeout(240_000);
@@ -55,9 +57,12 @@ test.describe('req-2904-failure-drills: a stop under load loses no event', () =>
 
   async function write(): Promise<void> {
     const [key = ''] = shell.secret('webhooks/system')['CORE_API_KEYS']?.split(',') ?? [];
+    const start = Date.now();
     const body = { name: 'Drill', price: { amount: 1, currency: 'GBP' } };
     const reply = await call<{ id: string }>('api', '/api/v1/products', { method: 'POST', headers: { 'x-api-key': key }, body });
-    if (reply.status === 201) accepted.push(reply.body.id);
+    if (reply.status !== 201) return;
+    accepted.push(reply.body.id);
+    startedAt.push(start);
   }
 
   /** The accepted writes that some partner still misses. */
@@ -126,7 +131,8 @@ test.describe('req-2904-failure-drills: a stop under load loses no event', () =>
   test('REQ-2903 AC-1 and AC-2: the queue store loses its content, and the replay of the operations guide sends only what is missing', async () => {
     test.setTimeout(400_000);
     const before = await partners.counts();
-    const from = new Date(Date.now() - 30 * 3_600_000).toISOString();
+    // Each replayed event takes over a second at 1,000 partners, so the period holds the last 30 events only.
+    const from = new Date(startedAt.at(-30) ?? 0).toISOString();
     await partners.turn('off');
     await write();
     const lost = accepted.at(-1) ?? '';
@@ -149,7 +155,11 @@ test.describe('req-2904-failure-drills: a stop under load loses no event', () =>
     await shell.run(`export FROM=${from} TO=${new Date().toISOString()}`);
     expect(await shell.run(block(REPLAY, 4, operations))).toContain('STARTING');
     expect(await shell.run(block(REPLAY, 5, operations))).toContain('COMPLETED');
-    await until(async () => (await missing()).length === 0 && (await aws.queues()).depth === 0, 'the lost event reaches every partner', 180_000);
+    const start = Date.now();
+    await until(async () => (await missing()).length === 0 && (await aws.queues()).depth === 0, 'the lost event reaches every partner', 180_000).catch(async (fault: Error) => {
+      throw new Error(`${fault.message}. ${(await missing()).length} events are short, and ${(await aws.queues()).depth} wait in the queue.`);
+    });
+    console.log(`The replay took ${Math.round((Date.now() - start) / 1000)} s`);
     expect((await aws.queues()).dead).toBe(0);
     const after = await partners.counts();
     for (const [id, count] of Object.entries(before)) expect(after[id], id).toEqual(count);

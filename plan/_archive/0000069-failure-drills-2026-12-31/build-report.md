@@ -26,6 +26,7 @@
 - The first repair could send one event up to 19 times to each partner when Svix was slow. The review found it. This was avoidable.
 - The first repair could end the automatic tries of a partner that was down. The review found it in the notes of the repo itself.
 - The first replay drill passed without a test of the lost retry.
+- The first CI run failed. The replay drill checked 129 events in 180 seconds, which was too short on that runner. The drill now replays the last 30 events.
 - The first capacity numbers came from a hub task with no processor limit. The agent measured again with the limit of the template.
 
 ## Improvement suggestions

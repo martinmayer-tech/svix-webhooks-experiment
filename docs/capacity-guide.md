@@ -45,4 +45,5 @@ A hub stop can delay an event by up to two minutes, because the dispatcher gives
 
 - Nobody has run this load on AWS. A task there can have slower cores, and a `db.t4g.micro` database slows down after a long load.
 - Each receiver in the test answered at once. A slow receiver holds a Svix worker for up to 30 seconds.
+- Svix writes about 0.6 MB of log for one event to 1,000 partners. Amazon CloudWatch charges for each GB.
 - A partner with more than one endpoint counts once for each endpoint.
