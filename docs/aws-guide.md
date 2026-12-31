@@ -161,6 +161,27 @@ aws ecs update-service --cluster $CLUSTER --service $API_SERVICE --force-new-dep
 
 The folder in `$SECRETS` holds every secret as plain text. After the first event arrives, move its files to a password manager and delete them. AWS Secrets Manager keeps its own copy. Put the files back before you add another partner.
 
+## Invite a partner with its own receiver
+
+This partner needs no stack. Its developer follows the developer page of the portal, which leads to a verified webhook in about 15 minutes.
+
+1. Create the partner in the portal. Replace `Globex` and `globex` with its name.
+
+   ```sh
+   (umask 077 && curl -sS -X POST https://portal.$DOMAIN/v1/partners -H "Authorization: Bearer $(jq -r .PORTAL_OPERATOR_TOKEN $SECRETS/system.json)" -H 'content-type: application/json' -d '{"name":"Globex"}' > $SECRETS/globex-portal.json)
+   export PARTNER_ID=$(jq -r .id $SECRETS/globex-portal.json)
+   ```
+
+2. If the partner writes its own customers and orders, give it a key for `core-api`. For the first partner, follow step 4 of [Add a partner](#add-a-partner). For a later one, run the commands after that step. Both start `core-api` again, which deletes its records (ADR-0004).
+3. Print the partner token and the address of the page. Send the token through a channel that you use for passwords.
+
+   ```sh
+   jq -r .token $SECRETS/globex-portal.json
+   echo https://portal.$DOMAIN/developers
+   ```
+
+4. Delete `$SECRETS/globex-portal.json`. The portal never shows a token again, but it can replace a lost one with `POST /v1/partners/{partnerId}/token`.
+
 ## Send an event
 
 1. Create a product. Expected output: JSON with an `id`.

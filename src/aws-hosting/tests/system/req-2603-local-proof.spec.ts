@@ -153,4 +153,13 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
     expect((await seen()).filter((id) => id === stuck)).toHaveLength(1);
     expect(count(metrics, await aws.allLogs(system, HUB))).toMatchObject({ LostEvents: 1, OutboxFaults: 0, LostTraces: 0 });
   });
+
+  test('REQ-2803: the invite steps give a token that works, and the address of the developer page', async ({ page }) => {
+    await shell.run(block('Invite a partner with its own receiver', 1));
+    const [token = '', address = ''] = (await shell.run(block('Invite a partner with its own receiver', 2))).trim().split('\n');
+    await page.goto(address);
+    await expect(page.getByRole('heading', { name: 'Get your first webhook' })).toBeVisible();
+    const reply = await call<{ data: unknown[] }>('portal', '/v1/endpoints', { headers: bearer(token) });
+    expect(reply).toMatchObject({ status: 200, body: { data: [] } });
+  });
 });
