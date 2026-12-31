@@ -88,3 +88,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-2401 (U1-control-api): the plan missed a test that pins the contract version. The checks fit in auth-options.ts, so no new module exists (2026-12-31T11:25:33Z)
 - Tests run: REQ-2401, REQ-2402, REQ-2403: test-req-2401-endpoint-control, req-2401-endpoint-control.spec (2026-12-31T11:25:33Z)
 - Done: U1-control-api (code, inline, none, 2026-12-31T11:25:33Z)
+- RED: U2-page (2026-12-31T11:25:34Z)
+- GREEN: U2-page (2026-12-31T11:27:36Z)
+- Tests run: REQ-2404: req-2404-control-page.spec, test-req-2104-disabled-mark (2026-12-31T11:27:36Z)
+- Correction: the replay spec failed once in 60 runs, because Chromium drops :00 seconds. The agent fixed its date (2026-12-31T11:27:36Z)
+- Done: U2-page (code, inline, none, 2026-12-31T11:27:36Z)

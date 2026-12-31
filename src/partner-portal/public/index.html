@@ -24,6 +24,14 @@
       <h2>Your endpoints</h2>
       <ul id="endpoints"></ul>
 
+      <section id="secret" aria-labelledby="secret-title" hidden>
+        <h2 id="secret-title"></h2>
+        <p><code id="secret-value"></code></p>
+        <p>After a rotation, both secrets sign each delivery for 24 hours. Put the new one in your receiver in that time.</p>
+        <button type="button" id="rotate-secret">Rotate secret</button>
+        <button type="button" id="hide-secret">Hide secret</button>
+      </section>
+
       <section id="deliveries" aria-labelledby="deliveries-title" hidden>
         <h2 id="deliveries-title"></h2>
         <p>
@@ -63,7 +71,7 @@
         </form>
       </section>
 
-      <h2>Register an endpoint</h2>
+      <h2 id="form-title">Register an endpoint</h2>
       <form id="register-form">
         <p>
           <label for="url">Endpoint URL</label>
@@ -102,7 +110,8 @@
           <label for="password">Password</label>
           <input id="password" name="password" type="password" autocomplete="off">
         </p>
-        <button type="submit">Register</button>
+        <button type="submit" id="save-endpoint">Register</button>
+        <button type="button" id="cancel-change" hidden>Cancel</button>
       </form>
     </section>
   </main>
