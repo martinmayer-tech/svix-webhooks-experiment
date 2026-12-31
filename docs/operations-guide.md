@@ -63,6 +63,8 @@ Each name below follows the name of the stack, as in `webhooks-lost-events`.
 
 A service dropped an event, so no partner gets it. Find the line in the error list.
 
+Before any repair, save the records that you must write again. A start of the API task or a deploy deletes every record in `core-api` (ADR-0004).
+
 | Message | Cause | Repair |
 |---------|-------|--------|
 | `event rejected: body failed validation` | `core-api` and the dispatcher run different versions | Deploy one version of both |
@@ -70,30 +72,52 @@ A service dropped an event, so no partner gets it. Find the line in the error li
 | `event outbox full, oldest event of the largest owner dropped` | The bus was away for longer than 10,000 events | Repair the bus, as in [outbox-faults](#outbox-faults) |
 | `event dropped, entry over 262144 bytes` | One record is too large for an event | Shorten the record |
 | `event dropped after 5 tries` | The bus refused the event itself | Read the `eventType`, and compare the event with its schema |
+| `event outbox closed, event dropped` | A write came while `core-api` stopped | None. It happens once in a stop |
+| `event outbox closed with events left` | `core-api` stopped with a broken outbox file | Repair the file, as in [outbox-faults](#outbox-faults) |
 | `event outbox file read, damaged lines skipped` | The host of the task failed during a write | Compare the last records with the partner |
 
-After the repair, write each record again through `core-api`. Each write makes another event.
+After the repair, write each saved record again through `core-api`. Each write makes another event.
 
 ### outbox-faults
 
 `core-api` keeps its events, because it can not send them or save them. It tries again every 30 s at most.
 
 1. Read the `reason` in the line `event bus call failed, events wait`.
-2. For `AccessDeniedException` or `ResourceNotFoundException`, deploy `system.yaml` again. Someone edited the role or the bus.
+2. For `AccessDeniedException` or `ResourceNotFoundException`, someone edited the role or the bus. Compare the stack with AWS. Then undo each difference by hand, because a deploy of the same template repairs nothing.
+
+   ```sh
+   aws cloudformation detect-stack-drift --stack-name webhooks
+   aws cloudformation describe-stack-resource-drifts --stack-name webhooks --stack-resource-drift-status-filters MODIFIED DELETED --query 'StackResourceDrifts[].[LogicalResourceId, StackResourceDriftStatus, PropertyDifferences]' --output json
+   ```
+
+   The first command works in the background. Wait a minute before the second one.
+
 3. For any other reason, check the AWS Health Dashboard for Amazon EventBridge.
-4. For the line `event outbox file fault, events wait in memory only`, do not start the task again. The events sit in its memory only. Check Amazon EFS first.
+4. For the line `event outbox file fault, events wait in memory only`, do not start the task again. The events sit in its memory only. Check Amazon EFS first. The fault has ended when the log shows `event outbox file works again`.
 
 ### dead-letters
 
 An event failed 20 times, so it waits in the dead-letter queue. Find out why before you act, then follow [Send stuck events back](#send-stuck-events-back). Amazon SQS deletes an event 14 days after it first arrived.
 
+### failed-events
+
+Svix refuses events, or does not answer. About 5 minutes stay before the first event moves to the dead-letter queue.
+
+1. Check the Svix database and the Valkey node on the dashboard.
+2. Read the lines of Svix.
+
+   ```sh
+   aws logs tail $LOGS --log-stream-name-prefix svix --since 30m
+   ```
+
+3. If both stores are healthy, [start the hub task again](#start-a-task-again).
+
 ### old-events
 
-The dispatcher can not deliver to Svix, or it does not read the queue. About 5 minutes stay before the first event moves to the dead-letter queue.
+The dispatcher does not read the queue. The queue keeps each event for up to 14 days.
 
-1. Look for `dispatch failed` or `poll failed` in the error list.
-2. Check the Svix database and the Valkey node on the dashboard.
-3. If both are healthy, [start the hub task again](#start-a-task-again).
+1. Look for `poll failed` in the error list. It names the cause.
+2. If the list has no such line, [start the hub task again](#start-a-task-again).
 
 ### api-down
 
@@ -125,6 +149,10 @@ One partner task does not answer. Svix keeps its events and tries again for abou
 
 The services answered 5 or more calls with a server error. The error list names the service in its log stream. Open the trace of a call to see which part failed.
 
+### no-answer
+
+The load balancer had no working service for 5 or more calls. A deploy can cause this once. If the alarm comes back, a task stops again and again. Follow the steps of [api-down](#api-down) for each service.
+
 ### database-space
 
 The Svix database fills up. Raise `AllocatedStorage` in `system.yaml`, and deploy it. AWS grows the disk with no stop.
@@ -146,7 +174,7 @@ Raise `Memory` of the hub task in `system.yaml`, and deploy it.
 
 ### lost-traces
 
-A service can not reach the collector in its task. Events still flow. Read the lines of the collector.
+A service can not reach the collector in its task, or the collector can not reach AWS X-Ray. Events still flow. Read the lines of the collector. For a partner, use the log group of its stack.
 
 ```sh
 aws logs tail $LOGS --log-stream-name-prefix collector --since 30m

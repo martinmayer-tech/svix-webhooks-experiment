@@ -201,7 +201,7 @@ A first deploy that failed leaves a stack in `CREATE_FAILED`. Delete it with `aw
 3. Move the system, then each partner. Every other parameter keeps its value.
 
    ```sh
-   aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides ImageTag=$IMAGE_TAG
+   aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides ImageTag=$IMAGE_TAG AlarmEmail=$ALARM_EMAIL
    aws cloudformation deploy --stack-name webhooks-acme --template-file src/aws-hosting/templates/partner.yaml --capabilities CAPABILITY_IAM --parameter-overrides ImageTag=$IMAGE_TAG
    ```
 

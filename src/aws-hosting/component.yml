@@ -79,7 +79,7 @@ risk:
     - "0000067 R-001 a wrong metric name keeps an alarm silent"
 quality:
   testCoverage:
-    unit: 42
+    unit: 44
     integration: 0
     e2e: 3
   techDebt: []

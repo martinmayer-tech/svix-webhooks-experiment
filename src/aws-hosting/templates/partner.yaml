@@ -524,8 +524,21 @@ Resources:
           TargetGroupArn: !Ref SiteTargets
 
   # The balancer alarm of the system stack counts the server errors of this partner too (ADR-0065).
+  # This counts in the metric of the system stack, which has the alarm.
+  LostTracesFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Logs
+      FilterPattern: '?"Trace export to" ?"Sender failed"'
+      MetricTransformations:
+        - MetricNamespace: !Ref SystemStack
+          MetricName: LostTraces
+          MetricValue: '1'
+          DefaultValue: 0
+
   PartnerDownAlarm:
     Type: AWS::CloudWatch::Alarm
+    DependsOn: PartnerService
     Properties:
       AlarmName: !Sub ${AWS::StackName}-partner-down
       AlarmDescription: The partner task has not been healthy for 5 minutes. Svix keeps its events and retries. See docs/operations-guide.md.

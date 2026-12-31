@@ -67,15 +67,17 @@ Each alarm sends an email at its start and at its end. Its name follows the name
 | `lost-events` | A service drops one event |
 | `outbox-faults` | `core-api` fails to reach the bus, or to write its outbox file |
 | `dead-letters` | One event sits in the dead-letter queue |
-| `old-events` | An event waits over 300 s in the dispatch queue |
+| `failed-events` | The dispatcher fails to give events to Svix for 3 minutes |
+| `old-events` | The dispatcher leaves an event unread for over 300 s |
 | `api-down`, `hub-down`, `partner-down` | A task has no healthy target for 5 minutes, or reports nothing |
 | `server-errors` | The services give 5 or more 5xx replies in 5 minutes |
+| `no-answer` | The load balancer finds no working service for 5 or more calls in 5 minutes |
 | `database-space` | The Svix database has under 2 GB of free space |
 | `retry-memory` | The Valkey node is over 75% full |
 | `api-memory`, `hub-memory` | A task uses over 85% of its memory for 15 minutes |
-| `lost-traces` | A service fails to send its traces |
+| `lost-traces` | A service or a collector fails to send its traces |
 
-`partner-down` sits in each partner stack. The other 12 sit in `system.yaml`, with one dashboard.
+`partner-down` sits in each partner stack. The other 14 sit in `system.yaml`, with one dashboard.
 
 ## Log metrics
 

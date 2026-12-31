@@ -3,12 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { createServer as createControl, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer, request as send } from 'node:https';
-import { createFakeAws } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
+import { createFakeAws, type DeadLetters } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
 
 /** The balancer rules: a host name, and the address of the target. */
 const rules = JSON.parse(process.env['RULES'] ?? '{}') as Record<string, { host: string; port: number }>;
-const { queueUrl, maxReceiveCount } = JSON.parse(process.env['DEAD_LETTERS'] ?? '{}') as { queueUrl: string; maxReceiveCount: number };
-const fakeAws = createFakeAws({ queueUrl, maxReceiveCount });
+const fakeAws = createFakeAws(JSON.parse(process.env['DEAD_LETTERS'] ?? '{}') as DeadLetters);
 /** The X-Ray segments, as the collector sent them. */
 const segments: unknown[] = [];
 let isBusDown = false;

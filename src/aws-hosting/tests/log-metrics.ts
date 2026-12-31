@@ -22,8 +22,10 @@ function parseLine(line: string): Record<string, unknown> | undefined {
 
 /** Reads the two forms of a CloudWatch filter pattern that the templates use. Any other form throws. */
 function readPattern(pattern: string): Pick<LogMetric, 'messages'> & { fits: (line: string) => boolean } {
-  const term = /^"([^"]+)"$/.exec(pattern)?.[1];
-  if (term !== undefined) return { messages: [`${term}*`], fits: (line) => line.includes(term) };
+  if (/^(\?"[^"]+" ?)+$/.test(pattern)) {
+    const terms = [...pattern.matchAll(/"([^"]+)"/g)].map(([, term = '']) => term);
+    return { messages: terms.map((term) => `${term}*`), fits: (line) => terms.some((term) => line.includes(term)) };
+  }
   const inner = /^\{ (.+) \}$/.exec(pattern)?.[1];
   const messages = (inner ?? '').split(' || ').map((part) => {
     const message = /^\$\.msg = "([^"]+)"$/.exec(part)?.[1];

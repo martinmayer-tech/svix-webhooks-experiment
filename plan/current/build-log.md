@@ -94,3 +94,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-redrive (2026-12-31T13:30:35Z)
 - Tests run: REQ-2703: 4 unit tests, and a proof that stops the Svix database (2026-12-31T13:30:35Z)
 - Done: U3-redrive (code, inline, none) (2026-12-31T13:30:35Z)
+- RED: Rework (2026-12-31T13:39:12Z)
+- GREEN: Rework (2026-12-31T13:39:12Z)
+- Rework: a fresh review found 10 points, and each one has a fix (2026-12-31T13:39:12Z)
+- Tests run: 474 unit tests in 4 components, and 3 system tests of aws-hosting (2026-12-31T13:39:12Z)
+- Done: U4-docs (code, inline, none) (2026-12-31T13:39:12Z)

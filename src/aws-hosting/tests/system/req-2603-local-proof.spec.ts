@@ -132,6 +132,8 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
     const stuck = await createProduct();
     await until(async () => (await aws.queues()).dead === 1, 'the event uses up its tries', 240_000);
     expect((await aws.queues()).depth).toBe(0);
+    // The alarm on failed events starts long before the last try.
+    expect(count(metrics, await aws.allLogs(system, HUB))['EventsFailed']).toBeGreaterThan(3);
     await aws.database('start');
 
     await shell.run(block(REDRIVE, 1, operations));
@@ -139,6 +141,7 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
     expect(listed).toEqual(['product.created', 'every partner']);
     const again = await aws.deadLetter();
     expect(await shell.run(block(REDRIVE, 3, operations))).toContain('TaskHandle');
+    expect(await shell.run(block(REDRIVE, 4, operations))).toContain('"Status":"COMPLETED","ApproximateNumberOfMessagesMoved":1');
     await until(async () => (await seen()).includes(stuck), 'the stuck event arrives', 120_000);
 
     // The operator sends the same event back once more. A broken event beside it counts as lost.

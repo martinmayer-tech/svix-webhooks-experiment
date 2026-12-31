@@ -1079,7 +1079,8 @@ Resources:
     Type: AWS::Logs::MetricFilter
     Properties:
       LogGroupName: !Ref Logs
-      FilterPattern: '"Trace export to"'
+      # A service writes the first text, and the collector the second.
+      FilterPattern: '?"Trace export to" ?"Sender failed"'
       MetricTransformations:
         - MetricNamespace: !Ref AWS::StackName
           MetricName: LostTraces
@@ -1159,6 +1160,23 @@ Resources:
       AlarmActions: [!Ref AlarmTopic]
       OKActions: [!Ref AlarmTopic]
 
+  FailedEventsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-failed-events
+      AlarmDescription: The dispatcher has failed to give events to Svix for 3 minutes. See docs/operations-guide.md.
+      Namespace: !Ref AWS::StackName
+      MetricName: EventsFailed
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 3
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  # An event leaves this metric after 3 receives, so it shows only a dispatcher that does not read.
   OldEventsAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
@@ -1178,8 +1196,10 @@ Resources:
       AlarmActions: [!Ref AlarmTopic]
       OKActions: [!Ref AlarmTopic]
 
+  # The service comes first, so a first deploy raises no alarm.
   ApiDownAlarm:
     Type: AWS::CloudWatch::Alarm
+    DependsOn: ApiService
     Properties:
       AlarmName: !Sub ${AWS::StackName}-api-down
       AlarmDescription: core-api has had no healthy task for 5 minutes. See docs/operations-guide.md.
@@ -1201,6 +1221,7 @@ Resources:
 
   HubDownAlarm:
     Type: AWS::CloudWatch::Alarm
+    DependsOn: HubService
     Properties:
       AlarmName: !Sub ${AWS::StackName}-hub-down
       AlarmDescription: The hub task has not been healthy for 5 minutes. It holds the portal, the dispatcher, and Svix. See docs/operations-guide.md.
@@ -1227,6 +1248,25 @@ Resources:
       AlarmDescription: The services gave 5 or more server errors in 5 minutes. See docs/operations-guide.md.
       Namespace: AWS/ApplicationELB
       MetricName: HTTPCode_Target_5XX_Count
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt Balancer.LoadBalancerFullName
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 5
+      Period: 300
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  NoAnswerAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-no-answer
+      AlarmDescription: The load balancer found no working service for 5 or more calls in 5 minutes. See docs/operations-guide.md.
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
       Dimensions:
         - Name: LoadBalancer
           Value: !GetAtt Balancer.LoadBalancerFullName
@@ -1341,7 +1381,7 @@ Resources:
       DashboardName: !Ref AWS::StackName
       DashboardBody: !Sub |
         { "widgets": [
-          {"type": "alarm", "x": 0, "y": 0, "width": 24, "height": 3, "properties": {"title": "Alarms", "alarms": ["${LostEventsAlarm.Arn}", "${OutboxFaultsAlarm.Arn}", "${DeadLettersAlarm.Arn}", "${OldEventsAlarm.Arn}", "${ApiDownAlarm.Arn}", "${HubDownAlarm.Arn}", "${ServerErrorsAlarm.Arn}", "${DatabaseSpaceAlarm.Arn}", "${RetryMemoryAlarm.Arn}", "${ApiMemoryAlarm.Arn}", "${HubMemoryAlarm.Arn}", "${LostTracesAlarm.Arn}"]}},
+          {"type": "alarm", "x": 0, "y": 0, "width": 24, "height": 3, "properties": {"title": "Alarms", "alarms": ["${LostEventsAlarm.Arn}", "${OutboxFaultsAlarm.Arn}", "${DeadLettersAlarm.Arn}", "${FailedEventsAlarm.Arn}", "${OldEventsAlarm.Arn}", "${ApiDownAlarm.Arn}", "${HubDownAlarm.Arn}", "${ServerErrorsAlarm.Arn}", "${NoAnswerAlarm.Arn}", "${DatabaseSpaceAlarm.Arn}", "${RetryMemoryAlarm.Arn}", "${ApiMemoryAlarm.Arn}", "${HubMemoryAlarm.Arn}", "${LostTracesAlarm.Arn}"]}},
           {"type": "metric", "x": 0, "y": 3, "width": 12, "height": 6, "properties": {"title": "Events", "region": "${AWS::Region}", "stat": "Sum", "period": 60, "metrics": [["${AWS::StackName}", "EventsSent"], ["${AWS::StackName}", "EventsFailed"], ["${AWS::StackName}", "LostEvents"], ["${AWS::StackName}", "OutboxFaults"], ["${AWS::StackName}", "LostTraces"]]}},
           {"type": "metric", "x": 12, "y": 3, "width": 12, "height": 6, "properties": {"title": "Waiting events", "region": "${AWS::Region}", "stat": "Maximum", "period": 60, "metrics": [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${EventQueue.QueueName}", {"label": "Dispatch queue"}], ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${DeadLetterQueue.QueueName}", {"label": "Dead-letter queue"}], ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "${EventQueue.QueueName}", {"label": "Oldest event in seconds", "yAxis": "right"}]]}},
           {"type": "metric", "x": 0, "y": 9, "width": 12, "height": 6, "properties": {"title": "Requests", "region": "${AWS::Region}", "stat": "Sum", "period": 60, "metrics": [["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_Target_4XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_ELB_5XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"]]}},

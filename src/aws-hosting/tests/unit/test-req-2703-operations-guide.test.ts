@@ -19,12 +19,18 @@ describe('test-req-2703-operations-guide', () => {
     expect(named.length).toBeGreaterThan(4);
     const known = [...String(filter?.['FilterPattern']).matchAll(/"([^"]+)"/g)].map(([, message = '']) => message.replace('*', ''));
     for (const message of named) expect(known.some((start) => message.startsWith(start)), message).toBe(true);
+    for (const start of known) expect(named.some((message) => message.startsWith(start)), start).toBe(true);
   });
 
   it('AC-3: each link inside the two guides leads to a heading', () => {
     const anchors = (text: string) => [...text.matchAll(/^##+ (.+)$/gm)].map(([, name = '']) => name.toLowerCase().replaceAll(' ', '-'));
     for (const text of [guide, operations]) for (const [, anchor] of text.matchAll(/\]\(#([^)]+)\)/g)) expect(anchors(text)).toContain(anchor);
     for (const [, anchor] of guide.matchAll(/\]\(operations-guide\.md#([^)]+)\)/g)) expect(anchors(operations)).toContain(anchor);
+  });
+
+  it('AC-1: the two queue addresses of the redrive name the right queues', () => {
+    const outputs = system.template.Outputs as unknown as Record<string, { Value: unknown }>;
+    expect(JSON.stringify([outputs['DeadLetterQueueArn']?.Value, outputs['DispatchQueueArn']?.Value])).toMatch(/DeadLetterQueue.*EventQueue/);
   });
 
   it('AC-1: the list of stuck events prints no customer data', () => {

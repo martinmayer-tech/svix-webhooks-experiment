@@ -4,13 +4,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { DOMAIN } from '../stack.js';
-import { MADE, TAG } from './fargate.js';
+import { MADE, QUEUE_ARNS, TAG } from './fargate.js';
 
 const run = promisify(execFile);
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 
 /** What the system stack puts out, as far as the guides read it. */
-const OUTPUTS = { DeadLetterQueueUrl: MADE.DeadLetterQueue, DeadLetterQueueArn: 'arn:dead-letters', DispatchQueueArn: 'arn:queue' };
+const OUTPUTS = { DeadLetterQueueUrl: MADE.DeadLetterQueue, ...QUEUE_ARNS };
 
 // This `aws` never calls AWS. It keeps each secret in a file, and answers a create with a made-up ARN.
 // It sends an SQS command to the stand-in, with each flag as a field of the call.

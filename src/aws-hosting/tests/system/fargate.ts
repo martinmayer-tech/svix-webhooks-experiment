@@ -1,3 +1,4 @@
+import type { DeadLetters } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { request } from 'node:https';
@@ -30,6 +31,12 @@ const PUBLIC_IMAGES: Record<string, string> = {
 };
 
 /** The values that only AWS makes. The test network answers at each name. */
+/** What the system stack puts out for the redrive. A unit test compares the names with the template. */
+export const QUEUE_ARNS = {
+  DeadLetterQueueArn: 'arn:aws:sqs:eu-west-2:000000000000:webhooks-dead-letters',
+  DispatchQueueArn: 'arn:aws:sqs:eu-west-2:000000000000:webhooks',
+};
+
 export const MADE = {
   'Database.Endpoint.Address': 'database.example.internal',
   'Database.Endpoint.Port': '5432',
@@ -157,9 +164,9 @@ export class Fargate {
   }
 
   /** The redrive policy of the one queue that has it. */
-  private redriveOf(stacks: Stack[]): { queueUrl: string; maxReceiveCount: number } {
+  private redriveOf(stacks: Stack[]): DeadLetters {
     const [policy] = stacks.flatMap((stack) => stack.resources('AWS::SQS::Queue')).flatMap(([, queue]) => (queue['RedrivePolicy'] === undefined ? [] : [queue['RedrivePolicy'] as JsonMap]));
-    return { queueUrl: MADE.DeadLetterQueue, maxReceiveCount: Number(policy?.['maxReceiveCount']) };
+    return { queueUrl: MADE.DeadLetterQueue, arns: [QUEUE_ARNS.DeadLetterQueueArn, QUEUE_ARNS.DispatchQueueArn], maxReceiveCount: Number(policy?.['maxReceiveCount']) };
   }
 
   /** The balancer rules of a stack: each host name, with the address of the task behind it. */

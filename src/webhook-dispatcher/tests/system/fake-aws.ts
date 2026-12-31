@@ -59,12 +59,15 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export interface DeadLetters {
   queueUrl: string;
   maxReceiveCount: number;
+  /** The address of the dead-letter queue, then the one of the queue. A move takes no other pair. */
+  arns: [string, string];
 }
 
 /** Builds the fake. The queues live in memory. With no redrive policy, a message comes back for ever. */
 export function createFakeAws(deadLetters?: DeadLetters): Server {
   const queue: QueuedMessage[] = [];
   const dead: QueuedMessage[] = [];
+  const moves: { Status: string; ApproximateNumberOfMessagesMoved: number }[] = [];
 
   function enqueue(body: string, traceHeader?: string): QueuedMessage {
     const now = Date.now();
@@ -212,10 +215,18 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
         return;
       }
       case `${SQS_PREFIX}StartMessageMoveTask`: {
+        if (body['SourceArn'] !== deadLetters?.arns[0] || body['DestinationArn'] !== deadLetters?.arns[1]) {
+          awsError(response, contentType, 400, 'ResourceNotFoundException', 'The two queues do not match.');
+          return;
+        }
         const moved = dead.splice(0).map(({ Body, traceHeader }) => enqueue(Body, traceHeader));
+        moves.push({ Status: 'COMPLETED', ApproximateNumberOfMessagesMoved: moved.length });
         send(response, 200, { TaskHandle: `task-of-${moved.length}` }, JSON_1_0);
         return;
       }
+      case `${SQS_PREFIX}ListMessageMoveTasks`:
+        send(response, 200, { Results: body['SourceArn'] === deadLetters?.arns[0] ? moves : [] }, JSON_1_0);
+        return;
       default:
         awsError(response, contentType, 400, 'UnknownOperationException', `The fake does not support ${target}.`);
     }
