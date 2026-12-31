@@ -74,12 +74,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T14:03:34Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T14:20:39Z` |
+| Wall clock | `17` |
+| Wall clock (s) | `1025` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -96,3 +96,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-first-webhook (2026-12-31T14:10:38Z)
 - Tests run: REQ-2803: 6 system tests on real Svix, 1 in the hosting proof (2026-12-31T14:10:38Z)
 - Done: U3-first-webhook (code, inline, none) (2026-12-31T14:10:38Z)
+- RED: U4-docs (the guide test wants one row for each north-star item and six checks) (2026-12-31T14:20:24Z)
+- GREEN: U4-docs (2026-12-31T14:20:24Z)
+- Tests run: all unit tests, the portal and hosting system suites (2026-12-31T14:20:24Z)
+- Done: U4-docs (docs, inline, none) (2026-12-31T14:20:24Z)
+- Partner trial: a fresh agent with the page and a token only, 43 s to a verified webhook, 6 points, all repaired (2026-12-31T14:20:24Z)
+- Rework: 9 review points and 6 trial points, all repaired. Five new cases fail on the earlier samples (2026-12-31T14:20:24Z)
+- Complete: P2 (2026-12-31T14:20:39Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T14:20:39Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |

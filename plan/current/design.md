@@ -41,6 +41,7 @@
 - src/service-images/tests/
 - src/service-images/docs/
 - src/aws-hosting/
+- src/end-to-end/tests/unit/
 - docs/
 - .github/workflows/ci.yml
 - eslint.config.mjs
@@ -84,3 +85,6 @@ Agent confirmed against plan/north-star.md: yes // Date and Time confirmed: 31 D
 ## Deviations
 
 - The invite steps are in `docs/aws-guide.md` beside "Add a partner", not in the operations guide. The hosting proof runs them, so `src/aws-hosting/` joined the paths.
+- The Mac guide gained a seventh check, and a test in `src/end-to-end/` counts them, so its path joined too.
+- The code review led to stronger samples. Java has a time limit, and Python takes chunked bodies. Both handle one delivery at a time. PHP sends no early output.
+- The portal serves the schemas without their ban on other fields.
