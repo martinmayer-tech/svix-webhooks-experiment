@@ -7,7 +7,7 @@ import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici';
 import { AWSXRayPropagator } from '@opentelemetry/propagator-aws-xray';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { BatchSpanProcessor, TracerProvider, type ReadableSpan, type SpanExporter } from '@opentelemetry/sdk-trace';
+import { AlwaysOnSampler, BatchSpanProcessor, TracerProvider, type ReadableSpan, type SpanExporter } from '@opentelemetry/sdk-trace';
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
 import { allowlistExporter } from './export-filter.js';
 import { loadTracingSettings, type TracingOn } from './settings.js';
@@ -68,6 +68,8 @@ function startProvider(serviceName: string, settings: TracingOn, options: Tracin
   });
   return new TracerProvider({
     resource: resourceFromAttributes({ [ATTR_SERVICE_NAME]: serviceName }),
+    // The default sampler follows the flag of the caller, which could then hide its request (ADR-0064).
+    sampler: new AlwaysOnSampler(),
     idGenerator: new AWSXRayIdGenerator(),
     spanProcessors: [processor],
   });

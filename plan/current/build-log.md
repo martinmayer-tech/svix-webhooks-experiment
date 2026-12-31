@@ -82,3 +82,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: exit 0 in a clean clone, 1,644 unit and 143 system tests (2026-12-31T13:22:01Z)
+- RED: U1-trace-trust (11 of 12 tests fail) (2026-12-31T13:22:16Z)
+- GREEN: U1-trace-trust (2026-12-31T13:22:16Z)
+- Tests run: REQ-2701: 65 tracing unit tests, each service suite, and the tracing system suite (2026-12-31T13:22:16Z)
+- Done: U1-trace-trust (code, inline, none) (2026-12-31T13:22:16Z)
