@@ -15,6 +15,8 @@ const run = promisify(execFile);
 export const TAG = 'aws-hosting';
 /** Addresses in the subnets of `system.yaml`, so `TRUSTED_PROXY_ADDRESSES` needs no change. */
 const ADDRESSES = { balancer: '10.0.0.10', hub: '10.0.10.10', api: '10.0.10.11', partner: '10.0.10.12', database: '10.0.20.10', queue: '10.0.20.11' };
+/** The stand-ins listen here for the test only. */
+const CONTROL = `http://${ADDRESSES.balancer}:8081`;
 const TASK_ADDRESSES: Record<string, string> = {
   HubTaskDefinition: ADDRESSES.hub,
   ApiTaskDefinition: ADDRESSES.api,
@@ -34,6 +36,7 @@ export const MADE = {
   'QueueStore.PrimaryEndPoint.Address': 'queue.example.internal',
   'QueueStore.PrimaryEndPoint.Port': '6379',
   EventQueue: 'https://sqs.eu-west-2.amazonaws.com/000000000000/webhooks',
+  DeadLetterQueue: 'https://sqs.eu-west-2.amazonaws.com/000000000000/webhooks-dead-letters',
   DatabaseSecret: 'arn:aws:secretsmanager:eu-west-2:000000000000:secret:webhooks/database-AbCdEf',
 };
 
@@ -146,11 +149,17 @@ export class Fargate {
         ...['--tls-cert-file', '/stand-ins/cert.pem', '--tls-key-file', '/stand-ins/key.pem', '--tls-ca-cert-file', '/stand-ins/cert.pem'],
       ]),
       this.run('stand-ins', ADDRESSES.balancer, aliases, [
-        ...['--env', `RULES=${JSON.stringify(rules)}`, '--entrypoint', NODE, imageName('core-api', TAG)],
+        ...['--env', `RULES=${JSON.stringify(rules)}`, '--env', `DEAD_LETTERS=${JSON.stringify(this.redriveOf(stacks))}`, '--entrypoint', NODE, imageName('core-api', TAG)],
         ...['-e', 'import("/stand-ins/stand-ins.mjs")'],
       ]),
     ]);
     await until(async () => (await call('none', '/')).status === 404, 'the stand-ins answer');
+  }
+
+  /** The redrive policy of the one queue that has it. */
+  private redriveOf(stacks: Stack[]): { queueUrl: string; maxReceiveCount: number } {
+    const [policy] = stacks.flatMap((stack) => stack.resources('AWS::SQS::Queue')).flatMap(([, queue]) => (queue['RedrivePolicy'] === undefined ? [] : [queue['RedrivePolicy'] as JsonMap]));
+    return { queueUrl: MADE.DeadLetterQueue, maxReceiveCount: Number(policy?.['maxReceiveCount']) };
   }
 
   /** The balancer rules of a stack: each host name, with the address of the task behind it. */
@@ -289,14 +298,40 @@ export class Fargate {
     }
   }
 
-  async logs(task: string, container: string): Promise<string> {
-    const { stdout, stderr } = await run('docker', ['logs', '--tail', '40', this.nameOf(task, container)]);
+  async logs(task: string, container: string, tail = '40'): Promise<string> {
+    const { stdout, stderr } = await run('docker', ['logs', '--tail', tail, this.nameOf(task, container)], { maxBuffer: 64 * 1024 * 1024 });
     return stdout + stderr;
+  }
+
+  /** The whole output of a task, as its log group would hold it. */
+  async allLogs(stack: Stack, id: string): Promise<string> {
+    const texts = await Promise.all(this.taskOf(stack, id).containers.map(({ name }) => this.logs(id, name, 'all')));
+    return texts.join('\n');
+  }
+
+  /** Stops the Svix database and starts it again, as a fault of Amazon RDS would. */
+  async database(change: 'stop' | 'start'): Promise<void> {
+    await docker(change, `${this.id}-database`);
+  }
+
+  async queues(): Promise<{ depth: number; dead: number }> {
+    return (await (await fetch(`${CONTROL}/_queue`)).json()) as { depth: number; dead: number };
   }
 
   /** Reads the X-Ray segments, or turns the event bus off and on. */
   async control(path: '/segments' | '/bus/down' | '/bus/up'): Promise<Segment[]> {
-    return (await (await fetch(`http://${ADDRESSES.balancer}:8081${path}`)).json()) as Segment[];
+    return (await (await fetch(`${CONTROL}${path}`)).json()) as Segment[];
+  }
+
+  /** The text of the one dead letter. */
+  async deadLetter(): Promise<string> {
+    const { body } = await (await fetch(`${CONTROL}/_dead`)).json() as { body: string };
+    return body;
+  }
+
+  /** Puts a message on the dispatch queue. */
+  async enqueue(body: string): Promise<void> {
+    await fetch(`${CONTROL}/_enqueue`, { method: 'POST', body });
   }
 
   private async remove(name: string): Promise<void> {

@@ -5,7 +5,8 @@ import { expect, test } from '@playwright/test';
 import { buildServices } from '../../../service-images/src/build.js';
 import { buildImages } from '../../../service-images/src/images.js';
 import { DOMAIN, guideStacks, PARTNER_SECRET, SYSTEM_SECRET } from '../stack.js';
-import { block } from '../guide.js';
+import { block, operations } from '../guide.js';
+import { count, logMetrics } from '../log-metrics.js';
 import { call, Fargate, MADE, TAG, until } from './fargate.js';
 import { GuideShell } from './guide-shell.js';
 
@@ -13,6 +14,8 @@ const bearer = (token = '') => ({ authorization: `Bearer ${token}` });
 const HUB = 'HubTaskDefinition';
 const API = 'ApiTaskDefinition';
 const PARTNER = 'PartnerTaskDefinition';
+
+const REDRIVE = 'Send stuck events back';
 
 test.describe('req-2603-local-proof: the containers that the templates describe carry an event', () => {
   test.describe.configure({ mode: 'serial' });
@@ -22,6 +25,7 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
   // The guide turns partner keys on once the partner exists.
   const { system, partner } = guideStacks(TAG, MADE, {}, { PartnerKeys: 'on' });
   const stacks = [system, partner];
+  const metrics = logMetrics(system);
   let folder: string;
   /** Runs the commands of the deploy guide, with stand-ins for `aws` and for the way to the balancer. */
   let shell: GuideShell;
@@ -87,6 +91,10 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
     const routes = (await aws.control('/segments')).map(({ metadata }) => metadata?.default['http.route']);
     expect(routes).toContain('/webhooks');
     expect(routes).not.toContain('/health');
+
+    // REQ-2702 AC-2: a healthy run counts its event and no fault.
+    const counts = count(metrics, (await Promise.all([aws.allLogs(system, HUB), aws.allLogs(before.system, API), aws.allLogs(partner, PARTNER)])).join('\n'));
+    expect(counts).toEqual({ LostEvents: 0, OutboxFaults: 0, LostTraces: 0, EventsSent: 1, EventsFailed: 0 });
   });
 
   test('AC-2: an event outlasts a restart of the hub, and one outlasts a restart of core-api', async () => {
@@ -102,6 +110,8 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
     const kept = await createProduct();
     await shell.run(block('Add a partner', 4));
     aws.secrets[SYSTEM_SECRET] = shell.secret('webhooks/system');
+    // REQ-2702 AC-2: the bus fault counts under its own metric.
+    await until(async () => (count(metrics, await aws.allLogs(before.system, API))['OutboxFaults'] ?? 0) > 0, 'the log shows the bus fault');
     await aws.stopTask(before.system, API);
     await aws.control('/bus/up');
     await aws.startTask(system, API, stacks);
@@ -114,5 +124,30 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
     const [, partnerKey = ''] = secretOf('webhooks/system', 'CORE_API_PARTNER_KEYS').split(':');
     const own = await call('api', '/api/v1/orders', { headers: { 'x-api-key': partnerKey } });
     expect(own.status).toBe(200);
+  });
+
+  test('REQ-2703 AC-1 and AC-2: the redrive of the operations guide delivers a stuck event, and delivers it once', async () => {
+    test.setTimeout(300_000);
+    await aws.database('stop');
+    const stuck = await createProduct();
+    await until(async () => (await aws.queues()).dead === 1, 'the event uses up its tries', 240_000);
+    expect((await aws.queues()).depth).toBe(0);
+    await aws.database('start');
+
+    await shell.run(block(REDRIVE, 1, operations));
+    const [, eventId = '', ...listed] = (await shell.run(block(REDRIVE, 2, operations))).trim().split('\t');
+    expect(listed).toEqual(['product.created', 'every partner']);
+    const again = await aws.deadLetter();
+    expect(await shell.run(block(REDRIVE, 3, operations))).toContain('TaskHandle');
+    await until(async () => (await seen()).includes(stuck), 'the stuck event arrives', 120_000);
+
+    // The operator sends the same event back once more. A broken event beside it counts as lost.
+    await aws.enqueue(again);
+    await aws.enqueue('{"source":"core-api"}');
+    await until(async () => (await aws.queues()).depth === 0, 'the dispatcher takes both');
+    const attempts = (await call<{ data: { eventId?: string }[] }>('portal', ...log)).body.data;
+    expect(attempts.filter((attempt) => attempt.eventId === eventId)).toHaveLength(1);
+    expect((await seen()).filter((id) => id === stuck)).toHaveLength(1);
+    expect(count(metrics, await aws.allLogs(system, HUB))).toMatchObject({ LostEvents: 1, OutboxFaults: 0, LostTraces: 0 });
   });
 });
