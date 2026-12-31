@@ -78,7 +78,7 @@ Delivery rules:
 - Backoff starts at 200 ms and doubles. It stays at 30 s at most. An entry that the bus refuses in an answered call gets at most 5 tries. After the last try the drainer logs the event `id` and `type` at error level and drops the event.
 - An event whose entry alone passes 262,144 counted bytes never joins the outbox. The outbox drops it as it arrives and makes no AWS call. It logs `event dropped, entry over 262144 bytes` at error level (ADR-0034, REQ-1202). The line holds `eventId`, `eventType`, and `size`. An entry of exactly 262,144 bytes still sends.
 - `EVENT_OUTBOX_FILE` keeps each waiting event. The next start sends what a crash or a stop left, before any later event (ADR-0048).
-- A disk fault fails no request. The event waits in memory, and one error line names the fault. `core-api` tries the file again every 5 s.
+- A disk fault fails no request. The event waits in memory, and one error line a minute names the fault. `core-api` tries the file again every 5 s.
 - The outbox holds at most 10,000 events. A full outbox drops the oldest event of the owner that holds the most. Each partner is one owner, and the catalogue events count as one more.
 - `app.close()` drains once more, with a 2 s limit. If events remain in the file, it logs `event outbox closed, events kept in the file` with the `kept` count. If the file has a fault, it logs `event outbox closed with events left` at error level with the `dropped` count. The count holds the queued events and the batch whose call `close()` aborts (REQ-1301).
 - Delivery is at least once. A consumer drops a repeat by `Detail.id`.

@@ -64,7 +64,7 @@ No header, query string, body, token, or secret has a key here.
 | `POST {OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces` | OTLP JSON over HTTP, one batch per delay, at most 512 spans a batch |
 | Export timeout | Each export and the shutdown flush give up after 1 s |
 | Shutdown | `shutdown()` resolves within 2 s, even with the collector down |
-| Failure | A run of failed exports logs one warning that names the endpoint origin. The package drops the spans of a failed batch |
+| Failure | A run of failed exports logs one warning a minute that names the endpoint origin. The package drops the spans of a failed batch |
 
 ## Propagation
 

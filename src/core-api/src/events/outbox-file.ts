@@ -35,6 +35,7 @@ export interface OutboxFileOptions {
 
 const MAX_BYTES = 64 * 1024 * 1024;
 const RETRY_MS = 5000;
+const REPEAT_MS = 60_000;
 const OWNER_ONLY = 0o600;
 const CHUNK_BYTES = 1024 * 1024;
 /** The longest socket path that both Linux and macOS take. */
@@ -274,7 +275,9 @@ export async function openOutboxFile(name: string, log: EventLog, options: Outbo
     }
   }
 
-  /** Brings the file up to date. After a fault it tries again every `retryMs`, and never throws. */
+  let loggedAt: number | undefined;
+
+  /** Brings the file up to date. After a fault it tries again every `retryMs`, and never throws. It logs a fault that stays once a minute, so its alarm stays on. */
   function save(): void {
     if (fd === undefined) return;
     const isRetry = retry !== undefined;
@@ -293,9 +296,13 @@ export async function openOutboxFile(name: string, log: EventLog, options: Outbo
       unsaved.clear();
       undone.clear();
       if (size > sizeLimit) rewrite();
+      loggedAt = undefined;
       if (isRetry) log.info({ waiting: waiting.size }, 'event outbox file works again');
     } catch (error) {
-      if (!isRetry) log.error({ code: errorCode(error) }, 'event outbox file fault, events wait in memory only');
+      if (loggedAt === undefined || Date.now() - loggedAt >= REPEAT_MS) {
+        loggedAt = Date.now();
+        log.error({ code: errorCode(error) }, 'event outbox file fault, events wait in memory only');
+      }
       retry = setTimeout(save, retryMs).unref();
     }
   }

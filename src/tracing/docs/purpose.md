@@ -12,7 +12,7 @@
 - Making the publish and process spans of an event, and recording the Svix message id and the delivery attributes.
 - Keeping only allowlisted span attributes before export.
 - Reading and writing the X-Ray trace header.
-- Logging one warning per run of failed exports, and flushing on shutdown within 2 s.
+- Logging one warning a minute during a run of failed exports, and flushing on shutdown within 2 s.
 - Holding the collector configs `collector/test.yaml` and `collector/cloudwatch.yaml`, and the REQ-805 system test.
 
 ## Not responsible for

@@ -4,14 +4,14 @@ The repo has no line coverage tool. This file counts tests per requirement.
 
 | Requirement | Unit tests (Vitest) | System tests (Playwright) |
 |-------------|---------------------|---------------------------|
-| REQ-801 tracing package | 26 | none |
+| REQ-801 tracing package | 27 | none |
 | REQ-803 tracing exports | 3 | none |
 | REQ-804 log correlation | 5 | none |
 | REQ-805 system trace flow | none | `tests/system/req-805-system-trace-flow.spec.ts` |
 | REQ-806 Mac CloudWatch check | 19 | none |
 | REQ-2701 trace trust | 12 | The REQ-805 spec keeps the trace of the BFF and its receiver |
 
-The total is 65 unit tests in 5 files. The unit files are these:
+The total is 66 unit tests in 5 files. The unit files are these:
 
 - `tests/unit/test-req-801-tracing-package.test.ts` checks the settings, the server span, the allowlist, the client span, the collector-down path, and the X-Ray helpers.
 - `tests/unit/test-req-803-tracing-exports.test.ts` checks that no service file imports an `@opentelemetry` package, and checks `recordDeliveryAttributes`.
