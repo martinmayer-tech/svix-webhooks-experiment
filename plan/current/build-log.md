@@ -35,3 +35,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone, output in the session scratchpad (2026-12-31T11:47:49Z)
+- Commit email: the address is not a GitHub noreply address. GitHub took each push so far (2026-12-31T11:47:49Z)
