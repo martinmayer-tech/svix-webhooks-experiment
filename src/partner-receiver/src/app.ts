@@ -18,8 +18,8 @@ export interface AppOptions {
   logger?: Writable;
   /** The receiver clock for receivedAt. */
   now?: () => Date;
-  /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
-  limits?: { failures?: number; now?: () => number };
+  /** The rate limits (ADR-0045). Each default applies when absent. A trusted proxy names the caller (ADR-0060). Tests set the clock. */
+  limits?: { failures?: number; trustedProxies?: string[] | undefined; now?: () => number };
   /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
   tls?: TlsSettings | undefined;
 }
@@ -282,6 +282,7 @@ function createServer(options: AppOptions): FastifyInstance {
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
     ...serverOptions(options.tls),
+    trustProxy: options.limits?.trustedProxies ?? false,
     // A request that arrives during a stop gets its reply, not a 503 that no contract lists (ADR-0041).
     return503OnClosing: false,
   });

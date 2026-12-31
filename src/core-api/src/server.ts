@@ -2,7 +2,7 @@ import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
 import { loadPublisherSettings, type PublisherSettings } from './events/settings.js';
 import { parsePartnerKeys, type PartnerKey } from './keys.js';
-import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
+import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting, trustedProxySetting } from './rate-limit.js';
 import { DEFAULT_PARTNER_RECORD_LIMIT } from './routes/common.js';
 import { loadServerSettings, type ServerSettings } from './settings.js';
 import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
@@ -23,7 +23,7 @@ let server: ServerSettings;
 let tls: TlsSettings | undefined;
 let publisher: PublisherSettings;
 let partnerRecordLimit: number;
-let limits: { requests: number; failures: number };
+let limits: { requests: number; failures: number; trustedProxies: string[] | undefined };
 try {
   partnerKeys = parsePartnerKeys(process.env['CORE_API_PARTNER_KEYS']);
   server = loadServerSettings(process.env);
@@ -37,6 +37,7 @@ try {
   limits = {
     requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
     failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
+    trustedProxies: trustedProxySetting('TRUSTED_PROXY_ADDRESSES', process.env['TRUSTED_PROXY_ADDRESSES']),
   };
 } catch (error) {
   console.error((error as Error).message);

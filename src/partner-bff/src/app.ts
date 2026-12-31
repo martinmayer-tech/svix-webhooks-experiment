@@ -26,8 +26,8 @@ export interface AppOptions {
   fetch?: FetchLike;
   /** A Fastify logger option. Tests pass one to inspect what is logged. */
   logger?: false | { level: string; stream: NodeJS.WritableStream };
-  /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
-  limits?: { requests?: number; failures?: number; now?: () => number };
+  /** The rate limits (ADR-0045). Each default applies when absent. A trusted proxy names the caller (ADR-0060). Tests set the clock. */
+  limits?: { requests?: number; failures?: number; trustedProxies?: string[] | undefined; now?: () => number };
   /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
   tls?: TlsSettings | undefined;
 }
@@ -289,6 +289,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     frameworkErrors: routerErrorHandler(settings.allowedOrigin),
     clientErrorHandler,
     ...serverOptions(options.tls),
+    trustProxy: options.limits?.trustedProxies ?? false,
     // A request on an open socket during a stop gets its answer. No contract lists 503 (ADR-0041).
     return503OnClosing: false,
   });

@@ -39,8 +39,8 @@ export interface AppOptions {
   events?: EventSink;
   /** Builds the event sink with Fastify's logger when `events` is absent. Default: the no-op sink. */
   publisher?: PublisherSettings;
-  /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
-  limits?: { requests?: number; failures?: number; now?: () => number };
+  /** The rate limits (ADR-0045). Each default applies when absent. A trusted proxy names the caller (ADR-0060). Tests set the clock. */
+  limits?: { requests?: number; failures?: number; trustedProxies?: string[] | undefined; now?: () => number };
   /** The most customers, and the most orders, that one partner can hold. The default is 10,000. */
   partnerRecordLimit?: number;
   /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
@@ -156,6 +156,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
     ...serverOptions(options.tls),
+    trustProxy: options.limits?.trustedProxies ?? false,
     return503OnClosing: false,
   });
   addStopRule(app);

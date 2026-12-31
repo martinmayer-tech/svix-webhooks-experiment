@@ -1,5 +1,5 @@
 // The rate limiter (ADR-0045). Each service keeps its own copy, since no service imports another.
-import { isIPv6 } from 'node:net';
+import { isIP, isIPv6 } from 'node:net';
 
 /** A caller's window starts at its first request. */
 const WINDOW_MS = 60_000;
@@ -7,6 +7,8 @@ const WINDOW_MS = 60_000;
 const MAX_CALLERS = 10_000;
 
 const MAX_LIMIT = 1_000_000;
+/** The widest range that a trusted proxy setting takes. */
+const MIN_PREFIX = 8;
 export const DEFAULT_REQUEST_LIMIT = 600;
 export const DEFAULT_FAILURE_LIMIT = 20;
 
@@ -87,4 +89,26 @@ export function limitSetting(name: string, raw: string | undefined, fallback: nu
     throw new Error(`${name} must be a whole number from 1 to ${MAX_LIMIT}.`);
   }
   return value;
+}
+
+/** An address with no zone, or a CIDR range of at most /8. */
+function isProxyRange(text: string): boolean {
+  const [address = '', prefix, ...rest] = text.split('/');
+  const family = isIP(address);
+  if (family === 0 || address.includes('%') || rest.length > 0) return false;
+  if (prefix === undefined) return true;
+  return /^[1-9]\d*$/.test(prefix) && Number(prefix) >= MIN_PREFIX && Number(prefix) <= (family === 4 ? 32 : 128);
+}
+
+/**
+ * Reads the proxies whose `X-Forwarded-For` the service believes, for the Fastify `trustProxy` option
+ * (ADR-0060). An unset or empty value trusts none. The error never echoes the value.
+ */
+export function trustedProxySetting(name: string, raw: string | undefined): string[] | undefined {
+  if (raw === undefined || raw === '') return undefined;
+  const ranges = raw.split(',').map((part) => part.trim());
+  if (!ranges.every(isProxyRange)) {
+    throw new Error(`${name} must be IP addresses or CIDR ranges split by commas, and no range wider than /${MIN_PREFIX}.`);
+  }
+  return ranges;
 }

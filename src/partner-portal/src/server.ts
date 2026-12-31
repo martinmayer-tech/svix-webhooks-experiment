@@ -1,6 +1,6 @@
 import { startTracing, type Tracing } from '@svix-webhooks-experiment/tracing';
 import { buildApp } from './app.js';
-import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
+import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting, trustedProxySetting } from './rate-limit.js';
 import { loadPortalSettings, type PortalSettings } from './settings.js';
 import { createPortalSvix } from './svix-api.js';
 import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
@@ -19,7 +19,7 @@ function describeStartFault(error: unknown): string {
 async function main(): Promise<void> {
   let settings: PortalSettings;
   let tls: TlsSettings | undefined;
-  let limits: { requests: number; failures: number };
+  let limits: { requests: number; failures: number; trustedProxies: string[] | undefined };
   let tracing: Tracing;
   try {
     settings = loadPortalSettings(process.env);
@@ -27,6 +27,7 @@ async function main(): Promise<void> {
     limits = {
       requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
       failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
+      trustedProxies: trustedProxySetting('TRUSTED_PROXY_ADDRESSES', process.env['TRUSTED_PROXY_ADDRESSES']),
     };
     // Tracing starts before the app, so the fetch instrumentation is in place for every call.
     tracing = startTracing('partner-portal', process.env);
