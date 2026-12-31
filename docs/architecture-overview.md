@@ -13,7 +13,7 @@ The system proves Svix for partner webhook callbacks on API events. It holds six
 | core-api | microservice | Serves the partner CRUD API and publishes one event per write | active |
 | api-events | library | Defines the 11 event types as JSON Schemas, types, and a validator | active |
 | webhook-dispatcher | microservice | Reads core-api events from an SQS queue and creates Svix messages | active |
-| partner-portal | microservice | Onboards partners and registers their endpoints in Svix. Shows deliveries. Serves a web page | active |
+| partner-portal | microservice | Onboards partners and manages their endpoints in Svix. Shows deliveries. Serves a web page | active |
 | partner-receiver | microservice | Checks and keeps each Svix delivery for one partner endpoint, and serves the events with a read token | active |
 | partner-bff | microservice | Reads one receiver and serves webhook views and a summary to a site | active |
 | partner-site | microservice | Serves one partner's page, which shows the webhooks it reads from the BFF | active |

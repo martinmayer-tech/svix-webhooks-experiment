@@ -67,12 +67,21 @@ export interface FakeSvix extends PortalSvix {
   /** Each send that a caller asked for, in order. */
   sends(): string[];
   /** Makes the next call of this operation fail once with this Svix status. */
-  failNextDelivery(status: number, operation?: 'listAttempts' | 'recoverFailed'): void;
+  failNextDelivery(status: number, operation?: PlannedOperation): void;
+  /** Holds each header write open until the returned function runs. */
+  holdHeaderWrites(): () => void;
+  /** Each header write and each endpoint update, in order. */
+  changes(): string[];
   /** The most getMessage calls that were open at once. */
   peakMessageReads(): number;
   /** While down, every port call fails the way an unreachable Svix server does. */
   setOutage(isDown: boolean): void;
 }
+
+type PlannedOperation = 'listAttempts' | 'recoverFailed' | 'updateEndpoint' | 'rotateEndpointSecret';
+
+/** Svix refuses the eleventh rotation in 24 hours. */
+const MAX_ROTATIONS = 10;
 
 type EndpointInput = Parameters<PortalSvix['createEndpoint']>[1];
 
@@ -81,6 +90,7 @@ interface StoredEndpoint {
   record: EndpointRecord;
   headers: Record<string, string>;
   secret: string;
+  rotations: number;
   attempts: AttemptRecord[];
 }
 
@@ -121,6 +131,7 @@ export function createFakeSvix(): FakeSvix {
   let applicationSeq = 0;
   let endpointSeq = 0;
   let headerWriteFails = false;
+  let headerGate: Promise<void> | undefined;
   let deleteFails = false;
   let endpointMetadataWriteFails = false;
   let applicationMetadataWriteFails = false;
@@ -134,6 +145,7 @@ export function createFakeSvix(): FakeSvix {
   let deletes = 0;
   const uids: (string | undefined)[] = [];
   const sent: string[] = [];
+  const changed: string[] = [];
   let deliveryFault: { status: number; operation: string } | undefined;
   let ids = 0;
   let openReads = 0;
@@ -274,6 +286,7 @@ export function createFakeSvix(): FakeSvix {
           record,
           headers: {},
           secret: `whsec_${randomBytes(24).toString('base64url')}`,
+          rotations: 0,
           attempts: [],
         });
         return endpointView(record);
@@ -308,7 +321,9 @@ export function createFakeSvix(): FakeSvix {
         headerWriteFails = false;
         throw new Error(`${SVIX_FAULT_SENTINEL}: header write refused`);
       }
+      await headerGate;
       stored.headers = { ...headers };
+      changed.push(`headers ${JSON.stringify(headers)}`);
     },
 
     async setEndpointDisabled(appId: string, endpointId: string, disabled: boolean): Promise<void> {
@@ -335,6 +350,33 @@ export function createFakeSvix(): FakeSvix {
     async getEndpointSecret(appId: string, endpointId: string): Promise<string | undefined> {
       guard();
       return findEndpoint(appId, endpointId)?.secret;
+    },
+
+    async updateEndpoint(appId, endpointId, change) {
+      guard();
+      failPlanned('updateEndpoint');
+      const stored = findEndpoint(appId, endpointId);
+      if (stored === undefined) return undefined;
+      changed.push(`update ${JSON.stringify(change)}`);
+      Object.assign(stored.record, structuredClone(change));
+      return endpointView(stored.record);
+    },
+
+    async rotateEndpointSecret(appId, endpointId) {
+      guard();
+      failPlanned('rotateEndpointSecret');
+      const stored = findEndpoint(appId, endpointId);
+      if (stored === undefined) return undefined;
+      if (stored.rotations >= MAX_ROTATIONS) return { limited: true };
+      stored.rotations += 1;
+      stored.secret = `whsec_${randomBytes(24).toString('base64url')}`;
+      return { limited: false, key: stored.secret };
+    },
+
+    async getEndpointHeaderNames(appId, endpointId) {
+      guard();
+      const stored = findEndpoint(appId, endpointId);
+      return stored === undefined ? undefined : Object.keys(stored.headers);
     },
 
     async listAttempts(appId, endpointId, { limit, cursor, status }) {
@@ -389,6 +431,8 @@ export function createFakeSvix(): FakeSvix {
 
     sends: () => [...sent],
 
+    changes: () => [...changed],
+
     failNextDelivery(status, operation = 'listAttempts') {
       deliveryFault = { status, operation };
     },
@@ -440,6 +484,15 @@ export function createFakeSvix(): FakeSvix {
       createGate = new Promise((resolve) => (release = resolve));
       return () => {
         createGate = undefined;
+        release();
+      };
+    },
+
+    holdHeaderWrites(): () => void {
+      let release: () => void = () => undefined;
+      headerGate = new Promise((resolve) => (release = resolve));
+      return () => {
+        headerGate = undefined;
         release();
       };
     },

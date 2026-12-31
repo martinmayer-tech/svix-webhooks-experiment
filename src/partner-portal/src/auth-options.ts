@@ -27,6 +27,9 @@ export interface EndpointInput {
   auth: AuthIn;
 }
 
+/** The fields that a partner changes. An absent one stays as it is. */
+export type EndpointChange = Partial<EndpointInput>;
+
 type Body = Record<string, unknown>;
 type Path = (name: string) => string;
 
@@ -334,6 +337,35 @@ export function checkEndpointInput(body: unknown, rules: UrlRules): Checked<Endp
     }
   }
   return outcome(issues, url === undefined || auth === undefined ? undefined : { url, description, eventTypes, auth });
+}
+
+/** Checks a change of an endpoint. Each field follows the registration rules, and `eventTypes: null` means every type. */
+export function checkEndpointChange(body: unknown, rules: UrlRules): Checked<EndpointChange> {
+  if (!isObject(body)) return failed([{ field: 'body', message: 'must be an object' }]);
+  if (Object.keys(body).length === 0) return failed([{ field: 'body', message: 'must hold at least one field' }]);
+  const issues: FieldError[] = [];
+  rejectExtras(body, ['url', 'description', 'eventTypes', 'auth'], (name) => name, issues);
+  const change: EndpointChange = {};
+  if ('url' in body) {
+    const url = checkUrl(body['url'], rules, issues);
+    if (url !== undefined) change.url = url;
+  }
+  if ('description' in body) change.description = checkDescription(body['description'], issues);
+  if ('eventTypes' in body) change.eventTypes = body['eventTypes'] === null ? [] : checkEventTypes(body['eventTypes'], issues);
+  if ('auth' in body) {
+    const auth = checkAuth(body['auth'], 'auth');
+    if (auth.ok) change.auth = auth.value;
+    else issues.push(...auth.details);
+  }
+  return outcome(issues, change);
+}
+
+/** True when the metadata names an auth option whose header Svix does not hold. */
+export function lacksAuthHeader(metadata: Record<string, string>, headerNames: readonly string[]): boolean {
+  const { type, headerName = DEFAULT_HEADER_NAME } = authView(metadata);
+  if (type === 'none') return false;
+  const expected = (type === 'apiKey' ? headerName : 'Authorization').toLowerCase();
+  return !headerNames.some((name) => name.toLowerCase() === expected);
 }
 
 /** The headers Svix sends with each delivery. Empty means no extra headers. */

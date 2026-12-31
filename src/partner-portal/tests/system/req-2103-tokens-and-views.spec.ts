@@ -34,7 +34,7 @@ test.describe('req-2103-safe-reissue and req-2104-disabled-mark: against a real 
     await page.getByLabel('Partner token').fill(partner.token);
     await page.getByRole('button', { name: 'Sign in' }).click();
     const lineOf = (id: string) => page.locator(`[data-endpoint-id="${id}"]`);
-    await expect(lineOf(stopped.id)).toContainText('Disabled. It gets no webhooks.');
+    await expect(lineOf(stopped.id)).toContainText('Disabled. It gets no webhooks');
     await expect(lineOf(healthy.id)).not.toContainText('Disabled');
   });
 });

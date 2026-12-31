@@ -4,7 +4,7 @@ The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `
 
 ## Operations
 
-The contract holds 16 operations. The service also serves the page at `GET /` and its script at `GET /app.js`.
+The contract holds 19 operations. The service also serves the page at `GET /` and its script at `GET /app.js`.
 
 | Operation | Method and path | Caller | Result |
 |-----------|-----------------|--------|--------|
@@ -17,9 +17,12 @@ The contract holds 16 operations. The service also serves the page at `GET /` an
 | `createEndpoint` | `POST /v1/endpoints` | partner | 201 with the endpoint view |
 | `listEndpoints` | `GET /v1/endpoints` | partner | 200 with `data` |
 | `getEndpoint` | `GET /v1/endpoints/{endpointId}` | partner | 200 with the endpoint view |
+| `changeEndpoint` | `PATCH /v1/endpoints/{endpointId}` | partner | 200 with the endpoint view |
+| `enableEndpoint` | `POST /v1/endpoints/{endpointId}/enable` | partner | 200 with the endpoint view |
 | `deleteEndpoint` | `DELETE /v1/endpoints/{endpointId}` | partner | 204 |
 | `replaceEndpointAuth` | `PUT /v1/endpoints/{endpointId}/auth` | partner | 200 with the endpoint view |
 | `getEndpointSecret` | `GET /v1/endpoints/{endpointId}/secret` | partner | 200 with `{ "key": "whsec_..." }` |
+| `rotateEndpointSecret` | `POST /v1/endpoints/{endpointId}/secret/rotate` | partner | 200 with the new `{ "key": "whsec_..." }` |
 | `listAttempts` | `GET /v1/endpoints/{endpointId}/attempts` | partner | 200 with `data` and `nextCursor` |
 | `retryMessage` | `POST /v1/endpoints/{endpointId}/messages/{messageId}/retry` | partner | 202 with `messageId` |
 | `replayFailed` | `POST /v1/endpoints/{endpointId}/replay` | partner | 202 with `since` |
@@ -61,6 +64,29 @@ A `PUT .../auth` call replaces the headers. A switch to `none` clears them.
 ## Endpoint view
 
 Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, `disabled`, and `createdAt`. An empty `eventTypes` means every type. `auth` holds `type`, plus `headerName` for `apiKey` and `username` for `basic`. No reply holds a token, key, or password.
+
+## Changing an endpoint
+
+`changeEndpoint` takes `url`, `description`, `eventTypes`, and `auth` (ADR-0057). Each is optional, and the body holds at least one.
+
+- A field that the body leaves out stays as it is. `eventTypes: null` means every type.
+- Each field follows the rules in [Validation](#validation). The portal looks up the host only when the URL changes.
+- If Svix stores any auth header for the endpoint, a new `url` needs `auth` in the same call. The same applies if the endpoint view shows an auth option. Without `auth`, the reply is 400 and names that field. A stolen partner token therefore can't send the stored secret to another address.
+- The portal writes the new headers first, and then the other fields in one Svix call. After a 502, the old URL can get the new secret. Send the same change again.
+
+`enableEndpoint` turns a disabled endpoint on. An endpoint that is on stays on. The portal answers 409 `CONFLICT` in two cases, and the endpoint stays off:
+
+- The stored URL breaks the rules for a new endpoint. Change the URL first.
+- Svix holds no auth header for an endpoint with an auth option. Set the auth first.
+
+Events that `core-api` published while the endpoint was off never arrive, and a replay does not send them.
+
+## Rotating the signing secret
+
+`rotateEndpointSecret` makes a new signing secret (ADR-0058). For 24 hours, the `svix-signature` header holds a signature of each secret, so a receiver with either one accepts the delivery. The partner must put the new secret in its receiver in that time.
+
+- One endpoint takes ten rotations in 24 hours. A further one gets 409 `CONFLICT`.
+- If the reply gets lost, `getEndpointSecret` returns the secret in use.
 
 ## Delivery log
 
@@ -121,7 +147,7 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | 400 | `VALIDATION_ERROR` | A body that is not UTF-8 JSON, raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Request bodies and Raw HTTP errors |
 | 401 | `UNAUTHORIZED` | The token is missing, malformed, unknown, or wrong |
 | 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist. A path part over 100 characters also gets 404. An unknown route gets 404 before the body parser and the token check. If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
-| 409 | `CONFLICT` | The endpoint is disabled, or a replay finds that the newest attempt has not arrived |
+| 409 | `CONFLICT` | A send finds the endpoint disabled, or a replay finds that the newest attempt has not arrived. A turn-on finds a URL that breaks the rules or no auth header. A rotation passes the limit of ten in 24 hours |
 | 429 | `RATE_LIMITED` | An endpoint got a second replay in a minute, a partner sent over five replays, an address sent over 600 requests in a minute, a partner did, or an address sent 20 wrong tokens. See Rate limits |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
 | 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. `svixStatus` holds an HTTP status only, so a timeout or a lost connection gives none. Each Svix call makes one try with a 5 s timeout, so a hung Svix gives 502 in about 5 s (ADR-0038, REQ-1402). If Svix stops answering between the two calls of a change, the undo waits 5 s as well, and the 502 takes about 10 s (ADR-0042) |

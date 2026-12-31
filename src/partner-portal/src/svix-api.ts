@@ -13,6 +13,13 @@ interface Page<T> {
   iterator: string | null;
 }
 
+/** Svix answers 400 `limit_reached` to a rotation over its limit. */
+function isLimitReached(error: unknown): boolean {
+  if (!(error instanceof ApiException) || error.code !== 400) return false;
+  const body: unknown = error.body;
+  return typeof body === 'object' && body !== null && 'code' in body && body.code === 'limit_reached';
+}
+
 function isNotFound(error: unknown): boolean {
   return error instanceof ApiException && error.code === 404;
 }
@@ -143,6 +150,24 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
     async getEndpointSecret(appId, endpointId) {
       const secret = await orUndefined(() => svix.endpoint.getSecret(appId, endpointId));
       return secret?.key;
+    },
+    async updateEndpoint(appId, endpointId, { eventTypes, ...change }) {
+      const types = eventTypes === undefined ? {} : { eventTypes: eventTypes.length > 0 ? eventTypes : null };
+      const endpoint = await orUndefined(() => svix.endpoint.patch(appId, endpointId, { ...change, ...types }));
+      return endpoint === undefined ? undefined : toEndpointRecord(endpoint);
+    },
+    async rotateEndpointSecret(appId, endpointId) {
+      try {
+        const secret = await orUndefined(() => svix.endpoint.rotateSecret(appId, endpointId));
+        return secret === undefined ? undefined : { limited: false, key: secret.key };
+      } catch (error) {
+        if (isLimitReached(error)) return { limited: true };
+        throw error;
+      }
+    },
+    async getEndpointHeaderNames(appId, endpointId) {
+      const stored = await orUndefined(() => svix.endpoint.getHeaders(appId, endpointId));
+      return stored === undefined ? undefined : [...Object.keys(stored.headers), ...stored.sensitive];
     },
     async listAttempts(appId, endpointId, { limit, cursor, status }) {
       const page = await orUndefined(() =>

@@ -32,6 +32,7 @@ summary: "One row per shipped feature, so each feature is measured against the o
 | 0000061-dispatch-at-scale | #23 | 1342 | 95 | not recorded | 20 | 0 | 0 | 0 | 0 | 0 | 10 |
 | 0000062-portal-endpoint-safety | #24 | 1426 | 97 | not recorded | 21 | 1 | 1 | 1 | 0 | 0 | 8 |
 | 0000063-partner-data-isolation | #26 | 1476 | 99 | 2.17 | 250 | 1 | 1 | 1 | 0 | 1 | 8 |
+| 0000064-delivery-log-and-replay | #27 | 1523 | 108 | not recorded | 40 | 1 | 2 | 2 | 0 | 0 | 7 |
 
 The CI column measures the workflow that starts first, so its rows do not all compare. 0000063 shows the `CI` workflow, and 0000062 shows the shorter pack workflow. The `CI` workflow of 0000062 took 286 s.
 

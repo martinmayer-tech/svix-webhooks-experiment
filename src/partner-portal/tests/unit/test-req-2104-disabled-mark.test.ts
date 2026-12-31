@@ -48,7 +48,7 @@ describe('req-2104-disabled-mark: AC-2 the page marks a disabled endpoint', () =
     );
     expect(context.result[0]).toBe('https://a.example/ (No auth, all event types)');
     expect(context.result[1]).toBe(
-      'https://a.example/ (No auth, all event types) Disabled. It gets no webhooks. Delete it and register it again.',
+      'https://a.example/ (No auth, all event types) Disabled. It gets no webhooks, and events of this time never arrive. Fix the receiver, and then turn it on.',
     );
   });
 });

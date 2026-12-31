@@ -193,6 +193,8 @@ test.describe('req-2301 to req-2305: a partner finds and repairs failed deliveri
 
     const hourAgo = await page.evaluate(() => {
       const date = new Date(Date.now() - 3_600_000);
+      // Chromium drops the seconds of a value that ends in :00, and Playwright then calls it malformed.
+      date.setSeconds(1);
       return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
     });
     await page.getByLabel('Send failed events again since (your local time)').fill(hourAgo);

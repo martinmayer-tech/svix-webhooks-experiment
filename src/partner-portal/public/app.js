@@ -7,6 +7,12 @@ let knownTypes = [];
 /** The endpoint whose log is open, and the cursor of its next page. */
 let opened;
 let nextCursor = null;
+/** The endpoint that the form changes. The form registers a new one when it is undefined. */
+let changing;
+/** The endpoint whose signing secret is open. */
+let secretOf;
+/** Rises with each secret call, so a late reply never shows an old secret or that of another endpoint. */
+let secretCalls = 0;
 /** Rises with each log load, so a late reply never fills the log of another endpoint. */
 let loads = 0;
 
@@ -41,8 +47,18 @@ function authLabel(auth) {
 
 function endpointLabel(endpoint) {
   const types = endpoint.eventTypes.length === 0 ? 'all event types' : endpoint.eventTypes.join(', ');
-  const mark = endpoint.disabled ? ' Disabled. It gets no webhooks. Delete it and register it again.' : '';
+  const mark = endpoint.disabled ? ''
+    + ' Disabled. It gets no webhooks, and events of this time never arrive. Fix the receiver, and then turn it on.' : '';
   return `${endpoint.url} (${authLabel(endpoint.auth)}, ${types})${mark}`;
+}
+
+function endpointButton(text, endpoint, run) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  button.setAttribute('aria-label', `${text === 'Deliveries' || text === 'Signing secret' ? `${text} of` : text} ${endpoint.url}`);
+  button.addEventListener('click', () => run(endpoint));
+  return button;
 }
 
 function renderEndpoints(endpoints) {
@@ -59,20 +75,22 @@ function renderEndpoints(endpoints) {
     item.dataset.endpointId = endpoint.id;
     const text = document.createElement('span');
     text.textContent = `${endpointLabel(endpoint)} `;
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.textContent = 'Delete';
-    remove.setAttribute('aria-label', `Delete ${endpoint.url}`);
-    remove.addEventListener('click', () => deleteEndpoint(endpoint.id));
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.textContent = 'Deliveries';
-    open.setAttribute('aria-label', `Deliveries of ${endpoint.url}`);
-    open.addEventListener('click', () => openDeliveries(endpoint));
-    item.append(text, open, ' ', remove);
+    item.append(text);
+    if (endpoint.disabled) item.append(endpointButton('Turn on', endpoint, turnOn), ' ');
+    item.append(
+      endpointButton('Deliveries', endpoint, openDeliveries),
+      ' ',
+      endpointButton('Change', endpoint, startChange),
+      ' ',
+      endpointButton('Signing secret', endpoint, openSecret),
+      ' ',
+      endpointButton('Delete', endpoint, ({ id }) => deleteEndpoint(id)),
+    );
     list.append(item);
   }
 }
+
+const endpointPath = (id) => `/v1/endpoints/${encodeURIComponent(id)}`;
 
 async function refresh() {
   const { data } = await call('GET', '/v1/endpoints');
@@ -97,16 +115,18 @@ async function loadEventTypes() {
 
 async function deleteEndpoint(id) {
   try {
-    await call('DELETE', `/v1/endpoints/${encodeURIComponent(id)}`);
+    await call('DELETE', endpointPath(id));
     showMessage('Endpoint deleted.');
     if (opened?.id === id) closeDeliveries();
+    if (secretOf?.id === id) hideSecret();
+    if (changing?.id === id) endChange();
     await refresh();
   } catch (error) {
     showMessage(error.message);
   }
 }
 
-const openedPath = (rest) => `/v1/endpoints/${encodeURIComponent(opened.id)}/${rest}`;
+const openedPath = (rest) => `${endpointPath(opened.id)}/${rest}`;
 
 /** Runs one call and shows its result, or its error. */
 async function report(run, text) {
@@ -209,6 +229,85 @@ function replay(event) {
   );
 }
 
+function turnOn({ id }) {
+  return report(async () => {
+    await call('POST', `${endpointPath(id)}/enable`);
+    await refresh();
+  }, 'Endpoint turned on.');
+}
+
+function hideSecret() {
+  secretCalls += 1;
+  secretOf = undefined;
+  byId('secret-value').textContent = '';
+  byId('secret').hidden = true;
+}
+
+/** Shows the secret that a call gives, unless a later call or a close came in between. */
+async function showSecret(endpoint, method, path) {
+  const mine = (secretCalls += 1);
+  byId('secret-value').textContent = '';
+  // Svix allows ten rotations a day, so a double click must not use two.
+  byId('rotate-secret').disabled = true;
+  try {
+    const { key } = await call(method, `${endpointPath(endpoint.id)}/${path}`);
+    if (mine === secretCalls) byId('secret-value').textContent = key;
+  } finally {
+    if (mine === secretCalls) byId('rotate-secret').disabled = false;
+  }
+}
+
+function openSecret(endpoint) {
+  secretOf = endpoint;
+  byId('secret-title').textContent = `Signing secret of ${endpoint.url}`;
+  byId('secret').hidden = false;
+  return report(() => showSecret(endpoint, 'GET', 'secret'));
+}
+
+function rotateSecret() {
+  const endpoint = secretOf;
+  return report(async () => {
+    try {
+      await showSecret(endpoint, 'POST', 'secret/rotate');
+    } catch (error) {
+      // The rotation can have worked with its reply lost, so the page reads the secret in use.
+      if (secretOf === endpoint) await showSecret(endpoint, 'GET', 'secret').catch(() => undefined);
+      throw error;
+    }
+  }, `New signing secret for ${endpoint.url}. The old one works for 24 hours more.`);
+}
+
+/** Fills the form with the present values. The auth stays as it is until the partner picks another. */
+function startChange(endpoint) {
+  endChange();
+  changing = endpoint;
+  const form = byId('register-form');
+  form.url.value = endpoint.url;
+  form.description.value = endpoint.description;
+  for (const tick of form.querySelectorAll('input[name="eventType"]')) tick.checked = endpoint.eventTypes.includes(tick.value);
+  const keep = document.createElement('option');
+  keep.value = 'keep';
+  keep.textContent = `Keep the present one (${authLabel(endpoint.auth)})`;
+  byId('auth-type').prepend(keep);
+  byId('auth-type').value = 'keep';
+  byId('form-title').textContent = `Change ${endpoint.url}`;
+  byId('save-endpoint').textContent = 'Save';
+  byId('cancel-change').hidden = false;
+  showAuthFields();
+  form.url.focus();
+}
+
+/** Makes the form register new endpoints again, with no value left. */
+function endChange() {
+  changing = undefined;
+  byId('auth-type').querySelector('[value="keep"]')?.remove();
+  byId('register-form').reset();
+  byId('form-title').textContent = 'Register an endpoint';
+  byId('save-endpoint').textContent = 'Register';
+  byId('cancel-change').hidden = true;
+  showAuthFields();
+}
+
 function showAuthFields() {
   const chosen = byId('auth-type').value;
   for (const block of document.querySelectorAll('[data-auth]')) {
@@ -224,10 +323,28 @@ function readAuth(form) {
   return { type: 'none' };
 }
 
+/** Sends only the fields that differ, so a change by another client in the meantime stays. */
+async function saveChange(form, eventTypes) {
+  const endpoint = changing;
+  const body = {};
+  if (form.url.value !== endpoint.url) body.url = form.url.value;
+  if (form.description.value !== endpoint.description) body.description = form.description.value;
+  if ([...eventTypes].sort().join() !== [...endpoint.eventTypes].sort().join()) body.eventTypes = eventTypes.length > 0 ? eventTypes : null;
+  if (form.authType.value !== 'keep') body.auth = readAuth(form);
+  if (Object.keys(body).length === 0) throw new Error('Change at least one field.');
+  await call('PATCH', endpointPath(endpoint.id), body);
+  if (changing === endpoint) endChange();
+  // The open log and the open secret show the old URL.
+  if (opened?.id === endpoint.id) closeDeliveries();
+  if (secretOf?.id === endpoint.id) hideSecret();
+  await refresh();
+}
+
 async function register(event) {
   event.preventDefault();
   const form = event.target;
   const eventTypes = [...form.querySelectorAll('input[name="eventType"]:checked')].map((tick) => tick.value);
+  if (changing !== undefined) return report(() => saveChange(form, eventTypes), 'Endpoint changed.');
   const body = { url: form.url.value, auth: readAuth(form) };
   if (form.description.value !== '') body.description = form.description.value;
   if (eventTypes.length > 0) body.eventTypes = eventTypes;
@@ -262,6 +379,9 @@ document.addEventListener('DOMContentLoaded', () => {
   byId('token-form').addEventListener('submit', signIn);
   byId('register-form').addEventListener('submit', register);
   byId('auth-type').addEventListener('change', showAuthFields);
+  byId('cancel-change').addEventListener('click', endChange);
+  byId('rotate-secret').addEventListener('click', rotateSecret);
+  byId('hide-secret').addEventListener('click', hideSecret);
   byId('test-form').addEventListener('submit', sendTest);
   byId('replay-form').addEventListener('submit', replay);
   byId('status-filter').addEventListener('change', () => report(reloadAttempts));

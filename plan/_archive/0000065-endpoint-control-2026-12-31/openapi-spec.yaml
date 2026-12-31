@@ -1,0 +1,25 @@
+openapi: 3.1.0
+info:
+  title: Endpoint control
+  version: 0.23.0
+  description: >-
+    The run adds three operations to partner-portal. The full contract is src/partner-portal/openapi.yaml.
+paths:
+  /v1/endpoints/{endpointId}:
+    patch:
+      operationId: changeEndpoint
+      responses:
+        '200':
+          description: The endpoint after the change, with no secret.
+  /v1/endpoints/{endpointId}/enable:
+    post:
+      operationId: enableEndpoint
+      responses:
+        '200':
+          description: The endpoint, with disabled false.
+  /v1/endpoints/{endpointId}/secret/rotate:
+    post:
+      operationId: rotateEndpointSecret
+      responses:
+        '200':
+          description: The new signing secret.

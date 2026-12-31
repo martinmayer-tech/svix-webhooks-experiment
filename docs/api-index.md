@@ -20,9 +20,12 @@
 | POST | /v1/endpoints | partner-portal | Register an endpoint with None, Bearer, API key, or Basic auth. The portal stores the normalised URL and refuses a host with a private address in DNS | partner token |
 | GET | /v1/endpoints | partner-portal | List the partner's endpoints, with a mark on each disabled one | partner token |
 | GET | /v1/endpoints/{endpointId} | partner-portal | Read an endpoint | partner token |
+| PATCH | /v1/endpoints/{endpointId} | partner-portal | Change the URL, description, event types, or auth. A different URL needs the auth again if the endpoint has an auth option | partner token |
+| POST | /v1/endpoints/{endpointId}/enable | partner-portal | Turn a disabled endpoint on | partner token |
 | DELETE | /v1/endpoints/{endpointId} | partner-portal | Delete an endpoint | partner token |
 | PUT | /v1/endpoints/{endpointId}/auth | partner-portal | Replace the auth of an endpoint. A failed header write restores the old metadata | partner token |
 | GET | /v1/endpoints/{endpointId}/secret | partner-portal | Read the Svix signing secret | partner token |
+| POST | /v1/endpoints/{endpointId}/secret/rotate | partner-portal | Rotate the signing secret. The old one signs for 24 hours more | partner token |
 | GET | /v1/endpoints/{endpointId}/attempts | partner-portal | List the delivery attempts with each response | partner token |
 | POST | /v1/endpoints/{endpointId}/messages/{messageId}/retry | partner-portal | Send one message to the endpoint again | partner token |
 | POST | /v1/endpoints/{endpointId}/replay | partner-portal | Replay each failed message from a date on, once a minute | partner token |

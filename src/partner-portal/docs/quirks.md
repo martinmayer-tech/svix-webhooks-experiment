@@ -145,9 +145,21 @@ These limits remain:
 - The undo lives in memory. A crash during those 15 s logs nothing and leaves the record.
 - After a timeout, a leftover can stay listed until a try finds it.
 
-## A disabled endpoint stays disabled
+## A disabled endpoint loses events
 
-Svix disables an endpoint after days of failed deliveries. A failed registration can also leave one. The view holds `disabled`, and the page marks it (REQ-2104). The portal has no route that enables it again, so the partner deletes it and registers another.
+Svix disables an endpoint after days of failed deliveries. A failed registration can also leave one. The view holds `disabled`, and the page marks it (REQ-2104). The partner turns it on again (ADR-0057). Svix makes no attempt for an event that arrives while the endpoint is off, so no replay finds that event.
+
+A failed registration can leave no auth header. `enableEndpoint` reads the header names from Svix and refuses such an endpoint.
+
+## A change writes headers first
+
+`changeEndpoint` writes the headers before the URL, and `PUT .../auth` writes the metadata before the headers. The orders differ on purpose. If the URL write came first, Svix would send the old secret to the new URL. `PUT .../auth` changes no URL, and the portal can restore metadata but not headers (ADR-0036).
+
+The portal compares a new URL with the stored one as whole text. A new path on the same host also needs the auth again, because partners can share a host.
+
+## Old signing secrets add signatures
+
+Svix signs with each secret of the last 24 hours. After ten rotations, one delivery carries 11 signatures. Svix answers the eleventh rotation with 400 `limit_reached`, and the portal maps that to 409.
 
 ## A stop undoes or logs each open create
 
@@ -167,6 +179,13 @@ A reissue makes two metadata writes, so a refused write or a lost reply from Svi
 - Two reissues at the same time for one partner can void one of the two tokens. The last write wins.
 - Svix can apply a write after the portal gave up on it. If a second reissue has ended by then, the late write voids the newer token.
 - The portal can stop, or the connection can drop, after the last write. The old token then gets 401, and nobody saw the next one.
+
+## The endpoint lock covers one process
+
+A change reads the endpoint from Svix and then writes to it. Two changes at once could join the URL of one with the secret of the other. So `src/endpoint-lock.ts` runs one change at a time for each endpoint (ADR-0057). Two limits remain:
+
+- The lock lives in one process. Run one portal process only.
+- A registration takes the lock after Svix has made the endpoint. A change can run before the registration takes the lock. If the endpoint has auth, it is still off then.
 
 ## A JSON body must be UTF-8
 

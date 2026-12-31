@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: partner-portal
-  version: 0.14.0
+  version: 0.15.0
   description: Partner onboarding and webhook endpoint registration over Svix.
 servers:
   - url: http://localhost:3200
@@ -208,6 +208,66 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
+    patch:
+      operationId: changeEndpoint
+      tags: [endpoints]
+      description: >-
+        Changes the fields in the body and keeps the rest. If the endpoint has an auth option, a new
+        url needs auth in the same call. After a 502, send the same change again, because the new auth may
+        be in use at the old URL.
+      parameters:
+        - $ref: '#/components/parameters/EndpointId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndpointChange'
+      responses:
+        '200':
+          description: The endpoint after the change, with no secret.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Endpoint'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /v1/endpoints/{endpointId}/enable:
+    post:
+      operationId: enableEndpoint
+      tags: [endpoints]
+      description: >-
+        Turns a disabled endpoint on. An endpoint that is on stays on. Events that core-api published while
+        the endpoint was off never arrive.
+      parameters:
+        - $ref: '#/components/parameters/EndpointId'
+      responses:
+        '200':
+          description: The endpoint, with disabled false.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Endpoint'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CannotEnable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
   /v1/endpoints/{endpointId}/auth:
     put:
       operationId: replaceEndpointAuth
@@ -256,6 +316,34 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /v1/endpoints/{endpointId}/secret/rotate:
+    post:
+      operationId: rotateEndpointSecret
+      tags: [endpoints]
+      description: >-
+        Makes a new signing secret. For 24 hours, each delivery holds a signature of the old secret too. If
+        the reply gets lost, read the secret with getEndpointSecret.
+      parameters:
+        - $ref: '#/components/parameters/EndpointId'
+      responses:
+        '200':
+          description: The new Svix signing secret of the endpoint.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningSecret'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/RotationLimit'
         '429':
           $ref: '#/components/responses/RateLimited'
         '502':
@@ -465,6 +553,18 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    CannotEnable:
+      description: The stored URL breaks the rules for a new endpoint, or Svix holds no auth secret for it.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RotationLimit:
+      description: The endpoint got ten new secrets in 24 hours.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     UpstreamError:
       description: Svix failed or did not answer.
       content:
@@ -652,6 +752,30 @@ components:
           description: Text with a control character or a lone surrogate gets 400 VALIDATION_ERROR.
         eventTypes:
           type: array
+          minItems: 1
+          maxItems: 11
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/EventTypeName'
+        auth:
+          $ref: '#/components/schemas/AuthIn'
+    EndpointChange:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: Follows the rules of url in EndpointCreate.
+        description:
+          type: string
+          maxLength: 200
+          description: Text with a control character or a lone surrogate gets 400 VALIDATION_ERROR.
+        eventTypes:
+          type: [array, 'null']
+          description: Null means every event type.
           minItems: 1
           maxItems: 11
           uniqueItems: true
