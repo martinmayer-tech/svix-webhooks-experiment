@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Writable } from 'node:stream';
-import type { EndpointRecord, PartnerApp, PortalSvix } from '../../src/svix-port.js';
+import type { AttemptRecord, EndpointRecord, PartnerApp, PortalSvix } from '../../src/svix-port.js';
 
 /** A log stream that drops every line, so tests that do not check logs print nothing. */
 export function quietLogStream(): Writable {
@@ -62,6 +62,14 @@ export interface FakeSvix extends PortalSvix {
   failNextDelete(): void;
   /** Makes the next enable (disabled set to false) fail once. */
   failNextEnable(): void;
+  /** Stores a message with one attempt at the endpoint, and gives the message id. */
+  addAttempt(appId: string, endpointId: string, attempt?: Partial<AttemptRecord> & { eventType?: string; eventId?: string }): string;
+  /** Each send that a caller asked for, in order. */
+  sends(): string[];
+  /** Makes the next listAttempts or recoverFailed fail once with this Svix status. */
+  failNextDelivery(status: number): void;
+  /** The most getMessage calls that were open at once. */
+  peakMessageReads(): number;
   /** While down, every port call fails the way an unreachable Svix server does. */
   setOutage(isDown: boolean): void;
 }
@@ -73,12 +81,14 @@ interface StoredEndpoint {
   record: EndpointRecord;
   headers: Record<string, string>;
   secret: string;
+  attempts: AttemptRecord[];
 }
 
 interface StoredApplication {
   uid: string | undefined;
   app: PartnerApp;
   endpoints: Map<string, StoredEndpoint>;
+  messages: Map<string, { eventType: string; eventId?: string }>;
 }
 
 function appView(app: PartnerApp): PartnerApp {
@@ -123,6 +133,18 @@ export function createFakeSvix(): FakeSvix {
   let deleteGate: Promise<void> | undefined;
   let deletes = 0;
   const uids: (string | undefined)[] = [];
+  const sent: string[] = [];
+  let deliveryFault: number | undefined;
+  let ids = 0;
+  let openReads = 0;
+  let peakReads = 0;
+  /** An id of the Svix form: a prefix and 27 letters or digits. */
+  const svixId = (prefix: string) => `${prefix}_${String((ids += 1)).padStart(27, '0')}`;
+  const failPlanned = () => {
+    const status = deliveryFault;
+    deliveryFault = undefined;
+    if (status !== undefined) throw svixError(status);
+  };
 
   function svixError(status: number): Error {
     return Object.assign(new Error(`${SVIX_FAULT_SENTINEL}: status ${status}`), { code: status });
@@ -198,7 +220,7 @@ export function createFakeSvix(): FakeSvix {
           createdAt: new Date(),
           metadata: { ...metadata },
         };
-        applications.set(app.id, { uid, app, endpoints: new Map() });
+        applications.set(app.id, { uid, app, endpoints: new Map(), messages: new Map() });
         return appView(app);
       });
     },
@@ -251,6 +273,7 @@ export function createFakeSvix(): FakeSvix {
           record,
           headers: {},
           secret: `whsec_${randomBytes(24).toString('base64url')}`,
+          attempts: [],
         });
         return endpointView(record);
       });
@@ -312,6 +335,64 @@ export function createFakeSvix(): FakeSvix {
       guard();
       return findEndpoint(appId, endpointId)?.secret;
     },
+
+    async listAttempts(appId, endpointId, { limit, cursor, status }) {
+      guard();
+      failPlanned();
+      const all = findEndpoint(appId, endpointId)?.attempts.filter((one) => status === undefined || one.status === status);
+      if (all === undefined) return undefined;
+      const start = cursor === undefined ? 0 : all.findIndex((one) => one.id === cursor) + 1;
+      const attempts = all.slice(start, start + limit);
+      const last = attempts.at(-1);
+      return { attempts, ...(last !== undefined && start + limit < all.length ? { next: last.id } : {}) };
+    },
+
+    async getMessage(appId, messageId) {
+      guard();
+      openReads += 1;
+      peakReads = Math.max(peakReads, openReads);
+      await new Promise((resolve) => setImmediate(resolve));
+      openReads -= 1;
+      return applications.get(appId)?.messages.get(messageId);
+    },
+
+    async resendMessage(appId, messageId, endpointId) {
+      guard();
+      if (!applications.get(appId)?.messages.has(messageId) || !findEndpoint(appId, endpointId)) return false;
+      sent.push(`resend ${appId} ${messageId} ${endpointId}`);
+      return true;
+    },
+
+    async recoverFailed(appId, endpointId, since) {
+      guard();
+      failPlanned();
+      if (!findEndpoint(appId, endpointId)) return false;
+      sent.push(`recover ${appId} ${endpointId} ${since.toISOString()}`);
+      return true;
+    },
+
+    async sendExample(appId, endpointId, eventType) {
+      guard();
+      if (!findEndpoint(appId, endpointId)) return undefined;
+      sent.push(`example ${appId} ${endpointId} ${eventType}`);
+      return svixId('msg');
+    },
+
+    addAttempt(appId, endpointId, { eventType = 'product.created', eventId, ...attempt } = {}) {
+      const messageId = attempt.messageId ?? svixId('msg');
+      requireApplication(appId).messages.set(messageId, { eventType, ...(eventId === undefined ? {} : { eventId }) });
+      const record = { id: svixId('atmpt'), status: 0, statusCode: 204, response: '', durationMs: 5, manual: false, createdAt: new Date() };
+      requireEndpoint(appId, endpointId).attempts.unshift({ ...record, ...attempt, messageId });
+      return messageId;
+    },
+
+    sends: () => [...sent],
+
+    failNextDelivery(status) {
+      deliveryFault = status;
+    },
+
+    peakMessageReads: () => peakReads,
 
     headersOf(appId: string, endpointId: string): Record<string, string> | undefined {
       const stored = findEndpoint(appId, endpointId);

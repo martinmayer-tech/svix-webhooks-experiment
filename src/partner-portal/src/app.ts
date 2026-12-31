@@ -18,9 +18,11 @@ import {
   checkAuth,
   checkEndpointInput,
   type AuthOut,
+  type Checked,
   type EndpointInput,
   type FieldError,
 } from './auth-options.js';
+import { checkAttemptQuery, checkMessageId, checkReplay, checkTestEvent, readAttempts, SINCE_ISSUE } from './deliveries.js';
 import { createHostResolver, isPublicHost, type ResolveHost } from './host-lookup.js';
 import {
   callerAddress,
@@ -62,6 +64,10 @@ declare module 'fastify' {
 
 interface EndpointParams {
   endpointId: string;
+}
+
+interface MessageParams extends EndpointParams {
+  messageId: string;
 }
 
 interface PartnerParams {
@@ -115,6 +121,12 @@ const unauthorized = (): PortalError => new PortalError(401, 'UNAUTHORIZED', 'Th
 const notFound = (message: string): PortalError => new PortalError(404, 'NOT_FOUND', message);
 const invalid = (details: FieldError[]): PortalError =>
   new PortalError(400, 'VALIDATION_ERROR', 'The request breaks the contract.', details);
+/** Gives the checked value, or throws the 400 that names each field. */
+function valueOf<T>(checked: Checked<T>): T {
+  if (!checked.ok) throw invalid(checked.details);
+  return checked.value;
+}
+
 /** A Svix fault. It keeps the operation name and the Svix status for the log, never the Svix text. */
 class UpstreamError extends PortalError {
   readonly operation: string;
@@ -178,6 +190,12 @@ function guarded(svix: PortalSvix): PortalSvix {
       call('setEndpointDisabled', () => svix.setEndpointDisabled(appId, endpointId, disabled)),
     deleteEndpoint: (appId, endpointId) => call('deleteEndpoint', () => svix.deleteEndpoint(appId, endpointId)),
     getEndpointSecret: (appId, endpointId) => call('getEndpointSecret', () => svix.getEndpointSecret(appId, endpointId)),
+    listAttempts: (appId, endpointId, query) => call('listAttempts', () => svix.listAttempts(appId, endpointId, query)),
+    getMessage: (appId, messageId) => call('getMessage', () => svix.getMessage(appId, messageId)),
+    resendMessage: (appId, messageId, endpointId) =>
+      call('resendMessage', () => svix.resendMessage(appId, messageId, endpointId)),
+    recoverFailed: (appId, endpointId, since) => call('recoverFailed', () => svix.recoverFailed(appId, endpointId, since)),
+    sendExample: (appId, endpointId, eventType) => call('sendExample', () => svix.sendExample(appId, endpointId, eventType)),
   };
 }
 
@@ -286,6 +304,23 @@ async function requireEndpoint(svix: PortalSvix, partnerId: string, endpointId: 
   const endpoint = await svix.getEndpoint(partnerId, endpointId);
   if (endpoint === undefined) throw notFound('The endpoint was not found.');
   return endpoint;
+}
+
+/** Svix takes a send to a disabled endpoint and delivers nothing, so the portal refuses it (ADR-0055). */
+async function requireEnabled(svix: PortalSvix, partnerId: string, endpointId: string): Promise<EndpointRecord> {
+  const endpoint = await requireEndpoint(svix, partnerId, endpointId);
+  if (endpoint.disabled) throw new PortalError(409, 'CONFLICT', 'The endpoint is disabled, so it gets no webhooks.');
+  return endpoint;
+}
+
+/** Turns a Svix 422 into a 400 for the one field that Svix can refuse. Any other fault stays a 502. */
+async function refusedAs<T>(issue: FieldError | undefined, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (issue !== undefined && error instanceof UpstreamError && error.svixStatus === 422) throw invalid([issue]);
+    throw error;
+  }
 }
 
 /** Checks the partner name. The body may hold only `name`. */
@@ -561,6 +596,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const requestsByAddress = createLimiter(requests, now);
   const requestsByPartner = createLimiter(requests, now);
   const failuresByAddress = createLimiter(failures, now);
+  // A replay can send thousands of messages, so one endpoint takes one a minute (ADR-0055).
+  const replaysByEndpoint = createLimiter(1, now);
   // Throws the 429 when there is a wait. The error handler sends it in the envelope.
   const refuseOver = (reply: FastifyReply, waitSeconds: number): void => {
     if (waitSeconds === 0) return;
@@ -739,6 +776,46 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const key = await svix.getEndpointSecret(partnerId, endpointId);
       if (key === undefined) throw notFound('The endpoint was not found.');
       return { key };
+    });
+
+    app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/attempts', partnerOnly, async (request) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const query = valueOf(checkAttemptQuery(request.query));
+      const issue = query.cursor === undefined ? undefined : { field: 'cursor', message: 'must be the nextCursor of an earlier page' };
+      const page = await refusedAs(issue, () => readAttempts(svix, partnerId, endpointId, query));
+      if (page === undefined) throw notFound('The endpoint was not found.');
+      return page;
+    });
+
+    app.post<{ Params: MessageParams }>(
+      '/v1/endpoints/:endpointId/messages/:messageId/retry',
+      partnerOnly,
+      async (request, reply) => {
+        const { partnerId, endpointId } = endpointTarget(request);
+        const messageId = valueOf(checkMessageId(request.params.messageId));
+        await requireEnabled(svix, partnerId, endpointId);
+        if (!(await svix.resendMessage(partnerId, messageId, endpointId))) throw notFound('The message was not found.');
+        return reply.code(202).send({ messageId });
+      },
+    );
+
+    app.post<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/replay', partnerOnly, async (request, reply) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const since = valueOf(checkReplay(request.body));
+      await requireEnabled(svix, partnerId, endpointId);
+      refuseOver(reply, replaysByEndpoint.take(endpointId));
+      const started = await refusedAs(SINCE_ISSUE, () => svix.recoverFailed(partnerId, endpointId, since));
+      if (!started) throw notFound('The endpoint was not found.');
+      return reply.code(202).send({ since: since.toISOString() });
+    });
+
+    app.post<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/test', partnerOnly, async (request, reply) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const endpoint = await requireEnabled(svix, partnerId, endpointId);
+      const eventType = valueOf(checkTestEvent(request.body, EVENT_TYPES, endpoint.eventTypes));
+      const messageId = await svix.sendExample(partnerId, endpointId, eventType);
+      if (messageId === undefined) throw notFound('The endpoint was not found.');
+      return reply.code(202).send({ messageId });
     });
 
     app.delete<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request, reply) => {

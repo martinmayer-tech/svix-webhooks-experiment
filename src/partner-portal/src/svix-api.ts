@@ -1,4 +1,4 @@
-import { ApiException, Svix, type ApplicationOut, type EndpointOut } from 'svix';
+import { ApiException, MessageAttemptTriggerType, Svix, type ApplicationOut, type EndpointOut } from 'svix';
 import type { EndpointRecord, PartnerApp, PortalSvix } from './svix-port.js';
 
 // Svix's default request timeout is 15 s. A hung Svix would hold a portal request for that long.
@@ -143,6 +143,42 @@ export function createPortalSvix(serverUrl: string, token: string): PortalSvix {
     async getEndpointSecret(appId, endpointId) {
       const secret = await orUndefined(() => svix.endpoint.getSecret(appId, endpointId));
       return secret?.key;
+    },
+    async listAttempts(appId, endpointId, { limit, cursor, status }) {
+      const page = await orUndefined(() =>
+        svix.messageAttempt.listByEndpoint(appId, endpointId, {
+          limit,
+          withContent: true,
+          ...(cursor === undefined ? {} : { iterator: cursor }),
+          ...(status === undefined ? {} : { status }),
+        }),
+      );
+      if (page === undefined) return undefined;
+      const attempts = page.data.map((attempt) => ({
+        id: attempt.id,
+        messageId: attempt.msgId,
+        status: attempt.status,
+        statusCode: attempt.responseStatusCode,
+        response: attempt.response,
+        durationMs: attempt.responseDurationMs,
+        manual: attempt.triggerType === MessageAttemptTriggerType.Manual,
+        createdAt: attempt.timestamp,
+      }));
+      return { attempts, ...(page.done || page.iterator === null ? {} : { next: page.iterator }) };
+    },
+    async getMessage(appId, messageId) {
+      const message = await orUndefined(() => svix.message.get(appId, messageId, { withContent: false }));
+      if (message === undefined) return undefined;
+      return { eventType: message.eventType, ...(message.eventId ? { eventId: message.eventId } : {}) };
+    },
+    async resendMessage(appId, messageId, endpointId) {
+      return (await orUndefined(() => svix.messageAttempt.resend(appId, messageId, endpointId))) !== undefined;
+    },
+    async recoverFailed(appId, endpointId, since) {
+      return (await orUndefined(() => svix.endpoint.recover(appId, endpointId, { since }))) !== undefined;
+    },
+    async sendExample(appId, endpointId, eventType) {
+      return (await orUndefined(() => svix.endpoint.sendExample(appId, endpointId, { eventType })))?.id;
     },
   };
 }
