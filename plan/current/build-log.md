@@ -74,12 +74,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T15:04:05Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T16:19:22Z` |
+| Wall clock | `75` |
+| Wall clock (s) | `4517` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -109,3 +109,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U4-drill (code, inline, none) (2026-12-31T16:19:21Z)
 - Tests run: all unit tests of both components and the hosting drills (2026-12-31T16:19:21Z)
 - Done: U5-docs (docs, inline, none) (2026-12-31T16:19:21Z)
+- Complete: P2 (2026-12-31T16:19:22Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T16:19:22Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
