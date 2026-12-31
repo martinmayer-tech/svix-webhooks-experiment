@@ -163,7 +163,7 @@ The folder in `$SECRETS` holds every secret as plain text. After the first event
 
 ## Invite a partner with its own receiver
 
-This partner needs no stack. If you moved the secret files away, put them back in `$SECRETS` first. The developer of the partner follows the developer page of the portal, which leads to a verified webhook in about 15 minutes.
+This partner needs no stack. In a fresh terminal, repeat step 1 of [Before you start](#before-you-start), and run `export SECRETS=$HOME/webhooks-secrets`. If you moved the secret files away, put them back in `$SECRETS` first. The developer of the partner follows the developer page of the portal, which leads to a verified webhook in about 15 minutes.
 
 1. Create the partner in the portal. Replace `Globex` and `globex` with its name.
 
@@ -173,7 +173,7 @@ This partner needs no stack. If you moved the secret files away, put them back i
    echo $PARTNER_ID
    ```
 
-   The last command prints an id that starts with `app_`. If it prints `null`, stop and read the error in `$SECRETS/globex-portal.json`. A wrong id in step 2 stops `core-api`.
+   The last command prints an id that starts with `app_`. If it prints anything else, stop and read the reply in `$SECRETS/globex-portal.json`. A wrong id in step 2 stops `core-api`.
 
 2. If the partner writes its own customers and orders, give it a key for `core-api`. If no partner has a key yet, follow step 4 of [Add a partner](#add-a-partner). If one has a key, run the commands after that step instead, because step 4 would delete its key. Both start `core-api` again, which deletes its records (ADR-0004). Then print the key for this partner.
 
@@ -181,7 +181,7 @@ This partner needs no stack. If you moved the secret files away, put them back i
    jq -r .CORE_API_PARTNER_KEYS $SECRETS/system-full.json | tr , '\n' | grep "^$PARTNER_ID:" | cut -d : -f 2
    ```
 
-3. Print the partner token and the address of the page. Send the token, and the key if there is one, through a channel that you use for passwords.
+3. Print the partner token and the address of the page. Send the token, and the key if there is one, with the address `https://api.{domain}/openapi.yaml` of the `core-api` contract. Use a channel that you use for passwords.
 
    ```sh
    jq -r .token $SECRETS/globex-portal.json

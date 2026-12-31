@@ -399,7 +399,13 @@ docker compose -f src/webhook-dispatcher/deploy/compose.yaml logs svix --tail 20
 
 This check proves the quick start of the developer page over a public tunnel, which the cloud tests replace with a loopback address. It needs Docker with the Compose plugin, Node 22, `cloudflared`, and three terminals at the repo root. It needs no AWS account.
 
-1. In the first terminal, start the containers with step 2 of [the portal set-up](#set-up-2). Leave out `SVIX_WHITELIST_SUBNETS`, because the tunnel has a public address. Then follow step 3 there.
+1. In the first terminal, start the containers with step 2 of [the portal set-up](#set-up-2). Leave out `SVIX_WHITELIST_SUBNETS`, because the tunnel has a public address. Then follow step 3 there. Print the operator token for step 3 below. Then add the event type of the test, which the dispatcher does in a full run.
+
+   ```sh
+   echo $PORTAL_OPERATOR_TOKEN
+   curl -sS -X POST http://127.0.0.1:8071/api/v1/event-type/ -H "Authorization: Bearer $SVIX_AUTH_TOKEN" -H 'content-type: application/json' -d '{"name":"product.created","description":"A product was created"}'
+   ```
+
 2. Start the portal without the `PORTAL_ALLOW_` switches, so it takes public HTTPS addresses only.
 
    ```sh
