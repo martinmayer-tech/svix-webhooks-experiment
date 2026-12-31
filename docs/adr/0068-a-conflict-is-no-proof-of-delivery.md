@@ -1,7 +1,7 @@
 ---
 title: "ADR 0068: a conflict is no proof of delivery"
 summary: "The dispatcher checks each 409 from Svix, sends a forgotten message again, and keeps each event that it refuses."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.28.0"
 ---

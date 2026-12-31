@@ -95,10 +95,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000068-partner-kit-2026-12-31"
+  domainKnowledgePath: "plan/_archive/0000069-failure-drills-2026-12-31"
 metadata:
   createdAt: "2026-12-31T12:54:22Z"
-  updatedAt: "2026-12-31T14:26:24Z"
+  updatedAt: "2026-12-31T16:40:10Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

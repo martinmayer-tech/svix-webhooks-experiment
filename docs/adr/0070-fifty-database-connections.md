@@ -1,7 +1,7 @@
 ---
 title: "ADR 0070: Svix opens at most 50 database connections"
 summary: "The default of 100 is more than the smallest Amazon RDS database takes."
-status: "proposed"
+status: "accepted"
 component: "aws-hosting"
 version: "0.28.0"
 ---

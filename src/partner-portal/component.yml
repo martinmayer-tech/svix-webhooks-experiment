@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000068-partner-kit"
-version: "0.27.0"
+feature: "0000069-failure-drills"
+version: "0.28.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -184,10 +184,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000068-partner-kit-2026-12-31"
+  domainKnowledgePath: "plan/_archive/0000069-failure-drills-2026-12-31"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
-  updatedAt: "2026-12-31T14:26:24Z"
+  updatedAt: "2026-12-31T16:40:10Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

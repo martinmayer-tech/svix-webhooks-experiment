@@ -1,7 +1,7 @@
 ---
 title: "ADR 0069: the bus keeps an archive of 14 days"
 summary: "An operator replays a period after the queue store fails, and the dispatcher sends what is missing."
-status: "proposed"
+status: "accepted"
 component: "aws-hosting"
 version: "0.28.0"
 ---
