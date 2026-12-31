@@ -24,7 +24,13 @@ version: "0.21.0"
 
 ## Before the upgrade
 
-The outbox file and the queue can hold older customer and order events with no `partnerId`. The dispatcher refuses each one and logs its id. Before the upgrade, stop the writes and wait until both are empty.
+The outbox file and the queue can hold older customer and order events with no `partnerId`. The dispatcher refuses each one. An earlier dispatcher or receiver refuses the events of this version too, because its schemas allow no `partnerId`.
+
+1. Stop the writes, and wait until the outbox file and the queue are empty.
+2. Stop `core-api` and the dispatcher.
+3. Upgrade each receiver, then the dispatcher, then `core-api`.
+
+If an older event stays in the outbox file, `core-api` logs its id and type at the start.
 
 ## Decision record
 

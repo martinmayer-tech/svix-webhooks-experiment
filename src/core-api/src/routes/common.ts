@@ -32,6 +32,9 @@ export function pageBody<T>(page: Page<T>, { limit, offset }: PageQuery) {
 
 export const notFound = (what: string) => errorEnvelope('NOT_FOUND', `No such ${what}.`);
 export const conflict = (message: string) => errorEnvelope('CONFLICT', message);
+/** The most customers, and the most orders, that one partner can hold. The stores live in memory (ADR-0054). */
+export const DEFAULT_PARTNER_RECORD_LIMIT = 10_000;
+export const atLimit = (limit: number, what: string) => conflict(`The partner is at its limit of ${limit} ${what}.`);
 /** A 400 for a field that the contract alone cannot judge. */
 export const invalidField = (field: string, message: string) =>
   errorEnvelope('VALIDATION_ERROR', 'The request breaks the contract.', [{ field, message }]);

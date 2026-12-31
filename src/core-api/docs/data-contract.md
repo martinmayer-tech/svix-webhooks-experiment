@@ -103,7 +103,7 @@ version: "0.21.0"
 - None. The queue keeps write order. The drainer takes entries from the head, up to 10 entries and 262,144 counted bytes. A partial failure retries only the failed entries. A retried entry may arrive after later entries, because EventBridge keeps no order (ADR-0035).
 
 **Limits:**
-- At most 10,000 entries. A full outbox drops the oldest entry and logs its `id` and `type` at error level.
+- At most 10,000 entries. A full outbox drops the oldest entry of the owner that holds the most, and logs its `id` and `type` at error level.
 - An entry leaves the queue when `PutEvents` accepts it.
 - An entry also leaves the queue when the bus refuses it for the fifth time. The drainer logs its `id` and `type` at error level.
 - A call that fails as a whole uses up no try. An entry with an AWS fault code uses up none either (ADR-0048).
@@ -125,6 +125,7 @@ version: "0.21.0"
 - `updatedAt` is never earlier than `createdAt`.
 - Only `core-api` writes this data. `api-events` owns the event shapes and holds no data.
 - Every stored `categoryId` and `customerId` names a stored record.
+- One partner holds at most 10,000 customers and 10,000 orders by default.
 - An order and its customer hold the same `partnerId`.
 - An order's `total` equals the sum of its line totals.
 - The queue keeps write order, and a retry puts failed events back at the head. A retried entry may arrive after later entries, so a consumer that needs order sorts by `occurredAt` (ADR-0035).

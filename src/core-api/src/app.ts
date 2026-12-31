@@ -17,7 +17,7 @@ import { callerAddress, createLimiter, DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LI
 import { addStopRule } from './stop-rule.js';
 import { serverOptions, type TlsSettings } from './tls.js';
 import { createInMemoryStore, type ProductStore } from './store.js';
-import type { SchemaFor } from './routes/common.js';
+import { DEFAULT_PARTNER_RECORD_LIMIT, type SchemaFor } from './routes/common.js';
 import { registerCategoryRoutes } from './routes/categories.js';
 import { registerCustomerRoutes } from './routes/customers.js';
 import { registerOrderRoutes } from './routes/orders.js';
@@ -41,6 +41,8 @@ export interface AppOptions {
   publisher?: PublisherSettings;
   /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
   limits?: { requests?: number; failures?: number; now?: () => number };
+  /** The most customers, and the most orders, that one partner can hold. The default is 10,000. */
+  partnerRecordLimit?: number;
   /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
   tls?: TlsSettings | undefined;
 }
@@ -145,6 +147,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const categories = options.categories ?? createInMemoryCategoryStore();
   const customers = options.customers ?? createInMemoryCustomerStore();
   const orders = options.orders ?? createInMemoryOrderStore();
+  const partnerRecordLimit = options.partnerRecordLimit ?? DEFAULT_PARTNER_RECORD_LIMIT;
   const contract = loadContract();
   const schemaFor: SchemaFor = (method, path) => routeSchema(contract, method, path);
 
@@ -255,8 +258,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   registerProductRoutes(app, { products, categories, events, schemaFor });
   registerCategoryRoutes(app, { categories, products, events, schemaFor });
-  registerCustomerRoutes(app, { customers, orders, events, schemaFor });
-  registerOrderRoutes(app, { orders, customers, products, events, schemaFor });
+  registerCustomerRoutes(app, { customers, orders, events, partnerRecordLimit, schemaFor });
+  registerOrderRoutes(app, { orders, customers, products, events, partnerRecordLimit, schemaFor });
 
   await app.ready();
   return app;

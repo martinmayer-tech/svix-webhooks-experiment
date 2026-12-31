@@ -6,6 +6,7 @@ import { partnerScope, visible } from '../keys.js';
 import { canMove, type OrderLine, type OrderStatus, type OrderStore } from '../orders.js';
 import type { Product, ProductStore } from '../store.js';
 import {
+  atLimit,
   missingReference,
   notFound,
   pageBody,
@@ -43,6 +44,7 @@ export interface OrderRouteDeps {
   customers: CustomerStore;
   products: ProductStore;
   events: EventSink;
+  partnerRecordLimit: number;
   schemaFor: SchemaFor;
 }
 
@@ -63,7 +65,7 @@ function snapshotLines(priced: PricedLine[]): OrderLine[] {
 /** Registers the order routes. An order copies prices, so later product edits leave it unchanged. */
 export function registerOrderRoutes(
   app: FastifyInstance,
-  { orders, customers, products, events, schemaFor }: OrderRouteDeps,
+  { orders, customers, products, events, partnerRecordLimit, schemaFor }: OrderRouteDeps,
 ): void {
   app.get<{ Querystring: OrderQuery }>(ORDERS, { schema: schemaFor('GET', ORDERS) }, (request) => {
     const query = request.query;
@@ -109,6 +111,9 @@ export function registerOrderRoutes(
       return reply.code(422).send(errorEnvelope('VALIDATION_ERROR', 'The order total is too large.'));
     }
 
+    if (orders.count(customer.partnerId) >= partnerRecordLimit) {
+      return reply.code(409).send(atLimit(partnerRecordLimit, 'orders'));
+    }
     const order = orders.create({
       partnerId: customer.partnerId,
       customerId,

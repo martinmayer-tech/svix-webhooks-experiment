@@ -24,6 +24,7 @@ ADR-0014 sends every event to every partner. That suits a shared catalogue. It a
 - The event envelope of the five customer and order types requires `partnerId`. The six catalogue types refuse it.
 - The dispatcher sends an owned event to the application with that id, and a catalogue event to every application.
 - The dispatcher fails closed. It refuses an owned event with no `partnerId`. If no application has the id, the event reaches nobody, and one error line names it.
+- The validator refuses an envelope whose `partnerId` differs from the one in its record.
 - Products and categories stay shared.
 - An email is unique within one partner, so a 409 tells a partner nothing about the others.
 
@@ -54,6 +55,7 @@ ADR-0014 sends every event to every partner. That suits a shared catalogue. It a
 **Negative:**
 - A client that creates a customer with no `partnerId` gets 400.
 - The dispatcher refuses an owned event from before this change. Empty the outbox and the queue before the upgrade.
+- An earlier dispatcher or receiver refuses the events of this version. Upgrade the receivers and the dispatcher before `core-api`.
 
 **Risks:**
 - `core-api` cannot check that a partner exists. The events of a mistyped id reach nobody.

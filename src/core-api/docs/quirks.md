@@ -138,3 +138,7 @@ The 404 for an unknown route goes out before the service reads the body. If that
 `src/keys.ts` keeps the caller of each request. `visible` hides a record of another partner, and `partnerScope` limits a list. A route that reads a customer or an order must use one of them. `callerOf` throws if the key check never ran, so such a route gives 500 and no record.
 
 A write route outside `customers` and `orders` refuses a partner key with 403 until `OWNED_ROUTES` in `src/auth.ts` names it.
+
+## An order counts for ever
+
+No route deletes an order. A partner at its order limit can place no more until the operator raises `PARTNER_RECORD_LIMIT` or restarts. A restart clears every store (ADR-0004).

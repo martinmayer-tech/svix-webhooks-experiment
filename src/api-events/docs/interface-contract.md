@@ -58,4 +58,5 @@ A resource in `data` has the shape that `src/core-api/openapi.yaml` gives it.
 - An unknown `type` returns an error that lists the 11 types.
 - An extra field returns an error that names the field path and the property.
 - Each id must be a plain UUID: 36 characters of hex digits in either case, and four hyphens. A `urn:uuid:` prefix returns an error that names the path, such as `/data/id` (ADR-0043, REQ-1501).
+- An envelope `partnerId` that differs from the one in its record returns `/partnerId must equal the partnerId of the record` (ADR-0053).
 - Each schema compiles on first use and stays in a cache.

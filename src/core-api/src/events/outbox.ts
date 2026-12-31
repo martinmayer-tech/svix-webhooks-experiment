@@ -1,4 +1,4 @@
-import type { ApiEvent } from '@svix-webhooks-experiment/api-events';
+import { isOwnedEventType, type ApiEvent } from '@svix-webhooks-experiment/api-events';
 import { startPublishSpan, type EventSpan } from '@svix-webhooks-experiment/tracing';
 import type { PutEventsClient, PutEventsEntry, PutEventsResult } from './client.js';
 import type { OutboxFile } from './outbox-file.js';
@@ -98,6 +98,17 @@ async function withDeadline<T>(work: Promise<T>, ms: number, onExpiry: () => T, 
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Whose event it is. The catalogue events of the operator count as one owner. */
+const ownerOf = ({ event }: QueuedEvent): string => ('partnerId' in event ? event.partnerId : '');
+
+/** The place of the oldest event of the owner that holds the most, so a busy partner loses its own events first. */
+function placeToDrop(queue: readonly QueuedEvent[]): number {
+  const counts = new Map<string, number>();
+  for (const queued of queue) counts.set(ownerOf(queued), (counts.get(ownerOf(queued)) ?? 0) + 1);
+  const most = Math.max(...counts.values());
+  return queue.findIndex((queued) => counts.get(ownerOf(queued)) === most);
 }
 
 /**
@@ -308,7 +319,12 @@ export function createOutbox(options: OutboxOptions): Outbox {
   }
 
   for (const queued of kept) {
-    if (dropOversize(queued)) file?.done([queued.event.id]);
+    const { id: eventId, type: eventType } = queued.event;
+    // An earlier version wrote this event. The dispatcher refuses it, so this line is its only trace (ADR-0053).
+    if (isOwnedEventType(eventType) && !ownerOf(queued)) {
+      log.error({ eventId, eventType }, 'kept event names no partner, the dispatcher will refuse it');
+    }
+    if (dropOversize(queued)) file?.done([eventId]);
     else queue.push(queued);
   }
   if (queue.length > 0) kick();
@@ -323,11 +339,11 @@ export function createOutbox(options: OutboxOptions): Outbox {
       const queued: QueuedEvent = { event, tries: 0, span: startPublishSpan(event) };
       if (dropOversize(queued)) return;
       if (queue.length >= capacity) {
-        const oldest = queue.shift();
+        const [oldest] = queue.splice(placeToDrop(queue), 1);
         if (oldest) {
           log.error(
             { eventId: oldest.event.id, eventType: oldest.event.type },
-            'event outbox full, oldest event dropped',
+            'event outbox full, oldest event of the largest owner dropped',
           );
           oldest.span.end(true);
           file?.done([oldest.event.id]);

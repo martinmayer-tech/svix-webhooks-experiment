@@ -3,6 +3,7 @@ import { buildApp } from './app.js';
 import { loadPublisherSettings, type PublisherSettings } from './events/settings.js';
 import { parsePartnerKeys, type PartnerKey } from './keys.js';
 import { DEFAULT_FAILURE_LIMIT, DEFAULT_REQUEST_LIMIT, limitSetting } from './rate-limit.js';
+import { DEFAULT_PARTNER_RECORD_LIMIT } from './routes/common.js';
 import { loadServerSettings, type ServerSettings } from './settings.js';
 import { announceTls, tlsSettings, type TlsSettings } from './tls.js';
 
@@ -21,12 +22,18 @@ let partnerKeys: PartnerKey[];
 let server: ServerSettings;
 let tls: TlsSettings | undefined;
 let publisher: PublisherSettings;
+let partnerRecordLimit: number;
 let limits: { requests: number; failures: number };
 try {
   partnerKeys = parsePartnerKeys(process.env['CORE_API_PARTNER_KEYS']);
   server = loadServerSettings(process.env);
   tls = tlsSettings(process.env, server.host);
   publisher = loadPublisherSettings(process.env);
+  partnerRecordLimit = limitSetting(
+    'PARTNER_RECORD_LIMIT',
+    process.env['PARTNER_RECORD_LIMIT'],
+    DEFAULT_PARTNER_RECORD_LIMIT,
+  );
   limits = {
     requests: limitSetting('RATE_LIMIT_PER_MINUTE', process.env['RATE_LIMIT_PER_MINUTE'], DEFAULT_REQUEST_LIMIT),
     failures: limitSetting('AUTH_FAILURES_PER_MINUTE', process.env['AUTH_FAILURES_PER_MINUTE'], DEFAULT_FAILURE_LIMIT),
@@ -63,7 +70,7 @@ async function failStart(error: unknown): Promise<never> {
   process.exit(1);
 }
 
-const app = await buildApp({ apiKeys, partnerKeys, logger: true, publisher, limits, tls }).catch(failStart);
+const app = await buildApp({ apiKeys, partnerKeys, logger: true, publisher, limits, partnerRecordLimit, tls }).catch(failStart);
 
 // The start line names the publisher, and for eventbridge the bus and region. It never holds a credential.
 app.log.info(

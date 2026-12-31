@@ -4,7 +4,8 @@ import { createConsumer, type ConsumerOptions } from '../../src/consumer.js';
 import { createSender, type SvixMessageApi } from '../../src/sender.js';
 import type { EventDetail } from '../../src/types.js';
 
-const APPS = ['app_1', 'app_2', 'app_3'];
+// The last two differ from `app_2` by one letter and by case, so a loose match fails.
+const APPS = ['app_1', 'app_2', 'app_3', 'app_22', 'APP_2'];
 const deleted = (type: string, partnerId?: string): EventDetail => ({
   id: randomUUID(),
   type,

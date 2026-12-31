@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createOwnedRecords } from './owned-records.js';
 import { byCreatedAtThenId, laterThan, type ListOptions, type Page } from './store.js';
 
 export interface Customer {
@@ -25,32 +26,31 @@ export interface CustomerStore {
   get(id: string): Customer | undefined;
   /** Finds the customer of this partner whose email matches, ignoring case. */
   byEmail(partnerId: string, email: string): Customer | undefined;
+  /** How many customers this partner has. */
+  count(partnerId: string): number;
   list(options: CustomerListOptions): Page<Customer>;
   update(id: string, changes: CustomerUpdate): Customer | undefined;
   delete(id: string): boolean;
 }
 
 export function createInMemoryCustomerStore(): CustomerStore {
-  const customers = new Map<string, Customer>();
+  const customers = createOwnedRecords<Customer>();
 
   return {
     create(input) {
       const now = new Date().toISOString();
       const customer: Customer = { ...input, id: randomUUID(), createdAt: now, updatedAt: now };
-      customers.set(customer.id, customer);
+      customers.set(customer);
       return customer;
     },
     get: (id) => customers.get(id),
     byEmail(partnerId, email) {
       const wanted = email.toLowerCase();
-      return [...customers.values()].find(
-        (customer) => customer.partnerId === partnerId && customer.email.toLowerCase() === wanted,
-      );
+      return customers.of(partnerId).find((customer) => customer.email.toLowerCase() === wanted);
     },
+    count: (partnerId) => customers.count(partnerId),
     list({ limit, offset, partnerId }) {
-      const sorted = [...customers.values()]
-        .filter((customer) => partnerId === undefined || customer.partnerId === partnerId)
-        .sort(byCreatedAtThenId);
+      const sorted = customers.of(partnerId).sort(byCreatedAtThenId);
       return { items: sorted.slice(offset, offset + limit), total: sorted.length };
     },
     update(id, changes) {
@@ -59,7 +59,7 @@ export function createInMemoryCustomerStore(): CustomerStore {
         return undefined;
       }
       const updated: Customer = { ...current, ...changes, updatedAt: laterThan(current.updatedAt) };
-      customers.set(id, updated);
+      customers.set(updated);
       return updated;
     },
     delete: (id) => customers.delete(id),

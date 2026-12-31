@@ -27,6 +27,8 @@ Every key in `CORE_API_KEYS` reads and writes every record (ADR-0005). Separate 
 - A partner key reads the catalogue. Each catalogue write gets 403.
 - A create with a partner key takes the partner of the key. If the body names another partner, the reply is 400.
 - `core-api` refuses to start if it cannot read an entry, or if two callers share a key. The message names the variable and no key.
+- One partner holds at most `PARTNER_RECORD_LIMIT` customers and as many orders. The next create gets 409.
+- A full outbox drops the oldest event of the owner that holds the most.
 
 ## Alternatives Considered
 
@@ -49,6 +51,7 @@ Every key in `CORE_API_KEYS` reads and writes every record (ADR-0005). Separate 
 
 **Negative:**
 - A new partner key needs a restart. A restart drops the in-memory records.
+- No route deletes an order, so a partner at its order limit waits for the operator.
 
 **Risks:**
 - A new route could forget the limit. One test runs each customer and order route with a foreign id.

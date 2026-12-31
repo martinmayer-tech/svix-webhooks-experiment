@@ -18,20 +18,26 @@ export function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
 }
 
+/**
+ * Visible ASCII with no comma or semicolon, and at least 16 characters. A header can carry each such key, and
+ * two entries with the wrong separator between them never read as one key.
+ */
+const PARTNER_KEY = /^[!-+\--:<-~]{16,}$/;
+
 /** Reads `CORE_API_PARTNER_KEYS`: `{partnerId}:{key}` entries with commas between them. No error shows a value. */
 export function parsePartnerKeys(raw: string | undefined): PartnerKey[] {
-  const entries = (raw ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry !== '');
-  return entries.map((entry, index) => {
+  return (raw ?? '').split(',').flatMap((part, index) => {
+    const entry = part.trim();
+    if (entry === '') return [];
     const colon = entry.indexOf(':');
     const partnerId = entry.slice(0, Math.max(colon, 0));
-    const key = entry.slice(colon + 1).trim();
-    if (!PARTNER_ID.test(partnerId) || key === '') {
-      throw new Error(`CORE_API_PARTNER_KEYS entry ${index + 1} must have the form {partnerId}:{key}.`);
+    const key = entry.slice(colon + 1);
+    if (!PARTNER_ID.test(partnerId) || !PARTNER_KEY.test(key)) {
+      throw new Error(
+        `CORE_API_PARTNER_KEYS entry ${index + 1} must have the form {partnerId}:{key}, with a key of 16 or more letters, digits, and symbols.`,
+      );
     }
-    return { partnerId, key };
+    return [{ partnerId, key }];
   });
 }
 
@@ -42,6 +48,7 @@ export type FindCaller = (candidate: string) => Caller | undefined;
 export function createKeyTable(operatorKeys: readonly string[], partnerKeys: readonly PartnerKey[]): FindCaller {
   const table: { digest: Buffer; caller: Caller }[] = operatorKeys.map((key) => ({ digest: digest(key), caller: OPERATOR }));
   for (const { partnerId, key } of partnerKeys) {
+    if (key === '') throw new Error('CORE_API_PARTNER_KEYS holds an empty key.');
     const own = digest(key);
     const holder = table.find((entry) => entry.digest.equals(own))?.caller;
     if (holder && !(holder.kind === 'partner' && holder.partnerId === partnerId)) {

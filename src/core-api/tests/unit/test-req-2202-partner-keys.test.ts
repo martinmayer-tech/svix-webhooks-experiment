@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildApp } from '../../src/app.js';
+import { buildApp, routeList } from '../../src/app.js';
 import { checkAgainstContract } from './contract-validator.js';
 
 const FIRST = { partnerId: 'app_2first', key: randomUUID() };
@@ -87,6 +87,14 @@ describe('req-2202-partner-keys: a partner key reaches the records of its partne
       ['PATCH', (ids) => `orders/${ids.order}/status`, () => ({ status: 'delivered' })],
       ['POST', () => 'orders', (ids) => ({ customerId: ids.customer, lines })],
     ];
+    // A route that nobody added to the list above fails here, so each one gets a foreign id.
+    const template = (path: string) => `/api/v1/${path.replace(/\?.*/, '').replace(/\/[0-9a-f-]{36}/, '/{id}')}`;
+    const probed = new Set(probes.map(([method, path]) => `${method} ${template(path(theirs))}`));
+    const owned = routeList(app).filter(({ path }) => /^\/api\/v1\/(customers|orders)/.test(path));
+    const uncovered = owned.map(({ method, path }) => `${method} ${path}`).filter((route) => !probed.has(route));
+    // These two take no id. AC-1 covers them.
+    expect(uncovered.sort()).toEqual(['GET /api/v1/customers', 'POST /api/v1/customers']);
+
     const unknown = { customer: randomUUID(), order: randomUUID() };
     for (const [method, path, body] of probes) {
       const foreign = await call(FIRST.key, method, path(theirs), body?.(theirs));

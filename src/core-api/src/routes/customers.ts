@@ -5,6 +5,7 @@ import { partnerScope, visible } from '../keys.js';
 import type { OrderStore } from '../orders.js';
 import { laterThan } from '../store.js';
 import {
+  atLimit,
   conflict,
   invalidField,
   notFound,
@@ -22,6 +23,7 @@ export interface CustomerRouteDeps {
   customers: CustomerStore;
   orders: OrderStore;
   events: EventSink;
+  partnerRecordLimit: number;
   schemaFor: SchemaFor;
 }
 
@@ -33,7 +35,7 @@ const emailTaken = () => conflict('A customer with this email already exists.');
 /** Registers the customer routes. A customer with orders cannot be deleted. */
 export function registerCustomerRoutes(
   app: FastifyInstance,
-  { customers, orders, events, schemaFor }: CustomerRouteDeps,
+  { customers, orders, events, partnerRecordLimit, schemaFor }: CustomerRouteDeps,
 ): void {
   app.get<{ Querystring: PageQuery }>(CUSTOMERS, { schema: schemaFor('GET', CUSTOMERS) }, (request) => {
     const query = request.query;
@@ -51,6 +53,9 @@ export function registerCustomerRoutes(
     }
     if (customers.byEmail(partnerId, request.body.email)) {
       return reply.code(409).send(emailTaken());
+    }
+    if (customers.count(partnerId) >= partnerRecordLimit) {
+      return reply.code(409).send(atLimit(partnerRecordLimit, 'customers'));
     }
     const customer = customers.create({ ...request.body, partnerId });
     events.enqueue(newOwnedEvent('customer.created', customer.partnerId, customer, customer.createdAt));

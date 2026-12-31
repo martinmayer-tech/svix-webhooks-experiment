@@ -17,6 +17,7 @@ responsibilities:
   - "Refuse a list limit or offset that is not decimal digits with 400 VALIDATION_ERROR, before the schema check (ADR-0034, REQ-1201)"
   - "Check the x-api-key header on every /api/v1/ route, and name the caller as an operator or one partner (ADR-0054, REQ-2203)"
   - "Give each customer, order, and owned event one partnerId (ADR-0053, REQ-2201, REQ-2204)"
+  - "Hold at most PARTNER_RECORD_LIMIT customers and orders for one partner, and drop from the largest owner when the outbox is full (ADR-0054, REQ-2202)"
   - "Show a partner key only the customers and orders of its partner, and refuse its catalogue writes with 403 (ADR-0054, REQ-2202)"
   - "Refuse a JSON body with a charset other than utf-8 or utf8, or with bytes that are not valid UTF-8, with 400 VALIDATION_ERROR (ADR-0040, REQ-1401)"
   - "Answer 404 NOT_FOUND for an unknown route after the key check and before the body parser (ADR-0040, REQ-1401)"
@@ -181,7 +182,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 217
+    unit: 227
     integration: 0
     e2e: 43
   techDebt:

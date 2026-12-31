@@ -423,6 +423,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -551,7 +553,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: The request clashes with stored data, such as a duplicate or an orphaning delete.
+      description: The request clashes with stored data, such as a duplicate or an orphaning delete, or the partner is at its record limit.
       content:
         application/json:
           schema:

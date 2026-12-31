@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createOwnedRecords } from './owned-records.js';
 import { byCreatedAtThenId, laterThan, type ListOptions, type Money, type Page } from './store.js';
 
 export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
@@ -35,6 +36,8 @@ export interface OrderStore {
   /** Stores a new order in status pending. */
   create(draft: OrderDraft): Order;
   get(id: string): Order | undefined;
+  /** How many orders this partner has. */
+  count(partnerId: string): number;
   list(options: OrderListOptions): Page<Order>;
   setStatus(id: string, status: OrderStatus): Order | undefined;
 }
@@ -53,20 +56,21 @@ export function canMove(from: OrderStatus, to: OrderStatus): boolean {
 }
 
 export function createInMemoryOrderStore(): OrderStore {
-  const orders = new Map<string, Order>();
+  const orders = createOwnedRecords<Order>();
 
   return {
     create(draft) {
       const now = new Date().toISOString();
       const order: Order = { ...draft, id: randomUUID(), status: 'pending', createdAt: now, updatedAt: now };
-      orders.set(order.id, order);
+      orders.set(order);
       return order;
     },
     get: (id) => orders.get(id),
+    count: (partnerId) => orders.count(partnerId),
     list({ limit, offset, customerId, partnerId }) {
-      const matching = [...orders.values()]
+      const matching = orders
+        .of(partnerId)
         .filter((order) => customerId === undefined || order.customerId === customerId)
-        .filter((order) => partnerId === undefined || order.partnerId === partnerId)
         .sort(byCreatedAtThenId);
       return { items: matching.slice(offset, offset + limit), total: matching.length };
     },
@@ -76,7 +80,7 @@ export function createInMemoryOrderStore(): OrderStore {
         return undefined;
       }
       const updated: Order = { ...current, status, updatedAt: laterThan(current.updatedAt) };
-      orders.set(id, updated);
+      orders.set(updated);
       return updated;
     },
   };

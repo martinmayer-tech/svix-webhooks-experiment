@@ -36,7 +36,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 22 | 0000063-partner-data-isolation | Partner data isolation | Each customer and order belongs to one partner. Its events and API records reach that partner only | active | - |
 | 23 | 0000064-delivery-log-and-replay | Delivery log and replay | The portal shows each attempt and its response, with retry, replay from a date, and a test event | planned | - |
 | 24 | 0000065-endpoint-control | Full endpoint control | A partner changes the URL and event types, rotates the signing secret, and turns an endpoint back on | planned | - |
-| 25 | 0000066-hosted-on-aws | Hosted on AWS | Production builds, containers, and infrastructure as code for every service. The deploy needs an AWS account from the human | planned | - |
+| 25 | 0000066-hosted-on-aws | Hosted on AWS | Production builds, containers, and infrastructure as code for every service. A trusted proxy address setting, so partners behind one load balancer do not share a rate limit. The deploy needs an AWS account from the human | planned | - |
 | 26 | 0000067-operations | Operations | Alarms, dashboards, and a dead-letter queue with redrive. A caller cannot hide its request from tracing. Moves open medium findings (0000045) | planned | - |
 | 27 | 0000068-partner-kit | Partner kit | A developer site, an event catalogue, and signature-check samples, so a partner receives a verified webhook within 15 minutes | planned | - |
 | 28 | 0000069-failure-drills | Failure drills | Each service stops under load at 1,000 partners. No event is lost, and the docs state the capacity | planned | - |

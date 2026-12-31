@@ -28,6 +28,7 @@ A key names its caller (ADR-0054). An operator key comes from `CORE_API_KEYS`, a
 - A partner key can leave `partnerId` out. If it names another partner, the create gets 400.
 - An order takes the partner of its customer. No update changes a `partnerId`.
 - An id of another partner gives the same reply as an id that does not exist.
+- One partner can hold at most `PARTNER_RECORD_LIMIT` customers and as many orders. The next create gets 409 `CONFLICT`.
 - A list and its total count only the records that the caller can read.
 
 ## Request edges
@@ -78,7 +79,7 @@ Delivery rules:
 - An event whose entry alone passes 262,144 counted bytes never joins the outbox. The outbox drops it as it arrives and makes no AWS call. It logs `event dropped, entry over 262144 bytes` at error level (ADR-0034, REQ-1202). The line holds `eventId`, `eventType`, and `size`. An entry of exactly 262,144 bytes still sends.
 - `EVENT_OUTBOX_FILE` keeps each waiting event. The next start sends what a crash or a stop left, before any later event (ADR-0048).
 - A disk fault fails no request. The event waits in memory, and one error line names the fault. `core-api` tries the file again every 5 s.
-- The outbox holds at most 10,000 events. A full outbox drops the oldest.
+- The outbox holds at most 10,000 events. A full outbox drops the oldest event of the owner that holds the most. Each partner is one owner, and the catalogue events count as one more.
 - `app.close()` drains once more, with a 2 s limit. If events remain in the file, it logs `event outbox closed, events kept in the file` with the `kept` count. If the file has a fault, it logs `event outbox closed with events left` at error level with the `dropped` count. The count holds the queued events and the batch whose call `close()` aborts (REQ-1301).
 - Delivery is at least once. A consumer drops a repeat by `Detail.id`.
 - The log holds one line for each batch with the count sent and failed. It never holds an event body.
@@ -115,7 +116,7 @@ Every error body is `{ "error": { "code", "message", "details" } }`. `details` a
 - `UNAUTHORIZED` (401).
 - `FORBIDDEN` (403): a partner key tried to write a product or a category.
 - `NOT_FOUND` (404).
-- `CONFLICT` (409): a duplicate slug or email, or a delete that orphans data (ADR-0008).
+- `CONFLICT` (409): a duplicate slug or email, a delete that orphans data (ADR-0008), or a create past the record limit of the partner.
 - `INVALID_STATUS_TRANSITION` (409): an order status move that ADR-0007 forbids.
 - `REFERENCE_NOT_FOUND` (422): a body names a missing category, customer, or product.
 - `CURRENCY_MISMATCH` (422): order lines in more than one currency.
@@ -163,7 +164,8 @@ The outbox then drains once more, with its own 2 s limit. So a stop with events 
 | Variable | Required | Meaning |
 |----------|----------|---------|
 | `CORE_API_KEYS` | yes | Comma-separated operator keys. Start-up fails without one. |
-| `CORE_API_PARTNER_KEYS` | no | Comma-separated `{partnerId}:{key}` entries. A partner can have several keys. A bad entry, or a key that two callers share, stops the start. |
+| `CORE_API_PARTNER_KEYS` | no | Comma-separated `{partnerId}:{key}` entries. A key takes 16 or more visible ASCII characters, with no comma or semicolon. A partner can have several keys. A bad entry, or a key that two callers share, stops the start. |
+| `PARTNER_RECORD_LIMIT` | no | The most customers, and the most orders, that one partner can hold, from 1 to 1000000. The default is 10000. |
 | `PORT` | no | Listen port, a whole number from 1 to 65535. An unset or empty value means 3000. |
 | `HOST` | no | Listen address, an IP address or a host name. An unset or empty value means `127.0.0.1`. Any address beyond loopback needs both TLS files. |
 | `TLS_CERT_FILE` | with `TLS_KEY_FILE` | The path of a PEM certificate, with its chain. |
