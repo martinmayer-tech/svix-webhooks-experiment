@@ -62,6 +62,8 @@
 | [ADR-0054](adr/0054-partner-api-keys.md) | A partner key reaches the records of one partner | accepted |
 | [ADR-0055](adr/0055-delivery-log-and-replay.md) | Partners read and repeat their deliveries through the portal | accepted |
 | [ADR-0056](adr/0056-test-events-from-schema-examples.md) | A test event is the example of its event schema | accepted |
+| [ADR-0057](adr/0057-endpoint-change-and-turn-on.md) | A new endpoint URL needs its auth again, and a turn-on checks the endpoint first | proposed |
+| [ADR-0058](adr/0058-signing-secret-rotation.md) | Svix makes each new signing secret, and the old one signs for 24 hours more | proposed |
 
 ## Status key
 

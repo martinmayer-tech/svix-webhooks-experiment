@@ -9,14 +9,16 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-903 flow timing | none | 2 in `tests/system/req-901-full-flow.spec.ts` |
 | REQ-2206 two partners | none | 2 in `tests/system/req-2206-two-partners.spec.ts` |
 | REQ-2306 self repair | none | 1 in `tests/system/req-2306-self-repair.spec.ts` |
+| REQ-2405 no lost event | none | 1 in `tests/system/req-2405-no-lost-event.spec.ts` |
 | REQ-904 Mac coverage map | 10 | none |
 
-The total is 10 unit tests in 1 file and 12 system tests in 4 files. The component has no integration tests.
+The total is 10 unit tests in 1 file and 13 system tests in 5 files. The component has no integration tests.
 
 - `tests/unit/test-req-904-mac-coverage-map.test.ts` reads `plan/north-star.md` and `docs/mac-run-guide.md`. It checks one row per north-star item, a link for each Mac check, and a failure on a removed row or link.
 - `tests/system/req-901-full-flow.spec.ts` checks the child environment (NFR-004), the four endpoints from the portal page, all 11 types at each BFF, and the site page. Its REQ-903 block then checks the flow time and the secret scan on the same stack.
 - `tests/system/req-902-edge-cases.spec.ts` checks a rejected write, a deleted endpoint, and a stopped receiver.
 - `tests/system/req-2306-self-repair.spec.ts` starts with no receiver. The partner sees the failure on the page, starts the receiver, retries, and sends a test event.
+- `tests/system/req-2405-no-lost-event.spec.ts` rotates the secret on the page while the receiver holds the old one. It then moves the endpoint to a second receiver. Each event arrives at the first attempt.
 
 ## Measured targets
 

@@ -145,9 +145,21 @@ These limits remain:
 - The undo lives in memory. A crash during those 15 s logs nothing and leaves the record.
 - After a timeout, a leftover can stay listed until a try finds it.
 
-## A disabled endpoint stays disabled
+## A disabled endpoint loses events
 
-Svix disables an endpoint after days of failed deliveries. A failed registration can also leave one. The view holds `disabled`, and the page marks it (REQ-2104). The portal has no route that enables it again, so the partner deletes it and registers another.
+Svix disables an endpoint after days of failed deliveries. A failed registration can also leave one. The view holds `disabled`, and the page marks it (REQ-2104). The partner turns it on again (ADR-0057). Svix makes no attempt for an event of the time off, so no replay finds it.
+
+A failed registration can leave no auth header. `enableEndpoint` reads the header names from Svix and refuses such an endpoint.
+
+## A change writes headers first
+
+`changeEndpoint` writes the headers before the URL, and `PUT .../auth` writes the metadata before the headers. The orders differ on purpose. A URL write that came first would send the old secret to the new URL.
+
+The portal compares a new URL with the stored one as whole text. A new path on the same host also needs the auth again, because partners can share a host.
+
+## Old signing secrets add signatures
+
+Svix signs with each secret of the last 24 hours. After ten rotations, one delivery carries 11 signatures. Svix answers the eleventh rotation with 400 `limit_reached`, and the portal maps that to 409.
 
 ## A stop undoes or logs each open create
 

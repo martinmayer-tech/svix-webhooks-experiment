@@ -98,3 +98,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-2405: req-2405-no-lost-event.spec (2026-12-31T11:28:20Z)
 - Correction: U3-whole-system proves code that U1 and U2 built, so its spec passed on the first run and had no failing run (2026-12-31T11:28:20Z)
 - Done: U3-whole-system (code, inline, none, 2026-12-31T11:28:20Z)
+- RED: U4-living-docs (2026-12-31T11:28:20Z)
+- GREEN: U4-living-docs (2026-12-31T11:28:35Z)
+- Done: U4-living-docs (docs, inline, none, 2026-12-31T11:28:35Z)
+- Correction: the GREEN of U4-living-docs came before a clean docs check. The agent fixed three words and one length breach after it (2026-12-31T11:28:41Z)
