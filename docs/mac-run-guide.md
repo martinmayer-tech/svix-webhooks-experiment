@@ -19,7 +19,7 @@
 | Partner kit check | Follow the steps in [Partner kit check](#partner-kit-check) | The cloud session cannot open a public tunnel (ADR-0066) | partner-portal |
 | Partner receiver and BFF check | Follow the steps in [Partner receiver and BFF check](#partner-receiver-and-bff-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0019, ADR-0020) | partner-receiver, partner-bff |
 | Partner site check | Follow the steps in [Partner site check](#partner-site-check) | CI runs Chromium only, and the cloud session has no Docker daemon or desktop browser (ADR-0019, ADR-0024) | partner-site |
-| AWS deploy | Follow the [AWS deploy guide](aws-guide.md), then the first check of the [operations guide](operations-guide.md) | CI and the cloud session have no AWS account (ADR-0061) | aws-hosting |
+| AWS deploy | Follow the [AWS deploy guide](aws-guide.md), then the first check of the [operations guide](operations-guide.md) and one [replay](operations-guide.md#replay-a-period) | CI and the cloud session have no AWS account (ADR-0061) | aws-hosting |
 | CloudWatch tracing check | Follow the steps in [CloudWatch tracing check](#cloudwatch-tracing-check) | CI and the cloud session hold no AWS credential, so only the Mac exports spans to AWS (ADR-0027, ADR-0028) | tracing |
 
 ## North-star coverage

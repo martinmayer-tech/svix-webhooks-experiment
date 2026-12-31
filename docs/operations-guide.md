@@ -94,7 +94,7 @@ After the repair, write each saved record again through `core-api`. Each write m
 4. For the line `event outbox file fault, events wait in memory only`, do not start the task again. The events sit in its memory only. Check Amazon EFS first. The fault has ended when this command prints a line that is later than the fault.
 
    ```sh
-   aws logs filter-log-events --log-group-name $LOGS --start-time $(($(date +%s) - 3600))000 --filter-pattern '"event outbox file works again"' --query 'events[].message' --output text
+   aws logs filter-log-events --log-group-name $LOGS --start-time $(($(date +%s) - 3600))000 --filter-pattern '"event outbox file works again"' --query 'events[].[message]' --output text
    ```
 
 ### dead-letters
@@ -106,28 +106,37 @@ An event failed 20 times, or EventBridge could not put it in the dispatch queue.
    | Message | Cause | Repair |
    |---------|-------|--------|
    | `event refused: body failed validation, message kept for retry` | `core-api` and the dispatcher run different versions, or another program wrote to the bus | Deploy one version of both |
-   | `no application for the partner, message kept for retry` | A partner key names a partner that the portal does not hold | Correct `CORE_API_PARTNER_KEYS` in the system secret, and start the API task again |
+   | `no application for the partner, message kept for retry` | A partner key names a partner that the portal does not hold | Follow step 2 before you change anything |
    | `dispatch failed, message kept for retry` | Svix refused the event, or did not answer | Follow [failed-events](#failed-events) |
 
-2. Then follow [Send stuck events back](#send-stuck-events-back). An event with a wrong partner id has no repair, so delete it there and write its record again.
+2. For an event with a wrong partner id, work in this order. A start of the API task deletes every record (ADR-0004).
+   1. Find the record in `core-api`, and save it.
+   2. Correct `CORE_API_PARTNER_KEYS` in the system secret, and [start the API task again](#start-a-task-again).
+   3. Delete the event with step 3 of [Send stuck events back](#send-stuck-events-back). It keeps the wrong id, so no repair helps it.
+   4. Write the saved record again.
+3. For every other event, repair the cause, and then follow [Send stuck events back](#send-stuck-events-back).
 
 ### failed-events
 
-Svix refuses events, or does not answer. The dispatcher also counts each event that it refuses itself. About 5 minutes stay before the first event moves to the dead-letter queue.
+Svix refuses events, or does not answer. The dispatcher also counts each event that it refuses itself. The first event moves to the dead-letter queue about 5 minutes after this alarm.
 
-1. Check the Svix database and the Valkey node on the dashboard.
-2. Read the lines of Svix.
+1. Read the error list. For any line but `dispatch failed`, use the table in [dead-letters](#dead-letters).
+2. Check the Svix database and the Valkey node on the dashboard.
+3. Read the lines of Svix.
 
    ```sh
    aws logs tail $LOGS --log-stream-name-prefix svix --since 30m
    ```
 
-3. If both stores are healthy, [start the hub task again](#start-a-task-again).
-4. If you restored the database from a backup, [replay the period](#replay-a-period).
+4. If both stores are healthy, [start the hub task again](#start-a-task-again).
+5. If you restored the database from a backup, [replay the period](#replay-a-period).
+6. If the `dead-letters` alarm starts too, follow [Send stuck events back](#send-stuck-events-back) after the repair.
 
 ### old-events
 
-The dispatcher does not read the queue. The queue keeps each event for up to 14 days.
+Events wait for over 5 minutes. The queue keeps each event for up to 14 days.
+
+During a replay, or above the limit of the [capacity guide](capacity-guide.md#load), this is a delay and no fault. Do not start the hub task again then. If `EventsSent` on the dashboard stays at zero, the dispatcher does not read the queue:
 
 1. Look for `poll failed` in the error list. It names the cause.
 2. If the list has no such line, [start the hub task again](#start-a-task-again).
@@ -141,7 +150,7 @@ The dispatcher does not read the queue. The queue keeps each event for up to 14 
    ```sh
    export CLUSTER=$(aws cloudformation describe-stacks --stack-name webhooks --query "Stacks[0].Outputs[?OutputKey=='Cluster'].OutputValue" --output text)
    export SERVICE=$(aws cloudformation describe-stack-resource --stack-name webhooks --logical-resource-id ApiService --query StackResourceDetail.PhysicalResourceId --output text)
-   aws ecs describe-services --cluster $CLUSTER --services $SERVICE --query 'services[0].events[:5].message' --output text
+   aws ecs describe-services --cluster $CLUSTER --services $SERVICE --query 'services[0].events[:5].[message]' --output text
    ```
 
 2. Read the last lines of the container. A service names each bad setting there.
@@ -174,9 +183,9 @@ The Svix database fills up. Raise `AllocatedStorage` in `system.yaml`, and [depl
 
 Svix cannot read its queue in Valkey, so no partner gets a webhook. The dispatcher sees no fault, because Svix still takes its events.
 
-1. Check the Valkey node on the dashboard. Wait until it works again.
-2. If the alarm lasts, the node came back empty, and Svix does not notice. [Start the hub task again](#start-a-task-again).
-3. The node lost its waiting events. [Replay the period](#replay-a-period).
+1. Look at the memory of the Valkey node on the dashboard. A gap in the line means that the node is away. Wait until the line comes back.
+2. If the alarm lasts after that, the node came back empty, and Svix does not notice. Follow [Replay a period](#replay-a-period). Its first step starts the hub task again.
+3. If the alarm ends by itself, look for an email from Amazon ElastiCache. If it names a restart or a replacement of the node, follow [Replay a period](#replay-a-period) too.
 
 ### retry-memory
 
@@ -240,7 +249,7 @@ Repair the cause first. An event that comes back too early uses up its tries aga
    aws sqs list-message-move-tasks --source-arn $DEAD_LETTERS_ARN
    ```
 
-The `dead-letters` alarm ends within a few minutes. An event that a partner already got does not reach it again, because Svix refuses a second message with the same event id.
+The `dead-letters` alarm ends within a few minutes. For a partner that already holds the event, the dispatcher checks the last try. It sends the event again only if Svix never tried it, or if a retry is over 5 minutes late.
 
 ## Replay a period
 
@@ -252,11 +261,11 @@ The event bus keeps a copy of each event for 14 days. Replay a period after one 
 The dispatcher asks Svix about each replayed event, and sends only what is missing:
 
 - **After a Valkey fault:** a partner that has an event gets no second one.
-- **After a restore:** Svix forgot each webhook that is younger than the backup, so partners get those events again. The `svix-id` differs, and the `id` in the body stays the same. Tell each partner before you start.
+- **After a restore:** Svix forgot each webhook that is younger than the backup, so partners get those events again. The `svix-id` differs, and the `id` in the body stays the same. Tell each partner before you start. The backup also lacks each later change to a partner, an endpoint, or a token, so make those changes again first.
 
 A replay shares the dispatch queue with live events. With 1,000 partners, each replayed product or category event takes the dispatcher about 5 seconds, so [old-events](#old-events) can start. Replay a long period in parts of up to 500 events, the latest part first. For more events, [raise the limit](capacity-guide.md#raise-the-limit) before you start.
 
-1. Repair the fault, and [start the hub task again](#start-a-task-again). Svix reads an empty queue only after a fresh start. Then wait 10 minutes. Amazon EventBridge can add an event to the archive with a delay.
+1. Repair the fault, and then [start the hub task again](#start-a-task-again). Svix reads an empty queue only after a fresh start. Then wait 10 minutes. Amazon EventBridge can add an event to the archive with a delay.
 2. Read the three addresses.
 
    ```sh
@@ -265,32 +274,39 @@ A replay shares the dispatch queue with live events. With 1,000 partners, each r
    export RULE_ARN=$(aws cloudformation describe-stacks --stack-name webhooks --query "Stacks[0].Outputs[?OutputKey=='EventRuleArn'].OutputValue" --output text)
    ```
 
-3. Set the period in UTC. The parts together start 30 hours before the fault, because Svix tries an event for about 28 hours. They end at the time of the repair. For a restored database, start at the time of the backup.
+3. Set the period in UTC. After a Valkey fault, start 30 hours before the fault, because Svix tries an event for about 28 hours. After a restore, start at the time of the backup. In both cases, end at the time of the repair.
 
    ```sh
    export FROM={from, as in 2026-12-30T09:00:00Z}
    export TO={to, as in 2026-12-31T15:00:00Z}
    ```
 
-4. Start the replay. Expected output: `STARTING`.
+4. Count the events of each hour. If the sum is over 500, split the period, and set `FROM` and `TO` to the latest part. Note both values of each part.
+
+   ```sh
+   aws cloudwatch get-metric-statistics --namespace webhooks --metric-name EventsSent --start-time $FROM --end-time $TO --period 3600 --statistics Sum --query 'sort_by(Datapoints, &Timestamp)[].[Timestamp, Sum]' --output text
+   ```
+
+5. Start the replay. Expected output: `STARTING`.
 
    ```sh
    aws events start-replay --replay-name "repair-$(date -u +%Y%m%d%H%M%S)" --event-source-arn $ARCHIVE_ARN --event-start-time $FROM --event-end-time $TO --destination "{\"Arn\":\"$BUS_ARN\",\"FilterArns\":[\"$RULE_ARN\"]}" --query State --output text
    ```
 
-5. Check the replay. Expected output: `COMPLETED` beside its name. Then wait until the dashboard shows an empty dispatch queue. Go back to step 3 for the next part.
+6. Check the replay. Expected output: `COMPLETED` beside its name. Then wait until the dashboard shows an empty dispatch queue.
 
    ```sh
    aws events list-replays --event-source-arn $ARCHIVE_ARN --query 'Replays[].[ReplayName, State]' --output text
    ```
 
-6. Count the events that went out again. Expected output: one line for each, with the number of endpoints in `resent`.
+7. List the events that went out again in the last hour. For a longer time, raise the `3600` seconds. Expected output: one line for each, with the number of endpoints in `resent`.
 
    ```sh
-   aws logs filter-log-events --log-group-name $LOGS --start-time $(($(date +%s) - 3600))000 --filter-pattern '"goes out again"' --query 'events[].message' --output text
+   aws logs filter-log-events --log-group-name $LOGS --start-time $(($(date +%s) - 3600))000 --filter-pattern '"goes out again"' --query 'events[].[message]' --output text
    ```
 
-7. Replay the whole period again 11 hours later. A lost retry looks like a waiting one until its time comes, and the longest wait is 10 hours.
+8. Set `FROM` and `TO` to the next part, and go back to step 5.
+9. After a Valkey fault, replay each part again, 11 hours after the repair. A lost retry looks like a waiting one until its time comes, and the longest wait is 10 hours. In a fresh terminal, repeat [Set the values](#set-the-values) and step 2 first.
 
 Svix tries a resent event once. If the partner refuses it, the partner sees it as failed in the portal, and can replay it there.
 
@@ -304,8 +320,9 @@ aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/
 
 ## Start a task again
 
-Set `CLUSTER` and `SERVICE` as in [api-down](#api-down). For the hub task, put `HubService` in place of `ApiService`. Check `echo $SERVICE` first, because a start of the API task deletes every record (ADR-0004). Then run this command. The service stops for about a minute.
+Set `CLUSTER` and `SERVICE` as in [api-down](#api-down). For the hub task, put `HubService` in place of `ApiService`. Check `echo $SERVICE` first, because a start of the API task deletes every record (ADR-0004). Then run these commands. The service stops for about a minute. The second command ends when the fresh task runs. If it fails after 10 minutes, follow [api-down](#api-down).
 
 ```sh
 aws ecs update-service --cluster $CLUSTER --service $SERVICE --force-new-deployment > /dev/null
+aws ecs wait services-stable --cluster $CLUSTER --services $SERVICE
 ```

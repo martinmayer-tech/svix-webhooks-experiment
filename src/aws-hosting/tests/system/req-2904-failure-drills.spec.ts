@@ -147,8 +147,8 @@ test.describe('req-2904-failure-drills: a stop under load loses no event', () =>
 
     await shell.run(block(REPLAY, 1, operations));
     await shell.run(`export FROM=${from} TO=${new Date().toISOString()}`);
-    expect(await shell.run(block(REPLAY, 3, operations))).toContain('STARTING');
-    expect(await shell.run(block(REPLAY, 4, operations))).toContain('COMPLETED');
+    expect(await shell.run(block(REPLAY, 4, operations))).toContain('STARTING');
+    expect(await shell.run(block(REPLAY, 5, operations))).toContain('COMPLETED');
     await until(async () => (await missing()).length === 0 && (await aws.queues()).depth === 0, 'the lost event reaches every partner', 180_000);
     expect((await aws.queues()).dead).toBe(0);
     const after = await partners.counts();

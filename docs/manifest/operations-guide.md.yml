@@ -30,7 +30,7 @@ sections:
   - "Deploy an edited template"
   - "Start a task again"
 limits:
-  words: 2000
-  list_items: 60
+  words: 2300
+  list_items: 75
 owner: ravintio-implement
 update_when: []

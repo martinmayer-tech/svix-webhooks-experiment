@@ -50,10 +50,10 @@ Each event costs one Svix call per partner. A Svix server on one machine of 4 co
 The agent measured these on 2026-12-27 with one dispatcher, Svix v1.105.0, and PostgreSQL on that machine. Each run lasted 5 s, and the table holds the slower of two runs. The applications had no endpoint. With an endpoint each, 200 partners at 5 events a second gave 169 ms.
 
 - Endpoints that refuse cost more, because Svix tries each delivery again. 200 partners at 5 events a second, with 200 more whose endpoints refused, gave 686 to 1,522 ms.
-- Under load, Svix opened all 100 connections that PostgreSQL allows by default. Another client of that database then gets an error.
+- Under load, Svix opened all 100 connections that PostgreSQL allows by default. Another client of that database then gets an error. `SVIX_DB_POOL_MAX_SIZE` limits them (ADR-0070).
 - A burst takes its calls divided by 2,000, in seconds. For 100 partners, 50 events at once passed 2 s.
 - A Svix server on another host adds its network delay to each call. With 20 ms, a burst took 7.5 s at 8 calls in flight, 2.6 s at 32, and 1.9 s at 64. Raise `SVIX_MAX_IN_FLIGHT` there.
-- A full batch is 10 events. Keep the visibility timeout of the queue above the time of 10 calls per partner. The default of 30 s holds for 1,000 partners.
+- A full batch is 10 events. Keep the visibility timeout of the queue above the time of 10 calls per partner. The default of 30 s holds for 1,000 partners with no CPU limit. A longer batch does no harm with one dispatcher, because nothing else reads the queue.
 - To measure another machine, see [README.md](README.md#measure-the-dispatch-delay).
 
 ## The Svix message id is a span event
