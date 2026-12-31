@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "active"
+status: "achieved"
 speed: "fast"
 ---
 # North Star
