@@ -60,9 +60,11 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
 
   test('AC-1: a partner registers, and its site shows an event with a trace', async ({ page }) => {
     expect(await shell.run(block('Create the system', 3))).toBe('{"status":"ok"}{"status":"ok"}');
-    for (const step of [1, 2, 3]) await shell.run(block('Add a partner', step));
-    aws.secrets[PARTNER_SECRET] = shell.secret('webhooks/acme');
+    for (const step of [1, 2]) await shell.run(block('Add a partner', step));
     log = [`/v1/endpoints/${shell.variable('ENDPOINT_ID')}/attempts`, { headers: bearer(shell.variable('PARTNER_TOKEN')) }];
+    await shell.run(block('Add a partner', 3));
+    expect(shell.variable('PARTNER_TOKEN')).toBe('');
+    aws.secrets[PARTNER_SECRET] = shell.secret('webhooks/acme');
     await aws.startTask(partner, PARTNER, stacks);
 
     const id = await createProduct();

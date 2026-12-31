@@ -25,6 +25,12 @@ Parameters:
     Description: Set it to on once the system secret holds CORE_API_PARTNER_KEYS. A partner then calls core-api with its own key.
     AllowedValues: ['on', 'off']
     Default: 'off'
+  BackupDays:
+    Type: Number
+    Description: How many days of database backups AWS keeps. The AWS Free plan refuses more than 1.
+    Default: 1
+    MinValue: 1
+    MaxValue: 35
 
 Conditions:
   HasPartnerKeys: !Equals [!Ref PartnerKeys, 'on']
@@ -418,7 +424,7 @@ Resources:
       DBSubnetGroupName: !Ref DatabaseSubnets
       VPCSecurityGroups: [!GetAtt DatabaseGroup.GroupId]
       PubliclyAccessible: false
-      BackupRetentionPeriod: 7
+      BackupRetentionPeriod: !Ref BackupDays
 
   QueueStoreSubnets:
     Type: AWS::ElastiCache::SubnetGroup
@@ -705,6 +711,8 @@ Resources:
             Timeout: 5
             Retries: 3
             StartPeriod: 60
+          # core-api stops within 10 s. A short limit keeps it clear of the next task (ADR-0062).
+          StopTimeout: 15
           LogConfiguration:
             LogDriver: awslogs
             Options:

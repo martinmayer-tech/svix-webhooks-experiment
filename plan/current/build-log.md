@@ -96,3 +96,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-2603: 2 system tests pass. A memory queue and a wrong target each made them fail (2026-12-31T12:49:14Z)
 - Done: U3-local-proof (tests, inline, none) (2026-12-31T12:49:14Z)
 - RED: U4-guide-and-docs (2026-12-31T12:49:14Z)
+- GREEN: U4-guide-and-docs (2026-12-31T12:55:01Z)
+- Tests run: REQ-2604: 10 unit tests, and the proof runs the guide commands (2026-12-31T12:55:01Z)
+- Done: U4-guide-and-docs (docs, inline, none) (2026-12-31T12:55:01Z)

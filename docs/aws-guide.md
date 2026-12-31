@@ -93,10 +93,10 @@ You need these:
    export SYSTEM_SECRET=$(aws secretsmanager create-secret --name webhooks/system --secret-string file://$SECRETS/system.json --query ARN --output text)
    ```
 
-2. Create the stack. The command waits for the database, which takes the longest.
+2. Create the stack. The command waits for the database, which takes the longest. AWS keeps one day of database backups. On a paid plan, add `BackupDays=7` for a week.
 
    ```sh
-   aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides Domain=$DOMAIN HostedZoneId=$ZONE_ID ImageTag=$IMAGE_TAG SecretArn=$SYSTEM_SECRET
+   aws cloudformation deploy --stack-name webhooks --disable-rollback --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides Domain=$DOMAIN HostedZoneId=$ZONE_ID ImageTag=$IMAGE_TAG SecretArn=$SYSTEM_SECRET
    ```
 
 3. Check both public services. Expected output: `{"status":"ok"}` twice.
@@ -131,7 +131,8 @@ A partner stack comes after the endpoint, because the receiver needs the signing
 
    ```sh
    export PARTNER_SECRET=$(aws secretsmanager create-secret --name webhooks/acme --secret-string file://$SECRETS/acme-full.json --query ARN --output text)
-   aws cloudformation deploy --stack-name webhooks-acme --template-file src/aws-hosting/templates/partner.yaml --capabilities CAPABILITY_IAM --parameter-overrides PartnerName=acme Slot=1 AuthType=bearer ImageTag=$IMAGE_TAG SecretArn=$PARTNER_SECRET
+   aws cloudformation deploy --stack-name webhooks-acme --disable-rollback --template-file src/aws-hosting/templates/partner.yaml --capabilities CAPABILITY_IAM --parameter-overrides PartnerName=acme Slot=1 AuthType=bearer ImageTag=$IMAGE_TAG SecretArn=$PARTNER_SECRET
+   unset PARTNER_TOKEN SIGNING_SECRET
    ```
 
 4. Give the partner a key of its own for `core-api`, and turn partner keys on.
@@ -153,6 +154,8 @@ export API_SERVICE=$(aws cloudformation describe-stack-resource --stack-name web
 aws ecs update-service --cluster $CLUSTER --service $API_SERVICE --force-new-deployment > /dev/null
 ```
 
+The folder in `$SECRETS` holds every secret as plain text. After the first event arrives, move its files to a password manager and delete them. AWS Secrets Manager keeps its own copy.
+
 ## Send an event
 
 1. Create a product. Expected output: JSON with an `id`.
@@ -171,7 +174,7 @@ aws ecs update-service --cluster $CLUSTER --service $API_SERVICE --force-new-dep
 
 ## If something fails
 
-CloudFormation undoes a stack that it can not create. It keeps the last version when the next one fails its health check.
+The first deploy of a stack keeps what it made, so you can read the logs. A later deploy goes back by itself. It keeps the last version when the next one fails its health check.
 
 1. List the faults of a stack.
 
@@ -182,14 +185,14 @@ CloudFormation undoes a stack that it can not create. It keeps the last version 
 2. Read the logs of the containers. A service names each bad setting there.
 
    ```sh
-   aws logs tail $(aws cloudformation describe-stacks --stack-name webhooks --query "Stacks[0].Outputs[?OutputKey=='LogGroup'].OutputValue" --output text) --since 30m
+   aws logs tail $(aws cloudformation describe-stack-resource --stack-name webhooks --logical-resource-id Logs --query StackResourceDetail.PhysicalResourceId --output text) --since 30m
    ```
 
-A first create that failed leaves a stack in `ROLLBACK_COMPLETE`. Delete it with `aws cloudformation delete-stack`, then create it again.
+A first deploy that failed leaves a stack in `CREATE_FAILED`. Delete it with `aws cloudformation delete-stack`, then create it again.
 
 ## Move to another version
 
-1. Set `IMAGE_TAG` to that version, and push the images again. The registry refuses a second image with the same tag.
+1. In another terminal, set the values from [Before you start](#before-you-start) again. Set `IMAGE_TAG` to that version, and follow [Push the images](#push-the-images). The registry refuses a second image with the same tag.
 2. Move the system, then each partner. Every other parameter keeps its value.
 
    ```sh
@@ -203,7 +206,13 @@ Each service stops for a short time. The bus, the queue, the outbox, and Svix ke
 
 These commands delete all data. Delete the partner stacks first, because they use the system stack.
 
-1. Delete the three stacks.
+1. In another terminal, set the values from [Before you start](#before-you-start) again. A delete in the wrong region or account reports no fault. Expected output of this check: `webhooks`.
+
+   ```sh
+   aws cloudformation describe-stacks --stack-name webhooks --query 'Stacks[0].StackName' --output text
+   ```
+
+2. Delete the stacks. Repeat the first two lines for each other partner.
 
    ```sh
    aws cloudformation delete-stack --stack-name webhooks-acme
@@ -211,9 +220,10 @@ These commands delete all data. Delete the partner stacks first, because they us
    aws cloudformation delete-stack --stack-name webhooks
    aws cloudformation wait stack-delete-complete --stack-name webhooks
    aws cloudformation delete-stack --stack-name webhooks-registry
+   aws cloudformation wait stack-delete-complete --stack-name webhooks-registry
    ```
 
-2. Delete the secrets and the local files.
+3. Delete the secrets and the local files. Repeat the first line for each other partner.
 
    ```sh
    aws secretsmanager delete-secret --secret-id webhooks/acme --force-delete-without-recovery
@@ -221,9 +231,11 @@ These commands delete all data. Delete the partner stacks first, because they us
    rm -r $SECRETS
    ```
 
-3. The database leaves one last snapshot. List the snapshots, then delete the one whose name starts with `webhooks-snapshot-`.
+4. A deleted database leaves a snapshot, which AWS bills. List them, then delete each one whose name starts with `webhooks-snapshot-`.
 
    ```sh
    aws rds describe-db-snapshots --snapshot-type manual --query 'DBSnapshots[].DBSnapshotIdentifier' --output text
    aws rds delete-db-snapshot --db-snapshot-identifier {snapshot-name}
    ```
+
+5. In the Route 53 console, delete the `CNAME` record under your domain whose name starts with `_`. It proved the domain for the certificate, and it costs nothing.

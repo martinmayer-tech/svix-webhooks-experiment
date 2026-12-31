@@ -7,4 +7,5 @@
 | A task has a public address (0000070 R-003) | low | high | Each security group takes calls from the balancer only, and a unit test checks it |
 | The balancer does not check a container certificate (0000070 R-004) | low | medium | Only the balancer reaches the containers, inside the network |
 | The Valkey node fails and loses the waiting retries (0000070 R-005) | low | medium | The partner replays them from the portal (ADR-0055) |
+| Two tasks of `core-api` overlap during a deploy while the bus is away, and lose an event (0000070 R-007) | low | medium | The deploy rule allows no overlap, and `core-api` must stop within 15 s. No one has checked it on AWS |
 | A host fault loses the last outbox lines (0000070 R-006) | low | medium | ADR-0048 accepts the same for a power loss |

@@ -10,7 +10,7 @@ Products, categories, customers, and orders stay in memory (ADR-0004). Each new 
 
 ## The outbox guard covers one task
 
-The guard socket sits on the task volume, because no AWS document says that Amazon EFS takes one (ADR-0062). The deploy rule keeps a second task away.
+The guard socket sits on the task volume, because no AWS document says that Amazon EFS takes one (ADR-0062). The deploy rule keeps a second task away. AWS documents disagree on whether the next task can start while the last one still stops, so `core-api` gets 15 s to stop.
 
 ## A changed secret needs a new task
 
@@ -37,6 +37,7 @@ The test proves nothing about these parts of AWS:
 
 - Roles, security groups, routes, and DNS.
 - CloudFormation itself, and the order in which it creates things.
+- The health checks of the balancer, and the return to the last version after a bad deploy.
 - Amazon EFS. A Docker volume takes its place.
 - The CPU and memory limits of a task.
 

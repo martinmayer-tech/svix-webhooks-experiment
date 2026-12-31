@@ -18,6 +18,7 @@
 | `ImageTag` | The tag of the six service images | none |
 | `SecretArn` | The full ARN of the system secret | none |
 | `PartnerKeys` | `on` once the secret holds `CORE_API_PARTNER_KEYS` | `off` |
+| `BackupDays` | The days of database backups, from 1 to 35 | `1` |
 
 ## Parameters of `partner.yaml`
 

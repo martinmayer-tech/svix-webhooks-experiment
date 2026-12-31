@@ -212,6 +212,11 @@ describe('test-req-2602-templates: settings match', () => {
     expect(parse(String(config?.[1]['Value']))).toEqual({ ...expected, processors: { ...expected.processors, filter } });
   });
 
+  it('AC-3: a partner can not take the name of a system host', () => {
+    const passes = (PartnerName: string) => guideStacks('0.25.0', {}, { PartnerName }).partner.passesRules();
+    expect(['acme', 'api', 'portal'].map(passes)).toEqual([true, false, false]);
+  });
+
   it('AC-3: two partners take different rules, and no partner takes a system rule', () => {
     const priorities = [system, partner, guideStacks('0.25.0', {}, { Slot: '2', PartnerName: 'globex' }).partner].flatMap((stack) =>
       stack.resources('AWS::ElasticLoadBalancingV2::ListenerRule').map(([, rule]) => Number(rule['Priority'])),

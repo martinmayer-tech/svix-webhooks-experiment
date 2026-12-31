@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { parse, type CollectionTag, type ScalarTag, type YAMLMap, type YAMLSeq } from 'yaml';
+import { parseDocument, type CollectionTag, type ScalarTag, type YAMLMap, type YAMLSeq } from 'yaml';
 
 /** The few CloudFormation functions that the templates use. Any other one throws in `resolve`. */
-const FUNCTIONS = ['Ref', 'Sub', 'GetAtt', 'Select', 'GetAZs', 'If', 'Equals', 'Not', 'Contains', 'ImportValue'];
+const FUNCTIONS = ['Ref', 'Sub', 'GetAtt', 'Select', 'GetAZs', 'If', 'Equals', 'Not', 'ImportValue'];
+/** Any other tag stops the parse. CloudFormation documents `Fn::Contains` in its long form only. */
 const customTags = FUNCTIONS.flatMap((name): (ScalarTag | CollectionTag)[] => {
   const key = name === 'Ref' ? name : `Fn::${name}`;
   const wrap = (value: unknown) => ({ [key]: value });
@@ -23,12 +24,18 @@ export interface Resource {
 export interface Template {
   Parameters?: Record<string, { Default?: string; AllowedValues?: string[] }>;
   Conditions?: Record<string, Json>;
+  Rules?: Record<string, { Assertions: { Assert: Json }[] }>;
   Resources: Record<string, Resource>;
   Outputs?: Record<string, { Value: Json; Export?: { Name: Json } }>;
 }
 
 export const templateText = (name: string) => readFileSync(new URL(`../templates/${name}.yaml`, import.meta.url), 'utf8');
-export const loadTemplate = (name: string): Template => parse(templateText(name), { customTags }) as Template;
+export const loadTemplate = (name: string): Template => {
+  const document = parseDocument(templateText(name), { customTags });
+  const [fault] = [...document.errors, ...document.warnings];
+  if (fault !== undefined) throw fault;
+  return document.toJS() as Template;
+};
 
 const isMap = (value: Json): value is JsonMap => typeof value === 'object' && value !== null && !Array.isArray(value);
 const NO_VALUE = Symbol('AWS::NoValue') as unknown as undefined;
@@ -70,6 +77,11 @@ export class Stack {
       .map(([id, resource]) => [id, this.resolve(resource.Properties) as JsonMap]);
   }
 
+  /** Whether the parameters pass every rule of the template. */
+  passesRules(): boolean {
+    return Object.values(this.template.Rules ?? {}).every(({ Assertions }) => Assertions.every(({ Assert }) => this.resolve(Assert) === true));
+  }
+
   resolve(value: Json): Json {
     if (Array.isArray(value)) return value.map((item) => this.resolve(item)).filter((item) => item !== NO_VALUE);
     if (!isMap(value)) return value;
@@ -108,6 +120,10 @@ export class Stack {
         return (this.resolve(list[1]) as Json[])[Number(list[0])];
       case 'Fn::Equals':
         return this.text(list[0]) === this.text(list[1]);
+      case 'Fn::Not':
+        return this.resolve(list[0]) !== true;
+      case 'Fn::Contains':
+        return (this.resolve(list[0]) as Json[]).includes(this.resolve(list[1]));
       case 'Fn::If':
         return this.resolve(this.resolve(this.template.Conditions?.[String(list[0])]) === true ? list[1] : list[2]);
       default:

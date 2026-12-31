@@ -43,7 +43,7 @@ Parameters:
 Rules:
   NameIsFree:
     Assertions:
-      - Assert: !Not [!Contains [[api, portal], !Ref PartnerName]]
+      - Assert: !Not [{'Fn::Contains': [[api, portal], !Ref PartnerName]}]
         AssertDescription: The system stack uses the names api and portal.
 
 Conditions:

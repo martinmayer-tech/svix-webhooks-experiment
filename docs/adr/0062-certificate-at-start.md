@@ -55,6 +55,7 @@ An image listens beyond loopback only with a certificate file (ADR-0047). Amazon
 
 **Risks:**
 - A fault in our DER code stops every start. A test makes a pair and serves TLS with it.
+- AWS documents disagree on whether a new task can start while the old one still stops. Two tasks would then write one outbox file. With the bus away at that moment, an event could be lost. A stop limit of 15 s makes the overlap unlikely.
 
 ## Related ADRs
 

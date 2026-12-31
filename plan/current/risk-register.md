@@ -21,6 +21,7 @@ version: "0.25.0"
 | R-004 | security | The balancer does not check the certificate of a container | low | medium | The traffic stays inside the network, and only the balancer reaches the containers | open |
 | R-005 | operational | A lost Valkey node loses the waiting retries | low | medium | The partner replays from the portal (REQ-2302) | open |
 | R-006 | operational | A forced stop of a host loses the last lines of the outbox on Amazon EFS | low | medium | ADR-0048 accepts the same risk for a power loss | open |
+| R-007 | operational | Two tasks of `core-api` overlap during a deploy while the bus is away, and lose an event | low | medium | The deploy rule and a stop limit of 15 s make it unlikely. No one has checked it on AWS | open |
 
 ## Assumptions Logged as Risks
 
