@@ -1,7 +1,7 @@
 ---
 title: "ADR 0057: a new endpoint URL needs its auth again, and a turn-on checks the endpoint first"
 summary: "One call changes an endpoint. A URL change on an endpoint with stored auth headers must send the auth again."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.23.0"
 ---

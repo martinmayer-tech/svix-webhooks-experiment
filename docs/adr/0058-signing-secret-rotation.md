@@ -1,7 +1,7 @@
 ---
 title: "ADR 0058: Svix makes each new signing secret, and the old one signs for 24 hours more"
 summary: "One portal call rotates the signing secret. Both secrets sign each delivery for 24 hours."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.23.0"
 ---
