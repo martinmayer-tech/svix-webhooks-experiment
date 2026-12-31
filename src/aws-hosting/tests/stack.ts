@@ -201,7 +201,7 @@ export function guideStacks(tag: string, made: Record<string, string> = {}, part
   const main = new Stack(
     'webhooks',
     'system',
-    { Domain: DOMAIN, HostedZoneId: 'Z0000000000000', ImageTag: tag, SecretArn: SYSTEM_SECRET, ...system },
+    { Domain: DOMAIN, HostedZoneId: 'Z0000000000000', AlarmEmail: 'operator@example.com', ImageTag: tag, SecretArn: SYSTEM_SECRET, ...system },
     made,
     registry.exports(),
   );

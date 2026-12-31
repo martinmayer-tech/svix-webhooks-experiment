@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "aws-hosting"
 name: "AWS hosting"
-feature: "0000070-aws-infrastructure"
-version: "0.25.0"
+feature: "0000067-operations"
+version: "0.26.0"
 status: "active"
 type: "library"
 domain: "delivery"
@@ -12,6 +12,7 @@ responsibilities:
   - "Describe the image registry, the system, and one partner in CloudFormation (REQ-2602)"
   - "Run the described containers locally as AWS Fargate does, and send an event through them (REQ-2603)"
   - "Make the secret values that an operator stores before a deploy (REQ-2604)"
+  - "Hold the alarms, the log metrics, and the dashboard (REQ-2702)"
 exceptions:
   - "Must not call AWS, and must not read an AWS credential"
   - "Must not hold a secret value in a template"
@@ -20,7 +21,7 @@ purpose:
   notResponsibleFor:
     - "The settings, routes, and stop of a service, which each service owns"
     - "The build of the images, which service-images owns"
-    - "Alarms and dashboards"
+    - "The log messages that the filters count, which each service owns"
 stack:
   language: "typescript"
   runtime: "node"
@@ -63,31 +64,34 @@ scope:
     - "The three templates and their unit tests"
     - "The local run of the task definitions, and the run of the guide commands"
     - "The secret maker"
+    - "The alarms, the dashboard, and the run of the redrive steps"
   outOfScope:
     - "A deploy to AWS from CI or a cloud session"
     - "More than one task of core-api or partner-portal"
   deferred:
-    - "Alarms, dashboards, and a redrive step (roadmap row 27)"
+    - "A place for events that the dispatcher refuses (roadmap row 29)"
 risk:
   level: "medium"
   items:
     - "0000070 R-001 AWS refuses something that cfn-lint accepts"
     - "0000070 R-002 the local run differs from AWS Fargate"
     - "0000070 R-003 tasks have public addresses"
+    - "0000067 R-001 a wrong metric name keeps an alarm silent"
 quality:
   testCoverage:
-    unit: 31
+    unit: 44
     integration: 0
-    e2e: 2
+    e2e: 3
   techDebt: []
   quirks:
     - "A deploy stops the old task first (docs/quirks.md)"
     - "The local run changes a short list of settings (docs/quirks.md)"
     - "The system test runs on Linux only (docs/quirks.md)"
+    - "A log message of a service is a contract (docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000070-aws-infrastructure-2026-12-31"
+  domainKnowledgePath: "plan/_archive/0000067-operations-2026-12-31"
 metadata:
   createdAt: "2026-12-31T12:54:22Z"
   updatedAt: "2026-12-31T12:54:22Z"

@@ -18,6 +18,7 @@ AWS bills these from the start, with or without traffic:
 - Three tasks on AWS Fargate.
 - One small PostgreSQL database and one small Valkey node.
 - Each secret in AWS Secrets Manager.
+- Each CloudWatch alarm and each log metric.
 
 AWS also bills storage, logs, and traces by use. [Delete everything](#delete-everything) stops the bill.
 
@@ -29,14 +30,15 @@ You need these:
 - A public hosted zone in Amazon Route 53 for your domain.
 - AWS CLI v2, Docker, Node 22.12 or later, `curl`, `jq`, and `openssl`.
 
-1. Set these values. `{domain}` is the hosted zone domain or a name under it, such as `hooks.example.com`. Each service gets one name under it.
+1. Set these values. `{domain}` is the hosted zone domain or a name under it, such as `hooks.example.com`. Each service gets one name under it. `{address}` gets an email for each alarm.
 
    ```sh
    export AWS_PROFILE={profile}
    export AWS_REGION={region}
    export DOMAIN={domain}
    export ZONE_ID={hosted-zone-id}
-   export IMAGE_TAG=0.25.0
+   export IMAGE_TAG=$(sed -n 's/^version: "\(.*\)"/\1/p' product.yml)
+   export ALARM_EMAIL={address}
    ```
 
 2. Make a private folder for the secret files.
@@ -97,7 +99,7 @@ You need these:
 2. Create the stack. The command waits for the database, which takes the longest. AWS keeps one day of database backups. On a paid plan, add `BackupDays=7` for a week.
 
    ```sh
-   aws cloudformation deploy --stack-name webhooks --disable-rollback --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides Domain=$DOMAIN HostedZoneId=$ZONE_ID ImageTag=$IMAGE_TAG SecretArn=$SYSTEM_SECRET
+   aws cloudformation deploy --stack-name webhooks --disable-rollback --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides Domain=$DOMAIN HostedZoneId=$ZONE_ID ImageTag=$IMAGE_TAG SecretArn=$SYSTEM_SECRET AlarmEmail=$ALARM_EMAIL
    ```
 
 3. Check both public services. Expected output: `{"status":"ok"}` twice.
@@ -106,6 +108,8 @@ You need these:
    curl -sS https://api.$DOMAIN/health
    curl -sS https://portal.$DOMAIN/health
    ```
+
+4. Follow [Check the alarms after the first deploy](operations-guide.md#check-the-alarms-after-the-first-deploy). AWS sends no alarm before you confirm the address.
 
 ## Add a partner
 
@@ -193,12 +197,12 @@ A first deploy that failed leaves a stack in `CREATE_FAILED`. Delete it with `aw
 
 ## Move to another version
 
-1. Check out the code of that version. In another terminal, set the values from [Before you start](#before-you-start) again, with that version as `IMAGE_TAG`. Then run `npm ci`.
+1. Check out the code of that version. In another terminal, set the values from [Before you start](#before-you-start) again. They read the version as `IMAGE_TAG`. Then run `npm ci`.
 2. Follow [Push the images](#push-the-images). The registry refuses a second image with the same tag. So in step 4, skip each image whose tag the registry already holds.
 3. Move the system, then each partner. Every other parameter keeps its value.
 
    ```sh
-   aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides ImageTag=$IMAGE_TAG
+   aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides ImageTag=$IMAGE_TAG AlarmEmail=$ALARM_EMAIL
    aws cloudformation deploy --stack-name webhooks-acme --template-file src/aws-hosting/templates/partner.yaml --capabilities CAPABILITY_IAM --parameter-overrides ImageTag=$IMAGE_TAG
    ```
 

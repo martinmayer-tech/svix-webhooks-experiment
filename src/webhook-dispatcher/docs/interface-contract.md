@@ -119,7 +119,7 @@ With tracing on, the dispatcher sends these spans as `webhook-dispatcher`.
 | `process {event type}` consumer span for each valid event | The X-Ray header in the message's `AWSTraceHeader`. A missing or malformed header starts a new trace | `event.type`, `event.id`. Each Svix message adds a `svix message created` span event with `svix.message.id` |
 | Client span for each `POST /api/v1/app/{app_id}/msg/` | The process span of its event | `http.request.method`, `http.response.status_code`, `server.address`, `server.port` |
 | Client span for `GET /api/v1/app/` | None. It starts its own trace each batch | The same as the message call |
-| `GET /health` server span | An incoming `traceparent`, if any | `http.request.method`, `http.route`, `http.response.status_code` |
+| `GET /health` server span | The `traceparent` of a caller on the same host, if any (ADR-0064) | `http.request.method`, `http.route`, `http.response.status_code` |
 
 A process span ends with error status when its event counts as failed. A router error starts no server span. Each request log line gains `trace_id` and `span_id`.
 

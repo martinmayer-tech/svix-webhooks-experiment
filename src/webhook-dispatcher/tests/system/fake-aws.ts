@@ -55,9 +55,19 @@ function asksForTraceHeader(names: unknown): boolean {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Builds the fake. The queue lives in memory. */
-export function createFakeAws(): Server {
+/** The redrive policy of the queue. After `maxReceiveCount` receives, a message moves to the dead-letter queue. */
+export interface DeadLetters {
+  queueUrl: string;
+  maxReceiveCount: number;
+  /** The address of the dead-letter queue, then the one of the queue. A move takes no other pair. */
+  arns: [string, string];
+}
+
+/** Builds the fake. The queues live in memory. With no redrive policy, a message comes back for ever. */
+export function createFakeAws(deadLetters?: DeadLetters): Server {
   const queue: QueuedMessage[] = [];
+  const dead: QueuedMessage[] = [];
+  const moves: { Status: string; ApproximateNumberOfMessagesMoved: number }[] = [];
 
   function enqueue(body: string, traceHeader?: string): QueuedMessage {
     const now = Date.now();
@@ -115,11 +125,21 @@ export function createFakeAws(): Server {
     send(response, 200, { FailedEntryCount: 0, Entries: entries.map(() => ({ EventId: randomUUID() })) }, JSON_1_1);
   }
 
-  function takeVisible(max: number): QueuedMessage[] {
+  /** Moves each message that used up its receives, as SQS does when it would return the message again. */
+  function moveSpent(now: number): void {
+    if (deadLetters === undefined) return;
+    for (const message of queue.filter((one) => one.visibleAt <= now && one.receiveCount >= deadLetters.maxReceiveCount)) {
+      queue.splice(queue.indexOf(message), 1);
+      dead.push({ ...message, receiveCount: 0 });
+    }
+  }
+
+  function takeVisible(from: QueuedMessage[], max: number, visibilityMs: number): QueuedMessage[] {
     const now = Date.now();
-    const taken = queue.filter((message) => message.visibleAt <= now).slice(0, max);
+    moveSpent(now);
+    const taken = from.filter((message) => message.visibleAt <= now).slice(0, max);
     for (const message of taken) {
-      message.visibleAt = now + VISIBILITY_MS;
+      message.visibleAt = now + visibilityMs;
       message.receiptHandle = randomUUID();
       message.receiveCount += 1;
     }
@@ -133,11 +153,13 @@ export function createFakeAws(): Server {
       awsError(response, JSON_1_0, 400, 'InvalidParameterValue', `MaxNumberOfMessages must be 1 to ${MAX_ITEMS}.`);
       return;
     }
+    const from = deadLetters !== undefined && body['QueueUrl'] === deadLetters.queueUrl ? dead : queue;
+    const visibilityMs = body['VisibilityTimeout'] === undefined ? VISIBILITY_MS : Number(body['VisibilityTimeout']) * 1000;
     const deadline = Date.now() + waitSeconds * 1000;
-    let taken = takeVisible(max);
+    let taken = takeVisible(from, max, visibilityMs);
     while (taken.length === 0 && Date.now() < deadline) {
       await sleep(POLL_STEP_MS);
-      taken = takeVisible(max);
+      taken = takeVisible(from, max, visibilityMs);
     }
     const withTraceHeader = asksForTraceHeader(body['MessageSystemAttributeNames']);
     const Messages = taken.map((message) => ({
@@ -192,6 +214,19 @@ export function createFakeAws(): Server {
         send(response, 200, { MessageId: message.MessageId, MD5OfMessageBody: md5(message.Body) }, JSON_1_0);
         return;
       }
+      case `${SQS_PREFIX}StartMessageMoveTask`: {
+        if (body['SourceArn'] !== deadLetters?.arns[0] || body['DestinationArn'] !== deadLetters?.arns[1]) {
+          awsError(response, contentType, 400, 'ResourceNotFoundException', 'The two queues do not match.');
+          return;
+        }
+        const moved = dead.splice(0).map(({ Body, traceHeader }) => enqueue(Body, traceHeader));
+        moves.push({ Status: 'COMPLETED', ApproximateNumberOfMessagesMoved: moved.length });
+        send(response, 200, { TaskHandle: `task-of-${moved.length}` }, JSON_1_0);
+        return;
+      }
+      case `${SQS_PREFIX}ListMessageMoveTasks`:
+        send(response, 200, { Results: body['SourceArn'] === deadLetters?.arns[0] ? moves : [] }, JSON_1_0);
+        return;
       default:
         awsError(response, contentType, 400, 'UnknownOperationException', `The fake does not support ${target}.`);
     }
@@ -214,9 +249,13 @@ export function createFakeAws(): Server {
         send(response, 200, { messageId: message.MessageId, enqueuedAt: message.enqueuedAt });
         return;
       }
+      case 'GET /_dead':
+        send(response, 200, { body: dead[0]?.Body });
+        return;
       case 'GET /_queue':
         send(response, 200, {
           depth: queue.length,
+          dead: dead.length,
           messages: queue.map(({ MessageId, enqueuedAt, receiveCount }) => ({ MessageId, enqueuedAt, receiveCount })),
         });
         return;

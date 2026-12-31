@@ -7,7 +7,7 @@ import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici';
 import { AWSXRayPropagator } from '@opentelemetry/propagator-aws-xray';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { BatchSpanProcessor, TracerProvider, type ReadableSpan, type SpanExporter } from '@opentelemetry/sdk-trace';
+import { AlwaysOnSampler, BatchSpanProcessor, TracerProvider, type ReadableSpan, type SpanExporter } from '@opentelemetry/sdk-trace';
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
 import { allowlistExporter } from './export-filter.js';
 import { loadTracingSettings, type TracingOn } from './settings.js';
@@ -27,6 +27,7 @@ export interface TracingOptions {
 
 /** Each export and the shutdown flush give up after this long, so a dead collector never holds a stop. */
 const EXPORT_TIMEOUT_MILLIS = 1000;
+const REPEAT_MILLIS = 60_000;
 const SHUTDOWN_BUDGET_MILLIS = 2000;
 
 let isStarted = false;
@@ -34,18 +35,19 @@ let isStarted = false;
 const TRACING_OFF: Tracing = { enabled: false, shutdown: async () => undefined };
 
 /**
- * Wraps an exporter so that a run of failed exports logs one warning that names the endpoint
- * origin. A success ends the run. The spans of a failed batch are dropped.
+ * Wraps an exporter so that a run of failed exports logs one warning a minute that names the endpoint
+ * origin. The repeat keeps an alarm on for as long as the fault lasts. A success ends the run. The spans of a failed batch are dropped.
  */
 function warnOnFailure(inner: SpanExporter, origin: string): SpanExporter {
-  let isFailing = false;
+  let warnedAt: number | undefined;
   return {
     export: (spans: ReadableSpan[], resultCallback: (result: ExportResult) => void) =>
       inner.export(spans, (result) => {
-        if (result.code === ExportResultCode.FAILED && !isFailing) {
+        if (result.code !== ExportResultCode.FAILED) warnedAt = undefined;
+        else if (warnedAt === undefined || Date.now() - warnedAt >= REPEAT_MILLIS) {
+          warnedAt = Date.now();
           console.warn(`Trace export to ${origin} failed. Spans are dropped until the collector answers.`);
         }
-        isFailing = result.code === ExportResultCode.FAILED;
         resultCallback(result);
       }),
     shutdown: () => inner.shutdown(),
@@ -68,6 +70,8 @@ function startProvider(serviceName: string, settings: TracingOn, options: Tracin
   });
   return new TracerProvider({
     resource: resourceFromAttributes({ [ATTR_SERVICE_NAME]: serviceName }),
+    // The default sampler follows the flag of the caller, which could then hide its request (ADR-0064).
+    sampler: new AlwaysOnSampler(),
     idGenerator: new AWSXRayIdGenerator(),
     spanProcessors: [processor],
   });

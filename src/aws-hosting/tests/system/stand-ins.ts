@@ -3,11 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { createServer as createControl, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer, request as send } from 'node:https';
-import { createFakeAws } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
+import { createFakeAws, type DeadLetters } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
 
 /** The balancer rules: a host name, and the address of the target. */
 const rules = JSON.parse(process.env['RULES'] ?? '{}') as Record<string, { host: string; port: number }>;
-const fakeAws = createFakeAws();
+const fakeAws = createFakeAws(JSON.parse(process.env['DEAD_LETTERS'] ?? '{}') as DeadLetters);
 /** The X-Ray segments, as the collector sent them. */
 const segments: unknown[] = [];
 let isBusDown = false;
@@ -53,8 +53,9 @@ createServer({ cert: readFileSync('/stand-ins/cert.pem'), key: readFileSync('/st
   else fakeAws.emit('request', incoming, reply);
 }).listen(443, '0.0.0.0');
 
-// The test reads the segments here, and turns the bus off and on. AWS has no such port.
+// The test reads the segments and the queues here, and turns the bus off and on. AWS has no such port.
 createControl((incoming, reply) => {
+  if (incoming.url?.startsWith('/_')) return void fakeAws.emit('request', incoming, reply);
   if (incoming.url === '/bus/down') isBusDown = true;
   if (incoming.url === '/bus/up') isBusDown = false;
   reply.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(segments));

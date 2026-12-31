@@ -69,6 +69,8 @@
 | [ADR-0061](adr/0061-aws-layout.md) | CloudFormation templates run the system on AWS Fargate, with one stack for each partner | accepted |
 | [ADR-0062](adr/0062-certificate-at-start.md) | Each task makes its own certificate, and the outbox guard can move to a local folder | accepted |
 | [ADR-0063](adr/0063-valkey-svix-queue.md) | Svix keeps its queue in Valkey on AWS | accepted |
+| [ADR-0064](adr/0064-trace-trust.md) | A service trusts the trace of a caller on its own host only | accepted |
+| [ADR-0065](adr/0065-alarms-from-logs-and-aws-metrics.md) | Alarms read AWS metrics and log lines, and the operations guide holds each repair | accepted |
 
 ## Status key
 

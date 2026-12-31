@@ -24,12 +24,13 @@ function allowlisted(attributes: Attributes): Attributes {
 
 /**
  * Returns a view of the span with only allowlisted attributes on the span, its events, and its
- * links. The view keeps the span as its prototype, so `spanContext()` and every other field
+ * links. The status keeps its code only, because a client library puts error text in its message. The view keeps the span as its prototype, so `spanContext()` and every other field
  * still read from the original.
  */
 export function filterSpan(span: ReadableSpan): ReadableSpan {
   return Object.create(span, {
     attributes: { value: allowlisted(span.attributes) },
+    status: { value: { code: span.status.code } },
     events: { value: span.events.map((event) => ({ ...event, attributes: allowlisted(event.attributes ?? {}) })) },
     links: { value: span.links.map((link) => ({ ...link, attributes: allowlisted(link.attributes ?? {}) })) },
   }) as ReadableSpan;

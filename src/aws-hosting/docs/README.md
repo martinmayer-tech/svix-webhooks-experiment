@@ -2,7 +2,7 @@
 
 `aws-hosting` describes the whole system on AWS in three CloudFormation templates. See [purpose.md](purpose.md).
 
-To create the system in an AWS account, follow the [AWS deploy guide](../../../docs/aws-guide.md).
+To create the system in an AWS account, follow the [AWS deploy guide](../../../docs/aws-guide.md). For an alarm, follow the [operations guide](../../../docs/operations-guide.md).
 
 ## Lint the templates
 

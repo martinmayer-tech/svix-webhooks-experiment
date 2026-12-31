@@ -335,6 +335,19 @@ describe('req-801-tracing-package: AC-3 collector down', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]?.[0])).toContain(endpoint);
   });
+
+  it('REQ-2702 AC-2: warns again after a minute while the collector stays down', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    start({ OTEL_EXPORTER_OTLP_ENDPOINT: await closedPortUrl(), OTEL_BSP_SCHEDULE_DELAY: '50' });
+    const app = await appWith({ plugin: true });
+    await app.inject({ method: 'GET', url: '/health' });
+    await waitFor(() => warn.mock.calls.length === 1, 3000);
+
+    const later = Date.now() + 60_000;
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => later);
+    await app.inject({ method: 'GET', url: '/health' });
+    await waitFor(() => warn.mock.calls.length === 2, 3000).finally(() => now.mockRestore());
+  });
 });
 
 describe('req-801-tracing-package: X-Ray trace header helpers', () => {

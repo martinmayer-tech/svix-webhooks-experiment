@@ -6,6 +6,7 @@
 - One task of each kind, and one stack for each partner.
 - The local run of the task definitions.
 - The secret maker.
+- The alarms, the dashboard, and the redrive steps.
 
 ## Out of scope
 
@@ -13,7 +14,8 @@
 - More than one task of `core-api` or the portal, which keep their state in memory.
 - A private network with a NAT gateway (ADR-0061).
 - The renewal of secrets on a schedule.
+- An alarm for the failed deliveries of one partner. The portal shows those (ADR-0055).
 
 ## Deferred
 
-- Alarms, dashboards, and a redrive step (roadmap row 27).
+- A place for events that the dispatcher refuses (roadmap row 29).

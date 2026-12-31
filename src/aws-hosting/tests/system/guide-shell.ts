@@ -4,13 +4,33 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { DOMAIN } from '../stack.js';
-import { TAG } from './fargate.js';
+import { MADE, QUEUE_ARNS, TAG } from './fargate.js';
 
 const run = promisify(execFile);
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 
-// This `aws` calls nothing. It keeps each secret in a file, and answers a create with a made-up ARN.
+/** What the system stack puts out, as far as the guides read it. */
+const OUTPUTS = { DeadLetterQueueUrl: MADE.DeadLetterQueue, ...QUEUE_ARNS };
+
+// This `aws` never calls AWS. It keeps each secret in a file, and answers a create with a made-up ARN.
+// It sends an SQS command to the stand-in, with each flag as a field of the call.
 const AWS = `#!/bin/bash
+if [ "$1" = cloudformation ]; then
+  output=$(sed -n "s/.*OutputKey=='\\([A-Za-z]*\\)'.*/\\1/p" <<< "$*")
+  [ -z "$output" ] || jq -re --arg output "$output" '.[$output]' <<< '${JSON.stringify(OUTPUTS)}'
+  exit
+fi
+if [ "$1" = sqs ]; then
+  operation=$(sed -E 's/(^|-)([a-z])/\\U\\2/g' <<< "$2")
+  shift 2
+  body={}
+  while [ $# -gt 0 ]; do
+    field=$(sed -E 's/^--//; s/(^|-)([a-z])/\\U\\2/g' <<< "$1")
+    [ "$field" = Output ] || body=$(jq -c --arg field "$field" --arg value "$2" '.[$field] = ($value | tonumber? // $value)' <<< "$body")
+    shift 2
+  done
+  exec curl -sS -X POST https://sqs.eu-west-2.amazonaws.com -H "x-amz-target: AmazonSQS.$operation" -H 'content-type: application/x-amz-json-1.0' -d "$body"
+fi
 while [ $# -gt 0 ]; do
   case "$1" in
     --name | --secret-id) name=$2 ;;

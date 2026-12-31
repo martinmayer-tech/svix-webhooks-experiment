@@ -51,7 +51,7 @@ flowchart LR
 
 `core-api` puts each event in an outbox file and replies without waiting for the bus. A drainer sends batches to the bus, at least once. A consumer drops repeats by `Detail.id`. Events can arrive out of order, so each carries its write time (ADR-0035). The default publisher `none` discards each event.
 
-An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. At most 32 Svix calls are in flight (ADR-0049). It deletes an invalid body at once. It keeps a valid message until every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix. Each dispatcher and portal Svix call makes one try of at most 5 s (ADR-0038). Each SQS call has a limit too (ADR-0041).
+An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. At most 32 Svix calls are in flight (ADR-0049). It deletes an invalid body at once. It keeps a valid message until every send returns 2xx or 409. After 20 failed receives on AWS, or 5 in the local guides, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix. Each dispatcher and portal Svix call makes one try of at most 5 s (ADR-0038). Each SQS call has a limit too (ADR-0041).
 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. An endpoint with auth starts disabled until the portal writes its header. Svix sends the header with each delivery. The portal checks each host in DNS (ADR-0050) and undoes a half-done Svix change.
 
@@ -59,13 +59,13 @@ Each partner runs one receiver and one BFF (ADR-0020). The receiver checks the a
 
 The site serves a static page and a plain script (ADR-0024). The script reads the BFF origin from `/config.json` and calls it across origins with the user's sign-in token. The BFF names the site origin in `BFF_ALLOWED_ORIGIN`. A page policy limits the page to the site and that BFF origin.
 
-Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to a collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). Svix carries no trace header, so `event.id` joins the delivery trace to the first.
+Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to a collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). A caller from another host gets its own trace (ADR-0064). Svix carries no trace header, so `event.id` joins the delivery trace to the first.
 
 Every service error uses the `core-api` envelope (ADR-0032). Unreadable raw HTTP gets 400 in it (ADR-0039). A stop answers open requests, then closes every socket (ADR-0041). Four services limit callers (ADR-0045), even behind a listed proxy (ADR-0060). Beyond loopback, each service needs TLS (ADR-0047).
 
 The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts the chain as child processes and drives the pages in Chromium.
 
-On AWS, an Application Load Balancer calls three kinds of task on AWS Fargate (ADR-0061). The hub task holds Svix, the dispatcher, and the portal. The API task holds `core-api`. Each partner has a task with its receiver, BFF, and site. [aws-guide.md](aws-guide.md) holds the deploy.
+On AWS, an Application Load Balancer calls three kinds of task on AWS Fargate (ADR-0061). The hub task holds Svix, the dispatcher, and the portal. The API task holds `core-api`. Each partner has a task with its receiver, BFF, and site. [aws-guide.md](aws-guide.md) holds the deploy. CloudWatch alarms email the operator (ADR-0065), and [operations-guide.md](operations-guide.md) holds each repair.
 
 ## Data Ownership
 
@@ -128,3 +128,5 @@ On AWS, an Application Load Balancer calls three kinds of task on AWS Fargate (A
 - ADR-0061: CloudFormation templates run the system on AWS Fargate.
 - ADR-0062: each task makes its own certificate.
 - ADR-0063: Svix keeps its queue in Valkey on AWS.
+- ADR-0064: a service trusts the trace of a local caller only.
+- ADR-0065: alarms read AWS metrics and log lines.

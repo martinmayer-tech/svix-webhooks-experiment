@@ -60,18 +60,13 @@ export function p95(samples: number[]): number {
 // These are not credentials. The AWS SDK needs a key pair to sign, and the fake ignores the signature.
 const DUMMY_AWS = { AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', AWS_REGION: 'eu-west-2' };
 
-/** True for a runner variable that no child may inherit: any AWS_ or OTEL_ value, and the run's own secrets. */
-function isWithheld(name: string): boolean {
-  return name.startsWith('AWS_') || name.startsWith('OTEL_') || name.startsWith('TRACE_') || name === 'SVIX_JWT_SECRET';
-}
+/** The only runner variables that a child inherits, so no token of the runner reaches a service. */
+const PASSED_ON = ['PATH', 'HOME', 'LANG', 'TMPDIR', 'TZ'];
 
-/**
- * Builds a child environment from the runner's, without any withheld key. The filter reads key names
- * only, so no AWS_ value is ever read. The dummy AWS pair and tracing settings then go on top.
- */
+/** Builds a child environment from the allowlist, the dummy AWS pair, and the tracing settings. */
 function childEnv(extra: Record<string, string>): Record<string, string> {
   const base: Record<string, string> = {};
-  for (const name of Object.keys(process.env).filter((key) => !isWithheld(key))) {
+  for (const name of PASSED_ON) {
     const value = process.env[name];
     if (value !== undefined) base[name] = value;
   }

@@ -8,4 +8,7 @@
 | The balancer does not check a container certificate (0000070 R-004) | low | medium | Only the balancer reaches the containers, inside the network |
 | The Valkey node fails and loses the waiting retries (0000070 R-005) | low | medium | The partner replays them from the portal (ADR-0055) |
 | Two tasks of `core-api` overlap during a deploy while the bus is away, and lose an event (0000070 R-007) | low | medium | The deploy rule allows no overlap, and `core-api` must stop within 15 s. No one has checked it on AWS |
+| A metric name or dimension is wrong, so an alarm stays silent (0000067 R-001) | medium | high | The operations guide raises two alarms through their real metrics, and checks each graph |
+| A log message changes, so its filter matches nothing (0000067 R-002) | medium | high | A unit test compares each filter with the source |
+| The AWS move command refuses the dead letters that EventBridge wrote (0000067 R-004) | low | medium | The guide shows the reason, and the queue keeps the events for 14 days |
 | A host fault loses the last outbox lines (0000070 R-006) | low | medium | ADR-0048 accepts the same for a power loss |

@@ -25,6 +25,10 @@ Parameters:
     Description: Set it to on once the system secret holds CORE_API_PARTNER_KEYS. A partner then calls core-api with its own key.
     AllowedValues: ['on', 'off']
     Default: 'off'
+  AlarmEmail:
+    Type: String
+    Description: The address that gets each alarm. AWS sends it one email first, to confirm it.
+    AllowedPattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
   BackupDays:
     Type: Number
     Description: How many days of database backups AWS keeps. The AWS Free plan refuses more than 1.
@@ -1033,6 +1037,360 @@ Resources:
           ContainerPort: 3200
           TargetGroupArn: !Ref PortalTargets
 
+  # Alarms (ADR-0065). The operator hears each start and each end by email.
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlarmEmail
+
+  # Log metrics. Each pattern names fixed messages of the services, and a unit test compares them with the source.
+  LostEventsFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Logs
+      FilterPattern: >-
+        { $.msg = "event dropped*" ||
+        $.msg = "event outbox closed, event dropped" ||
+        $.msg = "event outbox full*" ||
+        $.msg = "event outbox closed with events left" ||
+        $.msg = "event outbox file read, damaged lines skipped" ||
+        $.msg = "event rejected*" ||
+        $.msg = "no application for the partner*" }
+      MetricTransformations:
+        - MetricNamespace: !Ref AWS::StackName
+          MetricName: LostEvents
+          MetricValue: '1'
+          DefaultValue: 0
+
+  OutboxFaultsFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Logs
+      FilterPattern: '{ $.msg = "event bus call failed, events wait" || $.msg = "event outbox file fault*" }'
+      MetricTransformations:
+        - MetricNamespace: !Ref AWS::StackName
+          MetricName: OutboxFaults
+          MetricValue: '1'
+          DefaultValue: 0
+
+  LostTracesFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Logs
+      # A service writes the first text, and the collector the second.
+      FilterPattern: '?"Trace export to" ?"Sender failed"'
+      MetricTransformations:
+        - MetricNamespace: !Ref AWS::StackName
+          MetricName: LostTraces
+          MetricValue: '1'
+          DefaultValue: 0
+
+  EventsSentFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Logs
+      FilterPattern: '{ $.msg = "dispatch batch" }'
+      MetricTransformations:
+        - MetricNamespace: !Ref AWS::StackName
+          MetricName: EventsSent
+          MetricValue: $.sent
+          DefaultValue: 0
+
+  EventsFailedFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Logs
+      FilterPattern: '{ $.msg = "dispatch batch" }'
+      MetricTransformations:
+        - MetricNamespace: !Ref AWS::StackName
+          MetricName: EventsFailed
+          MetricValue: $.failed
+          DefaultValue: 0
+
+  LostEventsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-lost-events
+      AlarmDescription: A service dropped an event. See docs/operations-guide.md.
+      Namespace: !Ref AWS::StackName
+      MetricName: LostEvents
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  OutboxFaultsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-outbox-faults
+      AlarmDescription: core-api can not reach the event bus or write its outbox file. See docs/operations-guide.md.
+      Namespace: !Ref AWS::StackName
+      MetricName: OutboxFaults
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      Period: 300
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  DeadLettersAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-dead-letters
+      AlarmDescription: An event used up its tries and waits in the dead-letter queue. See docs/operations-guide.md.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt DeadLetterQueue.QueueName
+      Statistic: Maximum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  FailedEventsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-failed-events
+      AlarmDescription: The dispatcher has failed to give events to Svix for 3 minutes. See docs/operations-guide.md.
+      Namespace: !Ref AWS::StackName
+      MetricName: EventsFailed
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 3
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  # An event leaves this metric after 3 receives, so it shows only a dispatcher that does not read.
+  OldEventsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-old-events
+      AlarmDescription: An event has waited over 5 minutes for the dispatcher. See docs/operations-guide.md.
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt EventQueue.QueueName
+      Statistic: Maximum
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 300
+      Period: 60
+      EvaluationPeriods: 3
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  # The service comes first, so a first deploy raises no alarm.
+  ApiDownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: ApiService
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-api-down
+      AlarmDescription: core-api has had no healthy task for 5 minutes. See docs/operations-guide.md.
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt Balancer.LoadBalancerFullName
+        - Name: TargetGroup
+          Value: !GetAtt ApiTargets.TargetGroupFullName
+      Statistic: Maximum
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 5
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  HubDownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: HubService
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-hub-down
+      AlarmDescription: The hub task has not been healthy for 5 minutes. It holds the portal, the dispatcher, and Svix. See docs/operations-guide.md.
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt Balancer.LoadBalancerFullName
+        - Name: TargetGroup
+          Value: !GetAtt PortalTargets.TargetGroupFullName
+      Statistic: Maximum
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 5
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  ServerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-server-errors
+      AlarmDescription: The services gave 5 or more server errors in 5 minutes. See docs/operations-guide.md.
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_Target_5XX_Count
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt Balancer.LoadBalancerFullName
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 5
+      Period: 300
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  NoAnswerAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-no-answer
+      AlarmDescription: The load balancer found no working service for 5 or more calls in 5 minutes. See docs/operations-guide.md.
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt Balancer.LoadBalancerFullName
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 5
+      Period: 300
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  DatabaseSpaceAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-database-space
+      AlarmDescription: The Svix database has less than 2 GB of free space. See docs/operations-guide.md.
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Dimensions:
+        - Name: DBInstanceIdentifier
+          Value: !Ref Database
+      Statistic: Minimum
+      ComparisonOperator: LessThanThreshold
+      Threshold: 2000000000
+      Period: 300
+      EvaluationPeriods: 1
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  RetryMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-retry-memory
+      AlarmDescription: The Valkey node that holds the waiting retries is over 75% full. See docs/operations-guide.md.
+      Namespace: AWS/ElastiCache
+      MetricName: DatabaseMemoryUsagePercentage
+      Dimensions:
+        - Name: CacheClusterId
+          Value: !Sub ${QueueStore}-001
+      Statistic: Maximum
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 75
+      Period: 300
+      EvaluationPeriods: 1
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  ApiMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-api-memory
+      AlarmDescription: The API task has used over 85% of its memory for 15 minutes. See docs/operations-guide.md.
+      Namespace: AWS/ECS
+      MetricName: MemoryUtilization
+      Dimensions:
+        - Name: ClusterName
+          Value: !Ref Cluster
+        - Name: ServiceName
+          Value: !GetAtt ApiService.Name
+      Statistic: Average
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 85
+      Period: 300
+      EvaluationPeriods: 3
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  HubMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-hub-memory
+      AlarmDescription: The hub task has used over 85% of its memory for 15 minutes. See docs/operations-guide.md.
+      Namespace: AWS/ECS
+      MetricName: MemoryUtilization
+      Dimensions:
+        - Name: ClusterName
+          Value: !Ref Cluster
+        - Name: ServiceName
+          Value: !GetAtt HubService.Name
+      Statistic: Average
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 85
+      Period: 300
+      EvaluationPeriods: 3
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  LostTracesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-lost-traces
+      AlarmDescription: A service could not send its traces to the collector. See docs/operations-guide.md.
+      Namespace: !Ref AWS::StackName
+      MetricName: LostTraces
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      Period: 300
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Ref AWS::StackName
+      DashboardBody: !Sub |
+        { "widgets": [
+          {"type": "alarm", "x": 0, "y": 0, "width": 24, "height": 3, "properties": {"title": "Alarms", "alarms": ["${LostEventsAlarm.Arn}", "${OutboxFaultsAlarm.Arn}", "${DeadLettersAlarm.Arn}", "${FailedEventsAlarm.Arn}", "${OldEventsAlarm.Arn}", "${ApiDownAlarm.Arn}", "${HubDownAlarm.Arn}", "${ServerErrorsAlarm.Arn}", "${NoAnswerAlarm.Arn}", "${DatabaseSpaceAlarm.Arn}", "${RetryMemoryAlarm.Arn}", "${ApiMemoryAlarm.Arn}", "${HubMemoryAlarm.Arn}", "${LostTracesAlarm.Arn}"]}},
+          {"type": "metric", "x": 0, "y": 3, "width": 12, "height": 6, "properties": {"title": "Events", "region": "${AWS::Region}", "stat": "Sum", "period": 60, "metrics": [["${AWS::StackName}", "EventsSent"], ["${AWS::StackName}", "EventsFailed"], ["${AWS::StackName}", "LostEvents"], ["${AWS::StackName}", "OutboxFaults"], ["${AWS::StackName}", "LostTraces"]]}},
+          {"type": "metric", "x": 12, "y": 3, "width": 12, "height": 6, "properties": {"title": "Waiting events", "region": "${AWS::Region}", "stat": "Maximum", "period": 60, "metrics": [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${EventQueue.QueueName}", {"label": "Dispatch queue"}], ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${DeadLetterQueue.QueueName}", {"label": "Dead-letter queue"}], ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "${EventQueue.QueueName}", {"label": "Oldest event in seconds", "yAxis": "right"}]]}},
+          {"type": "metric", "x": 0, "y": 9, "width": 12, "height": 6, "properties": {"title": "Requests", "region": "${AWS::Region}", "stat": "Sum", "period": 60, "metrics": [["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_Target_4XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_ELB_5XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"]]}},
+          {"type": "metric", "x": 12, "y": 9, "width": 12, "height": 6, "properties": {"title": "Response time in seconds, 95th percentile", "region": "${AWS::Region}", "stat": "p95", "period": 60, "metrics": [["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", "${Balancer.LoadBalancerFullName}", "TargetGroup", "${ApiTargets.TargetGroupFullName}", {"label": "core-api"}], ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", "${Balancer.LoadBalancerFullName}", "TargetGroup", "${PortalTargets.TargetGroupFullName}", {"label": "partner-portal"}]]}},
+          {"type": "metric", "x": 0, "y": 15, "width": 12, "height": 6, "properties": {"title": "Tasks, percent", "region": "${AWS::Region}", "stat": "Average", "period": 60, "metrics": [["AWS/ECS", "CPUUtilization", "ClusterName", "${Cluster}", "ServiceName", "${ApiService.Name}", {"label": "API processor"}], ["AWS/ECS", "MemoryUtilization", "ClusterName", "${Cluster}", "ServiceName", "${ApiService.Name}", {"label": "API memory"}], ["AWS/ECS", "CPUUtilization", "ClusterName", "${Cluster}", "ServiceName", "${HubService.Name}", {"label": "Hub processor"}], ["AWS/ECS", "MemoryUtilization", "ClusterName", "${Cluster}", "ServiceName", "${HubService.Name}", {"label": "Hub memory"}]]}},
+          {"type": "metric", "x": 12, "y": 15, "width": 12, "height": 6, "properties": {"title": "Svix stores, percent", "region": "${AWS::Region}", "stat": "Average", "period": 60, "metrics": [["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", "${Database}", {"label": "Database processor"}], ["AWS/ElastiCache", "DatabaseMemoryUsagePercentage", "CacheClusterId", "${QueueStore}-001", {"label": "Retry memory"}], ["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", "${Database}", {"label": "Free database space in bytes", "yAxis": "right"}]]}},
+          {"type": "log", "x": 0, "y": 21, "width": 24, "height": 8, "properties": {"title": "Last error lines", "region": "${AWS::Region}", "view": "table", "query": "SOURCE '${Logs}' | fields @timestamp, @logStream, msg, eventId, id, reason | filter level >= 50 | sort @timestamp desc | limit 50"}}
+        ] }
+
 Outputs:
   ApiUrl:
     Value: !Sub https://api.${Domain}
@@ -1042,6 +1400,14 @@ Outputs:
     Value: !Ref DeadLetterQueue
   LogGroup:
     Value: !Ref Logs
+  DispatchQueueArn:
+    Value: !GetAtt EventQueue.Arn
+  DeadLetterQueueArn:
+    Value: !GetAtt DeadLetterQueue.Arn
+  AlarmTopic:
+    Value: !Ref AlarmTopic
+    Export:
+      Name: !Sub ${AWS::StackName}-AlarmTopic
   # Each partner stack reads the exports below.
   Vpc:
     Value: !Ref Vpc
@@ -1067,6 +1433,10 @@ Outputs:
     Value: !Ref Listener
     Export:
       Name: !Sub ${AWS::StackName}-Listener
+  Balancer:
+    Value: !GetAtt Balancer.LoadBalancerFullName
+    Export:
+      Name: !Sub ${AWS::StackName}-Balancer
   Cluster:
     Value: !Ref Cluster
     Export:

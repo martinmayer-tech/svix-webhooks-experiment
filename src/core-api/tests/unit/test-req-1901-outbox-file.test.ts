@@ -117,6 +117,26 @@ describe('test-req-1901-outbox-file', () => {
     await outbox.close();
   });
 
+  it('REQ-2702 AC-2: a disk fault that stays logs once a minute', async () => {
+    const log = recordingLog();
+    const file = await openOutboxFile(outboxPath(), log, { retryMs: 10 });
+    const now = vi.spyOn(Date, 'now');
+    const full = vi.spyOn(fs, 'writeSync').mockImplementation(() => {
+      throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' });
+    });
+    const faults = () => log.lines.filter((line) => line.message.startsWith('event outbox file fault')).length;
+    now.mockReturnValue(1_000_000);
+    file.add({ event: deletedEvent(), trace: '' });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(faults()).toBe(1);
+    now.mockReturnValue(1_060_000);
+    await vi.waitFor(() => expect(faults()).toBe(2));
+    now.mockRestore();
+    full.mockRestore();
+    await vi.waitFor(() => expect(log.lines.at(-1)?.message).toBe('event outbox file works again'));
+    await file.close();
+  });
+
   it('AC-3: a send during a disk fault reaches the file after it, and a failed rewrite leaves no draft', async () => {
     const path = outboxPath();
     const file = await openOutboxFile(path, recordingLog(), { retryMs: 30, maxBytes: 300 });

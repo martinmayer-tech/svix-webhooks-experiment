@@ -10,6 +10,7 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/api-index.md`: every public endpoint.
 - `docs/architecture-overview.md`: components, communication, and data ownership.
 - `docs/aws-guide.md`: the deploy to one AWS account.
+- `docs/operations-guide.md`: the alarms of the hosted system, and the redrive.
 - `docs/component-registry.md`: one row per component.
 - `docs/decisions-index.md`: one row per decision record.
 - `docs/dependency-graph.md`: call edges between components.

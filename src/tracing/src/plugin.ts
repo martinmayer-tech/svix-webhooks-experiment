@@ -1,5 +1,16 @@
 import type { IncomingMessage } from 'node:http';
-import { context, propagation, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace, type Context, type Span } from '@opentelemetry/api';
+import {
+  context,
+  isSpanContextValid,
+  propagation,
+  ROOT_CONTEXT,
+  SpanKind,
+  SpanStatusCode,
+  trace,
+  type Context,
+  type Link,
+  type Span,
+} from '@opentelemetry/api';
 import {
   ATTR_HTTP_REQUEST_METHOD,
   ATTR_HTTP_RESPONSE_STATUS_CODE,
@@ -26,16 +37,36 @@ interface ServerSpan {
 /** The open server span of each raw request. Keyed weakly, so a lost request leaks nothing. */
 const serverSpans = new WeakMap<IncomingMessage, ServerSpan>();
 
+const LOOPBACK = /^(?:::ffff:)?127\.|^::1$/;
+
+/** True for a caller on this host with no proxy between, such as a BFF that calls its receiver (ADR-0064). */
+function isLocalCaller({ socket, headers }: IncomingMessage): boolean {
+  const isForwarded = headers['x-forwarded-for'] !== undefined || headers['forwarded'] !== undefined;
+  return !isForwarded && LOOPBACK.test(socket.remoteAddress ?? '');
+}
+
+/** Points at the trace that an outside caller named. It holds the ids only. */
+function linksTo(remote: Context): Link[] {
+  const named = trace.getSpanContext(remote);
+  if (named === undefined || !isSpanContextValid(named)) return [];
+  const { traceId, spanId, traceFlags } = named;
+  return [{ context: { traceId, spanId, traceFlags, isRemote: true } }];
+}
+
 /**
- * Starts the server span for a raw request, under the incoming `traceparent` if one arrives.
- * Returns undefined when tracing is off or the parent is not sampled, so nothing is bound.
+ * Starts the server span for a raw request. A local caller keeps its trace. Any other request
+ * gets a new trace, with a link to the one it named. Returns undefined when tracing is off.
  */
 function startServerSpan(raw: IncomingMessage): ServerSpan | undefined {
   const method = raw.method ?? 'GET';
-  const parent = propagation.extract(ROOT_CONTEXT, raw.headers);
-  const span = trace
-    .getTracer(TRACER_NAME)
-    .startSpan(method, { kind: SpanKind.SERVER, attributes: { [ATTR_HTTP_REQUEST_METHOD]: method } }, parent);
+  const remote = propagation.extract(ROOT_CONTEXT, raw.headers);
+  const isLocal = isLocalCaller(raw);
+  const parent = isLocal ? remote : ROOT_CONTEXT;
+  const span = trace.getTracer(TRACER_NAME).startSpan(
+    method,
+    { kind: SpanKind.SERVER, attributes: { [ATTR_HTTP_REQUEST_METHOD]: method }, links: isLocal ? [] : linksTo(remote) },
+    parent,
+  );
   if (!span.isRecording()) return undefined;
   const entry = { span, context: trace.setSpan(parent, span) };
   serverSpans.set(raw, entry);
@@ -119,8 +150,8 @@ const plugin: FastifyPluginCallback = (app, _options, done) => {
 
 /**
  * A Fastify plugin that makes one server span per request, named `{method} {route template}`
- * or `{method}` for an unmatched route. It continues an incoming `traceparent`, marks a 5xx
- * reply as an error, and binds `trace_id` and `span_id` to the request logger.
+ * or `{method}` for an unmatched route. It continues the `traceparent` of a caller on this host,
+ * and links to that of any other caller. It marks a 5xx reply as an error, and binds `trace_id` and `span_id` to the request logger.
  *
  * It applies to the whole instance. Register it with `await app.register(tracingPlugin)` before
  * the routes, so that the `incoming request` line carries the ids as well. With tracing off it

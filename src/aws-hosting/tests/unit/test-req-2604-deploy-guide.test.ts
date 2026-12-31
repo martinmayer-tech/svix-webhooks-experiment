@@ -2,11 +2,12 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { SERVICES } from '../../../service-images/src/build.js';
-import { block, blocks, guide } from '../guide.js';
+import { block, blocksOf, guide, operations } from '../guide.js';
 import { loadTemplate, templateText } from '../stack.js';
 
 const TEMPLATES: Record<string, string> = { 'webhooks-registry': 'registry', webhooks: 'system', 'webhooks-acme': 'partner' };
-const lines = blocks.flatMap(({ code }) => code.split('\n'));
+const blocks = blocksOf(guide);
+const lines = [...blocks, ...blocksOf(operations)].flatMap(({ code }) => code.split('\n'));
 const deploys = lines.filter((line) => line.startsWith('aws cloudformation deploy')).map((line) => ({
   stack: /--stack-name (\S+)/.exec(line)?.[1] ?? '',
   file: /--template-file (\S+)/.exec(line)?.[1] ?? '',
@@ -16,7 +17,7 @@ const deploys = lines.filter((line) => line.startsWith('aws cloudformation deplo
 describe('test-req-2604-deploy-guide', () => {
   it('AC-2: every block is valid shell', () => {
     expect(blocks.length).toBeGreaterThan(20);
-    for (const { code } of blocks) execFileSync('bash', ['-n'], { input: code });
+    for (const { code } of [...blocks, ...blocksOf(operations)]) execFileSync('bash', ['-n'], { input: code });
   });
 
   it('AC-2: each deploy names a template and parameters that exist', () => {
