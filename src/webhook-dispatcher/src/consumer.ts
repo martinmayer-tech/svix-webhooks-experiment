@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { validateEvent } from '@svix-webhooks-experiment/api-events';
+import { isOwnedEventType, validateEvent } from '@svix-webhooks-experiment/api-events';
 import { startProcessSpan, type EventSpan } from '@svix-webhooks-experiment/tracing';
 import type { Sender, SendOutcome, SendResult } from './sender.js';
 import type { EventDetail, Logger } from './types.js';
@@ -133,6 +133,10 @@ export function createConsumer(options: ConsumerOptions): Consumer {
       if (outcome === 'failed') {
         logger.error({ id: event.id, type: event.type }, 'dispatch failed, message kept for retry');
       } else {
+        // A retry cannot help, because the partner id is wrong or the partner is gone.
+        if (outcome === 'skipped' && isOwnedEventType(event.type)) {
+          logger.error({ id: event.id, type: event.type }, 'no application for the partner, event not sent');
+        }
         await deleteMessage(message);
       }
     }

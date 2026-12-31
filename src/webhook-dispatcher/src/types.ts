@@ -2,6 +2,8 @@
 export interface EventDetail {
   id: string;
   type: string;
+  /** The partner of a customer or order event. A catalogue event has none (ADR-0053). */
+  partnerId?: string;
   occurredAt: string;
   data: unknown;
 }

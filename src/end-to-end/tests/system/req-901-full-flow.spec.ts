@@ -104,7 +104,7 @@ test.describe('end-to-end full flow on one stack', () => {
     );
     // `startCore` fails unless the portal answers 201 to the partner create.
     const partner = await stack.startCore();
-    scan.add(partner.token);
+    scan.add(partner.token, partner.apiKey);
   });
 
   // `stop` runs each step even when an earlier one fails, so no process or Svix application outlives the run.
@@ -194,6 +194,7 @@ test.describe('end-to-end full flow on one stack', () => {
         price: { amount: 1300, currency: 'GBP' },
       });
       const customer = await coreApi<{ id: string }>('POST', '/api/v1/customers', 201, { type: 'customer.created' }, {
+        partnerId: stack.partner?.id,
         name: 'Proof customer',
         email: `proof-${randomBytes(4).toString('hex')}@example.test`,
       });
@@ -207,6 +208,7 @@ test.describe('end-to-end full flow on one stack', () => {
       await coreApi('DELETE', `/api/v1/categories/${category.id}`, 204, { type: 'category.deleted', subjectId: category.id });
       // ADR-0008 refuses to delete a customer that an order references, so a second customer is deleted.
       const spare = await coreApi<{ id: string }>('POST', '/api/v1/customers', 201, { type: 'customer.created' }, {
+        partnerId: stack.partner?.id,
         name: 'Spare customer',
         email: `spare-${randomBytes(4).toString('hex')}@example.test`,
       });
@@ -314,8 +316,8 @@ test.describe('end-to-end full flow on one stack', () => {
     });
 
     test('req-903-flow-timing AC-2: no secret in a page, reply, or log', () => {
-      // Four signing secrets, each with and without its prefix, join the 16 start values and the partner token.
-      expect(scan.size).toBe(25);
+      // Four signing secrets, each with and without its prefix, join the 16 start values, the partner token, and the partner key.
+      expect(scan.size).toBe(26);
       expect(stack.services).toHaveLength(12);
       for (const service of stack.services) scan.scan(`${service.name} log`, service.output());
       expect([...scan.findings]).toEqual([]);

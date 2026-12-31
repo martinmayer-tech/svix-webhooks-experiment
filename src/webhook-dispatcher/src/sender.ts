@@ -1,3 +1,4 @@
+import { isOwnedEventType } from '@svix-webhooks-experiment/api-events';
 import { recordSvixMessageId } from '@svix-webhooks-experiment/tracing';
 import type { EventDetail } from './types.js';
 import { isConflict } from './types.js';
@@ -62,6 +63,15 @@ async function mapWithLimit<T, R>(items: T[], limit: number, work: (item: T) => 
   return results;
 }
 
+/**
+ * The applications that may get an event. A customer or order event goes to its own partner only, and an
+ * event with no known partner goes to nobody. A catalogue event goes to every application (ADR-0053).
+ */
+function targetsOf(event: EventDetail, appIds: string[]): string[] {
+  if (!isOwnedEventType(event.type)) return appIds;
+  return appIds.filter((appId) => appId === event.partnerId);
+}
+
 export function createSender(api: SvixMessageApi, maxInFlight = DEFAULT_MAX_IN_FLIGHT): Sender {
   return {
     async sendBatch(events, scope = noScope) {
@@ -71,18 +81,16 @@ export function createSender(api: SvixMessageApi, maxInFlight = DEFAULT_MAX_IN_F
       } catch {
         return events.map((event) => ({ id: event.id, type: event.type, outcome: 'failed' }));
       }
-      if (appIds.length === 0) {
-        return events.map((event) => ({ id: event.id, type: event.type, outcome: 'skipped' }));
-      }
-      // One call per event and application. A retry after a failure meets 409 at the apps that accepted it.
-      const pairs = events.flatMap((event) => appIds.map((appId) => ({ event, appId })));
+      // One call per event and target. A retry after a failure meets 409 at the apps that accepted it.
+      const pairs = events.flatMap((event, index) => targetsOf(event, appIds).map((appId) => ({ event, index, appId })));
       const accepted = await mapWithLimit(pairs, maxInFlight, ({ event, appId }) =>
         scope(event, () => sendToApp(api, appId, event)),
       );
-      return events.map((event, index): SendResult => {
-        const own = accepted.slice(index * appIds.length, (index + 1) * appIds.length);
-        return { id: event.id, type: event.type, outcome: own.every(Boolean) ? 'sent' : 'failed' };
-      });
+      const outcomes = events.map((): SendOutcome => 'skipped');
+      for (const [position, { index }] of pairs.entries()) {
+        if (outcomes[index] !== 'failed') outcomes[index] = accepted[position] ? 'sent' : 'failed';
+      }
+      return events.map((event, index) => ({ id: event.id, type: event.type, outcome: outcomes[index] ?? 'failed' }));
     },
   };
 }

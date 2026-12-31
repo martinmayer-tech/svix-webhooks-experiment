@@ -1,4 +1,4 @@
-import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
+import { EVENT_TYPES, isOwnedEventType } from '@svix-webhooks-experiment/api-events';
 import { expect, test } from '@playwright/test';
 import {
   categoryCreated,
@@ -38,11 +38,12 @@ test.describe('req-305-system-dispatch-flow: core-api events reach a real Svix s
     }
   });
 
-  test('AC-2: the 11 writes give each of 2 applications one message per type, and a repeat adds none', async ({
+  test('AC-2: the 11 writes give the owner one message per type, the other partner the catalogue types, and a repeat adds none', async ({
     request,
   }) => {
     const apps = [await createSvixApp(request, 'partner-a'), await createSvixApp(request, 'partner-b')];
 
+    const [owner] = apps;
     // A customer with an order cannot be deleted, so the delete targets a second customer.
     const category = (await coreApi(request, 'post', '/api/v1/categories', 201, {
       name: 'Dispatch tea',
@@ -56,6 +57,7 @@ test.describe('req-305-system-dispatch-flow: core-api events reach a real Svix s
     }))!;
     await coreApi(request, 'patch', `/api/v1/products/${product['id'] as string}`, 200, { description: 'Updated.' });
     const customer = (await coreApi(request, 'post', '/api/v1/customers', 201, {
+      partnerId: owner,
       name: 'Dispatch Partner',
       email: `dispatch-${Date.now()}@example.test`,
     }))!;
@@ -66,6 +68,7 @@ test.describe('req-305-system-dispatch-flow: core-api events reach a real Svix s
     }))!;
     await coreApi(request, 'patch', `/api/v1/orders/${order['id'] as string}/status`, 200, { status: 'paid' });
     const spare = (await coreApi(request, 'post', '/api/v1/customers', 201, {
+      partnerId: owner,
       name: 'Spare Partner',
       email: `spare-${Date.now()}@example.test`,
     }))!;
@@ -85,12 +88,14 @@ test.describe('req-305-system-dispatch-flow: core-api events reach a real Svix s
       [category, product, customer, order, spare, spareProduct, spareCategory].map((resource) => resource['id'] as string),
     );
     const ours = (messages: SvixMessage[]) => messages.filter((message) => ids.has(resourceId(message) ?? ''));
-    const expectedTypes = [...EVENT_TYPES].sort();
+    const catalogueTypes = EVENT_TYPES.filter((type) => !isOwnedEventType(type));
 
+    // The owner waits first. Its last owned event then shows that the other partner had its chance.
     for (const appId of apps) {
+      const expectedTypes = appId === owner ? EVENT_TYPES : catalogueTypes;
       const messages = await pollUntil(
         async () => ours(await svixMessages(request, appId)),
-        (found) => new Set(found.map((message) => message.eventType)).size === EVENT_TYPES.length,
+        (found) => new Set(found.map((message) => message.eventType)).size >= expectedTypes.length,
         ARRIVAL_LIMIT_MS,
       );
       expect(new Set(messages.map((message) => message.eventType)), appId).toEqual(new Set(expectedTypes));

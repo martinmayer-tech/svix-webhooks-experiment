@@ -88,3 +88,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2-partner-keys (2026-12-31T06:44:23Z)
 - Done: U2-partner-keys (code, inline, none, 2026-12-31T06:44:23Z)
 - Tests run: REQ-2202, REQ-2203: the unit suite of core-api (2026-12-31T06:44:23Z)
+- RED: U3-routed-dispatch (2026-12-31T06:44:26Z)
+- GREEN: U3-routed-dispatch (2026-12-31T06:46:44Z)
+- Done: U3-routed-dispatch (code, inline, none, 2026-12-31T06:46:44Z)
+- Tests run: REQ-2205, REQ-2206: the dispatcher unit suite and five system specs on real Svix (2026-12-31T06:46:44Z)
