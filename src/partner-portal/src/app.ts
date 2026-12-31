@@ -397,7 +397,7 @@ async function registerEndpoint(
       try {
         // Svix ignores headers on create, so they are written with a separate call. Another call can
         // already list the endpoint, so the lock keeps its URL until the headers are there.
-        await lock(endpoint.id, async () => {
+        await lock(`${partnerId}/${endpoint.id}`, async () => {
           await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
           await svix.setEndpointDisabled(partnerId, endpoint.id, false);
         });
@@ -637,6 +637,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     return503OnClosing: false,
   });
   addStopRule(app);
+  // The key names the partner too, so nobody holds up an endpoint of another partner.
   const lockEndpoint = createKeyedLock();
   const undos = createUndoRunner(options.undoWaitsMs ?? DEFAULT_UNDO_WAITS_MS);
   // onClose runs after the last reply. A create can still be open then, if its client has gone.
@@ -807,7 +808,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     app.patch<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request) => {
       const { partnerId, endpointId } = endpointTarget(request);
       const change = valueOf(checkEndpointChange(request.body, urlRules));
-      return lockEndpoint(endpointId, async () => {
+      return lockEndpoint(`${partnerId}/${endpointId}`, async () => {
         const endpoint = await requireEndpoint(svix, partnerId, endpointId);
         if (change.url !== undefined && change.url !== endpoint.url) await requireAllowedHost(change.url);
         return endpointView(await changeEndpoint(svix, partnerId, endpoint, change));
@@ -816,7 +817,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
     app.post<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/enable', partnerOnly, async (request) => {
       const { partnerId, endpointId } = endpointTarget(request);
-      return lockEndpoint(endpointId, async () => {
+      return lockEndpoint(`${partnerId}/${endpointId}`, async () => {
         const endpoint = await requireEndpoint(svix, partnerId, endpointId);
         if (!endpoint.disabled) return endpointView(endpoint);
         // The rules or the DNS records can have changed since the partner stored the URL.
@@ -849,7 +850,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const checked = checkAuth(request.body, '');
       if (!checked.ok) throw invalid(checked.details);
       const auth = checked.value;
-      return lockEndpoint(endpointId, async () => {
+      return lockEndpoint(`${partnerId}/${endpointId}`, async () => {
         const endpoint = await requireEndpoint(svix, partnerId, endpointId);
 
         const metadata = {
