@@ -93,7 +93,9 @@ test.describe('req-2401 to req-2403: a partner controls its endpoint on real Svi
     expect(passes(delivery, other)).toBe(false);
 
     for (let count = 1; count < 10; count += 1) expect((await call(request, 'POST', '/secret/rotate')).status()).toBe(200);
+    const last = await secret(request);
     expect((await call(request, 'POST', '/secret/rotate')).status()).toBe(409);
+    expect(await secret(request)).toBe(last);
   });
 
   for (const auth of [{ type: 'none' }, { type: 'apiKey', headerName: 'X-Partner-Key', key: 'k' }, { type: 'apiKey', key: 'k' }, { type: 'basic', username: 'acme', password: 'p' }]) {

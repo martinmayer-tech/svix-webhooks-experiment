@@ -180,6 +180,13 @@ A reissue makes two metadata writes, so a refused write or a lost reply from Svi
 - Svix can apply a write after the portal gave up on it. If a second reissue has ended by then, the late write voids the newer token.
 - The portal can stop, or the connection can drop, after the last write. The old token then gets 401, and nobody saw the next one.
 
+## One process changes an endpoint at a time
+
+A change reads the endpoint from Svix and then writes to it. Two at once could join the URL of one with the secret of the other. So `src/endpoint-lock.ts` runs one at a time for each endpoint (ADR-0057). Two limits remain:
+
+- The lock lives in one process. Run one portal process only.
+- A registration takes the lock after Svix has made the endpoint. A change can get in before that, while the endpoint is off.
+
 ## A JSON body must be UTF-8
 
 The parser reads the body as bytes and decodes it with a strict UTF-8 decoder, as `core-api` does (ADR-0043). A loose decoder would turn a Latin-1 letter into U+FFFD and send the changed text to Svix. An empty body reads as no body. The Fastify checks for `__proto__` and `constructor` keys still run.

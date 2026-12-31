@@ -82,6 +82,7 @@ Base: `origin/main` at `1d9c847`, read after `git fetch origin`.
 | src/partner-portal/src/svix-port.ts | 1d9c847 | U1-control-api |
 | src/partner-portal/src/svix-api.ts | 1d9c847 | U1-control-api |
 | src/partner-portal/src/app.ts | 1d9c847 | U1-control-api |
+| src/partner-portal/src/endpoint-lock.ts | new | U1-control-api |
 | src/partner-portal/openapi.yaml | 1d9c847 | U1-control-api |
 | src/partner-portal/tests/unit/fake-svix.ts | 1d9c847 | U1-control-api |
 | src/partner-portal/tests/unit/portal-support.ts | b119558 | U1-control-api |
@@ -112,7 +113,7 @@ Base: `origin/main` at `1d9c847`, read after `git fetch origin`.
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1-control-api | none | src/partner-portal/src/auth-options.ts, src/partner-portal/src/svix-port.ts, src/partner-portal/src/svix-api.ts, src/partner-portal/src/app.ts, src/partner-portal/openapi.yaml, src/partner-portal/tests/unit/fake-svix.ts, src/partner-portal/tests/unit/portal-support.ts, src/partner-portal/tests/unit/test-req-2401-endpoint-control.test.ts, src/partner-portal/tests/unit/test-req-1302-portal-svix-consistency.test.ts, src/partner-portal/tests/system/req-2401-endpoint-control.spec.ts | 1 | The page and the proof call its routes | Svix |
+| U1-control-api | none | src/partner-portal/src/auth-options.ts, src/partner-portal/src/svix-port.ts, src/partner-portal/src/svix-api.ts, src/partner-portal/src/app.ts, src/partner-portal/src/endpoint-lock.ts, src/partner-portal/openapi.yaml, src/partner-portal/tests/unit/fake-svix.ts, src/partner-portal/tests/unit/portal-support.ts, src/partner-portal/tests/unit/test-req-2401-endpoint-control.test.ts, src/partner-portal/tests/unit/test-req-1302-portal-svix-consistency.test.ts, src/partner-portal/tests/system/req-2401-endpoint-control.spec.ts | 1 | The page and the proof call its routes | Svix |
 | U2-page | U1-control-api | src/partner-portal/public/index.html, src/partner-portal/public/app.js, src/partner-portal/tests/unit/test-req-2104-disabled-mark.test.ts, src/partner-portal/tests/system/req-2404-control-page.spec.ts | 2 | The proof uses the same Svix server | Svix |
 | U3-whole-system | U1-control-api, U2-page | src/end-to-end/tests/system/req-2405-no-lost-event.spec.ts | 3 | It drives the finished page | Svix |
 | U4-living-docs | U1-control-api, U2-page, U3-whole-system | src/partner-portal/component.yml, src/partner-portal/docs/interface-contract.md, src/partner-portal/docs/quirks.md, src/partner-portal/docs/risk.md, src/partner-portal/docs/scope.md, src/partner-portal/docs/test-coverage.md, src/end-to-end/docs/test-coverage.md, src/end-to-end/component.yml, docs/mac-run-guide.md, docs/architecture-overview.md, docs/api-index.md, docs/decisions-index.md, docs/component-registry.md, product.yml | 4 | It describes the finished code | none |

@@ -68,6 +68,8 @@ export interface FakeSvix extends PortalSvix {
   sends(): string[];
   /** Makes the next call of this operation fail once with this Svix status. */
   failNextDelivery(status: number, operation?: PlannedOperation): void;
+  /** Holds each header write open until the returned function runs. */
+  holdHeaderWrites(): () => void;
   /** Each header write and each endpoint update, in order. */
   changes(): string[];
   /** The most getMessage calls that were open at once. */
@@ -129,6 +131,7 @@ export function createFakeSvix(): FakeSvix {
   let applicationSeq = 0;
   let endpointSeq = 0;
   let headerWriteFails = false;
+  let headerGate: Promise<void> | undefined;
   let deleteFails = false;
   let endpointMetadataWriteFails = false;
   let applicationMetadataWriteFails = false;
@@ -318,6 +321,7 @@ export function createFakeSvix(): FakeSvix {
         headerWriteFails = false;
         throw new Error(`${SVIX_FAULT_SENTINEL}: header write refused`);
       }
+      await headerGate;
       stored.headers = { ...headers };
       changed.push(`headers ${JSON.stringify(headers)}`);
     },
@@ -480,6 +484,15 @@ export function createFakeSvix(): FakeSvix {
       createGate = new Promise((resolve) => (release = resolve));
       return () => {
         createGate = undefined;
+        release();
+      };
+    },
+
+    holdHeaderWrites(): () => void {
+      let release: () => void = () => undefined;
+      headerGate = new Promise((resolve) => (release = resolve));
+      return () => {
+        headerGate = undefined;
         release();
       };
     },

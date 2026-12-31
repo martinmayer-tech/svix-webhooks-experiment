@@ -117,6 +117,12 @@ describe('req-2401, req-2402, req-2403: a partner controls its endpoint', () => 
     expect((await patch(id, { url: URL_B })).json()).toMatchObject({ error: { details: [{ field: 'auth' }] } });
   });
 
+  it('REQ-2401 AC-3: an auth option counts before its header is there, as during a registration', async () => {
+    const id = await register({ type: 'bearer', token: OLD_SECRET });
+    await svix.setEndpointHeaders(partner.id, id, {});
+    expect((await patch(id, { url: URL_B })).json()).toMatchObject({ error: { details: [{ field: 'auth' }] } });
+  });
+
   it('REQ-2401 AC-3: a move to no auth clears the stored header first', async () => {
     const id = await register({ type: 'bearer', token: OLD_SECRET });
     expect((await patch(id, { url: URL_B, auth: { type: 'none' } })).json()).toMatchObject({ url: URL_B, auth: { type: 'none' } });
@@ -138,6 +144,41 @@ describe('req-2401, req-2402, req-2403: a partner controls its endpoint', () => 
     expect((await patch(id, move)).json()).toMatchObject({ url: URL_B, auth: { type: 'bearer' } });
   });
 
+  it('REQ-2401 AC-3: a change waits for an open registration, so its secret never goes to another URL', async () => {
+    const release = svix.holdHeaderWrites();
+    const registering = register({ type: 'bearer', token: OLD_SECRET });
+    await expect.poll(() => svix.endpointIds(partner.id)).toHaveLength(1);
+    const [id = ''] = svix.endpointIds(partner.id);
+    const describing = patch(id, { description: 'Second' });
+    const moving = patch(id, { url: URL_B, auth: { type: 'bearer', token: NEW_SECRET } });
+    const turningOn = post(`${id}/enable`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await svix.getEndpoint(partner.id, id)).toMatchObject({ url: URL_A, description: 'First', disabled: true });
+    release();
+    await Promise.all([registering, describing, moving, turningOn]);
+    expect(await read(id)).toMatchObject({ url: URL_B, disabled: false });
+    expect(svix.headersOf(partner.id, id)).toEqual({ Authorization: `Bearer ${NEW_SECRET}` });
+  });
+
+  it('REQ-2401 AC-3: two changes run in turn, and a failed one does not block the next', async () => {
+    const id = await register();
+    const release = svix.holdHeaderWrites();
+    const first = patch(id, { url: URL_B, auth: { type: 'bearer', token: OLD_SECRET } });
+    const second = send(app, 'PUT', `/v1/endpoints/${id}/auth`, partner.token, { type: 'bearer', token: NEW_SECRET });
+    const third = patch(id, { url: URL_A });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+    expect((await Promise.all([first, second, third])).map((reply) => reply.statusCode)).toEqual([200, 200, 400]);
+    expect(svix.headersOf(partner.id, id)).toEqual({ Authorization: `Bearer ${NEW_SECRET}` });
+    expect((await patch(id, { description: 'Second' })).statusCode).toBe(200);
+  });
+
+  it('REQ-2401 AC-3: a URL that stays the same is not written, so it can not undo another change', async () => {
+    const id = await register();
+    await patch(id, { url: URL_A, description: 'Second' });
+    expect(svix.changes()).toEqual(['update {"description":"Second"}']);
+  });
+
   it('REQ-2402 AC-1: a rotation gives a new secret, and the next read gives the same one', async () => {
     const id = await register();
     const secret = async () => (await send(app, 'GET', `/v1/endpoints/${id}/secret`, partner.token)).json<{ key: string }>();
@@ -155,7 +196,9 @@ describe('req-2401, req-2402, req-2403: a partner controls its endpoint', () => 
     svix.failNextDelivery(500, 'rotateEndpointSecret');
     expect((await post(`${id}/secret/rotate`)).statusCode).toBe(502);
     for (let count = 0; count < 10; count += 1) expect((await post(`${id}/secret/rotate`)).statusCode).toBe(200);
+    const last = await svix.getEndpointSecret(partner.id, id);
     const refused = await post(`${id}/secret/rotate`);
+    expect(await svix.getEndpointSecret(partner.id, id)).toBe(last);
     expect([refused.statusCode, refused.json()]).toMatchObject([409, { error: { code: 'CONFLICT' } }]);
   });
 

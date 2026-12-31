@@ -28,6 +28,7 @@ Svix can also hold a disabled endpoint with no auth headers, after a registratio
 - The portal writes the new headers before the new URL, so the old secret never goes to the new URL.
 - If the URL write then fails, the old URL gets the new secret until the partner sends the change again. The portal cannot restore a secret that it never held.
 - `POST /v1/endpoints/{endpointId}/enable` turns an endpoint on. It gives 409 if the stored URL no longer passes the host check, or if the auth header is missing.
+- One portal process makes one change of an endpoint at a time. The change, the turn-on, the auth write, and the last step of a registration share that lock.
 - A partner cannot turn its own endpoint off, because Svix never delivers the events of that time.
 
 ## Alternatives Considered
@@ -43,7 +44,7 @@ Svix can also hold a disabled endpoint with no auth headers, after a registratio
 
 | Component | Impact |
 |-----------|--------|
-| partner-portal | Two routes, two port operations, and one body check |
+| partner-portal | Two routes, two port operations, one body check, and one lock for each endpoint |
 
 ## Consequences
 
@@ -55,6 +56,7 @@ Svix can also hold a disabled endpoint with no auth headers, after a registratio
 
 **Risks:**
 - A stolen partner token can still move an endpoint and read later events. The operator reissues the token (ADR-0051).
+- The lock covers one process. With two portal processes, two changes at once can join the URL of one with the secret of the other.
 
 ## Related ADRs
 

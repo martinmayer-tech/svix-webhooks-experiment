@@ -35,6 +35,7 @@ import {
   receiverWorks,
   SINCE_ISSUE,
 } from './deliveries.js';
+import { createKeyedLock, type KeyedLock } from './endpoint-lock.js';
 import { createHostResolver, isPublicHost, type ResolveHost } from './host-lookup.js';
 import {
   callerAddress,
@@ -374,6 +375,7 @@ function partnerName(body: unknown): string {
 async function registerEndpoint(
   svix: PortalSvix,
   undo: UndoContext,
+  lock: KeyedLock,
   partnerId: string,
   input: EndpointInput,
 ): Promise<EndpointRecord> {
@@ -393,9 +395,12 @@ async function registerEndpoint(
     finish: async (endpoint) => {
       if (!needsHeaders) return;
       try {
-        // Svix ignores headers on create, so they are written with a separate call.
-        await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
-        await svix.setEndpointDisabled(partnerId, endpoint.id, false);
+        // Svix ignores headers on create, so they are written with a separate call. Another call can
+        // already list the endpoint, so the lock keeps its URL until the headers are there.
+        await lock(endpoint.id, async () => {
+          await svix.setEndpointHeaders(partnerId, endpoint.id, headers);
+          await svix.setEndpointDisabled(partnerId, endpoint.id, false);
+        });
       } catch (error) {
         await undoQuietly(undo.log, () => svix.deleteEndpoint(partnerId, endpoint.id), partnerId);
         throw error;
@@ -416,19 +421,23 @@ async function changeEndpoint(
   svix: PortalSvix,
   partnerId: string,
   endpoint: EndpointRecord,
-  { auth, ...fields }: EndpointChange,
+  { auth, url: nextUrl, ...rest }: EndpointChange,
 ): Promise<EndpointRecord> {
-  const { id, url } = endpoint;
-  if (auth === undefined && fields.url !== undefined && fields.url !== url) {
-    // The metadata can be out of date, so the portal asks Svix which headers it holds.
-    const stored = await svix.getEndpointHeaderNames(partnerId, id);
-    if (stored !== undefined && stored.length > 0) {
+  const { id } = endpoint;
+  // An unchanged URL stays out of the write, so it can't undo a change of it elsewhere.
+  const fields = nextUrl === undefined || nextUrl === endpoint.url ? rest : { ...rest, url: nextUrl };
+  if (auth === undefined && 'url' in fields) {
+    // A header can be there with no metadata after a failed change, and the other way round during a registration.
+    const headerNames = (await svix.getEndpointHeaderNames(partnerId, id)) ?? [];
+    if (headerNames.length > 0 || authView(endpoint.metadata).type !== 'none') {
       throw invalid([{ field: 'auth', message: 'is required with a new URL, because the endpoint has a stored secret' }]);
     }
   }
   if (auth !== undefined) await svix.setEndpointHeaders(partnerId, id, authHeaders(auth));
   const metadata = auth === undefined ? {} : { metadata: { ...withoutAuthMetadata(endpoint.metadata), ...authMetadata(auth) } };
-  const changed = await svix.updateEndpoint(partnerId, id, { ...fields, ...metadata });
+  const update = { ...fields, ...metadata };
+  if (Object.keys(update).length === 0) return endpoint;
+  const changed = await svix.updateEndpoint(partnerId, id, update);
   if (changed === undefined) throw notFound('The endpoint was not found.');
   return changed;
 }
@@ -628,6 +637,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     return503OnClosing: false,
   });
   addStopRule(app);
+  const lockEndpoint = createKeyedLock();
   const undos = createUndoRunner(options.undoWaitsMs ?? DEFAULT_UNDO_WAITS_MS);
   // onClose runs after the last reply. A create can still be open then, if its client has gone.
   app.addHook('onClose', () => undos.stop());
@@ -780,7 +790,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const partnerId = partnerOf(request);
       const input = valueOf(checkEndpointInput(request.body, urlRules));
       await requireAllowedHost(input.url);
-      const endpoint = await registerEndpoint(svix, { undos, log: request.log }, partnerId, input);
+      const endpoint = await registerEndpoint(svix, { undos, log: request.log }, lockEndpoint, partnerId, input);
       return reply.code(201).send(endpointView(endpoint));
     });
 
@@ -797,27 +807,31 @@ export function buildApp(options: AppOptions): FastifyInstance {
     app.patch<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request) => {
       const { partnerId, endpointId } = endpointTarget(request);
       const change = valueOf(checkEndpointChange(request.body, urlRules));
-      const endpoint = await requireEndpoint(svix, partnerId, endpointId);
-      if (change.url !== undefined && change.url !== endpoint.url) await requireAllowedHost(change.url);
-      return endpointView(await changeEndpoint(svix, partnerId, endpoint, change));
+      return lockEndpoint(endpointId, async () => {
+        const endpoint = await requireEndpoint(svix, partnerId, endpointId);
+        if (change.url !== undefined && change.url !== endpoint.url) await requireAllowedHost(change.url);
+        return endpointView(await changeEndpoint(svix, partnerId, endpoint, change));
+      });
     });
 
     app.post<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/enable', partnerOnly, async (request) => {
       const { partnerId, endpointId } = endpointTarget(request);
-      const endpoint = await requireEndpoint(svix, partnerId, endpointId);
-      if (!endpoint.disabled) return endpointView(endpoint);
-      // The rules or the DNS records can have changed since the partner stored the URL.
-      if (!checkEndpointChange({ url: endpoint.url }, urlRules).ok || !(await isAllowedHost(endpoint.url))) {
-        throw conflict('The URL of the endpoint breaks the rules for a new endpoint. Change the URL, and then turn it on.');
-      }
-      // A registration that failed halfway leaves a disabled endpoint with no header (ADR-0057).
-      const headerNames = await svix.getEndpointHeaderNames(partnerId, endpointId);
-      if (headerNames !== undefined && lacksAuthHeader(endpoint.metadata, headerNames)) {
-        throw conflict('The endpoint has no stored auth secret. Set its auth again, and then turn it on.');
-      }
-      const enabled = await svix.updateEndpoint(partnerId, endpointId, { disabled: false });
-      if (enabled === undefined) throw notFound('The endpoint was not found.');
-      return endpointView(enabled);
+      return lockEndpoint(endpointId, async () => {
+        const endpoint = await requireEndpoint(svix, partnerId, endpointId);
+        if (!endpoint.disabled) return endpointView(endpoint);
+        // The rules or the DNS records can have changed since the partner stored the URL.
+        if (!checkEndpointChange({ url: endpoint.url }, urlRules).ok || !(await isAllowedHost(endpoint.url))) {
+          throw conflict('The URL of the endpoint breaks the rules for a new endpoint. Change the URL, and then turn it on.');
+        }
+        // A registration that failed halfway leaves a disabled endpoint with no header (ADR-0057).
+        const headerNames = await svix.getEndpointHeaderNames(partnerId, endpointId);
+        if (headerNames !== undefined && lacksAuthHeader(endpoint.metadata, headerNames)) {
+          throw conflict('The endpoint has no stored auth secret. Set its auth again, and then turn it on.');
+        }
+        const enabled = await svix.updateEndpoint(partnerId, endpointId, { disabled: false });
+        if (enabled === undefined) throw notFound('The endpoint was not found.');
+        return endpointView(enabled);
+      });
     });
 
     app.post<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/secret/rotate', partnerOnly, async (request) => {
@@ -835,30 +849,32 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const checked = checkAuth(request.body, '');
       if (!checked.ok) throw invalid(checked.details);
       const auth = checked.value;
-      const endpoint = await requireEndpoint(svix, partnerId, endpointId);
+      return lockEndpoint(endpointId, async () => {
+        const endpoint = await requireEndpoint(svix, partnerId, endpointId);
 
-      const metadata = {
-        ...withoutAuthMetadata(endpoint.metadata),
-        ...authMetadata(auth),
-      };
-      // Metadata goes first: the portal can restore old metadata, but never holds the old header secrets (ADR-0036).
-      try {
-        await svix.setEndpointMetadata(partnerId, endpointId, metadata);
-        // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
-        await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
-      } catch (error) {
-        // A refused metadata write changed nothing. With any other failure, Svix may hold the new metadata.
-        const unchanged = error instanceof UpstreamError && error.operation === 'setEndpointMetadata' && error.refused;
-        if (!unchanged) {
-          await undoQuietly(
-            request.log,
-            () => svix.setEndpointMetadata(partnerId, endpointId, endpoint.metadata),
-            partnerId,
-          );
+        const metadata = {
+          ...withoutAuthMetadata(endpoint.metadata),
+          ...authMetadata(auth),
+        };
+        // Metadata goes first: the portal can restore old metadata, but never holds the old header secrets (ADR-0036).
+        try {
+          await svix.setEndpointMetadata(partnerId, endpointId, metadata);
+          // An empty header set clears the old headers, so the endpoint never keeps the previous auth.
+          await svix.setEndpointHeaders(partnerId, endpointId, authHeaders(auth));
+        } catch (error) {
+          // A refused metadata write changed nothing. With any other failure, Svix may hold the new metadata.
+          const unchanged = error instanceof UpstreamError && error.operation === 'setEndpointMetadata' && error.refused;
+          if (!unchanged) {
+            await undoQuietly(
+              request.log,
+              () => svix.setEndpointMetadata(partnerId, endpointId, endpoint.metadata),
+              partnerId,
+            );
+          }
+          throw error;
         }
-        throw error;
-      }
-      return reply.send(endpointView({ ...endpoint, metadata }));
+        return reply.send(endpointView({ ...endpoint, metadata }));
+      });
     });
 
     app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/secret', partnerOnly, async (request) => {
