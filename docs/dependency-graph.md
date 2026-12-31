@@ -33,9 +33,11 @@ flowchart LR
     E2E -.-> A
     E2E -.-> D
     E2E -.-> S
+    E2E -.-> I[service-images, build only]
+    I -.-> C & D & W & R & B & Site
 ```
 
-Dotted edges are test-only calls. No runtime component calls `end-to-end`.
+Dotted edges are test-only calls and the image build. No runtime component calls `end-to-end` or `service-images`.
 
 ## Edges
 
@@ -68,4 +70,6 @@ Dotted edges are test-only calls. No runtime component calls `end-to-end`.
 | end-to-end | partner-site | The site page in Chromium, test only | `src/partner-site/openapi.yaml` |
 | end-to-end | api-events | Import | `EVENT_TYPES` |
 | end-to-end | webhook-dispatcher | Import of a test file | Fake AWS in `src/webhook-dispatcher/tests/system/fake-aws.ts` |
+| end-to-end | service-images | Import of the image build, test only | `buildServices` and `buildImages` |
+| service-images | core-api, webhook-dispatcher, partner-portal, partner-receiver, partner-bff, partner-site, api-events | File read at build time | `src/server.ts`, `openapi.yaml`, `public/`, and the event schemas |
 | end-to-end | Svix server | REST, test only | Application delete at the end of each spec file |

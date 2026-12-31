@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { callerAddress, createLimiter, limitSetting } from '../../src/rate-limit.js';
+import { callerAddress, createLimiter, limitSetting, trustedProxySetting } from '../../src/rate-limit.js';
 
 const COPIES = ['core-api', 'partner-portal', 'partner-bff', 'partner-receiver'];
 
@@ -53,6 +53,14 @@ describe('test-req-1601-limiter', () => {
     ['::1', '0:0:0:0'],
     ['fe80::1%eth0', 'fe80:0:0:0'],
     ['1:2:3:4:5:6:1.2.3.4', '1:2:3:4'],
+    // Some proxies add the port of the caller. A new connection must not make a new caller (0000066).
+    ['203.0.113.1:4711', '203.0.113.1'],
+    ['[2001:db8::1]:4711', '2001:db8:0:0'],
+    ['[::ffff:203.0.113.1]:4711', '203.0.113.1'],
+    // Text that is no address counts as one caller.
+    ['unknown', 'unknown'],
+    ['caller-1', 'unknown'],
+    ['203.0.113.1:x', 'unknown'],
   ])('counts %s as %s', (ip, caller) => {
     expect(callerAddress(ip)).toBe(caller);
   });
@@ -66,6 +74,17 @@ describe('test-req-1601-limiter', () => {
       expect(() => limitSetting('RATE_LIMIT_PER_MINUTE', bad, 600)).toThrow(
         /^RATE_LIMIT_PER_MINUTE must be a whole number from 1 to 1000000\.$/,
       );
+    }
+  });
+
+  it('REQ-2503 AC-3: takes addresses and ranges, and gives nothing when unset', () => {
+    const read = (raw: string | undefined) => trustedProxySetting('TRUSTED_PROXY_ADDRESSES', raw);
+    expect([read(undefined), read('')]).toEqual([undefined, undefined]);
+    expect(read('10.0.1.0/24, 10.0.2.9,2001:db8::/32,::1')).toEqual(['10.0.1.0/24', '10.0.2.9', '2001:db8::/32', '::1']);
+    expect(read('10.0.0.0/8')).toEqual(['10.0.0.0/8']);
+    expect(read('fd00::/8, ::ffff:10.0.0.0/104')).toEqual(['fd00::/8', '::ffff:10.0.0.0/104']);
+    for (const bad of ['balancer.test', '10.0.0.0/7', '0.0.0.0/0', '::/0', '10.0.0.0/33', '10.0.0.0/', '10.0.0.0/8/8', '10.0.0.0/08', '10.0.0.1,', ',', ' ', 'true', 'loopback', 'fe80::1%eth0', '2001:db8::/129', '::ffff:0:0/96', '::ffff:0.0.0.0/96', '::ffff:128.0.0.0/97', '0:0:0:0:0:FFFF::/96', '::/64', 'f::/8']) {
+      expect(() => read(bad)).toThrow(/^TRUSTED_PROXY_ADDRESSES must be IP addresses or CIDR ranges split by commas, and no range wider than \/8\.$/);
     }
   });
 

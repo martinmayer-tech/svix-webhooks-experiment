@@ -22,7 +22,7 @@ The P3 security review of `partner-receiver` and `partner-bff` found no critical
 - S-003, low: the Mac guide has the human type tokens and passwords as literal values, so they reach shell history.
 - S-004, low: at the top cap, the store can hold about 25 GiB. Each read copies the whole store.
 - S-005, low: `POST /webhooks` has no rate limit, by choice (ADR-0045). A flood of refused deliveries costs one hash each.
-- S-011, info: both services start through `tsx`, a root dev dependency.
+- S-011, info: both services start through `tsx`, a root dev dependency. Closed by 0000066: the images run a bundle with plain Node (ADR-0059).
 
 S-006 stays with risk R-008. S-009, S-010, and S-012 need no action.
 

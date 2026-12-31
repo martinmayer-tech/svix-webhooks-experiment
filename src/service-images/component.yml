@@ -1,0 +1,94 @@
+# RAVINTIO Component Manifest
+id: "service-images"
+name: "Service images"
+feature: "0000066-hosted-on-aws"
+version: "0.24.0"
+status: "active"
+type: "library"
+domain: "delivery"
+summary: "Builds one bundle and one container image for each of the six services."
+systemContext: "A build-time workspace with no service and no data. It reads the source of the six services and the event schemas, and writes bundles and images that a container host runs (ADR-0059)."
+responsibilities:
+  - "Bundle each service with its packages into one file, beside its contract, its page, and the event schemas (REQ-2501)"
+  - "Build one image for each service on a base with no shell, run by a user that is not root (REQ-2502)"
+  - "Check the health of a container from the inside"
+exceptions:
+  - "Must not change a service or its settings"
+  - "Must not copy a source text, a test file, or an .env file into an image"
+  - "Must not push an image"
+purpose:
+  notResponsibleFor:
+    - "The settings, routes, and stop of a service, which each service owns"
+    - "The Svix server and ADOT collector images, which their makers publish"
+    - "The AWS resources that run the images"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "docker"
+  ci: "github-actions"
+contract:
+  apiSpec: "none"
+  inputs:
+    - name: "npm run build"
+      type: "event"
+      description: "Writes dist/{service}/ for each service"
+    - name: "npm run images"
+      type: "event"
+      description: "Runs the build, then builds six images with the tag in IMAGE_TAG or local"
+  outputs:
+    - name: "svix-webhooks-experiment/{service}:{tag}"
+      type: "event"
+      description: "One image for each service, listening on port 8080 over TLS"
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "The bundle build, the Dockerfile, the image build, and the health check"
+    - "Unit tests of the bundles and system tests of the images"
+  outOfScope:
+    - "An image registry and any AWS resource"
+    - "Images for Svix, PostgreSQL, and the ADOT collector"
+  deferred: []
+risk:
+  level: "medium"
+  items:
+    - "0000066 R-002 the bundle behaves unlike the source"
+    - "0000066 R-004 two containers of core-api or partner-portal run at once and split the state"
+quality:
+  testCoverage:
+    unit: 13
+    integration: 0
+    e2e: 15
+  techDebt: []
+  quirks:
+    - "The bundle sits in bin/, one level below the files that a service reads (docs/quirks.md)"
+    - "Amazon ECS ignores the image health check (docs/quirks.md)"
+    - "The system tests run on Linux only, because they use the host network (docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/_archive/0000066-hosted-on-aws-2026-12-31"
+metadata:
+  createdAt: "2026-12-31T11:57:25Z"
+  updatedAt: "2026-12-31T11:57:25Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

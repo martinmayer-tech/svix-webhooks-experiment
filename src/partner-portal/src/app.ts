@@ -62,8 +62,8 @@ export interface AppOptions {
   logStream?: NodeJS.WritableStream;
   /** When each try to undo a lost create runs, in ms after the failure. A timeout skips the first. */
   undoWaitsMs?: readonly number[];
-  /** The rate limits (ADR-0045). Each default applies when absent. Tests set the clock. */
-  limits?: { requests?: number; failures?: number; now?: () => number };
+  /** The rate limits (ADR-0045). Each default applies when absent. A trusted proxy names the caller (ADR-0060). Tests set the clock. */
+  limits?: { requests?: number; failures?: number; trustedProxies?: string[] | undefined; now?: () => number };
   /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
   tls?: TlsSettings | undefined;
 }
@@ -633,6 +633,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     frameworkErrors: sendRouterError,
     clientErrorHandler,
     ...serverOptions(options.tls),
+    trustProxy: options.limits?.trustedProxies ?? false,
     // No contract lists 503, so a request that arrives during a stop gets its own reply (ADR-0041).
     return503OnClosing: false,
   });

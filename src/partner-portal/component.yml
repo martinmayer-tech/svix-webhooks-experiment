@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000065-endpoint-control"
-version: "0.23.0"
+feature: "0000066-hosted-on-aws"
+version: "0.24.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -46,6 +46,7 @@ responsibilities:
   - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
   - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
   - "Limit requests per address and per partner, and wrong tokens per address before any Svix read, with a 429 and Retry-After (ADR-0045, REQ-1603)"
+  - "Take the caller address from X-Forwarded-For when the request comes from a proxy in TRUSTED_PROXY_ADDRESSES (ADR-0060, REQ-2503)"
   - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
   - "Refuse http in SVIX_SERVER_URL unless its host is a loopback address, and refuse a Svix redirect (ADR-0047, REQ-1803)"
 exceptions:
@@ -142,12 +143,12 @@ risk:
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
-    - "0000057 R-001 callers behind one address or proxy share a count"
+    - "0000057 R-001 callers behind one address share a count"
     - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 516
+    unit: 597
     integration: 0
     e2e: 8
   techDebt: []

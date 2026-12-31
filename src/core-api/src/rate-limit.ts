@@ -1,5 +1,5 @@
 // The rate limiter (ADR-0045). Each service keeps its own copy, since no service imports another.
-import { isIPv6 } from 'node:net';
+import { isIP, isIPv6 } from 'node:net';
 
 /** A caller's window starts at its first request. */
 const WINDOW_MS = 60_000;
@@ -7,6 +7,10 @@ const WINDOW_MS = 60_000;
 const MAX_CALLERS = 10_000;
 
 const MAX_LIMIT = 1_000_000;
+/** The widest range that a trusted proxy setting takes. */
+const MIN_PREFIX = 8;
+/** The bits before the IPv4 part of an IPv4-mapped IPv6 address. */
+const MAPPED_BITS = 96;
 export const DEFAULT_REQUEST_LIMIT = 600;
 export const DEFAULT_FAILURE_LIMIT = 20;
 
@@ -64,10 +68,12 @@ export function createLimiter(limit: number, now: () => number = () => performan
 
 /**
  * The address a limit counts. An IPv4-mapped address counts as its IPv4 address. An IPv6 address
- * counts by its /64 network, because one host can hold a whole /64.
+ * counts by its /64 network, because one host can hold a whole /64. A proxy may add the caller port, and
+ * a port must not make a new caller. All text that is no address counts as one caller (ADR-0060).
  */
-export function callerAddress(ip: string): string {
-  if (!isIPv6(ip)) return ip;
+export function callerAddress(seen: string): string {
+  const ip = /^\[([^\]]+)\](?::\d+)?$/.exec(seen)?.[1] ?? seen.replace(/^([\d.]+):\d+$/, '$1');
+  if (!isIPv6(ip)) return isIP(ip) === 0 ? 'unknown' : ip;
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
   if (mapped !== undefined) return mapped;
   // An IPv4 tail fills the last two groups. Its value never matters here, since only four groups count.
@@ -87,4 +93,31 @@ export function limitSetting(name: string, raw: string | undefined, fallback: nu
     throw new Error(`${name} must be a whole number from 1 to ${MAX_LIMIT}.`);
   }
   return value;
+}
+
+/**
+ * An address with no zone, or a CIDR range of at most /8. An IPv6 range near `::` can hold every IPv4
+ * address, so a range outside the global, private, and link-local blocks needs a prefix of 104 or more.
+ */
+function isProxyRange(text: string): boolean {
+  const [address = '', prefix, ...rest] = text.split('/');
+  const family = isIP(address);
+  if (family === 0 || address.includes('%') || rest.length > 0) return false;
+  if (prefix === undefined) return true;
+  const narrowest = family === 4 ? 32 : 128;
+  const widest = family === 4 || /^[23f][\da-f]{3}:/i.test(address) ? MIN_PREFIX : MAPPED_BITS + MIN_PREFIX;
+  return /^[1-9]\d*$/.test(prefix) && Number(prefix) >= widest && Number(prefix) <= narrowest;
+}
+
+/**
+ * Reads the proxies whose `X-Forwarded-For` the service believes, for the Fastify `trustProxy` option
+ * (ADR-0060). An unset or empty value trusts none. The error never echoes the value.
+ */
+export function trustedProxySetting(name: string, raw: string | undefined): string[] | undefined {
+  if (raw === undefined || raw === '') return undefined;
+  const ranges = raw.split(',').map((part) => part.trim());
+  if (!ranges.every(isProxyRange)) {
+    throw new Error(`${name} must be IP addresses or CIDR ranges split by commas, and no range wider than /${MIN_PREFIX}.`);
+  }
+  return ranges;
 }

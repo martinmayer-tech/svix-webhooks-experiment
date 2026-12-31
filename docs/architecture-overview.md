@@ -59,7 +59,7 @@ The site serves a static page and a plain script (ADR-0024). The script reads th
 
 Each service starts `tracing` under its own name (ADR-0026). With `OTEL_EXPORTER_OTLP_ENDPOINT` set, it sends allowlisted spans to a collector. The X-Ray header rides on `PutEvents` and returns as the SQS `AWSTraceHeader` (ADR-0027). Svix carries no trace header, so `event.id` joins the delivery trace to the first.
 
-Every service error uses the `core-api` envelope (ADR-0032). Unreadable raw HTTP gets 400 in it (ADR-0039). A stop answers open requests, then closes every socket (ADR-0041). ADR-0045 limits callers. Beyond loopback, each service needs TLS (ADR-0047).
+Every service error uses the `core-api` envelope (ADR-0032). Unreadable raw HTTP gets 400 in it (ADR-0039). A stop answers open requests, then closes every socket (ADR-0041). Four services limit callers (ADR-0045), even behind a listed proxy (ADR-0060). Beyond loopback, each service needs TLS (ADR-0047).
 
 The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts the chain as child processes and drives the pages in Chromium.
 
@@ -115,9 +115,8 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 - ADR-0020: each partner runs one `partner-receiver` and one `partner-bff` process.
 - ADR-0021: `partner-receiver` owns the received events in a capped memory store, and each list reply counts the whole store.
 - ADR-0022: the receiver checks auth and signature first. A repeat gets 204, and a failed check gets one fixed 401.
-- ADR-0023: `partner-bff` allows one CORS origin.
 - ADR-0024: `partner-site` serves a static page whose script calls `partner-bff` across origins.
 - ADR-0026: the `tracing` library holds every OpenTelemetry pin and its own Fastify plugin.
 - ADR-0027: traces cross EventBridge and SQS through the X-Ray header, and the receiver joins by `event.id`.
 - ADR-0028: the ADOT collector runs from Docker Hub, and only the Mac guide exports to AWS.
-- ADR-0029: the `end-to-end` workspace starts each service as a child process.
+- ADR-0059: `service-images` builds one bundle and image per service.

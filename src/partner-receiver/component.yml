@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "partner-receiver"
 name: "Partner Receiver"
-feature: "0000059-tls"
-version: "0.17.0"
+feature: "0000066-hosted-on-aws"
+version: "0.24.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -26,6 +26,7 @@ responsibilities:
   - "Refuse a HOST, token, API key, or Basic user name that no request can match, and never echo it (ADR-0043, REQ-1504)"
   - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
   - "Limit wrong read tokens per address on the read routes, with a 429 and Retry-After, and never limit a delivery (ADR-0045, REQ-1605)"
+  - "Take the caller address from X-Forwarded-For when the request comes from a proxy in TRUSTED_PROXY_ADDRESSES (ADR-0060, REQ-2503)"
   - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
 exceptions:
   - "Must not persist data to any database"
@@ -109,12 +110,12 @@ risk:
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
-    - "0000057 R-001 callers behind one address or proxy share a count"
+    - "0000057 R-001 callers behind one address share a count"
     - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 233
+    unit: 238
     integration: 0
     e2e: 5
   techDebt: []
