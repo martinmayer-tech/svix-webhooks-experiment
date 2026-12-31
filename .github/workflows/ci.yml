@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       # A throwaway secret for the Svix server in this job only (ADR-0015). It signs test tokens and
       # dies with the job. It is not a credential for any lasting system.

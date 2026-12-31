@@ -20,11 +20,13 @@ sections:
   - "server-errors"
   - "no-answer"
   - "database-space"
+  - "stopped-queue"
   - "retry-memory"
   - "api-memory"
   - "hub-memory"
   - "lost-traces"
   - "Send stuck events back"
+  - "Replay a period"
   - "Deploy an edited template"
   - "Start a task again"
 limits:

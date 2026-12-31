@@ -94,7 +94,7 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
 
     // REQ-2702 AC-2: a healthy run counts its event and no fault.
     const counts = count(metrics, (await Promise.all([aws.allLogs(system, HUB), aws.allLogs(before.system, API), aws.allLogs(partner, PARTNER)])).join('\n'));
-    expect(counts).toEqual({ LostEvents: 0, OutboxFaults: 0, LostTraces: 0, EventsSent: 1, EventsFailed: 0 });
+    expect(counts).toEqual({ LostEvents: 0, OutboxFaults: 0, QueueFaults: 0, LostTraces: 0, EventsSent: 1, EventsFailed: 0 });
   });
 
   test('AC-2: an event outlasts a restart of the hub, and one outlasts a restart of core-api', async () => {
@@ -127,7 +127,7 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
   });
 
   test('REQ-2703 AC-1 and AC-2: the redrive of the operations guide delivers a stuck event, and delivers it once', async () => {
-    test.setTimeout(300_000);
+    test.setTimeout(420_000);
     await aws.database('stop');
     const stuck = await createProduct();
     await until(async () => (await aws.queues()).dead === 1, 'the event uses up its tries', 240_000);
@@ -137,21 +137,27 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
     await aws.database('start');
 
     await shell.run(block(REDRIVE, 1, operations));
-    const [, eventId = '', ...listed] = (await shell.run(block(REDRIVE, 2, operations))).trim().split('\t');
+    const [, , eventId = '', ...listed] = (await shell.run(block(REDRIVE, 2, operations))).trim().split('\t');
     expect(listed).toEqual(['product.created', 'every partner']);
     const again = await aws.deadLetter();
-    expect(await shell.run(block(REDRIVE, 3, operations))).toContain('TaskHandle');
-    expect(await shell.run(block(REDRIVE, 4, operations))).toContain('"Status":"COMPLETED","ApproximateNumberOfMessagesMoved":1');
+    expect(await shell.run(block(REDRIVE, 4, operations))).toContain('TaskHandle');
+    expect(await shell.run(block(REDRIVE, 5, operations))).toContain('"Status":"COMPLETED","ApproximateNumberOfMessagesMoved":1');
     await until(async () => (await seen()).includes(stuck), 'the stuck event arrives', 120_000);
 
-    // The operator sends the same event back once more. A broken event beside it counts as lost.
+    // The operator sends the same event back once more. REQ-2901: the dispatcher refuses the broken one beside it,
+    // which ends in the dead-letter queue. The list shows it, and the operator deletes it.
     await aws.enqueue(again);
     await aws.enqueue('{"source":"core-api"}');
-    await until(async () => (await aws.queues()).depth === 0, 'the dispatcher takes both');
+    await until(async () => (await aws.queues()).dead === 1, 'the refused event uses up its tries', 120_000);
+    expect((await aws.queues()).depth).toBe(0);
+    const [refused = '', ...values] = (await shell.run(block(REDRIVE, 2, operations))).trim().split('\t');
+    expect(values).toEqual(['-', '-', '-', 'every partner']);
+    await shell.run(block(REDRIVE, 3, operations).replace('{message-id}', refused));
+    expect((await aws.queues()).dead).toBe(0);
     const attempts = (await call<{ data: { eventId?: string }[] }>('portal', ...log)).body.data;
     expect(attempts.filter((attempt) => attempt.eventId === eventId)).toHaveLength(1);
     expect((await seen()).filter((id) => id === stuck)).toHaveLength(1);
-    expect(count(metrics, await aws.allLogs(system, HUB))).toMatchObject({ LostEvents: 1, OutboxFaults: 0, LostTraces: 0 });
+    expect(count(metrics, await aws.allLogs(system, HUB))).toMatchObject({ LostEvents: 0, OutboxFaults: 0, LostTraces: 0 });
   });
 
   test('REQ-2803: the invite steps give a token that works, and the address of the developer page', async ({ page }) => {

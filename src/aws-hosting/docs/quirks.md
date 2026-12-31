@@ -34,7 +34,7 @@ A partner stack adds one alarm and no graph. The balancer graphs count the calls
 
 ## The system template is close to a limit
 
-CloudFormation takes a template of up to 51,200 bytes without a bucket. `system.yaml` has under 3,000 bytes left, and a unit test checks it.
+CloudFormation takes a template of up to 51,200 bytes without a bucket. `system.yaml` has under 200 bytes left, and a unit test checks it. The next large addition needs a second template or a bucket.
 
 ## The local run differs from AWS
 

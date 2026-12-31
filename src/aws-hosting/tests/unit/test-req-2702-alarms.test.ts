@@ -39,7 +39,9 @@ function errorMessages(folder: string): string[] {
 }
 // The collector v0.51.0 writes this line when AWS X-Ray does not take its traces.
 const COLLECTOR_FAULT = 'Sender failed';
-const messages = [...['core-api/src/events', 'webhook-dispatcher/src', 'tracing/src'].flatMap(errorMessages), COLLECTOR_FAULT];
+// Svix v1.105.0 writes this line when Valkey does not answer, or came back empty.
+const SVIX_QUEUE_FAULT = 'Error receiving task';
+const messages = [...['core-api/src/events', 'webhook-dispatcher/src', 'tracing/src'].flatMap(errorMessages), COLLECTOR_FAULT, SVIX_QUEUE_FAULT];
 const countOf = (msg: string) => count(metrics, JSON.stringify({ level: 50, msg }));
 
 describe('test-req-2702-alarms', () => {
@@ -100,7 +102,7 @@ describe('test-req-2702-alarms', () => {
 
   it('AC-2: the batch line gives the counts of sent and failed events', () => {
     const batch = JSON.stringify({ level: 30, received: 9, sent: 5, skipped: 1, failed: 2, invalid: 1, msg: 'dispatch batch' });
-    expect(count(metrics, `${batch}\n${batch}\nnot json`)).toEqual({ LostEvents: 0, OutboxFaults: 0, LostTraces: 0, EventsSent: 10, EventsFailed: 4 });
+    expect(count(metrics, `${batch}\n${batch}\nnot json`)).toEqual({ LostEvents: 0, OutboxFaults: 0, QueueFaults: 0, LostTraces: 0, EventsSent: 10, EventsFailed: 4 });
     const lines = 'Trace export to http://127.0.0.1:4318 failed. Spans are dropped.\n2026-12-31T13:34:29.505Z\twarn\tbatchprocessor@v0.158.0/batch_processor.go:272\tSender failed\t{}';
     for (const stack of [system, partner]) expect(count(logMetrics(stack), lines)['LostTraces'], stack.name).toBe(2);
     expect(partner.resources('AWS::Logs::MetricFilter').map(([, filter]) => maps(filter['MetricTransformations'])[0]?.['MetricNamespace'])).toEqual(['webhooks']);

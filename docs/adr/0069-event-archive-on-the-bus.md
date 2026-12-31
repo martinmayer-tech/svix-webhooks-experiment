@@ -16,12 +16,17 @@ version: "0.28.0"
 
 ## Context
 
-The Valkey node holds each message that Svix has yet to send, and each waiting retry (ADR-0063). The dispatcher has deleted the event by then. A lost node loses all of them. ADR-0063 left the repair to the partner, but the delivery log shows no message that Svix never tried.
+The Valkey node holds each message that Svix has yet to send, and each waiting retry (ADR-0063). The dispatcher has deleted the event by then. A lost node loses all of them.
+
+A drill found a second fault. When the node comes back empty, Svix logs `NOGROUP` and sends nothing until it starts again. It still takes each event, and its health check stays good.
+
+ADR-0063 left the repair to the partner, but the delivery log shows no message that Svix never tried.
 
 ## Decision
 
 - `system.yaml` adds an Amazon EventBridge archive for the events of `core-api`, with 14 days of retention. The dead-letter queue keeps events for as long.
-- After the queue store fails, the operator replays the period of the fault to the dispatch rule.
+- An alarm watches the Svix line `Error receiving task`. The queue store also sends its own notices to the alarm topic.
+- The operator starts the hub task again, because Svix reads an empty queue only after a start. Then the operator replays the period of the fault to the dispatch rule.
 - Each replayed event gets a 409 at each partner that has the message. The dispatcher then sends only what is missing (ADR-0068).
 - This amends ADR-0063.
 
@@ -37,7 +42,7 @@ The Valkey node holds each message that Svix has yet to send, and each waiting r
 
 | Component | Impact |
 |-----------|--------|
-| aws-hosting | One archive, one output, and the replay steps |
+| aws-hosting | One archive, one alarm, three outputs, and the replay steps |
 
 ## Consequences
 
@@ -48,7 +53,7 @@ The Valkey node holds each message that Svix has yet to send, and each waiting r
 - The archive holds customer names and emails for 14 days. AWS encrypts it.
 
 **Risks:**
-- An operator who does not see the fault replays nothing. The guide ties the replay to the alarms and to the events of the node.
+- An operator who does not see the fault replays nothing. The alarm and the notices of the node ask for it.
 
 ## Related ADRs
 

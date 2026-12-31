@@ -87,3 +87,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: REQ-2901 refused events stay on the queue (2026-12-31T15:06:05Z)
 - RED: REQ-2902 the sender takes each 409 as sent (2026-12-31T15:07:44Z)
 - GREEN: REQ-2902 the sender checks each 409 and sends a forgotten message again (2026-12-31T15:08:57Z)
+- Trial drill on the changed dispatcher: 124 of 124 accepted writes reached all 1,000 partners, and 42 messages went out again (2026-12-31T15:12:45Z)
+- RED: REQ-2903 the template has no archive, and the guide has no replay (2026-12-31T15:14:00Z)
+- Finding: after Valkey comes back empty, Svix v1.105.0 logs NOGROUP and sends nothing until it starts again. Its health check stays good. The design gains an alarm and a start of the hub task (2026-12-31T15:26:47Z)
+- GREEN: REQ-2903 the archive, the alarm, and the replay steps work against the stand-ins (2026-12-31T15:29:53Z)

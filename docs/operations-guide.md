@@ -123,6 +123,7 @@ Svix refuses events, or does not answer. The dispatcher also counts each event t
    ```
 
 3. If both stores are healthy, [start the hub task again](#start-a-task-again).
+4. If you restored the database from a backup, [replay the period](#replay-a-period).
 
 ### old-events
 
@@ -168,6 +169,14 @@ The load balancer had no working service for 5 or more calls. A deploy can cause
 ### database-space
 
 The Svix database fills up. Raise `AllocatedStorage` in `system.yaml`, and [deploy it](#deploy-an-edited-template). AWS grows the disk with no stop.
+
+### stopped-queue
+
+Svix cannot read its queue in Valkey, so no partner gets a webhook. The dispatcher sees no fault, because Svix still takes its events.
+
+1. Check the Valkey node on the dashboard. Wait until it works again.
+2. If the alarm lasts, the node came back empty, and Svix does not notice. [Start the hub task again](#start-a-task-again).
+3. The node lost its waiting events. [Replay the period](#replay-a-period).
 
 ### retry-memory
 
@@ -232,6 +241,53 @@ Repair the cause first. An event that comes back too early uses up its tries aga
    ```
 
 The `dead-letters` alarm ends within a few minutes. An event that a partner already got does not reach it again, because Svix refuses a second message with the same event id.
+
+## Replay a period
+
+The event bus keeps a copy of each event for 14 days. Replay a period after one of these faults:
+
+- AWS replaced or restarted the Valkey node. An email from Amazon ElastiCache names the node, or the alarm [stopped-queue](#stopped-queue) starts. The node loses each waiting event and each waiting retry.
+- You restored the Svix database from a backup.
+
+The dispatcher asks Svix about each replayed event, and sends only what is missing. A partner that has an event gets no second one.
+
+1. Repair the fault, and [start the hub task again](#start-a-task-again). Svix reads an empty queue only after a fresh start. Then wait 10 minutes. Amazon EventBridge can add an event to the archive with a delay.
+2. Read the three addresses.
+
+   ```sh
+   export ARCHIVE_ARN=$(aws cloudformation describe-stacks --stack-name webhooks --query "Stacks[0].Outputs[?OutputKey=='EventArchiveArn'].OutputValue" --output text)
+   export BUS_ARN=$(aws cloudformation describe-stacks --stack-name webhooks --query "Stacks[0].Outputs[?OutputKey=='EventBusArn'].OutputValue" --output text)
+   export RULE_ARN=$(aws cloudformation describe-stacks --stack-name webhooks --query "Stacks[0].Outputs[?OutputKey=='EventRuleArn'].OutputValue" --output text)
+   ```
+
+3. Set the period in UTC. Start 30 hours before the fault, because Svix tries an event for about 28 hours. End at the time of the repair. For a restored database, start at the time of the backup.
+
+   ```sh
+   export FROM={from, as in 2026-12-30T09:00:00Z}
+   export TO={to, as in 2026-12-31T15:00:00Z}
+   ```
+
+4. Start the replay. Expected output: `STARTING`.
+
+   ```sh
+   aws events start-replay --replay-name "repair-$(date -u +%Y%m%d%H%M%S)" --event-source-arn $ARCHIVE_ARN --event-start-time $FROM --event-end-time $TO --destination "{\"Arn\":\"$BUS_ARN\",\"FilterArns\":[\"$RULE_ARN\"]}" --query State --output text
+   ```
+
+5. Check the replay. Expected output: `COMPLETED` beside its name.
+
+   ```sh
+   aws events list-replays --event-source-arn $ARCHIVE_ARN --query 'Replays[].[ReplayName, State]' --output text
+   ```
+
+6. Count the events that went out again. Expected output: one line for each, with the number of endpoints in `resent`.
+
+   ```sh
+   aws logs filter-log-events --log-group-name $LOGS --start-time $(($(date +%s) - 3600))000 --filter-pattern '"goes out again"' --query 'events[].message' --output text
+   ```
+
+7. Replay the same period again 11 hours later. A lost retry looks like a waiting one until its time comes, and the longest wait is 10 hours.
+
+Svix tries a resent event once. If the partner refuses it, the partner sees it as failed in the portal, and can replay it there.
 
 ## Deploy an edited template
 
