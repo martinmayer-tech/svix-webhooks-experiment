@@ -11,6 +11,8 @@ let nextCursor = null;
 let changing;
 /** The endpoint whose signing secret is open. */
 let secretOf;
+/** Rises with each secret call, so a late reply never shows an old secret or that of another endpoint. */
+let secretCalls = 0;
 /** Rises with each log load, so a late reply never fills the log of another endpoint. */
 let loads = 0;
 
@@ -235,30 +237,44 @@ function turnOn({ id }) {
 }
 
 function hideSecret() {
+  secretCalls += 1;
   secretOf = undefined;
   byId('secret-value').textContent = '';
   byId('secret').hidden = true;
 }
 
-/** Shows the secret that a call gives, unless the partner has opened another one or none in between. */
+/** Shows the secret that a call gives, unless a later call or a close came in between. */
 async function showSecret(endpoint, method, path) {
-  const { key } = await call(method, `${endpointPath(endpoint.id)}/${path}`);
-  if (secretOf === endpoint) byId('secret-value').textContent = key;
+  const mine = (secretCalls += 1);
+  byId('secret-value').textContent = '';
+  // Svix allows ten rotations a day, so a double click must not use two.
+  byId('rotate-secret').disabled = true;
+  try {
+    const { key } = await call(method, `${endpointPath(endpoint.id)}/${path}`);
+    if (mine === secretCalls) byId('secret-value').textContent = key;
+  } finally {
+    if (mine === secretCalls) byId('rotate-secret').disabled = false;
+  }
 }
 
 function openSecret(endpoint) {
   secretOf = endpoint;
   byId('secret-title').textContent = `Signing secret of ${endpoint.url}`;
-  byId('secret-value').textContent = '';
   byId('secret').hidden = false;
   return report(() => showSecret(endpoint, 'GET', 'secret'));
 }
 
-/** Svix allows ten rotations a day, so a double click must not use two. */
-async function rotateSecret() {
-  byId('rotate-secret').disabled = true;
-  await report(() => showSecret(secretOf, 'POST', 'secret/rotate'), 'New signing secret. The old one works for 24 hours more.');
-  byId('rotate-secret').disabled = false;
+function rotateSecret() {
+  const endpoint = secretOf;
+  return report(async () => {
+    try {
+      await showSecret(endpoint, 'POST', 'secret/rotate');
+    } catch (error) {
+      // The rotation can have worked with its reply lost, so the page reads the secret in use.
+      if (secretOf === endpoint) await showSecret(endpoint, 'GET', 'secret').catch(() => undefined);
+      throw error;
+    }
+  }, `New signing secret for ${endpoint.url}. The old one works for 24 hours more.`);
 }
 
 /** Fills the form with the present values. The auth stays as it is until the partner picks another. */
@@ -307,12 +323,15 @@ function readAuth(form) {
   return { type: 'none' };
 }
 
-/** Sends the fields that the form holds. An unchanged URL stays out, so it needs no auth and no new host check. */
+/** Sends only the fields that differ, so a change by another client in the meantime stays. */
 async function saveChange(form, eventTypes) {
   const endpoint = changing;
-  const body = { description: form.description.value, eventTypes: eventTypes.length > 0 ? eventTypes : null };
+  const body = {};
   if (form.url.value !== endpoint.url) body.url = form.url.value;
+  if (form.description.value !== endpoint.description) body.description = form.description.value;
+  if ([...eventTypes].sort().join() !== [...endpoint.eventTypes].sort().join()) body.eventTypes = eventTypes.length > 0 ? eventTypes : null;
   if (form.authType.value !== 'keep') body.auth = readAuth(form);
+  if (Object.keys(body).length === 0) throw new Error('Change at least one field.');
   await call('PATCH', endpointPath(endpoint.id), body);
   if (changing === endpoint) endChange();
   // The open log and the open secret show the old URL.

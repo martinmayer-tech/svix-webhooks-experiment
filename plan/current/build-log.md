@@ -102,3 +102,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-living-docs (2026-12-31T11:28:35Z)
 - Done: U4-living-docs (docs, inline, none, 2026-12-31T11:28:35Z)
 - Correction: the GREEN of U4-living-docs came before a clean docs check. The agent fixed three words and one length breach after it (2026-12-31T11:28:41Z)
+- Rework: REQ-2401 (U1-control-api): two changes at once could join one URL with the other secret. endpoint-lock.ts runs one at a time (2026-12-31T11:35:48Z)
+- Rework: REQ-2404 (U2-page): the page showed a stale secret, named no endpoint after a rotation, and sent fields that did not differ (2026-12-31T11:35:48Z)
+- Correction: two suites ran at once on one Svix server, and one portal page test failed. Alone, the suite passed 31 of 31 three times (2026-12-31T11:35:48Z)

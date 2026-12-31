@@ -97,7 +97,7 @@ test.describe('req-2404: a partner controls its endpoint on the page', () => {
     await expect(shown).toHaveText(SECRET);
     const before = (await shown.textContent()) ?? '';
     await page.getByRole('button', { name: 'Rotate secret' }).click();
-    await expect(message(page)).toHaveText('New signing secret. The old one works for 24 hours more.');
+    await expect(message(page)).toHaveText(`New signing secret for ${url}. The old one works for 24 hours more.`);
     await expect(shown).toHaveText(SECRET);
     await expect(shown).not.toHaveText(before);
     const stored = await request.get(portalUrl(`/v1/endpoints/${id}/secret`), { headers: partnerHeaders(partner.token) });
@@ -128,6 +128,49 @@ test.describe('req-2404: a partner controls its endpoint on the page', () => {
     await (await late).finished();
     await page.waitForTimeout(100);
     await expect(page.locator('#secret-value')).toHaveText(shown ?? '');
+  });
+
+  test('AC-2: no rotation starts while the secret loads, and a failed one reads the secret again', async ({ page, request }) => {
+    await signIn(page);
+    const rotate = page.getByRole('button', { name: 'Rotate secret' });
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**/v1/endpoints/${id}/secret`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: `Signing secret of ${url}` }).click();
+    await expect(rotate).toBeDisabled();
+    release();
+    await expect(page.locator('#secret-value')).toHaveText(SECRET);
+    const before = (await page.locator('#secret-value').textContent()) ?? '';
+
+    // Svix rotates, and the reply gets lost on its way.
+    await page.route(`**/v1/endpoints/${id}/secret/rotate`, async (route) => {
+      await route.fetch();
+      await route.fulfill({ status: 502, json: { error: { code: 'UPSTREAM_ERROR', message: 'The webhook service failed.' } } });
+    });
+    await rotate.click();
+    await expect(message(page)).toHaveText('The webhook service failed.');
+    await expect(page.locator('#secret-value')).toHaveText(SECRET);
+    await expect(page.locator('#secret-value')).not.toHaveText(before);
+    const stored = await request.get(portalUrl(`/v1/endpoints/${id}/secret`), { headers: partnerHeaders(partner.token) });
+    expect(await stored.json()).toEqual({ key: await page.locator('#secret-value').textContent() });
+    await expect(rotate).toBeEnabled();
+  });
+
+  test('AC-1: a save sends only the fields that differ', async ({ page, request }) => {
+    await signIn(page);
+    await page.getByRole('button', { name: `Change ${url}` }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(message(page)).toHaveText('Change at least one field.');
+    // Another client changes the event types while the form is open.
+    const other = await request.patch(portalUrl(`/v1/endpoints/${id}`), { headers: partnerHeaders(partner.token), data: { eventTypes: ['product.deleted'] } });
+    expect(other.status()).toBe(200);
+    await page.getByLabel('Description').fill('Second');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(message(page)).toHaveText('Endpoint changed.');
+    await expect(line(page)).toContainText('product.deleted');
   });
 
   test('AC-3: a disabled endpoint goes on with one click', async ({ page, request }) => {

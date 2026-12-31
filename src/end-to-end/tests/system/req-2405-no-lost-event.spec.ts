@@ -62,7 +62,7 @@ test.describe('req-2405-no-lost-event: a rotation and a move lose no event', () 
     await startReceiver(OLD_PORT, oldSecret, AUTH_TOKEN_OLD);
 
     await page.getByRole('button', { name: 'Rotate secret' }).click();
-    await expect(page.locator('#message')).toContainText('New signing secret.');
+    await expect(page.locator('#message')).toContainText('New signing secret for ');
     const newSecret = (await shown.textContent()) ?? '';
     expect(newSecret).not.toBe(oldSecret);
     const first = await createProduct('After the rotation');
