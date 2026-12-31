@@ -9,6 +9,7 @@
 - Driving 12 `core-api` writes for all 11 event types, and reading them through four BFFs and the site page.
 - Proving that a rejected write, a deleted endpoint, and a stopped receiver each leave the other paths unchanged.
 - Measuring the flow time p95 over 20 writes.
+- Running the whole chain from the six images, with a new `core-api` container that delivers a waiting event (REQ-2504).
 - Scanning every page, BFF reply, and process log for each run secret.
 - Checking that the Mac run guide coverage table lists every north-star item and every Mac check.
 - Deleting the run's Svix application and stopping every process it started.

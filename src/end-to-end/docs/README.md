@@ -30,6 +30,8 @@ The specs start fake AWS on port 4040 and up to 12 child processes on ports 3800
    npm run test:system -w src/end-to-end
    ```
 
+The REQ-2504 spec also needs Docker on Linux. It builds the six images and runs each service in a container (ADR-0059).
+
 A missing variable stops the run before any test starts, and the error names the variable. Each spec file starts its own stack and stops it at the end. It also deletes the run's Svix application.
 
 ## Read the results

@@ -34,6 +34,7 @@ responsibilities:
   - "Answer raw HTTP that Node refuses, and an HTTP/1.1 request with no Host, with 400 VALIDATION_ERROR in the envelope (ADR-0039, ADR-0043, REQ-1503)"
   - "Stop within 2 s with no request open and an empty outbox, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
   - "Limit requests per address and per API key, and wrong keys per address, with a 429 and Retry-After (ADR-0045, REQ-1602)"
+  - "Take the caller address from X-Forwarded-For when the request comes from a proxy in TRUSTED_PROXY_ADDRESSES (ADR-0060, REQ-2503)"
   - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
   - "Refuse http in EVENTBRIDGE_ENDPOINT unless its host is a loopback address (ADR-0047, REQ-1803)"
 exceptions:
@@ -177,12 +178,12 @@ risk:
     - "0000050 R-005 the early 404 hook lets an unknown /api/v1/ path skip 401"
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
-    - "0000057 R-001 callers behind one address or proxy share a count"
+    - "0000057 R-001 callers behind one address share a count"
     - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 227
+    unit: 233
     integration: 0
     e2e: 43
   techDebt:

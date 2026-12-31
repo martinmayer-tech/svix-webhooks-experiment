@@ -25,6 +25,7 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1505 portal request bodies | 10 | none |
 | REQ-1506 portal lost replies | 36 | none |
 | REQ-1603 portal limits | 6 | none |
+| REQ-2503 trusted proxy | 6 | none |
 | REQ-1801 start check: the portal part | 2 | none |
 | REQ-1803 outbound check: the portal part | 2 | none |
 | REQ-2101 public hosts | 26 | none |
@@ -44,7 +45,7 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-2403 turn on | 6 | 4 API tests |
 | REQ-2404 endpoint control on the page | none | 8 browser tests |
 
-The total is 591 unit tests in 32 files, and 31 system tests in 6 files. Fourteen of the system tests drive Chromium. `tests/unit/fake-dns.ts` gives each name one public address, so no unit test needs a DNS server. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 597 unit tests in 33 files, and 31 system tests in 6 files. Fourteen of the system tests drive Chromium. `tests/unit/fake-dns.ts` gives each name one public address, so no unit test needs a DNS server. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Latency
 

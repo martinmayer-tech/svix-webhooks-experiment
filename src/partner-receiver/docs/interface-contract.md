@@ -125,6 +125,7 @@ Node checks the `Host` header before `clientErrorHandler` runs, so the server se
 | `TLS_CERT_FILE` | The path of a PEM certificate, with its chain. It needs `TLS_KEY_FILE` | Unset. The service serves HTTP |
 | `TLS_KEY_FILE` | The path of its PEM key, with no passphrase. It needs `TLS_CERT_FILE` | Unset |
 | `AUTH_FAILURES_PER_MINUTE` | A whole number from 1 to 1000000. The most wrong credentials from one address in a minute | `20` |
+| `TRUSTED_PROXY_ADDRESSES` | IP addresses and CIDR ranges split by commas, and no range wider than /8. The proxies whose `X-Forwarded-For` names the caller | none (ADR-0060) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |

@@ -137,6 +137,7 @@ The raw reply carries no CORS header, since Node parsed no `Origin`.
 | `TLS_KEY_FILE` | The path of its PEM key, with no passphrase. It needs `TLS_CERT_FILE` | Unset |
 | `RATE_LIMIT_PER_MINUTE` | A whole number from 1 to 1000000. The most requests from one caller in a minute | `600` |
 | `AUTH_FAILURES_PER_MINUTE` | A whole number from 1 to 1000000. The most wrong tokens from one address in a minute | `20` |
+| `TRUSTED_PROXY_ADDRESSES` | IP addresses and CIDR ranges split by commas, and no range wider than /8. The proxies whose `X-Forwarded-For` names the caller | none (ADR-0060) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | An http or https URL, such as `http://127.0.0.1:4318` | Unset. Tracing is off |
 | `OTEL_SDK_DISABLED` | `true` or `false` | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | 1 to 60000 ms | `500` |

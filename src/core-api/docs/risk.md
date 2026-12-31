@@ -29,11 +29,11 @@
 | A client that sends a `urn:uuid:` id now gets 400 (ADR-0043) | low | low | Accepted. The contract names a plain UUID, and the 400 names the field |
 | The stop rule closes a socket before its reply leaves the process (0000051 R-004) | low | medium | The rule waits 250 ms after the last reply ends. REQ-1502 AC-3 reads a full reply across the stop |
 | `HOST=localhost` binds two addresses, and a stop cuts a reply on the second one (0000051 R-013) | low | low | Accepted. The default is `127.0.0.1`, which binds one address |
-| Callers behind one shared address or proxy share a count, so one of them can lock out the rest (0000057 R-001) | low | medium | The window is 60 s, and the operator can raise the limit. No proxy sits in front today |
+| Callers behind one shared address or proxy share a count, so one of them can lock out the rest (0000057 R-001) | low | medium | `TRUSTED_PROXY_ADDRESSES` names the proxies whose `X-Forwarded-For` the service believes, so each caller has its own count (ADR-0060). Callers behind one office address still share a count, and the operator can raise the limit |
 | A certificate expires while the service runs, so each client refuses it (0000059) | medium | high | The log names the expiry at each load. `SIGHUP` loads the renewed files with no restart |
 
 The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1. Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000050 come from feature 0000050-test-round-4. Rows marked 0000051 come from feature 0000051-test-round-5.
 | A route forgets the partner check and shows a foreign record (0000063) | low | high | REQ-2202 runs each customer and order route with a foreign id and compares the reply with the one for an unknown id |
 | A partner key leaks (0000063) | low | medium | It reaches one partner only. The operator removes it from `CORE_API_PARTNER_KEYS` and restarts |
 | One partner fills the memory or the outbox that every partner shares (0000063 S-001, S-002) | low | high | Each partner has a record limit. A full outbox drops the events of its largest owner first |
-| Partners behind one proxy share the wrong-key count, so one can lock out the rest (0000063 S-009) | medium | medium | Open. Roadmap row 25 adds a trusted proxy address before partners share a host |
+| Partners behind one proxy share the wrong-key count, so one can lock out the rest (0000063 S-009) | medium | medium | The operator lists the proxy in `TRUSTED_PROXY_ADDRESSES` (ADR-0060). Partners behind one office address still share the count |

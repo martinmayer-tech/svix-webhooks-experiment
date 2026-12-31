@@ -19,6 +19,7 @@ responsibilities:
   - "Delete the run's Svix application and stop every process it started"
   - "Prove that a partner finds a failed delivery on the portal page, retries it, and sends a test event (REQ-2306)"
   - "Prove that a secret rotation and a move to another receiver lose no event (REQ-2405)"
+  - "Prove that the six images carry an event from a write to the site, and that a waiting event survives a new core-api container (REQ-2504)"
 exceptions:
   - "Must not change any service or its data, or write except through a public API"
   - "Must not pass an AWS_ or E2E_ value, or SVIX_JWT_SECRET, from the runner to a child process"
@@ -103,7 +104,7 @@ quality:
   testCoverage:
     unit: 10
     integration: 0
-    e2e: 11
+    e2e: 14
   techDebt: []
   quirks:
     - "Children and Chromium inherit an allowlist of five runner keys, so no runner token or E2E_ secret reaches them (docs/quirks.md)"

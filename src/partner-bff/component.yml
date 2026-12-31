@@ -26,6 +26,7 @@ responsibilities:
   - "Refuse a HOST or read token that can never work, and never echo it (ADR-0043, REQ-1504)"
   - "Stop within 2 s with no request open, answer an open request with Connection close, and close every socket after 8 s (ADR-0041, REQ-1502)"
   - "Limit requests per address, with a 429, Retry-After, and the CORS headers (ADR-0045, REQ-1604)"
+  - "Take the caller address from X-Forwarded-For when the request comes from a proxy in TRUSTED_PROXY_ADDRESSES (ADR-0060, REQ-2503)"
   - "Serve HTTPS from TLS_CERT_FILE and TLS_KEY_FILE, and refuse a HOST beyond loopback without them (ADR-0047, REQ-1801, REQ-1802)"
   - "Refuse http in RECEIVER_URL unless its host is a loopback address (ADR-0047, REQ-1803)"
 exceptions:
@@ -105,12 +106,12 @@ risk:
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
-    - "0000057 R-001 callers behind one address or proxy share a count"
+    - "0000057 R-001 callers behind one address share a count"
     - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 188
+    unit: 194
     integration: 0
     e2e: 0
   techDebt: []

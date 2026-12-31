@@ -20,9 +20,10 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-1503 same errors everywhere: the receiver part | 7 | none |
 | REQ-1504 settings that can work: the receiver part | 55 | none |
 | REQ-1605 receiver limit | 3 | none |
+| REQ-2503 trusted proxy | 5 | none |
 | REQ-1801 start check: the receiver part | 2 | Covered by the REQ-1804 spec in `partner-site` |
 
-The total is 233 unit tests in 17 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 238 unit tests in 18 files, and 5 system tests in 1 file. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## System tests
 

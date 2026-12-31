@@ -172,6 +172,7 @@ The outbox then drains once more, with its own 2 s limit. So a stop with events 
 | `TLS_KEY_FILE` | with `TLS_CERT_FILE` | The path of its PEM key, with no passphrase. |
 | `RATE_LIMIT_PER_MINUTE` | no | The most requests from one caller in a minute, from 1 to 1000000. The default is 600. |
 | `AUTH_FAILURES_PER_MINUTE` | no | The most wrong credentials from one address in a minute, from 1 to 1000000. The default is 20. |
+| `TRUSTED_PROXY_ADDRESSES` | no | IP addresses and CIDR ranges split by commas, and no range wider than /8. The proxies whose `X-Forwarded-For` names the caller. The default trusts none (ADR-0060). |
 | `EVENTS_PUBLISHER` | no | `none` or `eventbridge`. The default is `none`, which discards every event and builds no AWS client. |
 | `EVENT_BUS_NAME` | with `eventbridge` | The EventBridge bus that receives the events. |
 | `EVENT_OUTBOX_FILE` | with `eventbridge` | The file that keeps each event until the bus accepts it. Its folder must exist, be local, and have a path under 80 bytes. |

@@ -58,9 +58,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T11:51:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T11:51:42Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `32` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -68,3 +68,32 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: 1562 unit and 124 system tests passed, exit 0 (2026-12-31T11:51:33Z)
+- Complete: P1 (2026-12-31T11:51:42Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T11:51:42Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-trusted-proxy (2026-12-31T11:51:42Z)
+- GREEN: U1-trusted-proxy (2026-12-31T11:53:26Z)
+- Tests run: REQ-2503: four unit suites, 1262 tests (2026-12-31T11:53:26Z)
+- Done: U1-trusted-proxy (code, inline, none) (2026-12-31T11:53:26Z)
+- RED: U2-build-and-images (2026-12-31T11:53:26Z)
+- GREEN: U2-build-and-images (2026-12-31T11:56:20Z)
+- Tests run: REQ-2501, REQ-2502, REQ-2503: 13 unit and 15 system tests (2026-12-31T11:56:20Z)
+- Done: U2-build-and-images (code, inline, none) (2026-12-31T11:56:20Z)
+- RED: U3-whole-system (2026-12-31T11:56:20Z)
+- GREEN: U3-whole-system (2026-12-31T11:56:20Z)
+- Tests run: REQ-2504: one end-to-end test (2026-12-31T11:56:20Z)
+- Done: U3-whole-system (code, inline, none) (2026-12-31T11:56:20Z)
+- RED: U4-living-docs (2026-12-31T11:56:20Z)
