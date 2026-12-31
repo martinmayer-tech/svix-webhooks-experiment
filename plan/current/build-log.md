@@ -26,11 +26,43 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T12:17:32Z` |
+| End | `2026-12-31T12:23:40Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `368` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: exit 0 in a clean clone, 1,606 unit and 140 system tests (2026-12-31T12:23:39Z)
+- Backlog: all seven entries stay, because none concerns the AWS templates (2026-12-31T12:23:39Z)
+- Adoption mode: standard-iterative. Signal: ten components in src/ beside the archives (2026-12-31T12:23:39Z)
+- P0 exchange (tool): Q: which template tool? / A: CloudFormation, because cfn-lint checks it with no account [source: agent] (2026-12-31T12:23:39Z)
+- P0 exchange (compute): Q: how do the dispatcher and the portal reach Svix? / A: in one task over loopback [source: ADR-0047] (2026-12-31T12:23:39Z)
+- P0 exchange (queue): Q: which Svix queue? / A: Valkey, because a restart loses retries from memory [source: probe] (2026-12-31T12:23:39Z)
+- P0 exchange (limit): Q: does Valkey break the database limit? / A: no, it serves the Svix queue only [source: north star] (2026-12-31T12:23:39Z)
+- P0 exchange (NFR): Q: what targets? / A: zero lint findings, two public ports, and no secret in a template [source: agent] (2026-12-31T12:23:39Z)
+- Scope Lock (happy path): an operator creates three stacks, and a partner sees an event [source: agent] (2026-12-31T12:23:39Z)
+- Scope Lock (first-run path): the secret and the registry come before the services [source: agent] (2026-12-31T12:23:39Z)
+- Scope Lock (error path): Amazon ECS goes back when a new image fails its health check [source: agent] (2026-12-31T12:23:39Z)
+- Scope Lock (cross-session continuity): the outbox and the waiting retries outlive a task [source: agent] (2026-12-31T12:23:39Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-31T12:23:39Z)
+- Version: 0.25.0, a minor bump from 0.24.0 (2026-12-31T12:23:39Z)
+- Run speed: fast (2026-12-31T12:23:40Z)
+- Design confirmed: agent (2026-12-31T12:23:40Z)
+- Complete: P0 (2026-12-31T12:23:40Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T12:23:40Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
