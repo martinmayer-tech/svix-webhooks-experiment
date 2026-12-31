@@ -2,7 +2,7 @@
 
 **Feature:** Partner data isolation
 **Version:** 0.21.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#26](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/26). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

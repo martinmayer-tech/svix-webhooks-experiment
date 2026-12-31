@@ -31,6 +31,7 @@ summary: "One row per shipped feature, so each feature is measured against the o
 | 0000060-durable-outbox | #22 | 1340 | 94 | 3.0 | 26 | 1 | 0 | 1 | 0 | 0 | 11 |
 | 0000061-dispatch-at-scale | #23 | 1342 | 95 | not recorded | 20 | 0 | 0 | 0 | 0 | 0 | 10 |
 | 0000062-portal-endpoint-safety | #24 | 1426 | 97 | not recorded | 21 | 1 | 1 | 1 | 0 | 0 | 8 |
+| 0000063-partner-data-isolation | #26 | 1476 | 99 | 2.17 | 250 | 1 | 1 | 1 | 0 | 1 | 8 |
 
 ## Trend after 0000021
 
