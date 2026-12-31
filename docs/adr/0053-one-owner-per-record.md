@@ -1,7 +1,7 @@
 ---
 title: "ADR 0053: each customer and order has one partner, and its events go there only"
 summary: "Customers, orders, and their events carry partnerId. The dispatcher sends an owned event to that partner and a catalogue event to all."
-status: "proposed"
+status: "accepted"
 component: "webhook-dispatcher"
 version: "0.21.0"
 ---

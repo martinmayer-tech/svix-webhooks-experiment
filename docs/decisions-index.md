@@ -58,8 +58,8 @@
 | [ADR-0050](adr/0050-portal-host-lookup.md) | The portal looks each host name up, and private hosts have their own switch | accepted |
 | [ADR-0051](adr/0051-two-step-token-reissue.md) | A token reissue takes two writes | accepted |
 | [ADR-0052](adr/0052-hosted-partner-roadmap.md) | Split the hosted partner goal into seven rows | accepted |
-| [ADR-0053](adr/0053-one-owner-per-record.md) | Each customer and order has one partner, and its events go there only | proposed |
-| [ADR-0054](adr/0054-partner-api-keys.md) | A partner key reaches the records of one partner | proposed |
+| [ADR-0053](adr/0053-one-owner-per-record.md) | Each customer and order has one partner, and its events go there only | accepted |
+| [ADR-0054](adr/0054-partner-api-keys.md) | A partner key reaches the records of one partner | accepted |
 
 ## Status key
 

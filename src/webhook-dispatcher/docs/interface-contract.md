@@ -52,7 +52,7 @@ A body that fails a check gets an error log line with its message id. The dispat
 |------|------|
 | `POST /api/v1/event-type/`, then `PUT /api/v1/event-type/{name}/` on 409 | At start, for each of the 11 types |
 | `GET /api/v1/app/` | Once per batch. The dispatcher reads every page, up to 1000 |
-| `POST /api/v1/app/{app_id}/msg/` | One call per event per application |
+| `POST /api/v1/app/{app_id}/msg/` | One call for an owned event. One call per application for a catalogue event |
 
 Each message sets these fields.
 
@@ -70,6 +70,9 @@ Each message sets these fields.
 - A 5xx reply or a timeout fails at once. SQS redelivery replaces the SDK retries, and the idempotency key stays the event id.
 - A 2xx or a 409 from Svix counts as sent.
 - The sender keeps at most `SVIX_MAX_IN_FLIGHT` Svix calls in flight, 32 by default (ADR-0049).
+- A customer or order event goes only to the application whose id equals its `partnerId` (ADR-0053).
+- A product or category event goes to every application.
+- If no application has that `partnerId`, the event counts as skipped. The dispatcher deletes its message and logs `no application for the partner, event not sent` at error level, with the event id and type.
 - An event counts as failed if any application fails. The other applications still get it.
 - If the application list fails, every event in the batch counts as failed.
 - A failed event keeps its queue message. SQS returns it after the visibility timeout.

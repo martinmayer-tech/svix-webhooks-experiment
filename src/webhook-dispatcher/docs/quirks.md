@@ -48,7 +48,7 @@ The agent measured these on 2026-12-27 with one dispatcher, Svix v1.105.0, and P
 
 ## The Svix message id is a span event
 
-One event goes to every application, so one process span can create many Svix messages. Each message id goes on the process span as a `svix message created` event with `svix.message.id`. The process span has no `svix.message.id` attribute.
+A catalogue event goes to every application, so one process span can create many Svix messages. Each message id goes on the process span as a `svix message created` event with `svix.message.id`. The process span has no `svix.message.id` attribute.
 
 ## The application list makes its own trace
 
@@ -103,3 +103,7 @@ The 404 for an unknown route goes out before the service reads the body. If that
 ## TLS is one of six copies
 
 `src/tls.ts` is the same file in all six services, and a `core-api` test compares them (ADR-0047). `HOST=localhost` can bind two addresses, and `SIGHUP` renews the certificate of the first one only. The stop rule misses a silent socket on the second one. With TLS on, closing the terminal does not stop the service, because `SIGHUP` means reload. A socket that never finishes its handshake counts as a silent socket, so a stop closes it.
+
+## The dispatcher drops an event for an unknown partner
+
+The dispatcher matches `partnerId` with the application list of the batch. An operator can type a wrong id, or delete a partner while an event waits. No retry can help, so the dispatcher drops the event with one error line. The portal and `core-api` share no partner list.

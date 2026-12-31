@@ -1,6 +1,6 @@
 # webhook-dispatcher
 
-The dispatcher reads `core-api` events from an SQS queue and creates one Svix message per event in every application. See [purpose.md](purpose.md).
+The dispatcher reads `core-api` events from an SQS queue and sends each one to Svix. A customer or order event goes to its own partner, and a product or category event goes to every partner. See [purpose.md](purpose.md).
 
 ## Run the unit tests
 

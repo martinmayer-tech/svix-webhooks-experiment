@@ -1,7 +1,7 @@
 ---
 title: "ADR 0054: a partner key reaches the records of one partner"
 summary: "CORE_API_PARTNER_KEYS ties each key to one partner. That key sees its own customers and orders, and reads the catalogue."
-status: "proposed"
+status: "accepted"
 component: "core-api"
 version: "0.21.0"
 ---

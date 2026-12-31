@@ -2,15 +2,15 @@
 title: "Data Contract: Core API"
 summary: "The shape of the data that core-api owns and holds in memory."
 status: "active"
-version: "0.10.0"
+version: "0.21.0"
 ---
 # Data Contract - Core API
 
 **Skill:** [implement](../../../.claude/skills/ravintio-implement/SKILL.md)
 **Component:** core-api
-**Feature:** 0000047-test-round-1
+**Feature:** 0000063-partner-data-isolation
 **Owner:** core-api
-**Schema Version:** 0.10.0
+**Schema Version:** 0.21.0
 
 > This file defines the data that `core-api` owns. Each store is an in-memory `Map` per resource (ADR-0004). The outbox is an in-memory queue (ADR-0010) with a copy in one local file (ADR-0048). The component holds no tables.
 
@@ -55,8 +55,9 @@ version: "0.10.0"
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | id | UUID v4 string | no | `crypto.randomUUID()` | PK, map key |
+| partnerId | string | no | the partner of the key, or the operator names it | `^app_[A-Za-z0-9]{1,64}$`, set once (M-006) |
 | name | string | no | none | 1 to 200 characters |
-| email | string | no | none | email format, up to 254 characters, unique ignoring case |
+| email | string | no | none | email format, up to 254 characters, unique within one partner, ignoring case |
 | phone | string | yes | none | E.164, `^\+[1-9][0-9]{6,14}$` |
 | createdAt | ISO-8601 string | no | the time of create | set once |
 | updatedAt | ISO-8601 string | no | the time of create | set on each update |
@@ -71,6 +72,7 @@ version: "0.10.0"
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | id | UUID v4 string | no | `crypto.randomUUID()` | PK, map key |
+| partnerId | string | no | the `partnerId` of the customer | `^app_[A-Za-z0-9]{1,64}$`, set once (M-006) |
 | customerId | UUID v4 string | no | none | names a stored customer |
 | status | string | no | `pending` | moves by the ADR-0007 table |
 | lines | array | no | none | 1 to 100 lines |
@@ -92,6 +94,7 @@ version: "0.10.0"
 |-------|------|----------|---------|------------|
 | event.id | UUID v4 string | no | `crypto.randomUUID()` | unique, the consumer's idempotency key |
 | event.type | string | no | none | one of the 11 `EVENT_TYPES` of `api-events` |
+| event.partnerId | string | yes | the `partnerId` of the record | set for customer and order events only |
 | event.occurredAt | ISO-8601 string | no | the record write time: `createdAt` for a create, `updatedAt` for an update or status change, a time later than the record's `updatedAt` for a delete, so a delete sorts after every write to that record | set once |
 | event.data | object | no | none | passes `validateEvent` for the event type |
 | tries | integer | no | 0 | 0 to 5. The drainer adds 1 each time the bus refuses the entry in an answered call. The file does not hold it, so a restart sets it to 0 |
@@ -122,6 +125,7 @@ version: "0.10.0"
 - `updatedAt` is never earlier than `createdAt`.
 - Only `core-api` writes this data. `api-events` owns the event shapes and holds no data.
 - Every stored `categoryId` and `customerId` names a stored record.
+- An order and its customer hold the same `partnerId`.
 - An order's `total` equals the sum of its line totals.
 - The queue keeps write order, and a retry puts failed events back at the head. A retried entry may arrive after later entries, so a consumer that needs order sorts by `occurredAt` (ADR-0035).
 - A refused write adds no outbox entry.
@@ -135,3 +139,4 @@ version: "0.10.0"
 | M-003 | 0.3.0 | Add the in-memory outbox | applied | no |
 | M-004 | 0.10.0 | Cap `Money.amount` at 9007199254740991 | applied | no |
 | M-005 | 0.18.0 | Keep the outbox in a local file | applied | no |
+| M-006 | 0.21.0 | Give each customer, order, and owned event a `partnerId` | applied | no |

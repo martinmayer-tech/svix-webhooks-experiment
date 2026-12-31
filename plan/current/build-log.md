@@ -92,3 +92,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3-routed-dispatch (2026-12-31T06:46:44Z)
 - Done: U3-routed-dispatch (code, inline, none, 2026-12-31T06:46:44Z)
 - Tests run: REQ-2205, REQ-2206: the dispatcher unit suite and five system specs on real Svix (2026-12-31T06:46:44Z)
+- RED: U4-living-docs (2026-12-31T06:46:47Z)
+- Note: the agent wrote the M-006 migration proposal after the U1 code, not before it. The change is additive, and ADR-0053 already held the decision. (2026-12-31T06:48:22Z)

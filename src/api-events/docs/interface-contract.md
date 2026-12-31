@@ -10,6 +10,7 @@ Every event `Detail` holds these fields. Both the envelope and `data` set `addit
 |-------|------|---------|
 | `id` | Plain UUID string | A new value for each event. Consumers drop a repeat by `id` |
 | `type` | string | The event type. Each schema fixes it with `const` |
+| `partnerId` | string of the form `^app_[A-Za-z0-9]{1,64}$` | The partner of the record. The five customer and order types require it, and the other six refuse it (ADR-0053) |
 | `occurredAt` | date-time string | The time of the write |
 | `data` | object | The payload of the type |
 
@@ -38,6 +39,8 @@ A resource in `data` has the shape that `src/core-api/openapi.yaml` gives it.
 | Export | Meaning |
 |--------|---------|
 | `EVENT_TYPES` | The 11 type strings as a read-only tuple, in the order of the event types table |
+| `OWNED_EVENT_TYPES`, `OwnedEventType` | The five customer and order types, whose events belong to one partner |
+| `isOwnedEventType(type)` | True for one of those five types |
 | `EventType` | The union of the 11 type strings |
 | `ApiEvent` | The union of the 11 event interfaces |
 | One interface per event | For example `OrderCreatedEvent` |

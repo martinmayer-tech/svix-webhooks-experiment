@@ -61,3 +61,7 @@ Svix scopes messages and endpoints to an application. Partners must not see each
 
 - ADR-0010 - related-to
 - ADR-0013 - related-to
+
+## Revision
+
+2026-12-31: ADR-0053 narrows the fan-out. A customer or order event goes only to the application of its partner. A product or category event still goes to every application.

@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "end-to-end"
 name: "End-to-end proof"
-feature: "0000025-end-to-end-proof"
-version: "0.9.0"
+feature: "0000063-partner-data-isolation"
+version: "0.21.0"
 status: "active"
 type: "test-suite"
 domain: "verification"
@@ -13,6 +13,7 @@ responsibilities:
   - "Register four endpoints, one per auth type, through the portal page"
   - "Drive 12 core-api writes for all 11 event types and read them through four BFFs and the site page"
   - "Prove that a rejected write, a deleted endpoint, and a stopped receiver each leave the other paths unchanged"
+  - "Prove that two partners share the system and no customer or order event (REQ-2206)"
   - "Measure the flow time p95 over 20 writes and scan every page, BFF reply, and process log for each run secret"
   - "Check that the Mac run guide coverage table lists every north-star item and every Mac check"
   - "Delete the run's Svix application and stop every process it started"
@@ -100,7 +101,7 @@ quality:
   testCoverage:
     unit: 10
     integration: 0
-    e2e: 9
+    e2e: 11
   techDebt: []
   quirks:
     - "Children and Chromium inherit an allowlist of five runner keys, so no runner token or E2E_ secret reaches them (docs/quirks.md)"

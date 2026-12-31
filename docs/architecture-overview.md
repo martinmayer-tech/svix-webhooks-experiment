@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The system proves Svix for partner webhook callbacks on API events. It holds six services, two libraries, and one test-only workspace. `core-api` serves partner CRUD for products, categories, customers, and orders. Each write also becomes an EventBridge event, defined in `api-events`. `webhook-dispatcher` reads those events from an SQS queue and creates one Svix message per event in every partner application. `partner-portal` creates those partner applications and their endpoints, each with an auth option. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver keeps each checked delivery, the BFF serves it, and the site page shows it.
+The system proves Svix for partner webhook callbacks on API events. It holds six services, two libraries, and one test-only workspace. `core-api` serves partner CRUD for products, categories, customers, and orders. Each write also becomes an EventBridge event, defined in `api-events`. `webhook-dispatcher` reads those events from an SQS queue and routes them into Svix, with each customer or order event to its partner only. `partner-portal` creates those partner applications and their endpoints, each with an auth option. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver keeps each checked delivery, the BFF serves it, and the site page shows it.
 
 ## Components
 
@@ -49,7 +49,7 @@ flowchart LR
 
 `core-api` puts each event in an outbox file and replies without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once. A consumer drops repeats by `Detail.id`. Events can arrive out of order, so each event carries its write time (ADR-0035). The default publisher `none` discards each event.
 
-An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. It creates one message per event in each Svix application, with at most 32 calls in flight (ADR-0049). It deletes an invalid body at once. It keeps a valid message until every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix. Each dispatcher and portal Svix call makes one try of at most 5 s (ADR-0038). Each SQS call has a limit too (ADR-0041).
+An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. At most 32 Svix calls are in flight (ADR-0049). It deletes an invalid body at once. It keeps a valid message until every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix. Each dispatcher and portal Svix call makes one try of at most 5 s (ADR-0038). Each SQS call has a limit too (ADR-0041).
 
 An operator creates a partner through `partner-portal`, which makes one Svix application and returns a one-time token. The partner registers endpoints with that token. An endpoint with auth starts disabled until the portal writes its header. Svix sends the header with each delivery. The portal checks each host in DNS (ADR-0050) and undoes a half-done Svix change.
 
@@ -99,14 +99,14 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 - ADR-0002: each service uses TypeScript on Node 22 with Fastify in one npm workspace.
 - ADR-0003: `openapi.yaml` holds the `core-api` request schemas.
 - ADR-0004: `core-api` data stays in memory.
-- ADR-0005: partners call `core-api` with an API key.
+- ADR-0005 and ADR-0054: an API key names an operator or one partner.
 - ADR-0007: an order copies each product price and moves through a fixed status machine.
 - ADR-0008: `core-api` refuses a missing reference and an orphaning delete.
 - ADR-0009: the `api-events` library owns the 11 event schemas, their types, and the validator.
 - ADR-0010 and ADR-0048: `core-api` queues events in a file and delivers them at least once.
 - ADR-0011: `core-api` publishes through the AWS SDK EventBridge client.
 - ADR-0013: an EventBridge rule feeds an SQS queue with a dead-letter queue, and the dispatcher long-polls it.
-- ADR-0014: one Svix application per partner, with fan-out to every application and `eventId` set to `Detail.id`.
+- ADR-0014 and ADR-0053: one Svix application per partner, and an owned event goes to its partner only.
 - ADR-0015: the dispatcher uses the `svix` SDK against the pinned open-source Svix server on PostgreSQL 16.
 - ADR-0017: `partner-portal` issues each partner a token and keeps only its SHA-256 hash in Svix application metadata.
 - ADR-0018: `partner-portal` maps each endpoint auth option to a Svix endpoint header and keeps no secret in metadata.

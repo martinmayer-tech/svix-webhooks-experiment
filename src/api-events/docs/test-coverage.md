@@ -6,8 +6,9 @@ The repo has no line coverage tool. This file counts tests per requirement.
 |-------------|---------------------|
 | REQ-001 event schemas | 3 |
 | REQ-1501 strict UUID ids | 3 |
+| REQ-2204 owned events | 9 |
 
-The total is 6 unit tests in 2 files, from a Vitest run. The component has no system tests, because it runs no service.
+The total is 15 unit tests in 3 files, from a Vitest run. The component has no system tests, because it runs no service.
 
 ## Commands
 

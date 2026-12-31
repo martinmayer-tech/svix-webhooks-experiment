@@ -33,3 +33,5 @@
 | A certificate expires while the service runs, so each client refuses it (0000059) | medium | high | The log names the expiry at each load. `SIGHUP` loads the renewed files with no restart |
 
 The R-numbers marked R-001 to R-007 come from the risk register of feature 0000020-eventbridge-api-events. Rows marked 0000047 come from feature 0000047-test-round-1. Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000050 come from feature 0000050-test-round-4. Rows marked 0000051 come from feature 0000051-test-round-5.
+| A route forgets the partner check and shows a foreign record (0000063) | low | high | REQ-2202 runs each customer and order route with a foreign id and compares the reply with the one for an unknown id |
+| A partner key leaks (0000063) | low | medium | It reaches one partner only. The operator removes it from `CORE_API_PARTNER_KEYS` and restarts |

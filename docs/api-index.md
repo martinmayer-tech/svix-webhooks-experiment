@@ -38,25 +38,25 @@
 | GET | / | partner-site | The partner page, with the page policy | none, loopback only |
 | GET | /app.js | partner-site | The page script, with the page policy | none, loopback only |
 | GET | /config.json | partner-site | The BFF origin and the 11 event types for the page | none, loopback only |
-| GET | /api/v1/products | core-api | List a page of products, with an optional `categoryId` filter | api-key |
-| POST | /api/v1/products | core-api | Create a product | api-key |
-| GET | /api/v1/products/{id} | core-api | Read a product | api-key |
-| PATCH | /api/v1/products/{id} | core-api | Update a product | api-key |
-| DELETE | /api/v1/products/{id} | core-api | Delete a product | api-key |
-| GET | /api/v1/categories | core-api | List a page of categories | api-key |
-| POST | /api/v1/categories | core-api | Create a category | api-key |
-| GET | /api/v1/categories/{id} | core-api | Read a category | api-key |
-| PATCH | /api/v1/categories/{id} | core-api | Update a category | api-key |
-| DELETE | /api/v1/categories/{id} | core-api | Delete a category with no references | api-key |
-| GET | /api/v1/customers | core-api | List a page of customers | api-key |
-| POST | /api/v1/customers | core-api | Create a customer | api-key |
-| GET | /api/v1/customers/{id} | core-api | Read a customer | api-key |
-| PATCH | /api/v1/customers/{id} | core-api | Update a customer | api-key |
-| DELETE | /api/v1/customers/{id} | core-api | Delete a customer with no references | api-key |
-| GET | /api/v1/orders | core-api | List a page of orders, with an optional `customerId` filter | api-key |
-| POST | /api/v1/orders | core-api | Place an order | api-key |
-| GET | /api/v1/orders/{id} | core-api | Read an order | api-key |
-| PATCH | /api/v1/orders/{id}/status | core-api | Change an order's status | api-key |
+| GET | /api/v1/products | core-api | List a page of products, with an optional `categoryId` filter | operator or partner key |
+| POST | /api/v1/products | core-api | Create a product | operator key |
+| GET | /api/v1/products/{id} | core-api | Read a product | operator or partner key |
+| PATCH | /api/v1/products/{id} | core-api | Update a product | operator key |
+| DELETE | /api/v1/products/{id} | core-api | Delete a product | operator key |
+| GET | /api/v1/categories | core-api | List a page of categories | operator or partner key |
+| POST | /api/v1/categories | core-api | Create a category | operator key |
+| GET | /api/v1/categories/{id} | core-api | Read a category | operator or partner key |
+| PATCH | /api/v1/categories/{id} | core-api | Update a category | operator key |
+| DELETE | /api/v1/categories/{id} | core-api | Delete a category with no references | operator key |
+| GET | /api/v1/customers | core-api | List a page of customers | operator key, or partner key for its own records |
+| POST | /api/v1/customers | core-api | Create a customer | operator key, or partner key for its own records |
+| GET | /api/v1/customers/{id} | core-api | Read a customer | operator key, or partner key for its own records |
+| PATCH | /api/v1/customers/{id} | core-api | Update a customer | operator key, or partner key for its own records |
+| DELETE | /api/v1/customers/{id} | core-api | Delete a customer with no references | operator key, or partner key for its own records |
+| GET | /api/v1/orders | core-api | List a page of orders, with an optional `customerId` filter | operator key, or partner key for its own records |
+| POST | /api/v1/orders | core-api | Place an order | operator key, or partner key for its own records |
+| GET | /api/v1/orders/{id} | core-api | Read an order | operator key, or partner key for its own records |
+| PATCH | /api/v1/orders/{id}/status | core-api | Change an order's status | operator key, or partner key for its own records |
 
 ## Rate limits
 

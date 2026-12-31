@@ -1,17 +1,19 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000062-portal-endpoint-safety"
-version: "0.20.0"
+feature: "0000063-partner-data-isolation"
+version: "0.21.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
 summary: "Moves core-api events from an SQS queue behind EventBridge into Svix."
-systemContext: "An EventBridge rule sends each core-api event to an SQS queue. The dispatcher reads the queue and creates one Svix message per event in every partner application. Svix then delivers the webhooks."
+systemContext: "An EventBridge rule sends each core-api event to an SQS queue. The dispatcher reads the queue and sends each customer or order event to its own partner application, and each catalogue event to all of them. Svix then delivers the webhooks."
 responsibilities:
   - "Create or update the 11 event types in Svix at start, each with its JSON Schema (ADR-0014)"
   - "Long-poll the dispatch queue and validate each EventBridge event against api-events (ADR-0013)"
-  - "Send each event to every Svix application, with eventId set to Detail.id, and count 409 as sent (ADR-0014)"
+  - "Send each customer or order event to the application of its partner, and each catalogue event to every application (ADR-0053, REQ-2205)"
+  - "Set eventId to Detail.id, and count 409 as sent (ADR-0014)"
+  - "Drop an event whose partner has no application, with one error line (ADR-0053, REQ-2205)"
   - "Delete a queue message only after every send succeeds"
   - "Make one Svix try per call with a 5 s timeout, and leave retries to SQS redelivery (ADR-0038, REQ-1402)"
   - "Log any thrown poll value and poll again after 1 s (REQ-1403)"
@@ -115,7 +117,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 114
+    unit: 118
     integration: 0
     e2e: 4
   techDebt: []
