@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000067-operations"
-version: "0.26.0"
+feature: "0000069-failure-drills"
+version: "0.28.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
@@ -12,8 +12,8 @@ responsibilities:
   - "Create or update the 11 event types in Svix at start, each with its JSON Schema (ADR-0014)"
   - "Long-poll the dispatch queue and validate each EventBridge event against api-events (ADR-0013)"
   - "Send each customer or order event to the application of its partner, and each catalogue event to every application (ADR-0053, REQ-2205)"
-  - "Set eventId to Detail.id, and count 409 as sent (ADR-0014)"
-  - "Drop an event whose partner has no application, with one error line (ADR-0053, REQ-2205)"
+  - "Set eventId to Detail.id (ADR-0014), and check each 409 for a message that Svix stored and never sent (ADR-0068, REQ-2902)"
+  - "Keep an event that fails its check, or whose partner has no application, on the queue, with one error line (ADR-0068, REQ-2901)"
   - "Delete a queue message only after every send succeeds"
   - "Make one Svix try per call with a 5 s timeout, and leave retries to SQS redelivery (ADR-0038, REQ-1402)"
   - "Log any thrown poll value and poll again after 1 s (REQ-1403)"
@@ -113,16 +113,18 @@ risk:
     - "0000051 R-004 the stop rule closes a socket before its reply leaves the process"
     - "0000051 R-007 a running set-up holds a token or HOST that the new checks refuse"
     - "0000051 R-013 HOST=localhost binds two addresses, and a stop cuts a reply on the second one"
+    - "0000069 R-001 the check after a 409 resends a message from a slow Svix queue"
+    - "0000069 R-002 Svix makes one try only of a resent message"
     - "0000059 a certificate expires while the service runs, so each client refuses it"
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 119
+    unit: 138
     integration: 0
     e2e: 4
   techDebt: []
   quirks:
-    - "Delivery is at least once, and a Svix 409 on a repeat eventId counts as sent (docs/quirks.md)"
+    - "Delivery is at least once, and a Svix 409 is no proof of it (ADR-0068, docs/quirks.md)"
     - "The svix SDK has no eventType.update, so the registry creates first and upserts on 409 (docs/quirks.md)"
     - "The Svix client sets requestTimeout 5000 and numRetries 0, so each call makes one try of at most 5 s (ADR-0038, docs/quirks.md)"
     - "An unknown route gets 404 before the body parser, so POST /health with a bad body gets 404 (REQ-1403, docs/quirks.md)"

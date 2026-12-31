@@ -59,6 +59,8 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export interface DeadLetters {
   queueUrl: string;
   maxReceiveCount: number;
+  /** How long a receive hides a message, when the call names no time. The default is 2 s. */
+  visibilityMs?: number;
   /** The address of the dead-letter queue, then the one of the queue. A move takes no other pair. */
   arns: [string, string];
 }
@@ -187,7 +189,7 @@ export function createFakeAws(deadLetters: DeadLetters = STANDALONE, archive?: A
       return;
     }
     const from = body['QueueUrl'] === deadLetters.queueUrl ? dead : queue;
-    const visibilityMs = body['VisibilityTimeout'] === undefined ? VISIBILITY_MS : Number(body['VisibilityTimeout']) * 1000;
+    const visibilityMs = body['VisibilityTimeout'] === undefined ? (deadLetters.visibilityMs ?? VISIBILITY_MS) : Number(body['VisibilityTimeout']) * 1000;
     const deadline = Date.now() + waitSeconds * 1000;
     let taken = takeVisible(from, max, visibilityMs);
     while (taken.length === 0 && Date.now() < deadline) {

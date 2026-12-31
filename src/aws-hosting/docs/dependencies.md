@@ -6,7 +6,7 @@
 |------|-----|
 | `cfn-lint` 1.64.0 | Checks the templates against the AWS resource schemas. CI installs it with `pipx` |
 | `yaml` 2.9.1 | Reads the templates in the tests |
-| `esbuild` 0.28.2 | Bundles the stand-ins of the system test |
+| `esbuild` 0.28.2 | Bundles the stand-ins and the load partners of the system tests |
 | Docker | Runs the described containers in the system test |
 
 ## Images beside the six services
@@ -28,4 +28,4 @@ Amazon ECS with AWS Fargate, ECR, EventBridge, SQS, RDS, ElastiCache, EFS, Route
 | `service-images` | The tests import it | The image build and the list of services |
 | The six services | The unit tests import their settings | Each container setting has a reader |
 | `tracing` | The unit tests import its settings | The collector config matches `cloudwatch.yaml` |
-| `webhook-dispatcher` | The system test imports a test file | The fake event bus and queue |
+| `webhook-dispatcher` | The system test imports a test file | The fake event bus, queue, and archive |

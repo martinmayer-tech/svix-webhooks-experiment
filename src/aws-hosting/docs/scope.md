@@ -6,7 +6,8 @@
 - One task of each kind, and one stack for each partner.
 - The local run of the task definitions.
 - The secret maker.
-- The alarms, the dashboard, and the redrive steps.
+- The alarms, the dashboard, the redrive steps, and the replay steps.
+- The failure drills with 1,000 partners.
 
 ## Out of scope
 
@@ -18,4 +19,4 @@
 
 ## Deferred
 
-- A place for events that the dispatcher refuses (roadmap row 29).
+- None.

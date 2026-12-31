@@ -2,7 +2,17 @@
 
 ## Delivery is at least once
 
-SQS can return a message twice, and a failed send keeps it on the queue. Svix refuses a repeat `eventId` in the same application with 409. The sender counts that 409 as sent, so a repeat never creates a second webhook (ADR-0014).
+SQS can return a message twice, and a failed send keeps it on the queue. Svix refuses a repeat `eventId` in the same application with 409, so a repeat creates no second message (ADR-0014).
+
+## A 409 is no proof of delivery
+
+Svix stores a message, and then puts it on its own queue. A stop between the two leaves a message that Svix never sends. `src/repair.ts` checks each 409 for that case, and asks for a resend (ADR-0068). A few limits follow:
+
+- A resend is one try. If the partner refuses it, Svix does not try again by itself, and ends the tries that were still to come.
+- The dispatcher keeps its list of resends in memory for 30 minutes. A restart forgets it, so one more repeat is possible.
+- The wait of a minute for a first try covers Svix, which takes up its own unfinished work after 45 s. A slower queue can lead to a repeat with the same `svix-id`.
+- An endpoint that was off at the time of the event, and is on at the check, gets the event too.
+- The sender sets no idempotency key. Svix keeps the answer of a key for 12 hours, so a replayed event would get that answer and no check.
 
 ## The SDK has no `eventType.update`
 
@@ -108,6 +118,6 @@ The 404 for an unknown route goes out before the service reads the body. If that
 
 `src/tls.ts` is the same file in all six services, and a `core-api` test compares them (ADR-0047). `HOST=localhost` can bind two addresses, and `SIGHUP` renews the certificate of the first one only. The stop rule misses a silent socket on the second one. With TLS on, closing the terminal does not stop the service, because `SIGHUP` means reload. A socket that never finishes its handshake counts as a silent socket, so a stop closes it.
 
-## The dispatcher drops an event for an unknown partner
+## An event for an unknown partner stays on the queue
 
-The dispatcher matches `partnerId` with the application list of the batch. An operator can type a wrong id, or delete a partner while an event waits. No retry can help, so the dispatcher drops the event with one error line. The portal and `core-api` share no partner list.
+The dispatcher matches `partnerId` with the application list of the batch. An operator can type a wrong id, or delete a partner while an event waits. The dispatcher writes one error line for each try, and SQS moves the event to the dead-letter queue. There the operator finds it (ADR-0068). The portal and `core-api` share no partner list.

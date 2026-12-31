@@ -881,6 +881,7 @@ Resources:
               Value: !Sub postgresql://svix@${Database.Endpoint.Address}:${Database.Endpoint.Port}/svix?sslmode=require
             - { Name: SVIX_QUEUE_TYPE, Value: redis }
             - { Name: SVIX_CACHE_TYPE, Value: redis }
+            - { Name: SVIX_DB_POOL_MAX_SIZE, Value: '50' }
             - Name: SVIX_REDIS_DSN
               Value: !Sub rediss://${QueueStore.PrimaryEndPoint.Address}:${QueueStore.PrimaryEndPoint.Port}
             - { Name: WAIT_FOR, Value: 'true' }

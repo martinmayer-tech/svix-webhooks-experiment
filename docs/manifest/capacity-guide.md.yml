@@ -1,0 +1,17 @@
+doc: docs/capacity-guide.md
+type: reference
+scope: The load that the hosted system carries, what each stop does, and the setting that raises the limit.
+out_of_scope:
+  - "How to act on an alarm belongs in docs/operations-guide.md."
+  - "Why the dispatcher checks each 409 belongs in ADR-0068."
+sections:
+  - "Load"
+  - "Raise the limit"
+  - "What a stop does"
+  - "What the numbers do not show"
+limits:
+  words: 900
+  list_items: 20
+owner: ravintio-implement
+update_when:
+  - "src/aws-hosting/templates/system.yaml"

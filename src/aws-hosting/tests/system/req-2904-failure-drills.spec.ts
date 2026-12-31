@@ -71,7 +71,7 @@ test.describe('req-2904-failure-drills: a stop under load loses no event', () =>
       const counts = await partners.counts();
       const last = counts[accepted.at(-1) ?? '']?.partners ?? 0;
       return last > PARTNERS * 0.1 && last < PARTNERS * 0.9;
-    }, 'an event reaches some of the partners', 30_000);
+    }, 'an event reaches some of the partners', 30_000, 20);
 
   test('AC-1: the hub, core-api, the database, and the receivers each stop in the middle of a write', async () => {
     test.setTimeout(480_000);
@@ -130,24 +130,27 @@ test.describe('req-2904-failure-drills: a stop under load loses no event', () =>
     await partners.turn('off');
     await write();
     const lost = accepted.at(-1) ?? '';
-    await until(async () => (await aws.queues()).depth === 0, 'Svix holds the event');
+    await until(async () => (await partners.counts())[lost]?.refused === PARTNERS, 'every partner refuses the event once', 60_000, 20);
     await aws.crashStore('queue', 2_000);
     await partners.turn('on');
     // Svix takes this one, and sends nothing, because its queue came back empty. The alarm on that log line starts.
     await write();
     await until(async () => (count(logMetrics(system), await aws.allLogs(system, HUB))['QueueFaults'] ?? 0) > 0, 'the log shows the stopped queue');
-    // The retries come after 5 and 15 s here. A minute later, the dispatcher takes one as lost.
-    await sleep(85_000);
+    // The dispatcher gives Svix a minute for the first try of the second event.
+    await sleep(65_000);
     expect((await missing()).length).toBe(2);
     await aws.stopTask(system, HUB);
     await aws.startTask(system, HUB, stacks);
     expect((await partners.counts())[lost]?.partners ?? 0).toBeLessThan(PARTNERS);
+
+    await aws.ageRetries();
 
     await shell.run(block(REPLAY, 1, operations));
     await shell.run(`export FROM=${from} TO=${new Date().toISOString()}`);
     expect(await shell.run(block(REPLAY, 3, operations))).toContain('STARTING');
     expect(await shell.run(block(REPLAY, 4, operations))).toContain('COMPLETED');
     await until(async () => (await missing()).length === 0 && (await aws.queues()).depth === 0, 'the lost event reaches every partner', 180_000);
+    expect((await aws.queues()).dead).toBe(0);
     const after = await partners.counts();
     for (const [id, count] of Object.entries(before)) expect(after[id], id).toEqual(count);
   });

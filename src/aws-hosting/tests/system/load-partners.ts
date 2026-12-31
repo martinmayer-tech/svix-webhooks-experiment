@@ -23,21 +23,29 @@ async function makePartners(count: number, receiver: string): Promise<void> {
 function receive(): void {
   /** The deliveries of each record, by the path of the partner. */
   const seen = new Map<string, Map<string, number>>();
+  const refused = new Map<string, Set<string>>();
   let isOn = true;
   createServer((incoming, reply) => {
     const { url = '/' } = incoming;
     if (url === '/_on' || url === '/_off') isOn = url === '/_on';
     if (url.startsWith('/_')) {
-      const counts = [...seen].map(([id, partners]) => [id, { partners: partners.size, deliveries: [...partners.values()].reduce((sum, one) => sum + one, 0) }]);
+      const counts = [...new Set([...seen.keys(), ...refused.keys()])].map((id) => {
+        const deliveries = [...(seen.get(id)?.values() ?? [])];
+        return [id, { partners: deliveries.length, refused: refused.get(id)?.size ?? 0, deliveries: deliveries.reduce((sum, one) => sum + one, 0) }];
+      });
       reply.end(JSON.stringify(Object.fromEntries(counts)));
       return;
     }
     const chunks: Buffer[] = [];
     incoming.on('data', (chunk: Buffer) => chunks.push(chunk));
     incoming.on('end', () => {
-      // The balancer of the test network sends no health check here, but a stray GET has no body.
-      if (!isOn || chunks.length === 0) return void reply.writeHead(isOn ? 404 : 503).end();
+      // Svix checks each fresh endpoint with a GET, which has no body.
+      if (chunks.length === 0) return void reply.writeHead(204).end();
       const { data } = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { data: { id: string } };
+      if (!isOn) {
+        refused.set(data.id, (refused.get(data.id) ?? new Set()).add(url));
+        return void reply.writeHead(503).end();
+      }
       const partners = seen.get(data.id) ?? new Map<string, number>();
       seen.set(data.id, partners.set(url, (partners.get(url) ?? 0) + 1));
       reply.writeHead(204).end();

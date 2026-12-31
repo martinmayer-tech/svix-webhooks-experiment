@@ -30,7 +30,7 @@
 - Stack: TypeScript on Node 22, Vitest, and Playwright. Database: none. No ORM. IaC: CloudFormation. Build target: the dispatcher image.
 - `consumer.ts` deletes a message only when each partner that should get the event has it in Svix.
 - `sender.ts` asks a new `repair.ts` about each 409. It answers "done" or "not yet".
-- `repair.ts` reads the endpoints of the application and the state of the message at each one. It resends a message with no try after a minute, or whose next try is over a minute late.
+- `repair.ts` reads the endpoints of the application and the state of the message at each one. It resends a message with no try after a minute, or whose next try is over 5 minutes late.
 - `system.yaml` gains one `AWS::Events::Archive` and the output with its ARN.
 - The drill is a system spec in `src/aws-hosting/`, with a stand-in for the receivers of 1,000 partners.
 - Data ownership: Svix keeps the messages. The dispatcher calls its API only.

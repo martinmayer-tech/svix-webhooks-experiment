@@ -14,6 +14,8 @@ import { DOMAIN, maps, PARTNER_SECRET, SYSTEM_SECRET, tasksOf, type Container, t
 const run = promisify(execFile);
 
 export const TAG = 'aws-hosting';
+/** The queue on AWS hides a message for 30 s. 20 tries must outlast the minute that the dispatcher gives Svix. */
+const VISIBILITY_MS = 4_000;
 /** Addresses in the subnets of `system.yaml`, so `TRUSTED_PROXY_ADDRESSES` needs no change. */
 const ADDRESSES = { balancer: '10.0.0.10', hub: '10.0.10.10', api: '10.0.10.11', partner: '10.0.10.12', database: '10.0.20.10', queue: '10.0.20.11', loadPartners: '10.0.0.20' };
 /** The stand-ins listen here for the test only. */
@@ -81,11 +83,11 @@ export async function docker(...args: string[]): Promise<string> {
   }
 }
 
-export async function until(check: () => Promise<boolean>, what: string, limitMs = 60_000): Promise<void> {
+export async function until(check: () => Promise<boolean>, what: string, limitMs = 60_000, stepMs = 250): Promise<void> {
   const end = Date.now() + limitMs;
   while (Date.now() < end) {
     if (await check().catch(() => false)) return;
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, stepMs));
   }
   throw new Error(`Timed out: ${what}`);
 }
@@ -116,13 +118,19 @@ interface Segment {
   metadata?: { default: { 'otel.resource.service.name'?: string; 'http.route'?: string } };
 }
 
+export interface LoadCount {
+  partners: number;
+  refused: number;
+  deliveries: number;
+}
+
 /** The receivers of many partners, in one container. */
 export class LoadPartners {
   constructor(private readonly address: string) {}
 
-  /** By the id of the changed record: how many partners got its event, and how many deliveries came in all. */
-  async counts(): Promise<Record<string, { partners: number; deliveries: number }>> {
-    return (await (await fetch(`${this.address}/_counts`)).json()) as Record<string, { partners: number; deliveries: number }>;
+  /** By the id of the changed record: how many partners got its event, how many refused it, and how many deliveries came in all. */
+  async counts(): Promise<Record<string, LoadCount>> {
+    return (await (await fetch(`${this.address}/_counts`)).json()) as Record<string, LoadCount>;
   }
 
   /** Makes every receiver refuse, or take webhooks again. */
@@ -191,7 +199,7 @@ export class Fargate {
   /** The redrive policy of the one queue that has it. */
   private redriveOf(stacks: Stack[]): DeadLetters {
     const [policy] = stacks.flatMap((stack) => stack.resources('AWS::SQS::Queue')).flatMap(([, queue]) => (queue['RedrivePolicy'] === undefined ? [] : [queue['RedrivePolicy'] as JsonMap]));
-    return { queueUrl: MADE.DeadLetterQueue, arns: [QUEUE_ARNS.DeadLetterQueueArn, QUEUE_ARNS.DispatchQueueArn], maxReceiveCount: Number(policy?.['maxReceiveCount']) };
+    return { queueUrl: MADE.DeadLetterQueue, arns: [QUEUE_ARNS.DeadLetterQueueArn, QUEUE_ARNS.DispatchQueueArn], maxReceiveCount: Number(policy?.['maxReceiveCount']), visibilityMs: VISIBILITY_MS };
   }
 
   /** The archive of the bus, if a stack has one. */
@@ -357,6 +365,15 @@ export class Fargate {
     await docker('kill', `${this.id}-${name}`);
     await new Promise((resolve) => setTimeout(resolve, awayMs));
     await docker('start', `${this.id}-${name}`);
+  }
+
+  /**
+   * Makes each coming retry an hour late in the Svix database. On AWS the dispatcher takes a retry as lost
+   * after 5 minutes, and the test does not wait that long.
+   */
+  async ageRetries(): Promise<void> {
+    const sql = "UPDATE messageattempt SET next_attempt = next_attempt - interval '1 hour' WHERE next_attempt IS NOT NULL";
+    await docker('exec', `${this.id}-database`, 'psql', '--username', 'svix', '--command', sql);
   }
 
   /** Ends every container of a task with no warning, and starts a fresh task in its place, as Amazon ECS does. */

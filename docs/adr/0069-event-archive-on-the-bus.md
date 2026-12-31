@@ -51,6 +51,8 @@ ADR-0063 left the repair to the partner, but the delivery log shows no message t
 
 **Negative:**
 - The archive holds customer names and emails for 14 days. AWS encrypts it.
+- A replay shares the dispatch queue with live events, and delays them.
+- After a restore of the database, each partner gets the events since the backup again, with another `svix-id`.
 
 **Risks:**
 - An operator who does not see the fault replays nothing. The alarm and the notices of the node ask for it.

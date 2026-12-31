@@ -130,11 +130,11 @@ export function createConsumer(options: ConsumerOptions): Consumer {
     }
     for (const [index, { message, event }] of valid.entries()) {
       const sent: SendOutcome = results[index]?.outcome ?? 'failed';
-      // The operator can add the partner or correct its key, so the event waits (ADR-0068).
+      // The event ends in the dead-letter queue, where the operator finds it (ADR-0068).
       const unknownPartner = sent === 'skipped' && isOwnedEventType(event.type);
       const outcome = unknownPartner ? 'failed' : sent;
       const resent = results[index]?.resent;
-      if (resent) logger.info({ id: event.id, type: event.type, resent }, 'Svix had stopped before it sent the event, so it goes out again');
+      if (resent) logger.info({ id: event.id, type: event.type, resent }, 'Svix shows no try in time, so the event goes out again');
       counts[outcome] += 1;
       spans.get(event)?.end(outcome === 'failed');
       if (outcome === 'failed') {

@@ -57,16 +57,39 @@ describe('test-req-2902-true-delivery', () => {
   });
 
   it.each<[string, Try, string[]]>([
-    ['a next try 61 s late', { status: 'failed', nextTry: ago(61) }, ['ep_1']],
-    ['a next try 59 s late', { status: 'failed', nextTry: ago(59) }, []],
+    ['a next try over 5 minutes late', { status: 'failed', nextTry: ago(301) }, ['ep_1']],
+    ['a next try under 5 minutes late', { status: 'failed', nextTry: ago(299) }, []],
     ['a next try to come', { status: 'failed', nextTry: ago(-300) }, []],
     ['no automatic try left', { status: 'failed' }, []],
     ['a success', { status: 'done' }, []],
     ['a try that never ended', { status: 'open' }, ['ep_1']],
+    ['an open try with a next one to come', { status: 'open', nextTry: ago(-300) }, []],
   ])('AC-1 and AC-3: %s', async (_name, last, expected) => {
     const svix = heldBySvix({ endpoints: [endpoint('ep_1')], tries: { ep_1: last } });
     expect((await svix.send())?.outcome).toBe('sent');
     expect(svix.resent).toEqual(expected);
+  });
+
+  it('AC-1: an event that returns for another partner goes out again once only, also when Svix is slow', async () => {
+    const svix = heldBySvix({ endpoints: [endpoint('ep_1')] });
+    let now = NOW;
+    const sender = createSender(svix.api, 4, () => now);
+    for (let round = 0; round < 19; round += 1, now += 30_000) expect((await sender.sendBatch([EVENT]))[0]?.outcome).toBe('sent');
+    expect(svix.resent).toEqual(['ep_1']);
+    // A replay hours later is a fresh wish of the operator.
+    now += 3_600_000;
+    await sender.sendBatch([EVENT]);
+    expect(svix.resent).toEqual(['ep_1', 'ep_1']);
+  });
+
+  it('AC-1: a resend that Svix refused gets another chance', async () => {
+    const svix = heldBySvix({ endpoints: [endpoint('ep_1')] });
+    let faults = 1;
+    const api: SvixMessageApi = { ...svix.api, resend: async (...call) => (faults-- > 0 ? Promise.reject(new Error('down')) : svix.api.resend(...call)) };
+    const sender = createSender(api, 4, () => NOW);
+    expect((await sender.sendBatch([EVENT]))[0]?.outcome).toBe('failed');
+    expect((await sender.sendBatch([EVENT]))[0]?.outcome).toBe('sent');
+    expect(svix.resent).toEqual(['ep_1']);
   });
 
   it('AC-2: a young message with no try stays on the queue, because Svix can still be at work', async () => {
@@ -120,7 +143,7 @@ describe('test-req-2902-true-delivery', () => {
       logger: { info: log, error: log },
       waitSeconds: 0,
     }).runOnce();
-    expect(lines).toContainEqual([{ id: EVENT.id, type: EVENT.type, resent: 2 }, 'Svix had stopped before it sent the event, so it goes out again']);
+    expect(lines).toContainEqual([{ id: EVENT.id, type: EVENT.type, resent: 2 }, 'Svix shows no try in time, so the event goes out again']);
     expect(removed).toEqual(['r']);
   });
 });

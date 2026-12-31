@@ -1,6 +1,6 @@
 ---
 title: "ADR 0068: a conflict is no proof of delivery"
-summary: "The dispatcher keeps each event until Svix shows a try for it, and it sends a forgotten message again."
+summary: "The dispatcher checks each 409 from Svix, sends a forgotten message again, and keeps each event that it refuses."
 status: "proposed"
 component: "webhook-dispatcher"
 version: "0.28.0"
@@ -24,8 +24,9 @@ The dispatcher also deleted an event that failed its schema check, and one whose
 
 - On a 409, the dispatcher reads the endpoints of the application and the state of the message at each one.
 - An endpoint needs the message if it is on, is older than the message, and takes that event type.
-- With no try after a minute, the dispatcher asks Svix to resend the message to that endpoint. The same applies when the next automatic try is over a minute late.
+- With no try after a minute, the dispatcher asks Svix to resend the message to that endpoint. The same applies when the next automatic try is over 5 minutes late.
 - Before that minute ends, the event stays on the queue, and Amazon SQS returns it later.
+- Each endpoint gets one resend of an event in 30 minutes, also when the event returns for another partner.
 - A message with a success, or with no automatic try left, needs nothing. The partner sees a failure in the delivery log.
 - The dispatcher sends no idempotency key of its own. The event id already refuses a repeat, and a stored answer would hide a lost message.
 - A refused event stays on the queue. After 20 tries, Amazon SQS moves it to the dead-letter queue, where the redrive steps find it.
@@ -56,7 +57,7 @@ The dispatcher also deleted an event that failed its schema check, and one whose
 - A partner can get a repeat from a slow Svix queue. The `svix-id` stays the same.
 
 **Risks:**
-- Svix makes no automatic try after a resend that fails. The partner sees the failure and can replay it.
+- A resend that the partner refuses ends the automatic tries of that message. So a late try gets 5 minutes, and the partner can replay the message.
 
 ## Related ADRs
 
