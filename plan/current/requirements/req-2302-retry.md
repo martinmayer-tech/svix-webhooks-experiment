@@ -22,11 +22,11 @@ As a partner, I send one event again, so that I repair one failed delivery.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Again
+- [x] AC-1: Again
   - Given a message whose attempt failed
   - When the partner retries it
   - Then the endpoint gets it again with the same `svix-id`, and the log shows a manual attempt
-- [ ] AC-2: Refused
+- [x] AC-2: Refused
   - Given a disabled endpoint, or an unknown message id
   - When the partner retries
   - Then the reply is 409 or 404, and Svix sends nothing

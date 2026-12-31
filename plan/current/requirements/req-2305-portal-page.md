@@ -22,11 +22,11 @@ As a partner, I do all of this on the portal page, so that I need no API client.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Log
+- [x] AC-1: Log
   - Given an endpoint with a failed attempt whose response holds markup
   - When the partner opens the log
   - Then the row shows the status, code, event type, and the markup as text
-- [ ] AC-2: Actions
+- [x] AC-2: Actions
   - Given the open log
   - When the partner retries, replays, and sends a test event
   - Then the page confirms each one

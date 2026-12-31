@@ -71,12 +71,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T07:10:41Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T07:35:31Z` |
+| Wall clock | `24` |
+| Wall clock (s) | `1490` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -104,3 +104,54 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - The human set the speed to fast in plan/north-star.md. This run keeps standard, and the next run starts fast (2026-12-31T07:26:19Z)
 - Rework: REQ-2303 (U1-delivery-api): a failed replay ends the automatic retries of each event, so a replay needs a delivered newest attempt (review F-1, F-2) (2026-12-31T07:30:25Z)
 - Rework: REQ-2301 (U1-delivery-api): reads per partner, fault text, and page filter (review F-3, F-4, F-5) (2026-12-31T07:30:25Z)
+- Tests run: full suite: 1631 passed, 0 failed (2026-12-31T07:35:31Z)
+- Complete: P2 (2026-12-31T07:35:31Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:35:31Z` |
+| End | `2026-12-31T07:35:31Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-31T07:35:31Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:35:31Z` |
+| End | `2026-12-31T07:35:31Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-31T07:35:31Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `33` |
+| Total wall clock (s) | `2003` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |

@@ -23,15 +23,15 @@ As a partner, I read each delivery attempt and its response, so that I find a fa
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Read
+- [x] AC-1: Read
   - Given an endpoint with one failed and one delivered attempt
   - When its partner lists the attempts
   - Then the newest comes first, with every field, and `status` filters them
-- [ ] AC-2: Pages
+- [x] AC-2: Pages
   - Given more attempts than one page
   - When the partner follows `nextCursor`
   - Then each attempt shows once, and the last page has no cursor
-- [ ] AC-3: Foreign
+- [x] AC-3: Foreign
   - Given the endpoint id of another partner
   - When a partner calls each delivery route with it
   - Then each reply is 404, and Svix sends nothing

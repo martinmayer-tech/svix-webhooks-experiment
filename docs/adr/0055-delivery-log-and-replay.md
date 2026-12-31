@@ -1,7 +1,7 @@
 ---
 title: "ADR 0055: partners read and repeat their deliveries through the portal"
 summary: "The portal reads attempts from Svix and asks Svix to send again. It keeps nothing and limits each replay."
-status: "proposed"
+status: "accepted"
 component: "partner-portal"
 version: "0.22.0"
 ---

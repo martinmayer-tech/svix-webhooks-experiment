@@ -22,15 +22,15 @@ As a partner, I send a test event to one endpoint, so that I check it before rea
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Examples
+- [x] AC-1: Examples
   - Given each of the 11 event schemas
   - When the validator reads its example
   - Then the example passes
-- [ ] AC-2: Send
+- [x] AC-2: Send
   - Given two endpoints of one partner
   - When the partner sends a test event to the first
   - Then only the first gets it
-- [ ] AC-3: Not subscribed
+- [x] AC-3: Not subscribed
   - Given an endpoint that takes product events only
   - When the partner asks for an order test event
   - Then the reply is 400 that names `eventType`

@@ -23,15 +23,15 @@ As a partner, I send every failed event since a date again, so that I repair an 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Failed only
+- [x] AC-1: Failed only
   - Given one failed and one delivered message since the date
   - When the partner replays
   - Then the endpoint gets the failed one only
-- [ ] AC-2: Bad date
+- [x] AC-2: Bad date
   - Given a date in the future, over 14 days old, or in no date form
   - When the partner replays
   - Then the reply is 400 that names `since`
-- [ ] AC-3: Too often
+- [x] AC-3: Too often
   - Given a replay in the last minute
   - When the partner replays again
   - Then the reply is 429 with `Retry-After`

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0056: a test event is the example of its event schema"
 summary: "Each event schema holds one example. Svix sends it to one endpoint when a partner asks for a test event."
-status: "proposed"
+status: "accepted"
 component: "api-events"
 version: "0.22.0"
 ---

@@ -111,12 +111,12 @@ The north star asks for a partner that can find and fix a failed delivery alone.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: A partner reads the attempts of its own endpoint, with status, response, and event type.
-- [ ] AC-2: A partner retries one message at one endpoint.
-- [ ] AC-3: A partner replays the failed messages of one endpoint from a date.
-- [ ] AC-4: A partner sends a test event that passes the schema check of its receiver.
-- [ ] AC-5: The portal page does all four.
-- [ ] AC-6: On the whole system, a partner finds and repairs a failed delivery on the page.
+- [x] AC-1: A partner reads the attempts of its own endpoint, with status, response, and event type.
+- [x] AC-2: A partner retries one message at one endpoint.
+- [x] AC-3: A partner replays the failed messages of one endpoint from a date.
+- [x] AC-4: A partner sends a test event that passes the schema check of its receiver.
+- [x] AC-5: The portal page does all four.
+- [x] AC-6: On the whole system, a partner finds and repairs a failed delivery on the page.
 
 ## Environment
 

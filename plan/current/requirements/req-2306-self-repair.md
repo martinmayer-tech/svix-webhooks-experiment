@@ -21,11 +21,11 @@ As an operator, I see a partner find and repair a failed delivery with no help.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Repair
+- [x] AC-1: Repair
   - Given a stopped receiver and one product create
   - When the partner sees the failed attempt, starts the receiver, and retries on the page
   - Then the receiver holds the event
-- [ ] AC-2: Test
+- [x] AC-2: Test
   - Given the running receiver
   - When the partner sends a test event of an order on the page
   - Then the receiver accepts it
