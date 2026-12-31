@@ -41,6 +41,10 @@
 - src/tracing/
 - src/webhook-dispatcher/tests/
 - src/webhook-dispatcher/docs/
+- src/webhook-dispatcher/component.yml
+- src/core-api/src/events/outbox-file.ts
+- src/core-api/tests/unit/
+- src/core-api/component.yml
 - src/core-api/docs/
 - src/partner-portal/docs/
 - src/partner-receiver/docs/
@@ -83,3 +87,7 @@ None.
 None
 
 Agent confirmed against plan/north-star.md: yes // Date and Time confirmed: 31 Dec 2026 @ 01:19 PM UTC
+
+## Deviations
+
+- The review showed that `core-api` logs a lasting outbox file fault once, so its alarm ended too early. `outbox-file.ts` now repeats the line each minute. The first design left the code of `core-api` alone.
