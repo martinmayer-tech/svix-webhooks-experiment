@@ -23,15 +23,15 @@ As an operator, I send stuck events back once the fault is gone, so that the par
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Redrive
+- [x] AC-1: Redrive
   - Given an event that used up its tries while the Svix database was away
   - When the operator runs the steps of the guide
   - Then the partner gets the event
-- [ ] AC-2: No repeat
+- [x] AC-2: No repeat
   - Given an event that already reached the partner
   - When it comes back from the dead-letter queue
   - Then the partner gets nothing new
-- [ ] AC-3: One section for each alarm
+- [x] AC-3: One section for each alarm
   - Given the templates and the guide
   - When a test compares them
   - Then each alarm has a section, and each name in a command exists

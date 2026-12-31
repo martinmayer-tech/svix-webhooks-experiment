@@ -24,15 +24,15 @@ As an operator, I see each request in tracing, whatever its caller sends, so tha
 
 ## Acceptance Criteria
 
-- [ ] AC-1: A caller from outside
+- [x] AC-1: A caller from outside
   - Given a request through a proxy, with a trace id and the sampled flag off
   - When a service answers it
   - Then the service exports a span with a new trace id and a link to the old one
-- [ ] AC-2: A caller on the same host
+- [x] AC-2: A caller on the same host
   - Given a request over loopback with the sampled flag off
   - When a service answers it
   - Then the service exports a span under the trace of the caller
-- [ ] AC-3: No text of an error
+- [x] AC-3: No text of an error
   - Given a call that fails with a message
   - When the service exports the span
   - Then the span has the error status and no message

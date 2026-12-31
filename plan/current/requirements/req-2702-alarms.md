@@ -24,15 +24,15 @@ As an operator, I get an email when events stop, get lost, or wait too long, so 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Alarms
+- [x] AC-1: Alarms
   - Given the templates
   - When a test reads each alarm
   - Then it watches a resource of the stack, and it sends an email at its start and its end
-- [ ] AC-2: Log lines
+- [x] AC-2: Log lines
   - Given the real output of the containers
   - When the log filters read it
   - Then a healthy run counts no fault, and each fault counts under its own metric
-- [ ] AC-3: Dashboard
+- [x] AC-3: Dashboard
   - Given the dashboard
   - When a test reads it
   - Then it shows every alarm and every log metric
