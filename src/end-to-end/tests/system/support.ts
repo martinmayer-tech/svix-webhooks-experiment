@@ -1,7 +1,8 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, request as httpRequest, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -16,6 +17,8 @@ export const PORTS = {
   site: 3830,
   fakeAws: 4040,
 } as const;
+
+const QUEUE_NAME = 'svix-webhooks-experiment-end-to-end';
 
 export type AuthType = 'none' | 'bearer' | 'apiKey' | 'basic';
 
@@ -94,6 +97,25 @@ export function childEnv(runner: NodeJS.ProcessEnv, extra: Record<string, string
   return { ...inheritedEnv(runner), ...DUMMY_AWS, HOST: '127.0.0.1', ...extra };
 }
 
+/** Runs a service from its image, and where to mount a folder that it writes to. */
+export interface ImageRun {
+  image: string;
+  volume?: string;
+}
+
+/**
+ * The Docker command for one service. It names each setting and not its value, so no secret shows in
+ * the process list. The host network lets the container reach Svix and the other services on loopback.
+ */
+function dockerCommand(container: string, { image, volume }: ImageRun, settings: string[]): string[] {
+  return [
+    ...['run', '--rm', '--name', container, '--network', 'host', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges'],
+    ...(volume === undefined ? [] : ['--volume', volume]),
+    ...settings.flatMap((name) => ['--env', name]),
+    image,
+  ];
+}
+
 /** Every child a spec starts. A worker that exits early still kills them. */
 const liveChildren = new Set<ChildProcess>();
 process.once('exit', () => {
@@ -105,15 +127,24 @@ export class ChildService {
   private readonly chunks: string[] = [];
   private readonly child: ChildProcess;
   private exited = false;
+  /** The container that the child runs, if any. */
+  private readonly container: string | undefined;
 
   constructor(
     readonly name: string,
     cwd: string,
     script: string,
     env: Record<string, string>,
+    run?: ImageRun,
   ) {
-    // `node --import tsx` runs the script in this one process, so a signal reaches the server itself.
-    this.child = spawn(process.execPath, ['--import', 'tsx', script], {
+    this.container = run === undefined ? undefined : `end-to-end-${randomUUID()}`;
+    const settings = Object.keys(childEnv({}, env));
+    // `node --import tsx` runs the script in this one process, so a signal reaches the server itself. `docker run` passes it on.
+    const [command, args] =
+      run === undefined || this.container === undefined
+        ? [process.execPath, ['--import', 'tsx', script]]
+        : ['docker', dockerCommand(this.container, run, settings)];
+    this.child = spawn(command, args, {
       cwd,
       env: childEnv(process.env, env),
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -158,7 +189,11 @@ export class ChildService {
     if (this.exited) return;
     const gone = new Promise<void>((resolve) => this.child.once('exit', () => resolve()));
     this.child.kill('SIGTERM');
-    const timer = setTimeout(() => this.child.kill('SIGKILL'), 5_000);
+    const timer = setTimeout(() => {
+      this.child.kill('SIGKILL');
+      // A stopped Docker client leaves its container behind.
+      if (this.container !== undefined) spawnSync('docker', ['rm', '--force', this.container]);
+    }, 5_000);
     await gone;
     clearTimeout(timer);
   }
@@ -181,6 +216,8 @@ export interface FakeAws {
   url: string;
   /** Every event `core-api` published, in arrival order. */
   published: PublishedEvent[];
+  /** While true, the bus answers 503 to each `PutEvents` call. */
+  busDown: boolean;
   close(): Promise<void>;
 }
 
@@ -225,8 +262,13 @@ export async function startFakeAws(port: number): Promise<FakeAws> {
   await listen(fake, 0);
   const fakePort = (fake.address() as AddressInfo).port;
   const published: PublishedEvent[] = [];
+  const state = { busDown: false };
   const front = createServer((incoming, outgoing) => {
     void readBody(incoming).then((body) => {
+      if (state.busDown && incoming.headers['x-amz-target'] === 'AWSEvents.PutEvents') {
+        outgoing.writeHead(503).end();
+        return;
+      }
       recordPutEvents(String(incoming.headers['x-amz-target'] ?? ''), body, published);
       const forward = httpRequest(
         { host: '127.0.0.1', port: fakePort, method: incoming.method, path: incoming.url, headers: incoming.headers },
@@ -240,14 +282,14 @@ export async function startFakeAws(port: number): Promise<FakeAws> {
     });
   });
   await listen(front, port);
-  return {
+  return Object.assign(state, {
     url: localUrl(port),
     published,
     close: async () => {
       await close(front);
       await close(fake);
     },
-  };
+  });
 }
 
 /** One JSON call with the reply status, parsed body, and raw body text. */
@@ -347,6 +389,13 @@ export class EndToEndStack {
   fakeAws: FakeAws | undefined;
   /** The partners in create order. */
   readonly partners: StackPartner[] = [];
+  /** Holds the `core-api` outbox. A container writes to it as another user. */
+  private readonly outboxFolder = mkdtempSync(join(tmpdir(), 'core-api-outbox-'));
+
+  /** With `imageOf`, each service runs from its image instead of its source. */
+  constructor(private readonly imageOf?: (component: string) => string) {
+    chmodSync(this.outboxFolder, 0o777);
+  }
 
   /** The first partner, whose endpoints feed every path in `PATHS`. */
   get partner(): StackPartner | undefined {
@@ -355,7 +404,9 @@ export class EndToEndStack {
 
   /** Starts one service from `src/server.ts` of its component and waits for its health check. */
   async startService(component: string, port: number, env: Record<string, string>, name = component): Promise<ChildService> {
-    const service = new ChildService(name, srcDir(component), 'src/server.ts', { PORT: String(port), ...env });
+    const run =
+      this.imageOf === undefined ? undefined : { image: this.imageOf(component), volume: `${this.outboxFolder}:${this.outboxFolder}` };
+    const service = new ChildService(name, srcDir(component), 'src/server.ts', { PORT: String(port), ...env }, run);
     this.services.push(service);
     await service.ready(`${localUrl(port)}/health`);
     return service;
@@ -366,10 +417,9 @@ export class EndToEndStack {
     const svixToken = required('E2E_TEST_SVIX_TOKEN');
     const fakeAws = await startFakeAws(PORTS.fakeAws);
     this.fakeAws = fakeAws;
-    const queueName = 'svix-webhooks-experiment-end-to-end';
     await Promise.all([
       this.startService('webhook-dispatcher', PORTS.dispatcher, {
-        SQS_QUEUE_URL: `${fakeAws.url}/000000000000/${queueName}`,
+        SQS_QUEUE_URL: `${fakeAws.url}/000000000000/${QUEUE_NAME}`,
         SQS_ENDPOINT: fakeAws.url,
         SQS_WAIT_SECONDS: '1',
         SVIX_SERVER_URL: required('SVIX_SERVER_URL'),
@@ -395,19 +445,25 @@ export class EndToEndStack {
       this.partners.push({ ...created.body, apiKey: randomBytes(32).toString('base64url') });
     }
     // `core-api` starts last, because its key table names the partners that the portal made.
-    await this.startService('core-api', PORTS.coreApi, {
+    await this.startCoreApi();
+    const [first] = this.partners;
+    if (first === undefined) throw new Error('The stack needs at least one partner.');
+    return first;
+  }
+
+  /** Starts `core-api`. A second start finds the outbox of the first. */
+  async startCoreApi(): Promise<ChildService> {
+    const fakeAwsUrl = this.fakeAws?.url ?? '';
+    return this.startService('core-api', PORTS.coreApi, {
       CORE_API_KEYS: required('E2E_TEST_CORE_API_KEY'),
       CORE_API_PARTNER_KEYS: this.partners.map(({ id, apiKey }) => `${id}:${apiKey}`).join(','),
       // The specs send over 600 requests a minute from one address (ADR-0045).
       RATE_LIMIT_PER_MINUTE: '100000',
       EVENTS_PUBLISHER: 'eventbridge',
-      EVENT_BUS_NAME: queueName,
-      EVENT_OUTBOX_FILE: join(tmpdir(), `core-api-${randomUUID()}.jsonl`),
-      EVENTBRIDGE_ENDPOINT: fakeAws.url,
+      EVENT_BUS_NAME: QUEUE_NAME,
+      EVENT_OUTBOX_FILE: join(this.outboxFolder, 'events.jsonl'),
+      EVENTBRIDGE_ENDPOINT: fakeAwsUrl,
     });
-    const [first] = this.partners;
-    if (first === undefined) throw new Error('The stack needs at least one partner.');
-    return first;
   }
 
   /** Signs in to the portal page with the partner token. */
@@ -506,6 +562,7 @@ export class EndToEndStack {
       if (failure !== undefined) failures.push(failure);
     }
     await this.fakeAws?.close();
+    rmSync(this.outboxFolder, { recursive: true, force: true });
     // A failed delete would leave the run's Svix application behind, so the run reports it.
     if (failures.length > 0) throw new Error(`The Svix application delete failed. ${failures.join('. ')}.`);
   }
