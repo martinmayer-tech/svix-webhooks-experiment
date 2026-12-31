@@ -24,7 +24,9 @@ Svix keeps each delivery attempt. A partner cannot see them, so an operator must
 - An attempt in Svix names no event type. The portal reads each message of the page to add the type and the event id.
 - A retry sends one message to one endpoint again. A replay sends each message whose last attempt failed, from a date at most 14 days back.
 - Svix accepts a send to a disabled endpoint and delivers nothing. The portal refuses it with 409.
-- One endpoint takes one replay a minute. A second one gets 429.
+- One endpoint takes one replay a minute, and one partner takes five.
+- A failed manual attempt ends the automatic retries of its message in Svix. So a replay needs a newest attempt that arrived, and gets 409 without one.
+- A connection fault shows one fixed text, so the log gives no hint about internal names (ADR-0050).
 - Every call uses the partner id from the token, so a foreign id reads as an unknown one.
 
 ## Alternatives Considered
@@ -51,6 +53,7 @@ Svix keeps each delivery attempt. A partner cannot see them, so an operator must
 - A page of the log costs one Svix call for the list and one for each message.
 
 **Risks:**
+- A retry that fails also ends the automatic retries of its message. The page warns, and the partner can retry again.
 - The response text of an internal host would reach a partner. The host check (ADR-0050) and the Svix subnet blocklist both stand before each send.
 
 ## Related ADRs

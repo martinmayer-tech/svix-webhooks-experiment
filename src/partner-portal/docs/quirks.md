@@ -95,13 +95,25 @@ If the delete also fails, the portal logs `webhook service undo failed` with the
 
 Svix v1.105.0 stops the request handler if the `iterator` of an attempt list is not a prefix and 27 characters. The portal would then answer 502. So it takes a `cursor` of exactly that form, and answers 400 to any other.
 
+## A failed manual attempt ends the automatic ones
+
+Svix v1.105.0 makes one attempt for a retry or a replay. If it fails, Svix clears the schedule of that message and never tries it again by itself. A system test pins this.
+
+- A replay during an outage would do this to every failed message. So the portal refuses a replay unless the newest attempt at the endpoint arrived.
+- A receiver that takes one event type and fails another can still pass that check. Its failed events then need one more replay.
+- The page and the contract warn about a retry. The portal does not refuse one.
+
 ## An attempt names no event type
 
-The attempt list of Svix holds a message id and no event type. The portal reads each message of the page once, with no payload, at most 10 at a time. A page of 50 attempts can cost 50 Svix reads.
+The attempt list of Svix holds a message id and no event type. The portal reads each message of the page once, with no payload, at most 10 at a time for each partner, over all its requests. A page of 50 attempts can cost 50 Svix reads.
 
 ## A test event needs the schemas in Svix
 
 Svix makes a test event from the `examples` of the event schema that it holds. The dispatcher registers the schemas at its start. Start it once after an upgrade from a version before 0.22.0, or a test event gets 502.
+
+## A replay that Svix fails still counts
+
+The limit counts a replay before the call to Svix. After a 502, the partner waits up to a minute, because Svix may have started the replay.
 
 ## An empty event type list fails
 

@@ -8,7 +8,7 @@ const MAX_PAGE = 50;
 const MAX_RESPONSE_CHARACTERS = 1000;
 /** Svix refuses to recover messages from before this. */
 const MAX_REPLAY_MS = 14 * 24 * 60 * 60 * 1000;
-/** How many message reads one page may hold open at Svix. */
+/** How many message reads one partner may hold open at Svix, over all its requests. */
 const MESSAGE_READS = 10;
 
 /** Svix 1.105.0 drops the connection on a cursor of any other length, so none may reach it. */
@@ -16,10 +16,14 @@ const CURSOR_PATTERN = /^atmpt_[A-Za-z0-9]{27}$/;
 const MESSAGE_ID_PATTERN = /^msg_[A-Za-z0-9]{1,64}$/;
 const DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
 
+/** One text for each connection fault, so no partner learns which internal names or addresses exist (ADR-0050). */
+const NO_RESPONSE = 'No HTTP response came.';
+
 /** The words of the contract, by the Svix status number. */
 const STATUS_WORDS = ['delivered', 'pending', 'failed', 'sending'] as const;
+const DELIVERED = 0;
 const STATUS_FILTERS = new Map([
-  ['delivered', 0],
+  ['delivered', DELIVERED],
   ['failed', 2],
 ]);
 
@@ -82,7 +86,7 @@ function parseDateTime(value: unknown): Date | undefined {
   const parts = typeof value === 'string' ? DATE_TIME_PATTERN.exec(value) : null;
   if (parts === null) return undefined;
   const [year, month, day] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
-  if (new Date(Date.UTC(year, month - 1, day)).getUTCDate() !== day || month > 12) return undefined;
+  if (new Date(Date.UTC(year, month - 1, day)).getUTCDate() !== day) return undefined;
   const date = new Date(parts[0]);
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
@@ -129,16 +133,47 @@ function attemptView(attempt: AttemptRecord, message: MessageRecord | undefined)
     eventType: message?.eventType ?? null,
     status: STATUS_WORDS[attempt.status] ?? 'pending',
     statusCode: attempt.statusCode === 0 ? null : attempt.statusCode,
-    response: cut(attempt.response),
+    response: attempt.statusCode === 0 ? NO_RESPONSE : cut(attempt.response),
     durationMs: attempt.durationMs,
     trigger: attempt.manual ? 'manual' : 'automatic',
     createdAt: attempt.createdAt.toISOString(),
   };
 }
 
+/** Runs at most `limit` calls at once for each key. The others wait in order. */
+export type Gate = <T>(key: string, run: () => Promise<T>) => Promise<T>;
+
+export function createGate(limit = MESSAGE_READS): Gate {
+  const lanes = new Map<string, { open: number; waiting: (() => void)[] }>();
+  return async (key, run) => {
+    const lane = lanes.get(key) ?? { open: 0, waiting: [] };
+    lanes.set(key, lane);
+    if (lane.open >= limit) await new Promise<void>((resolve) => lane.waiting.push(resolve));
+    else lane.open += 1;
+    try {
+      return await run();
+    } finally {
+      // A waiting call takes over the place, so the count stays.
+      const next = lane.waiting.shift();
+      if (next !== undefined) next();
+      else if ((lane.open -= 1) === 0) lanes.delete(key);
+    }
+  };
+}
+
+/**
+ * True unless the newest attempt did not arrive. A replay to a broken receiver fails, and a failed
+ * manual attempt ends the automatic retries of its message in Svix (ADR-0055).
+ */
+export async function receiverWorks(svix: PortalSvix, partnerId: string, endpointId: string): Promise<boolean> {
+  const newest = (await svix.listAttempts(partnerId, endpointId, { limit: 1 }))?.attempts[0];
+  return newest === undefined || newest.status === DELIVERED;
+}
+
 /** Reads one page. An attempt in Svix names no event type, so each message of the page costs one more read. */
 export async function readAttempts(
   svix: PortalSvix,
+  gate: Gate,
   partnerId: string,
   endpointId: string,
   query: AttemptQuery,
@@ -146,11 +181,10 @@ export async function readAttempts(
   const page = await svix.listAttempts(partnerId, endpointId, query);
   if (page === undefined) return undefined;
   const messages = new Map<string, MessageRecord | undefined>();
-  const waiting = [...new Set(page.attempts.map((attempt) => attempt.messageId))];
-  const readNext = async (): Promise<void> => {
-    for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) messages.set(id, await svix.getMessage(partnerId, id));
-  };
-  await Promise.all(Array.from({ length: MESSAGE_READS }, readNext));
+  const ids = [...new Set(page.attempts.map((attempt) => attempt.messageId))];
+  await Promise.all(
+    ids.map(async (id) => messages.set(id, await gate(partnerId, () => svix.getMessage(partnerId, id)))),
+  );
   return {
     data: page.attempts.map((attempt) => attemptView(attempt, messages.get(attempt.messageId))),
     nextCursor: page.next ?? null,

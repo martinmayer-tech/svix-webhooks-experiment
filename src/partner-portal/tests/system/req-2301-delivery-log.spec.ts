@@ -5,6 +5,7 @@ import {
   createPartner,
   disableEndpoint,
   ensureEventTypes,
+  nextAttemptOf,
   p95,
   partnerHeaders,
   pollUntil,
@@ -99,11 +100,37 @@ test.describe('req-2301 to req-2305: a partner finds and repairs failed deliveri
     receiver.answer = { status: 503 };
     await deliver(request, 'lost');
     receiver.answer = { status: 204 };
+    // The newest attempt failed, so the replay waits for a test event that arrives.
+    expect((await post(request, 'replay', { since })).status()).toBe(409);
+    expect((await post(request, 'test', { eventType: 'product.created' })).status()).toBe(202);
+    await expect.poll(async () => (await list(request)).data[0]?.status).toBe('delivered');
     receiver.deliveries.length = 0;
     expect((await post(request, 'replay', { since })).status()).toBe(202);
     await pollUntil(() => receiver.deliveries.length > 0, 10_000);
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(receiver.deliveries.map((delivery) => (JSON.parse(delivery.body) as { id: string }).id)).toEqual(['lost']);
+  });
+
+  test('REQ-2302: a retry that fails ends the automatic tries of Svix, as the page and the contract say', async ({ request }) => {
+    receiver.answer = { status: 500 };
+    await deliver(request, 'event-1');
+    const messageId = (await list(request)).data[0]?.messageId ?? '';
+    expect(await nextAttemptOf(request, partner.id, messageId)).not.toBeNull();
+    expect((await post(request, `messages/${messageId}/retry`)).status()).toBe(202);
+    await expect.poll(async () => (await list(request)).data[0]?.trigger).toBe('manual');
+    expect(await nextAttemptOf(request, partner.id, messageId)).toBeNull();
+  });
+
+  test('REQ-2305 AC-1: a change of the filter clears the old rows, even when the load fails', async ({ page, request }) => {
+    await deliver(request, 'event-1');
+    await page.goto('/');
+    await page.getByLabel('Partner token').fill(partner.token);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('button', { name: `Deliveries of ${base}/main` }).click();
+    await expect(page.locator('#attempts tr')).toHaveCount(1);
+    await page.route('**/attempts?status=failed', (route) => route.abort());
+    await page.getByLabel('Show').selectOption('failed');
+    await expect(page.locator('#attempts tr')).toHaveCount(0);
   });
 
   test('REQ-2304 AC-2: a valid test event reaches one endpoint, and a disabled one gets 409', async ({ request }) => {

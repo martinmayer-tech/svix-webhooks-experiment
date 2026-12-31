@@ -22,7 +22,16 @@ import {
   type EndpointInput,
   type FieldError,
 } from './auth-options.js';
-import { checkAttemptQuery, checkMessageId, checkReplay, checkTestEvent, readAttempts, SINCE_ISSUE } from './deliveries.js';
+import {
+  checkAttemptQuery,
+  checkMessageId,
+  checkReplay,
+  checkTestEvent,
+  createGate,
+  readAttempts,
+  receiverWorks,
+  SINCE_ISSUE,
+} from './deliveries.js';
 import { createHostResolver, isPublicHost, type ResolveHost } from './host-lookup.js';
 import {
   callerAddress,
@@ -85,6 +94,8 @@ interface EndpointView {
 }
 
 const PARTNER_KIND = 'partner';
+/** The most replays of one partner in a minute, over all its endpoints. */
+const REPLAYS_PER_PARTNER = 5;
 const PENDING_HASH = 'pending';
 const AUTH_METADATA_KEYS = ['authType', 'headerName', 'username'];
 const PARTNER_ID_PATTERN = /^app_[A-Za-z0-9]{1,64}$/;
@@ -596,8 +607,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const requestsByAddress = createLimiter(requests, now);
   const requestsByPartner = createLimiter(requests, now);
   const failuresByAddress = createLimiter(failures, now);
-  // A replay can send thousands of messages, so one endpoint takes one a minute (ADR-0055).
+  // A replay can send thousands of messages, so each endpoint and each partner has a limit (ADR-0055).
   const replaysByEndpoint = createLimiter(1, now);
+  const replaysByPartner = createLimiter(REPLAYS_PER_PARTNER, now);
+  const messageReads = createGate();
   // Throws the 429 when there is a wait. The error handler sends it in the envelope.
   const refuseOver = (reply: FastifyReply, waitSeconds: number): void => {
     if (waitSeconds === 0) return;
@@ -782,7 +795,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const { partnerId, endpointId } = endpointTarget(request);
       const query = valueOf(checkAttemptQuery(request.query));
       const issue = query.cursor === undefined ? undefined : { field: 'cursor', message: 'must be the nextCursor of an earlier page' };
-      const page = await refusedAs(issue, () => readAttempts(svix, partnerId, endpointId, query));
+      const page = await refusedAs(issue, () => readAttempts(svix, messageReads, partnerId, endpointId, query));
       if (page === undefined) throw notFound('The endpoint was not found.');
       return page;
     });
@@ -803,7 +816,15 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const { partnerId, endpointId } = endpointTarget(request);
       const since = valueOf(checkReplay(request.body));
       await requireEnabled(svix, partnerId, endpointId);
+      if (!(await receiverWorks(svix, partnerId, endpointId))) {
+        throw new PortalError(
+          409,
+          'CONFLICT',
+          'The newest delivery to this endpoint has not arrived. Fix the receiver, send a test event, and then replay.',
+        );
+      }
       refuseOver(reply, replaysByEndpoint.take(endpointId));
+      refuseOver(reply, replaysByPartner.take(partnerId));
       const started = await refusedAs(SINCE_ISSUE, () => svix.recoverFailed(partnerId, endpointId, since));
       if (!started) throw notFound('The endpoint was not found.');
       return reply.code(202).send({ since: since.toISOString() });

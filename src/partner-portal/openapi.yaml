@@ -306,7 +306,9 @@ paths:
     post:
       operationId: retryMessage
       tags: [deliveries]
-      description: Sends one message to the endpoint again, whether it arrived before or not.
+      description: >-
+        Sends one message to the endpoint again, whether it arrived before or not. If the retry fails, Svix
+        makes no more automatic tries for that message.
       parameters:
         - $ref: '#/components/parameters/EndpointId'
         - name: messageId
@@ -339,7 +341,8 @@ paths:
       tags: [deliveries]
       description: >-
         Sends each message again whose last attempt at the endpoint failed since the date. One endpoint
-        takes one replay a minute.
+        takes one replay a minute, and one partner takes five. The newest attempt at the endpoint must have
+        arrived, because a failed replay ends the automatic retries of each message.
       parameters:
         - $ref: '#/components/parameters/EndpointId'
       requestBody:
@@ -457,7 +460,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     EndpointDisabled:
-      description: The endpoint is disabled, so it gets no webhooks.
+      description: The endpoint is disabled, or a replay finds that the newest attempt has not arrived.
       content:
         application/json:
           schema:
@@ -738,7 +741,7 @@ components:
         response:
           type: string
           maxLength: 1000
-          description: The start of the response text, or the connection fault. Show it as text, never as markup.
+          description: The start of the response text, or one fixed text when no response came. Show it as text, never as markup.
         durationMs:
           type: integer
         trigger:

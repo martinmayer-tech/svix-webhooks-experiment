@@ -57,6 +57,13 @@ export async function sendSvixMessage(request: APIRequestContext, appId: string,
   expect(response.status()).toBe(202);
 }
 
+/** Reads when Svix tries a message at an endpoint again by itself. Null means never. */
+export async function nextAttemptOf(request: APIRequestContext, appId: string, messageId: string): Promise<string | null> {
+  const response = await request.get(svixUrl(`/app/${appId}/msg/${messageId}/endpoint/`), { headers: svixHeaders() });
+  expect(response.status()).toBe(200);
+  return ((await response.json()) as { data: { nextAttempt: string | null }[] }).data[0]?.nextAttempt ?? null;
+}
+
 export interface Delivery {
   path: string;
   headers: IncomingHttpHeaders;

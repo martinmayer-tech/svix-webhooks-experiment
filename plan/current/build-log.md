@@ -102,3 +102,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4-living-docs (2026-12-31T07:21:38Z)
 - Done: U4-living-docs (docs, inline, none, 2026-12-31T07:21:38Z)
 - The human set the speed to fast in plan/north-star.md. This run keeps standard, and the next run starts fast (2026-12-31T07:26:19Z)
+- Rework: REQ-2303 (U1-delivery-api): a failed replay ends the automatic retries of each event, so a replay needs a delivered newest attempt (review F-1, F-2) (2026-12-31T07:30:25Z)
+- Rework: REQ-2301 (U1-delivery-api): reads per partner, fault text, and page filter (review F-3, F-4, F-5) (2026-12-31T07:30:25Z)

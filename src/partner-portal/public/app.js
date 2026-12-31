@@ -163,6 +163,15 @@ async function loadAttempts(older = false) {
   byId('no-attempts').hidden = byId('attempts').childElementCount > 0;
 }
 
+/** Clears the rows first, so no row or cursor of another filter stays when the load is slow or fails. */
+function reloadAttempts() {
+  nextCursor = null;
+  byId('attempts').replaceChildren();
+  byId('more-attempts').hidden = true;
+  byId('no-attempts').hidden = true;
+  return loadAttempts();
+}
+
 function closeDeliveries() {
   loads += 1;
   opened = undefined;
@@ -171,12 +180,8 @@ function closeDeliveries() {
 
 function openDeliveries(endpoint) {
   opened = endpoint;
-  nextCursor = null;
   byId('deliveries-title').textContent = `Deliveries of ${endpoint.url}`;
   byId('status-filter').value = '';
-  byId('attempts').replaceChildren();
-  byId('more-attempts').hidden = true;
-  byId('no-attempts').hidden = true;
   const types = endpoint.eventTypes.length === 0 ? knownTypes : endpoint.eventTypes;
   byId('test-type').replaceChildren(
     ...types.map((type) => {
@@ -187,7 +192,7 @@ function openDeliveries(endpoint) {
     }),
   );
   byId('deliveries').hidden = false;
-  return report(() => loadAttempts());
+  return report(reloadAttempts);
 }
 
 function sendTest(event) {
@@ -259,8 +264,8 @@ document.addEventListener('DOMContentLoaded', () => {
   byId('auth-type').addEventListener('change', showAuthFields);
   byId('test-form').addEventListener('submit', sendTest);
   byId('replay-form').addEventListener('submit', replay);
-  byId('status-filter').addEventListener('change', () => report(() => loadAttempts()));
-  byId('refresh-attempts').addEventListener('click', () => report(() => loadAttempts(), 'Deliveries refreshed.'));
+  byId('status-filter').addEventListener('change', () => report(reloadAttempts));
+  byId('refresh-attempts').addEventListener('click', () => report(reloadAttempts, 'Deliveries refreshed.'));
   byId('more-attempts').addEventListener('click', () => report(() => loadAttempts(true)));
   showAuthFields();
 });

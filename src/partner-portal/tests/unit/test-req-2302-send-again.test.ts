@@ -38,8 +38,11 @@ describe('req-2302, req-2303, req-2304: a partner sends events again', () => {
 
   it('REQ-2302 AC-2: an unknown message gets 404, and a bad id gets 400', async () => {
     expect((await post(`messages/msg_${'a'.repeat(27)}/retry`)).statusCode).toBe(404);
-    const bad = await post('messages/other/retry');
-    expect(bad.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR', details: [{ field: 'messageId' }] } });
+    for (const id of ['other', 'msg_', 'msg_a%2F..%2Fb', 'msg_a-b', `msg_${'a'.repeat(65)}`, 'xmsg_a']) {
+      const bad = await post(`messages/${id}/retry`);
+      expect(bad.json(), id).toMatchObject({ error: { code: 'VALIDATION_ERROR', details: [{ field: 'messageId' }] } });
+    }
+    expect(svix.sends()).toEqual([]);
   });
 
   it('REQ-2302 AC-2: a disabled endpoint gets 409 on each send, and Svix sends nothing', async () => {
@@ -54,6 +57,7 @@ describe('req-2302, req-2303, req-2304: a partner sends events again', () => {
     expect(svix.sends()).toEqual([]);
     // A refused replay does not use up the one of this minute.
     await svix.setEndpointDisabled(partner.id, endpointId, false);
+    svix.addAttempt(partner.id, endpointId, { status: 0 });
     expect((await post('replay', { since: ago(1000) })).statusCode).toBe(202);
   });
 
@@ -84,10 +88,31 @@ describe('req-2302, req-2303, req-2304: a partner sends events again', () => {
   });
 
   it('REQ-2303 AC-2: a date that Svix refuses gets 400, and an extra field gets 400', async () => {
-    svix.failNextDelivery(422);
+    svix.failNextDelivery(422, 'recoverFailed');
     expect((await post('replay', { since: ago(1000) })).json()).toMatchObject({ error: { details: [{ field: 'since' }] } });
     expect((await post('replay', { since: ago(1000), until: ago(0) })).json()).toMatchObject({ error: { details: [{ field: 'until' }] } });
     expect((await post('replay')).json()).toMatchObject({ error: { details: [{ field: 'body' }] } });
+  });
+
+  it.each([1, 2, 3])('REQ-2303 AC-2: a newest attempt with status %i gets 409, and a delivered one opens the replay', async (status) => {
+    svix.addAttempt(partner.id, endpointId, { status: 0 });
+    svix.addAttempt(partner.id, endpointId, { status });
+    const refused = await post('replay', { since: ago(1000) });
+    expect([refused.statusCode, refused.json()]).toMatchObject([409, { error: { code: 'CONFLICT' } }]);
+    expect(refused.body).toContain('test event');
+    expect(svix.sends()).toEqual([]);
+    svix.addAttempt(partner.id, endpointId, { status: 0 });
+    expect((await post('replay', { since: ago(1000) })).statusCode).toBe(202);
+  });
+
+  it('REQ-2303 AC-3: one partner takes five replays a minute over all its endpoints', async () => {
+    const statuses: number[] = [];
+    for (let count = 0; count < 6; count += 1) {
+      statuses.push((await post('replay', { since: ago(1000) }, await register())).statusCode);
+    }
+    expect(statuses).toEqual([202, 202, 202, 202, 202, 429]);
+    now += 60_000;
+    expect((await post('replay', { since: ago(1000) })).statusCode).toBe(202);
   });
 
   it('REQ-2303 AC-3: one endpoint takes one replay a minute, and another endpoint its own', async () => {

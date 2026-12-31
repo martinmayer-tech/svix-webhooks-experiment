@@ -66,8 +66,8 @@ export interface FakeSvix extends PortalSvix {
   addAttempt(appId: string, endpointId: string, attempt?: Partial<AttemptRecord> & { eventType?: string; eventId?: string }): string;
   /** Each send that a caller asked for, in order. */
   sends(): string[];
-  /** Makes the next listAttempts or recoverFailed fail once with this Svix status. */
-  failNextDelivery(status: number): void;
+  /** Makes the next call of this operation fail once with this Svix status. */
+  failNextDelivery(status: number, operation?: 'listAttempts' | 'recoverFailed'): void;
   /** The most getMessage calls that were open at once. */
   peakMessageReads(): number;
   /** While down, every port call fails the way an unreachable Svix server does. */
@@ -134,16 +134,17 @@ export function createFakeSvix(): FakeSvix {
   let deletes = 0;
   const uids: (string | undefined)[] = [];
   const sent: string[] = [];
-  let deliveryFault: number | undefined;
+  let deliveryFault: { status: number; operation: string } | undefined;
   let ids = 0;
   let openReads = 0;
   let peakReads = 0;
   /** An id of the Svix form: a prefix and 27 letters or digits. */
   const svixId = (prefix: string) => `${prefix}_${String((ids += 1)).padStart(27, '0')}`;
-  const failPlanned = () => {
-    const status = deliveryFault;
+  const failPlanned = (operation: string) => {
+    if (deliveryFault?.operation !== operation) return;
+    const { status } = deliveryFault;
     deliveryFault = undefined;
-    if (status !== undefined) throw svixError(status);
+    throw svixError(status);
   };
 
   function svixError(status: number): Error {
@@ -338,7 +339,7 @@ export function createFakeSvix(): FakeSvix {
 
     async listAttempts(appId, endpointId, { limit, cursor, status }) {
       guard();
-      failPlanned();
+      failPlanned('listAttempts');
       const all = findEndpoint(appId, endpointId)?.attempts.filter((one) => status === undefined || one.status === status);
       if (all === undefined) return undefined;
       const start = cursor === undefined ? 0 : all.findIndex((one) => one.id === cursor) + 1;
@@ -365,7 +366,7 @@ export function createFakeSvix(): FakeSvix {
 
     async recoverFailed(appId, endpointId, since) {
       guard();
-      failPlanned();
+      failPlanned('recoverFailed');
       if (!findEndpoint(appId, endpointId)) return false;
       sent.push(`recover ${appId} ${endpointId} ${since.toISOString()}`);
       return true;
@@ -388,8 +389,8 @@ export function createFakeSvix(): FakeSvix {
 
     sends: () => [...sent],
 
-    failNextDelivery(status) {
-      deliveryFault = status;
+    failNextDelivery(status, operation = 'listAttempts') {
+      deliveryFault = { status, operation };
     },
 
     peakMessageReads: () => peakReads,

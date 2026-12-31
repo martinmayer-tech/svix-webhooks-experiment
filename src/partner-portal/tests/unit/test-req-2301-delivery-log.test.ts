@@ -39,7 +39,7 @@ describe('req-2301-delivery-log: a partner reads the attempts of its own endpoin
       status: 2, statusCode: 500, response: 'broken', durationMs: 12, createdAt: failedAt, eventType: 'order.created', eventId: 'event-1',
     });
     svix.addAttempt(partner.id, endpointId, { messageId, manual: true, eventType: 'order.created', eventId: 'event-1' });
-    svix.addAttempt(partner.id, endpointId, { status: 2, statusCode: 0 });
+    svix.addAttempt(partner.id, endpointId, { status: 2, statusCode: 0, response: 'requests to this IP range are blocked' });
     svix.addAttempt(partner.id, endpointId, { status: 1 });
     svix.addAttempt(partner.id, endpointId, { status: 3 });
 
@@ -51,7 +51,7 @@ describe('req-2301-delivery-log: a partner reads the attempts of its own endpoin
       statusCode: 500, response: 'broken', durationMs: 12, trigger: 'automatic', createdAt: failedAt.toISOString(),
     });
     expect(data[3]).toMatchObject({ trigger: 'manual', statusCode: 204 });
-    expect(data[2]).toMatchObject({ statusCode: null, eventId: null });
+    expect(data[2]).toMatchObject({ statusCode: null, eventId: null, response: 'No HTTP response came.' });
     expect((await list('?status=failed')).json<Page>().data).toHaveLength(2);
     expect((await list('?status=delivered')).json<Page>().data).toHaveLength(1);
   });
@@ -80,6 +80,13 @@ describe('req-2301-delivery-log: a partner reads the attempts of its own endpoin
     expect(new Set(seen).size).toBe(45);
     expect(svix.peakMessageReads()).toBe(10);
     expect((await list('?limit=50')).json<Page>().data).toHaveLength(45);
+  });
+
+  it('AC-2: parallel pages of one partner share its 10 reads', async () => {
+    for (let count = 0; count < 30; count += 1) svix.addAttempt(partner.id, endpointId);
+    const pages = await Promise.all(Array.from({ length: 5 }, () => list('?limit=50')));
+    expect(pages.map((page) => page.json<Page>().data.length)).toEqual([30, 30, 30, 30, 30]);
+    expect(svix.peakMessageReads()).toBe(10);
   });
 
   it.each([

@@ -18,7 +18,8 @@ As a partner, I send every failed event since a date again, so that I repair an 
 ## Functional Requirements
 
 - `since` lies in the past, at most 14 days back.
-- One endpoint takes one replay a minute, so a partner cannot flood Svix.
+- One endpoint takes one replay a minute, so a partner cannot flood Svix. One partner takes five.
+- The newest attempt at the endpoint must have arrived. Otherwise the reply is 409, because a failed replay ends the automatic retries in Svix.
 
 ## Acceptance Criteria
 

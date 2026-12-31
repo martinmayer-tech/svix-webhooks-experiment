@@ -34,8 +34,13 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-2105 bounded undo | 1 | none |
 | REQ-2106 safe replies | 4 | Covered by the REQ-405 tests |
 | REQ-2107 quiet logs: the portal part | 4 | none |
+| REQ-2301 delivery log | 17 | 2 API tests and 1 latency test |
+| REQ-2302 retry | 3 | 2 API tests, one with the log test |
+| REQ-2303 replay | 14 | 1 API test |
+| REQ-2304 test event | 2 | 1 API test |
+| REQ-2305 portal page | none | 2 browser tests |
 
-The total is 516 unit tests in 29 files, and 8 system tests in 3 files. Four of the system tests drive Chromium. `tests/unit/fake-dns.ts` gives each name one public address, so no unit test needs a DNS server. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 552 unit tests in 31 files, and 16 system tests in 4 files. Six of the system tests drive Chromium. `tests/unit/fake-dns.ts` gives each name one public address, so no unit test needs a DNS server. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Latency
 
