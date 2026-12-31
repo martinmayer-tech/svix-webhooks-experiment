@@ -13,6 +13,10 @@
 | GET | /openapi.yaml | partner-portal | The served contract | none |
 | GET | / | partner-portal | The portal page | none |
 | GET | /app.js | partner-portal | The portal page script | none |
+| GET | /developers | partner-portal | The developer page, with a quick start, the rules, and every event | none |
+| GET | /developers.css | partner-portal | The style of the developer page | none |
+| GET | /developers/schemas/{file} | partner-portal | The JSON Schema of one event type | none |
+| GET | /developers/samples/{file} | partner-portal | One sample receiver in Node, Python, PHP, or Java | none |
 | POST | /v1/partners | partner-portal | Create a partner and return its one-time token. A failed token write deletes that application | operator token |
 | GET | /v1/partners | partner-portal | List partners with no token | operator token |
 | POST | /v1/partners/{partnerId}/token | partner-portal | Reissue a partner token. The reply says if the old token stopped | operator token |

@@ -35,6 +35,7 @@ import {
   receiverWorks,
   SINCE_ISSUE,
 } from './deliveries.js';
+import { buildPartnerKit } from './developers.js';
 import { createKeyedLock, type KeyedLock } from './endpoint-lock.js';
 import { createHostResolver, isPublicHost, type ResolveHost } from './host-lookup.js';
 import {
@@ -83,6 +84,10 @@ interface MessageParams extends EndpointParams {
   messageId: string;
 }
 
+interface FileParams {
+  file: string;
+}
+
 interface PartnerParams {
   partnerId: string;
 }
@@ -117,6 +122,7 @@ const PAGE_HEADERS = {
 const INDEX_HTML = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const APP_JS = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const OPENAPI_YAML = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8');
+const PARTNER_KIT = buildPartnerKit();
 
 /** A failure with a fixed code and status. Its message is safe to send. */
 class PortalError extends Error {
@@ -736,6 +742,20 @@ export function buildApp(options: AppOptions): FastifyInstance {
     app.get('/app.js', async (_request, reply) => sendPage(reply, 'text/javascript; charset=utf-8', APP_JS));
 
     app.get('/openapi.yaml', async (_request, reply) => reply.type('application/yaml; charset=utf-8').send(OPENAPI_YAML));
+
+    // The partner kit (ADR-0066). It holds no partner data, so it needs no token.
+
+    app.get('/developers', async (_request, reply) => sendPage(reply, 'text/html; charset=utf-8', PARTNER_KIT.page));
+
+    app.get('/developers.css', async (_request, reply) => sendPage(reply, 'text/css; charset=utf-8', PARTNER_KIT.css));
+
+    for (const kind of ['schemas', 'samples'] as const) {
+      app.get<{ Params: FileParams }>(`/developers/${kind}/:file`, async (request, reply) => {
+        const file = PARTNER_KIT[kind].get(request.params.file);
+        if (file === undefined) throw notFound('The file was not found.');
+        return sendPage(reply, file.contentType, file.body);
+      });
+    }
 
     // Operator routes.
 

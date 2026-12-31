@@ -10,12 +10,13 @@ sections:
   - "Push the images"
   - "Create the system"
   - "Add a partner"
+  - "Invite a partner with its own receiver"
   - "Send an event"
   - "If something fails"
   - "Move to another version"
   - "Delete everything"
 limits:
-  words: 2000
+  words: 2200
   list_items: 40
 owner: ravintio-implement
 update_when: []

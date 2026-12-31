@@ -1,13 +1,13 @@
 # RAVINTIO Component Manifest
 id: "partner-portal"
 name: "Partner Portal"
-feature: "0000066-hosted-on-aws"
-version: "0.24.0"
+feature: "0000068-partner-kit"
+version: "0.27.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"
 summary: "Lets operators onboard partners and partners register webhook endpoints, with an auth option for each, in Svix."
-systemContext: "A Fastify service and one web page that sit beside the Svix server. It creates one Svix application for each partner and the endpoints inside it. The dispatcher then sends each core-api event to those endpoints through Svix."
+systemContext: "A Fastify service and two web pages that sit beside the Svix server. It creates one Svix application for each partner and the endpoints inside it. The dispatcher then sends each core-api event to those endpoints through Svix."
 responsibilities:
   - "Create and list partner applications in Svix, and issue or reissue a one-time partner token (ADR-0017)"
   - "Check each partner token in constant time and keep each partner inside their own application (ADR-0017)"
@@ -36,6 +36,7 @@ responsibilities:
   - "Turn a disabled endpoint on, after a check of its stored URL and its auth header (ADR-0057, REQ-2403)"
   - "Return the Svix signing secret of an endpoint and the 11 event type names"
   - "Make one Svix try per call with a 5 s timeout, and return 502 UPSTREAM_ERROR on a failure (ADR-0038, REQ-1402)"
+  - "Serve the developer page, built at start from the event schemas, with four sample receivers and no token (ADR-0066, REQ-2801, REQ-2802)"
   - "Serve the portal page with a strict content security policy, the contract, and GET /health"
   - "Read the settings, and stop the start on a bad value"
   - "Start tracing as partner-portal from OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SDK_DISABLED, and OTEL_BSP_SCHEDULE_DELAY, with one server span per request and a client span for each Svix call, and trace_id and span_id on request log lines (ADR-0026)"
@@ -84,9 +85,9 @@ contract:
     - name: "/v1/endpoints"
       type: "http"
       description: "Partner routes to register, list, read, delete, change, and turn on endpoints, to read and rotate the signing secret, to read the event types, and to list, retry, replay, and test deliveries"
-    - name: "/ , /app.js, /openapi.yaml, /health"
+    - name: "/ , /app.js, /developers, /openapi.yaml, /health"
       type: "http"
-      description: "Public page, script, contract, and liveness check"
+      description: "Public pages, script, event schemas, sample receivers, contract, and liveness check"
   outputs:
     - name: "Svix applications"
       type: "http"
@@ -110,6 +111,7 @@ scope:
     - "The portal service, its OpenAPI contract, and its web page"
     - "System and browser tests against a real Svix server, with a local receiver"
     - "The CI change and the Mac guide steps"
+    - "The developer page and the sample receivers"
   outOfScope:
     - "The receiver, BFF, and site, which roadmap row 6 adds"
     - "Metrics and log export to CloudWatch"
@@ -148,9 +150,9 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 597
+    unit: 671
     integration: 0
-    e2e: 8
+    e2e: 13
   techDebt: []
   quirks:
     - "Svix ignores headers on endpoint create, so the portal sets them with a second call (docs/quirks.md)"
@@ -177,14 +179,15 @@ quality:
     - "A raw 400 can follow the early 404 when the unread body holds a bad chunk (docs/quirks.md)"
     - "src/stop-rule.ts is one of six copies. It closes idle and silent sockets on a stop, and every socket after 8 s (ADR-0041, docs/quirks.md)"
     - "src/rate-limit.ts is one of four copies, and a core-api test compares them (ADR-0045, docs/quirks.md)"
+    - "The developer page states Svix v1.105.0 facts, so check them at each Svix upgrade (docs/quirks.md)"
     - "src/tls.ts is one of six copies, and SIGHUP renews the first address of HOST=localhost only (ADR-0047, docs/quirks.md)"
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000062-portal-endpoint-safety-2026-12-27"
+  domainKnowledgePath: "plan/_archive/0000068-partner-kit-2026-12-31"
 metadata:
   createdAt: "2026-12-12T09:50:00Z"
-  updatedAt: "2026-12-27T23:25:00Z"
+  updatedAt: "2026-12-31T14:26:24Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

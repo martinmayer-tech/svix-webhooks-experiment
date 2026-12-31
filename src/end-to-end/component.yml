@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "end-to-end"
 name: "End-to-end proof"
-feature: "0000070-aws-infrastructure"
-version: "0.25.0"
+feature: "0000068-partner-kit"
+version: "0.27.0"
 status: "active"
 type: "test-suite"
 domain: "verification"
@@ -116,10 +116,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000025-end-to-end-proof-2026-12-20"
+  domainKnowledgePath: "plan/_archive/0000068-partner-kit-2026-12-31"
 metadata:
   createdAt: "2026-12-20T19:08:23Z"
-  updatedAt: "2026-12-20T19:27:00Z"
+  updatedAt: "2026-12-31T14:26:24Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

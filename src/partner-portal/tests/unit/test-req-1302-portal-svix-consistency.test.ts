@@ -245,6 +245,6 @@ describe('req-1302-portal-svix-consistency: the event types route lists its 502 
     const operation = contract.paths['/v1/event-types']?.['get'];
     expect(operation?.operationId).toBe('listEventTypes');
     expect(operation?.responses['502']).toEqual({ $ref: '#/components/responses/UpstreamError' });
-    expect(contract.info.version).toBe('0.15.0');
+    expect(contract.info.version).toBe('0.16.0');
   });
 });

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Webhooks for developers</title>
+  <link rel="stylesheet" href="/developers.css">
+</head>
+<body>
+  <main>
+    <h1>Webhooks for developers</h1>
+    <p>A webhook is a <code>POST</code> request that tells your system about one event, such as a paid order. This page leads you to your first one in about 15 minutes. It then lists the rules and every event.</p>
+    <nav aria-label="On this page">
+      <ul>
+        <li><a href="#start">Get your first webhook</a></li>
+        <li><a href="#problems">If something fails</a></li>
+        <li><a href="#check">Check the signature in your own code</a></li>
+        <li><a href="#rules">Rules of delivery</a></li>
+        <li><a href="#live">Before you go live</a></li>
+        <li><a href="#events">Events</a></li>
+      </ul>
+    </nav>
+
+    <h2 id="start">Get your first webhook</h2>
+    <p>You need a partner token, which your operator gives you. You also need one of the languages below, and a shell. On Windows, use WSL or Git Bash.</p>
+    <ol>
+      <li>
+        <p>Save one sample receiver in an empty folder. Each one is a single file with no package to install.</p>
+        <div class="table"><table>
+          <thead><tr><th scope="col">Language</th><th scope="col">Sample</th><th scope="col">Command to start it</th></tr></thead>
+          <tbody>
+            <tr><td>Node 18 or later</td><td><a href="/developers/samples/receiver.mjs" download>receiver.mjs</a></td><td><code>node receiver.mjs</code></td></tr>
+            <tr><td>Python 3.9 or later</td><td><a href="/developers/samples/receiver.py" download>receiver.py</a></td><td><code>python3 receiver.py</code></td></tr>
+            <tr><td>PHP 8 or later</td><td><a href="/developers/samples/receiver.php" download>receiver.php</a></td><td><code>php -S 127.0.0.1:3000 receiver.php</code></td></tr>
+            <tr><td>Java 17 or later</td><td><a href="/developers/samples/Receiver.java" download>Receiver.java</a></td><td><code>java Receiver.java</code></td></tr>
+          </tbody>
+        </table></div>
+      </li>
+      <li>
+        <p>Give port 3000 of your computer a public HTTPS address. A tunnel does this. For example, with <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/">Cloudflare quick tunnels</a>:</p>
+        <pre><code>cloudflared tunnel --url http://127.0.0.1:3000</code></pre>
+        <p>It prints an address such as <code>https://example-name.trycloudflare.com</code>. Leave it open. If your company forbids tunnels, run the sample on a server behind your own HTTPS address.</p>
+      </li>
+      <li>
+        <p>Open the <a href="/">partner portal</a> and sign in with your token. Under <strong>Register an endpoint</strong>, enter the public address with <code>/webhooks</code> at its end. Leave <strong>Auth</strong> at <strong>None</strong>, and select <strong>Register</strong>.</p>
+      </li>
+      <li>
+        <p>Select <strong>Signing secret</strong> beside your endpoint. Check that the heading names your URL, and copy the value. It starts with <code>whsec_</code>.</p>
+      </li>
+      <li>
+        <p>Open a second terminal in the folder of the sample. Run this command, paste the secret, and press Enter. The terminal shows nothing while you paste.</p>
+        <pre><code>read -rs WEBHOOK_SECRET &amp;&amp; export WEBHOOK_SECRET</code></pre>
+      </li>
+      <li>
+        <p>In the same terminal, start the sample with its command from step 1.</p>
+      </li>
+      <li>
+        <p>In the portal, select <strong>Deliveries</strong> beside your endpoint, and then select <strong>Send test event</strong>. Your terminal prints a line like this:</p>
+        <pre><code>The signature is right: product.created msg_2a…</code></pre>
+        <p>Select <strong>Refresh</strong>. The log shows the delivery as <code>delivered</code>. You now have a verified webhook.</p>
+      </li>
+    </ol>
+
+    <h2 id="problems">If something fails</h2>
+    <div class="table"><table>
+      <thead><tr><th scope="col">What you see</th><th scope="col">Cause</th><th scope="col">Repair</th></tr></thead>
+      <tbody>
+        <tr><td>401, and the sample prints <code>The signature is wrong</code></td><td>The secret belongs to another endpoint, or a part of it is missing</td><td>Copy the signing secret again. Stop the sample with Ctrl+C, and run the commands of steps 5 and 6 in the same terminal</td></tr>
+        <tr><td>401, and the sample prints <code>The time is over 5 minutes away</code></td><td>The clock of your computer is wrong</td><td>Set the clock</td></tr>
+        <tr><td>404</td><td>The endpoint URL has another path</td><td>Select <strong>Change</strong>, and end the URL with <code>/webhooks</code></td></tr>
+        <tr><td>500, 502, 503, 530, or <code>No HTTP response came</code></td><td>The sample does not run, the tunnel is closed, or the tunnel uses another port</td><td>Start the sample, and check port 3000 on both sides. If you start the tunnel again, it can have a new address. Then select <strong>Change</strong>, and enter that address with <code>/webhooks</code></td></tr>
+        <tr><td>The sample prints <code>Set WEBHOOK_SECRET</code></td><td>The terminal has no secret, or only a part of it</td><td>Run the commands of steps 5 and 6 again in the same terminal</td></tr>
+        <tr><td>The portal says that the host must have public addresses</td><td>The URL names your own computer, or the tunnel is too new for DNS</td><td>Use the address of the tunnel. Wait a minute, and try again</td></tr>
+        <tr><td>The log stays empty</td><td>The delivery is still on its way</td><td>Wait a few seconds, and select <strong>Refresh</strong></td></tr>
+        <tr><td>Your own code refuses each delivery, and the sample takes them</td><td>Your framework parsed the body before you checked it</td><td>Check the raw bytes of the request</td></tr>
+      </tbody>
+    </table></div>
+    <p>After a repair, the webhook that failed can arrive too. So one test event can give two lines.</p>
+
+    <h2 id="check">Check the signature in your own code</h2>
+    <p>Anyone can send a request to your address. The signature proves that a webhook comes from us and that nobody changed it. Each delivery has three headers:</p>
+    <div class="table"><table>
+      <thead><tr><th scope="col">Header</th><th scope="col">Holds</th></tr></thead>
+      <tbody>
+        <tr><td><code>svix-id</code></td><td>The id of the webhook. It stays the same when we send the webhook again</td></tr>
+        <tr><td><code>svix-timestamp</code></td><td>The time of this try, in seconds since 1970</td></tr>
+        <tr><td><code>svix-signature</code></td><td>One or more signatures with a space between them. Each one starts with <code>v1,</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>The <a href="https://docs.svix.com/receiving/verifying-payloads/how">Svix libraries</a> do this check in many languages. To write it yourself, follow these steps:</p>
+    <ol>
+      <li>Refuse the request if <code>svix-timestamp</code> is over 5 minutes away from your clock.</li>
+      <li>Remove <code>whsec_</code> from the signing secret, and decode the rest from Base64. The result is the key.</li>
+      <li>Join the id, the timestamp, and the raw body, with a full stop between them.</li>
+      <li>Compute the HMAC-SHA256 of that text with the key, and encode it in Base64.</li>
+      <li>Compare the result with each signature after its <code>v1,</code>. Use a comparison that takes constant time. One match is enough.</li>
+      <li>If none matches, answer 401.</li>
+    </ol>
+    <p>Test your code with this example. The secret is made up, and the body has no line end. Skip the time check for this test.</p>
+    <!-- signature example -->
+
+    <h2 id="rules">Rules of delivery</h2>
+    <ul>
+      <li><strong>Answer fast.</strong> Send a status from 200 to 299 within 30 seconds. Any other answer counts as a failure, and so does a redirect.</li>
+      <li><strong>We try again.</strong> After a failure, we wait 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours, and 10 hours. After the last wait we try once more, and then we stop. The portal lists each try.</li>
+      <li><strong>Repair first, and then retry.</strong> The portal can also send a failed webhook at once. If that try fails, the automatic tries for that webhook end. So repair your receiver and send a test event first.</li>
+      <li><strong>Expect repeats.</strong> The same webhook can arrive twice. Keep each <code>svix-id</code> that you handled, and answer 204 to a repeat.</li>
+      <li><strong>Expect any order.</strong> A later event can arrive first. Compare <code>occurredAt</code> before you write older data over newer data.</li>
+      <li><strong>Ignore what you do not know.</strong> A later version can add an event type or a field. Do not refuse a webhook for that.</li>
+      <li><strong>Watch your endpoint.</strong> After 5 days of failures, the endpoint turns off. We never send the events that happen while it is off. Repair your receiver, and turn it on in the portal.</li>
+      <li><strong>Rotate the secret.</strong> After you rotate it in the portal, both secrets sign each delivery for 24 hours. So the header holds two signatures.</li>
+      <li><strong>Trust the signature, not the address.</strong> Our requests come from no fixed address.</li>
+    </ul>
+
+    <h2 id="live">Before you go live</h2>
+    <ul>
+      <li>Use the samples for trials only. For example, the web server inside PHP holds a whole body in memory, however long it is.</li>
+      <li>Keep the handled ids in your database, with a unique key. A sample forgets them, or keeps them in a small file.</li>
+      <li>Put each event on a queue of your own, answer at once, and do the work after that.</li>
+      <li>Keep the signing secret in a secret store.</li>
+      <li>Run the receiver behind your own HTTPS address, change the endpoint URL in the portal, and stop the tunnel.</li>
+      <li>Send a test event of each type that you use.</li>
+    </ul>
+
+    <h2 id="events">Events</h2>
+    <p>Each body is one JSON object. Its <code>type</code> names the event, <code>occurredAt</code> gives the time, and <code>id</code> names the event. <code>data</code> holds the record. For a deleted record, it holds the id only. For <code>order.status-changed</code>, it holds the order and both statuses. An amount of money is a whole number in minor units, such as pence. A currency is a three-letter ISO 4217 code. A test event always holds the example below.</p>
+    <!-- events -->
+  </main>
+</body>
+</html>

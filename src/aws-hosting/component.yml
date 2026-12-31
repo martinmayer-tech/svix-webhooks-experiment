@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "aws-hosting"
 name: "AWS hosting"
-feature: "0000067-operations"
-version: "0.26.0"
+feature: "0000068-partner-kit"
+version: "0.27.0"
 status: "active"
 type: "library"
 domain: "delivery"
@@ -81,7 +81,7 @@ quality:
   testCoverage:
     unit: 44
     integration: 0
-    e2e: 3
+    e2e: 4
   techDebt: []
   quirks:
     - "A deploy stops the old task first (docs/quirks.md)"
@@ -91,10 +91,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000067-operations-2026-12-31"
+  domainKnowledgePath: "plan/_archive/0000068-partner-kit-2026-12-31"
 metadata:
   createdAt: "2026-12-31T12:54:22Z"
-  updatedAt: "2026-12-31T12:54:22Z"
+  updatedAt: "2026-12-31T14:26:24Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

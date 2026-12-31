@@ -199,6 +199,8 @@ function closeDeliveries() {
 }
 
 function openDeliveries(endpoint) {
+  // The secret of another endpoint above this log is easy to copy by mistake.
+  if (secretOf !== undefined && secretOf.id !== endpoint.id) hideSecret();
   opened = endpoint;
   byId('deliveries-title').textContent = `Deliveries of ${endpoint.url}`;
   byId('status-filter').value = '';
@@ -350,7 +352,8 @@ async function register(event) {
   if (eventTypes.length > 0) body.eventTypes = eventTypes;
   try {
     await call('POST', '/v1/endpoints', body);
-    for (const secret of ['bearerToken', 'apiKey', 'password']) form[secret].value = '';
+    // A cleared form keeps a second click from registering the same URL again.
+    if (changing === undefined) endChange();
     showMessage('Endpoint registered.');
     await refresh();
   } catch (error) {
