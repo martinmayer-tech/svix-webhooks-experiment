@@ -212,7 +212,7 @@ paths:
       operationId: changeEndpoint
       tags: [endpoints]
       description: >-
-        Changes the fields in the body and keeps the rest. If the endpoint has a stored auth secret, a new
+        Changes the fields in the body and keeps the rest. If the endpoint has an auth option, a new
         url needs auth in the same call. After a 502, send the same change again, because the new auth may
         be in use at the old URL.
       parameters:

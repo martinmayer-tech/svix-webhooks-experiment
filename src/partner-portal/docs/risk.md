@@ -36,8 +36,8 @@
 | A replay to a broken receiver ends the automatic retries of many events (0000064 S-001) | low | high | The portal needs a delivered newest attempt before a replay. A receiver that fails one event type only can still pass |
 | A partner takes a test event for a real one (0000064 R-003) | medium | low | Each example has a fixed id and a name that starts with Example |
 | A stolen partner token moves an endpoint and reads later events (0000065 R-002) | low | high | The operator reissues the token (ADR-0051). A new URL needs the auth again, so the stored secret stays hidden (ADR-0057) |
-| A partner expects the events of the time off after a turn-on (0000065 R-003) | medium | medium | The page, the contract, and `quirks.md` say that they never arrive |
+| After a turn-on, a partner expects the events that it missed while the endpoint was off (0000065 R-003) | medium | medium | The page, the contract, and `quirks.md` say that those events never arrive |
 | The headers change and the URL write fails, so the old URL gets the new secret (0000065 R-004) | low | medium | The same change sent again repairs it. Svix retries each refused delivery |
-| Two portal processes change one endpoint at once, so a URL gets the secret of the other change (0000065 S-001) | low | high | One process changes an endpoint at a time (ADR-0057). Run one portal process only |
+| Two portal processes change one endpoint at once, so a URL gets the secret of the other change (0000065 S-001) | low | high | The endpoint lock covers one process (ADR-0057). Run one portal process only |
 
 Rows marked 0000048 come from feature 0000048-test-round-2. Rows marked 0000049 come from feature 0000049-test-round-3. Rows marked 0000050 come from feature 0000050-test-round-4. Rows marked 0000051 come from feature 0000051-test-round-5. Rows marked 0000062 come from feature 0000062-portal-endpoint-safety. Rows marked 0000064 come from feature 0000064-delivery-log-and-replay. Rows marked 0000065 come from feature 0000065-endpoint-control. The other R-numbers come from feature 0000022.

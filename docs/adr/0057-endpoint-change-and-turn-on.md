@@ -16,18 +16,18 @@ version: "0.23.0"
 
 ## Context
 
-A partner cannot change an endpoint today. Svix changes a URL and keeps the stored auth headers, so it would send the stored secret to the new URL. The portal never returns that secret (ADR-0018). A person with a stolen partner token could read it with one URL change.
+Before this decision, a partner could change only the auth of an endpoint. When a URL changes, Svix keeps the stored auth headers and sends the stored secret to the new URL. The portal never returns that secret (ADR-0018). With a plain URL change, a person with a stolen partner token could read it.
 
 Svix can also hold a disabled endpoint with no auth headers, after a registration that failed halfway.
 
 ## Decision
 
 - `PATCH /v1/endpoints/{endpointId}` changes the URL, description, event types, and auth. A field that the body leaves out stays as it is. `eventTypes: null` means every event type.
-- A new URL passes the host check of ADR-0050.
-- If Svix stores any auth header for the endpoint, a new URL needs `auth` in the same call. The portal reads the header names from Svix, since the metadata can be out of date.
+- A new URL must pass the host check of ADR-0050.
+- If Svix stores any auth header for the endpoint, a new URL needs `auth` in the same call. The same applies if the metadata names an auth option. The portal checks both, since either can be out of date.
 - The portal writes the new headers before the new URL, so the old secret never goes to the new URL.
 - If the URL write then fails, the old URL gets the new secret until the partner sends the change again. The portal cannot restore a secret that it never held.
-- `POST /v1/endpoints/{endpointId}/enable` turns an endpoint on. It gives 409 if the stored URL no longer passes the host check, or if the auth header is missing.
+- `POST /v1/endpoints/{endpointId}/enable` turns an endpoint on. The portal answers 409 if the stored URL breaks the rules for a new endpoint, or if the auth header is missing.
 - One portal process makes one change of an endpoint at a time. The change, the turn-on, the auth write, and the last step of a registration share that lock.
 - A partner cannot turn its own endpoint off, because Svix never delivers the events of that time.
 
@@ -35,10 +35,10 @@ Svix can also hold a disabled endpoint with no auth headers, after a registratio
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Need the auth only when the host changes | Fewer refusals | Many partners share one host at a hosting service | The path alone can lead to another person |
-| Clear the auth headers on a URL change | One call fewer | The new URL refuses each delivery until the partner sets the auth | It loses deliveries |
-| Turn the endpoint off during the change | No URL gets a wrong secret | Svix never delivers the events of that time | It loses events |
-| Write the URL before the headers | The usual order | The new URL can get the old secret | It opens the leak |
+| Need the auth only when the host changes | Fewer refusals | Many partners share one host at a hosting service | On a shared host, a new path can lead to another partner |
+| Clear the auth headers on a URL change | One call fewer | The new URL refuses each delivery until the partner sets the auth | The partner loses deliveries |
+| Turn the endpoint off during the change | No URL gets a wrong secret | Svix never delivers the events of that time | The partner loses events |
+| Write the URL before the headers | The usual order | The new URL can get the old secret | A stolen token could then collect the stored secret |
 
 ## Affected Components
 

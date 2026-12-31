@@ -71,10 +71,10 @@ Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, `dis
 
 - A field that the body leaves out stays as it is. `eventTypes: null` means every type.
 - Each field follows the rules in [Validation](#validation). The portal looks up the host only when the URL changes.
-- If Svix stores any auth header for the endpoint, a new `url` needs `auth` in the same call. Without it, the reply is 400 and names `auth`. A stolen partner token therefore can't send the stored secret to another address.
+- If Svix stores any auth header for the endpoint, a new `url` needs `auth` in the same call. The same applies if the endpoint view shows an auth option. Without `auth`, the reply is 400 and names that field. A stolen partner token therefore can't send the stored secret to another address.
 - The portal writes the new headers first, and then the other fields in one Svix call. After a 502, the old URL can get the new secret. Send the same change again.
 
-`enableEndpoint` turns a disabled endpoint on. An endpoint that is on stays on. It gives 409 `CONFLICT` in two cases, and the endpoint stays off:
+`enableEndpoint` turns a disabled endpoint on. An endpoint that is on stays on. The portal answers 409 `CONFLICT` in two cases, and the endpoint stays off:
 
 - The stored URL breaks the rules for a new endpoint. Change the URL first.
 - Svix holds no auth header for an endpoint with an auth option. Set the auth first.
@@ -83,7 +83,7 @@ Events that `core-api` published while the endpoint was off never arrive, and a 
 
 ## Rotating the signing secret
 
-`rotateEndpointSecret` makes a new signing secret (ADR-0058). For 24 hours, the `svix-signature` header holds a signature of each secret, so a receiver with either one accepts the delivery. The partner puts the new secret in its receiver in that time.
+`rotateEndpointSecret` makes a new signing secret (ADR-0058). For 24 hours, the `svix-signature` header holds a signature of each secret, so a receiver with either one accepts the delivery. The partner must put the new secret in its receiver in that time.
 
 - One endpoint takes ten rotations in 24 hours. A further one gets 409 `CONFLICT`.
 - If the reply gets lost, `getEndpointSecret` returns the secret in use.

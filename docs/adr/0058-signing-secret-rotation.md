@@ -16,21 +16,21 @@ version: "0.23.0"
 
 ## Context
 
-A partner cannot replace a leaked signing secret without a new registration. A receiver holds one secret, so a sudden change makes it refuse deliveries. A probe of Svix v1.105.0 showed two signatures on each delivery for 24 hours after a rotation. Svix refuses the eleventh rotation of one endpoint inside 24 hours.
+A partner cannot replace a leaked signing secret without a new registration. A receiver holds one secret, so it refuses deliveries after a sudden change. A probe of Svix v1.105.0 showed two signatures on each delivery for 24 hours after a rotation. Svix refuses the eleventh rotation of one endpoint inside 24 hours.
 
 ## Decision
 
 - `POST /v1/endpoints/{endpointId}/secret/rotate` returns the new secret. Svix makes it.
 - The old secret signs for 24 hours more. The partner can't shorten that time.
-- The Svix limit of ten rotations gives 409.
-- If the reply gets lost, the partner reads the secret with the `GET` call that exists already.
+- After ten rotations in 24 hours, the portal answers 409.
+- If the reply gets lost, the partner reads the new secret with `GET /v1/endpoints/{endpointId}/secret`.
 
 ## Alternatives Considered
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Let the partner choose the secret | Fits a partner with its own secret store | A weak secret lets anybody forge a webhook | Svix makes a strong one |
-| End the old secret at once after a leak | Fewer signatures | The receiver refuses each delivery until its change | A receiver that holds the new secret already refuses the leaked one |
+| End the old secret at once after a leak | Fewer signatures | The receiver refuses each delivery until the partner updates it | A receiver that holds the new secret already refuses the leaked one |
 | Rotate on a schedule | No forgotten secret | A partner with no automation loses deliveries | The partner decides when |
 
 ## Affected Components
@@ -42,7 +42,7 @@ A partner cannot replace a leaked signing secret without a new registration. A r
 ## Consequences
 
 **Positive:**
-- A partner replaces a leaked secret, and its receiver refuses no delivery.
+- If the partner updates its receiver within 24 hours, the receiver refuses no delivery.
 
 **Negative:**
 - A receiver that still holds the leaked secret accepts forged webhooks until the partner updates it.

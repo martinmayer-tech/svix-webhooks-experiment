@@ -38,7 +38,7 @@ npm test --workspace @svix-webhooks-experiment/partner-portal
 
 ## Run the system tests
 
-The system tests need Svix server v1.105.0 with PostgreSQL 16. The tests run a receiver on `127.0.0.1`. Svix must reach that address and must allow delivery to it. Run no other system suite on the same Svix server at the same time. The dispatcher sends each event to every partner there, and each suite deletes the partners that appeared during its run.
+The system tests need Svix server v1.105.0 with PostgreSQL 16. The tests run a receiver on `127.0.0.1`. Svix must reach that address and must allow delivery to it. Run no other system suite on the same Svix server at the same time. The dispatcher sends each product or category event to every partner there. Each suite that uses Svix deletes the partners that appeared during its run.
 
 - Set `SVIX_WHITELIST_SUBNETS='["127.0.0.1/32"]'` on the Svix server. The setting is test-only. Production keeps the Svix default, which blocks private addresses.
 - Run Svix on the host network, so that its loopback is yours. The `Start Svix server` step in `.github/workflows/ci.yml` shows the `docker run` command (ADR-0019). A bridge network, such as the default Compose network, can't reach a receiver on your loopback.
