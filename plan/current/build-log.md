@@ -93,3 +93,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-2404: req-2404-control-page.spec, test-req-2104-disabled-mark (2026-12-31T11:27:36Z)
 - Correction: the replay spec failed once in 60 runs, because Chromium drops :00 seconds. The agent fixed its date (2026-12-31T11:27:36Z)
 - Done: U2-page (code, inline, none, 2026-12-31T11:27:36Z)
+- RED: U3-whole-system (2026-12-31T11:27:36Z)
+- GREEN: U3-whole-system (2026-12-31T11:28:20Z)
+- Tests run: REQ-2405: req-2405-no-lost-event.spec (2026-12-31T11:28:20Z)
+- Correction: U3-whole-system proves code that U1 and U2 built, so its spec passed on the first run and had no failing run (2026-12-31T11:28:20Z)
+- Done: U3-whole-system (code, inline, none, 2026-12-31T11:28:20Z)
