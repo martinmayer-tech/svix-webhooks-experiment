@@ -16,7 +16,7 @@ export function lineStream(lines: LogLine[]): Writable {
 }
 
 /** Sends one call with a Bearer token. */
-export function send(app: FastifyInstance, method: 'GET' | 'POST' | 'PUT', url: string, token: string, payload?: object) {
+export function send(app: FastifyInstance, method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, token: string, payload?: object) {
   return app.inject({ method, url, headers: { authorization: `Bearer ${token}` }, ...(payload === undefined ? {} : { payload }) });
 }
 

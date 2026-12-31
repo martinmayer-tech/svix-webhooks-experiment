@@ -83,3 +83,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1-control-api (2026-12-31T11:21:02Z)
+- GREEN: U1-control-api (2026-12-31T11:25:33Z)
+- Rework: REQ-2401 (U1-control-api): the plan missed a test that pins the contract version. The checks fit in auth-options.ts, so no new module exists (2026-12-31T11:25:33Z)
+- Tests run: REQ-2401, REQ-2402, REQ-2403: test-req-2401-endpoint-control, req-2401-endpoint-control.spec (2026-12-31T11:25:33Z)
+- Done: U1-control-api (code, inline, none, 2026-12-31T11:25:33Z)

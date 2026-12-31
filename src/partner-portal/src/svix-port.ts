@@ -43,6 +43,19 @@ export interface MessageRecord {
   eventId?: string;
 }
 
+/** The fields of an endpoint that change. An absent one stays as it is. */
+export interface EndpointUpdate {
+  url?: string;
+  description?: string;
+  /** Empty means every event type. */
+  eventTypes?: string[];
+  metadata?: Record<string, string>;
+  disabled?: boolean;
+}
+
+/** Svix makes at most ten new secrets for one endpoint in 24 hours. */
+export type Rotation = { limited: false; key: string } | { limited: true };
+
 /** The Svix operations the portal needs. The app depends on this port, never on the SDK. */
 export interface PortalSvix {
   /** `uid` is a new random value per create. `deleteApplication` takes it in place of the id (ADR-0042). */
@@ -79,6 +92,12 @@ export interface PortalSvix {
   deleteEndpoint(appId: string, endpointIdOrUid: string): Promise<boolean>;
   /** Resolves to undefined when Svix answers 404. */
   getEndpointSecret(appId: string, endpointId: string): Promise<string | undefined>;
+  /** Changes the given fields in one call. Resolves to undefined when Svix answers 404. */
+  updateEndpoint(appId: string, endpointId: string, change: EndpointUpdate): Promise<EndpointRecord | undefined>;
+  /** Makes a new signing secret. The old one signs for 24 hours more. Resolves to undefined when Svix answers 404. */
+  rotateEndpointSecret(appId: string, endpointId: string): Promise<Rotation | undefined>;
+  /** Names each stored header, with no value. Resolves to undefined when Svix answers 404. */
+  getEndpointHeaderNames(appId: string, endpointId: string): Promise<string[] | undefined>;
   /** Reads one page, newest first. Resolves to undefined when Svix answers 404. */
   listAttempts(
     appId: string,

@@ -16,9 +16,12 @@ import {
   authView,
   brokenTextIssue,
   checkAuth,
+  checkEndpointChange,
   checkEndpointInput,
+  lacksAuthHeader,
   type AuthOut,
   type Checked,
+  type EndpointChange,
   type EndpointInput,
   type FieldError,
 } from './auth-options.js';
@@ -129,6 +132,7 @@ class PortalError extends Error {
 }
 
 const unauthorized = (): PortalError => new PortalError(401, 'UNAUTHORIZED', 'The token is missing or wrong.');
+const conflict = (message: string): PortalError => new PortalError(409, 'CONFLICT', message);
 const notFound = (message: string): PortalError => new PortalError(404, 'NOT_FOUND', message);
 const invalid = (details: FieldError[]): PortalError =>
   new PortalError(400, 'VALIDATION_ERROR', 'The request breaks the contract.', details);
@@ -201,6 +205,12 @@ function guarded(svix: PortalSvix): PortalSvix {
       call('setEndpointDisabled', () => svix.setEndpointDisabled(appId, endpointId, disabled)),
     deleteEndpoint: (appId, endpointId) => call('deleteEndpoint', () => svix.deleteEndpoint(appId, endpointId)),
     getEndpointSecret: (appId, endpointId) => call('getEndpointSecret', () => svix.getEndpointSecret(appId, endpointId)),
+    updateEndpoint: (appId, endpointId, change) =>
+      call('updateEndpoint', () => svix.updateEndpoint(appId, endpointId, change)),
+    rotateEndpointSecret: (appId, endpointId) =>
+      call('rotateEndpointSecret', () => svix.rotateEndpointSecret(appId, endpointId)),
+    getEndpointHeaderNames: (appId, endpointId) =>
+      call('getEndpointHeaderNames', () => svix.getEndpointHeaderNames(appId, endpointId)),
     listAttempts: (appId, endpointId, query) => call('listAttempts', () => svix.listAttempts(appId, endpointId, query)),
     getMessage: (appId, messageId) => call('getMessage', () => svix.getMessage(appId, messageId)),
     resendMessage: (appId, messageId, endpointId) =>
@@ -320,7 +330,7 @@ async function requireEndpoint(svix: PortalSvix, partnerId: string, endpointId: 
 /** Svix takes a send to a disabled endpoint and delivers nothing, so the portal refuses it (ADR-0055). */
 async function requireEnabled(svix: PortalSvix, partnerId: string, endpointId: string): Promise<EndpointRecord> {
   const endpoint = await requireEndpoint(svix, partnerId, endpointId);
-  if (endpoint.disabled) throw new PortalError(409, 'CONFLICT', 'The endpoint is disabled, so it gets no webhooks.');
+  if (endpoint.disabled) throw conflict('The endpoint is disabled, so it gets no webhooks.');
   return endpoint;
 }
 
@@ -395,6 +405,32 @@ async function registerEndpoint(
   });
   // The create reply can say disabled, but every step has passed by now.
   return { ...created, disabled: false };
+}
+
+/**
+ * Changes an endpoint. A new URL needs the auth again when Svix stores any header, so a stolen token
+ * can't send a stored secret elsewhere. The new headers go first, so the new URL never gets the old
+ * secret. If the update then fails, the same change sent again repairs it (ADR-0057).
+ */
+async function changeEndpoint(
+  svix: PortalSvix,
+  partnerId: string,
+  endpoint: EndpointRecord,
+  { auth, ...fields }: EndpointChange,
+): Promise<EndpointRecord> {
+  const { id, url } = endpoint;
+  if (auth === undefined && fields.url !== undefined && fields.url !== url) {
+    // The metadata can be out of date, so the portal asks Svix which headers it holds.
+    const stored = await svix.getEndpointHeaderNames(partnerId, id);
+    if (stored !== undefined && stored.length > 0) {
+      throw invalid([{ field: 'auth', message: 'is required with a new URL, because the endpoint has a stored secret' }]);
+    }
+  }
+  if (auth !== undefined) await svix.setEndpointHeaders(partnerId, id, authHeaders(auth));
+  const metadata = auth === undefined ? {} : { metadata: { ...withoutAuthMetadata(endpoint.metadata), ...authMetadata(auth) } };
+  const changed = await svix.updateEndpoint(partnerId, id, { ...fields, ...metadata });
+  if (changed === undefined) throw notFound('The endpoint was not found.');
+  return changed;
 }
 
 /**
@@ -579,6 +615,7 @@ function withTracing(app: FastifyInstance, declareRoutes: (app: FastifyInstance)
 /** Builds the portal HTTP server. Every route checks its token before it reads the body. */
 export function buildApp(options: AppOptions): FastifyInstance {
   const { operatorToken, allowHttp, allowPrivateHosts = false, resolveHost = createHostResolver() } = options;
+  const urlRules = { allowHttp, allowPrivateHosts };
   const svix = guarded(options.svix);
   const logging = { level: 'info', redact: REDACTED_PATHS, serializers: { req: requestLogEntry } };
   const app = Fastify({
@@ -666,6 +703,14 @@ export function buildApp(options: AppOptions): FastifyInstance {
     refuseOver(reply, failuresByAddress.blocked(callerAddress(request.ip)));
   };
 
+  // One text covers a private name, an unknown one, and a DNS fault, so no partner can map the network (ADR-0050).
+  const isAllowedHost = async (url: string): Promise<boolean> =>
+    allowPrivateHosts || isPublicHost(new URL(url).hostname, resolveHost);
+  const requireAllowedHost = async (url: string): Promise<void> => {
+    if (await isAllowedHost(url)) return;
+    throw invalid([{ field: 'url', message: 'must name a host whose DNS addresses are all public' }]);
+  };
+
   const operatorOnly = { onRequest: [refuseBlocked, requireOperator] };
   const partnerOnly = { onRequest: [refuseBlocked, requirePartner] };
 
@@ -733,13 +778,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
     app.post('/v1/endpoints', partnerOnly, async (request, reply) => {
       const partnerId = partnerOf(request);
-      const checked = checkEndpointInput(request.body, { allowHttp, allowPrivateHosts });
-      if (!checked.ok) throw invalid(checked.details);
-      // One text covers a private name, an unknown one, and a DNS fault, so no partner can map the network (ADR-0050).
-      if (!allowPrivateHosts && !(await isPublicHost(new URL(checked.value.url).hostname, resolveHost))) {
-        throw invalid([{ field: 'url', message: 'must name a host whose DNS addresses are all public' }]);
-      }
-      const endpoint = await registerEndpoint(svix, { undos, log: request.log }, partnerId, checked.value);
+      const input = valueOf(checkEndpointInput(request.body, urlRules));
+      await requireAllowedHost(input.url);
+      const endpoint = await registerEndpoint(svix, { undos, log: request.log }, partnerId, input);
       return reply.code(201).send(endpointView(endpoint));
     });
 
@@ -751,6 +792,42 @@ export function buildApp(options: AppOptions): FastifyInstance {
     app.get<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request) => {
       const { partnerId, endpointId } = endpointTarget(request);
       return endpointView(await requireEndpoint(svix, partnerId, endpointId));
+    });
+
+    app.patch<{ Params: EndpointParams }>('/v1/endpoints/:endpointId', partnerOnly, async (request) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const change = valueOf(checkEndpointChange(request.body, urlRules));
+      const endpoint = await requireEndpoint(svix, partnerId, endpointId);
+      if (change.url !== undefined && change.url !== endpoint.url) await requireAllowedHost(change.url);
+      return endpointView(await changeEndpoint(svix, partnerId, endpoint, change));
+    });
+
+    app.post<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/enable', partnerOnly, async (request) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const endpoint = await requireEndpoint(svix, partnerId, endpointId);
+      if (!endpoint.disabled) return endpointView(endpoint);
+      // The rules or the DNS records can have changed since the partner stored the URL.
+      if (!checkEndpointChange({ url: endpoint.url }, urlRules).ok || !(await isAllowedHost(endpoint.url))) {
+        throw conflict('The URL of the endpoint breaks the rules for a new endpoint. Change the URL, and then turn it on.');
+      }
+      // A registration that failed halfway leaves a disabled endpoint with no header (ADR-0057).
+      const headerNames = await svix.getEndpointHeaderNames(partnerId, endpointId);
+      if (headerNames !== undefined && lacksAuthHeader(endpoint.metadata, headerNames)) {
+        throw conflict('The endpoint has no stored auth secret. Set its auth again, and then turn it on.');
+      }
+      const enabled = await svix.updateEndpoint(partnerId, endpointId, { disabled: false });
+      if (enabled === undefined) throw notFound('The endpoint was not found.');
+      return endpointView(enabled);
+    });
+
+    app.post<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/secret/rotate', partnerOnly, async (request) => {
+      const { partnerId, endpointId } = endpointTarget(request);
+      const rotation = await svix.rotateEndpointSecret(partnerId, endpointId);
+      if (rotation === undefined) throw notFound('The endpoint was not found.');
+      if (rotation.limited) {
+        throw conflict('The endpoint got ten new secrets in 24 hours. Try again when the oldest one is a day old.');
+      }
+      return { key: rotation.key };
     });
 
     app.put<{ Params: EndpointParams }>('/v1/endpoints/:endpointId/auth', partnerOnly, async (request, reply) => {
@@ -817,9 +894,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const since = valueOf(checkReplay(request.body));
       await requireEnabled(svix, partnerId, endpointId);
       if (!(await receiverWorks(svix, partnerId, endpointId))) {
-        throw new PortalError(
-          409,
-          'CONFLICT',
+        throw conflict(
           'The newest delivery to this endpoint has not arrived. Fix the receiver, send a test event, and then replay.',
         );
       }
