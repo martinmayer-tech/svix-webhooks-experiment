@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: partner-portal
-  version: 0.15.0
+  version: 0.16.0
   description: Partner onboarding and webhook endpoint registration over Svix.
 servers:
   - url: http://localhost:3200
@@ -11,6 +11,7 @@ tags:
   - name: partners
   - name: endpoints
   - name: deliveries
+  - name: developers
   - name: system
 paths:
   /health:
@@ -37,6 +38,80 @@ paths:
             application/yaml:
               schema:
                 type: string
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /developers:
+    get:
+      operationId: getDeveloperPage
+      tags: [developers]
+      security: []
+      responses:
+        '200':
+          description: The quick start, the rules of delivery, and every event.
+          content:
+            text/html:
+              schema:
+                type: string
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /developers.css:
+    get:
+      operationId: getDeveloperStyle
+      tags: [developers]
+      security: []
+      responses:
+        '200':
+          description: The style of the developer page.
+          content:
+            text/css:
+              schema:
+                type: string
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /developers/schemas/{file}:
+    get:
+      operationId: getEventSchema
+      tags: [developers]
+      security: []
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+          example: order.created.schema.json
+      responses:
+        '200':
+          description: The JSON Schema of one event type.
+          content:
+            application/schema+json:
+              schema:
+                type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /developers/samples/{file}:
+    get:
+      operationId: getSampleReceiver
+      tags: [developers]
+      security: []
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+          example: receiver.mjs
+      responses:
+        '200':
+          description: One sample receiver.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
   /v1/partners:
