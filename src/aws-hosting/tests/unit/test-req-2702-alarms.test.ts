@@ -92,8 +92,8 @@ describe('test-req-2702-alarms', () => {
   });
 
   it('AC-2: each message about a lost event counts', () => {
-    const lost = messages.filter((text) => /dropped|events left|damaged|rejected|not sent/.test(text) && !/^Trace|kept in the file/.test(text));
-    expect(lost.length).toBeGreaterThan(6);
+    const lost = messages.filter((text) => /dropped|events left|damaged/.test(text) && !/^Trace|kept in the file/.test(text));
+    expect(lost.length).toBeGreaterThan(5);
     for (const text of lost) expect(countOf(text), text).toMatchObject({ LostEvents: 1, OutboxFaults: 0 });
     for (const text of messages.filter((one) => !lost.includes(one))) expect(countOf(text)['LostEvents'], text).toBe(0);
   });

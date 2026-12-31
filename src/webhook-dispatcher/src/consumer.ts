@@ -22,7 +22,9 @@ export interface BatchCounts {
   received: number;
   sent: number;
   skipped: number;
+  /** Events that stay on the queue. SQS moves each one to the dead-letter queue after its last try. */
   failed: number;
+  /** The failed events whose body is no valid event. */
   invalid: number;
 }
 
@@ -108,7 +110,7 @@ export function createConsumer(options: ConsumerOptions): Consumer {
   }
 
   /**
-   * Sends the valid events, counts each outcome, and deletes each message that need not return.
+   * Sends the valid events, counts each outcome, and deletes each message that needs no more work.
    * Each event's Svix calls run in its process span, so each call is a child client span.
    */
   async function dispatch(valid: ValidEntry[], counts: BatchCounts): Promise<void> {
@@ -127,16 +129,16 @@ export function createConsumer(options: ConsumerOptions): Consumer {
       throw error;
     }
     for (const [index, { message, event }] of valid.entries()) {
-      const outcome: SendOutcome = results[index]?.outcome ?? 'failed';
+      const sent: SendOutcome = results[index]?.outcome ?? 'failed';
+      // The operator can add the partner or correct its key, so the event waits (ADR-0068).
+      const unknownPartner = sent === 'skipped' && isOwnedEventType(event.type);
+      const outcome = unknownPartner ? 'failed' : sent;
       counts[outcome] += 1;
       spans.get(event)?.end(outcome === 'failed');
       if (outcome === 'failed') {
-        logger.error({ id: event.id, type: event.type }, 'dispatch failed, message kept for retry');
+        const reason = unknownPartner ? 'no application for the partner' : 'dispatch failed';
+        logger.error({ id: event.id, type: event.type }, `${reason}, message kept for retry`);
       } else {
-        // A retry cannot help, because the partner id is wrong or the partner is gone.
-        if (outcome === 'skipped' && isOwnedEventType(event.type)) {
-          logger.error({ id: event.id, type: event.type }, 'no application for the partner, event not sent');
-        }
         await deleteMessage(message);
       }
     }
@@ -153,8 +155,8 @@ export function createConsumer(options: ConsumerOptions): Consumer {
       const event = parseEvent(message.body);
       if (event === undefined) {
         counts.invalid += 1;
-        logger.error({ messageId: message.messageId }, 'event rejected: body failed validation');
-        await deleteMessage(message);
+        counts.failed += 1;
+        logger.error({ messageId: message.messageId }, 'event refused: body failed validation, message kept for retry');
       } else {
         valid.push({ message, event });
       }

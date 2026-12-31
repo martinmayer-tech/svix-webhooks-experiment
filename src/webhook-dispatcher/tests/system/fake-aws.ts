@@ -63,8 +63,11 @@ export interface DeadLetters {
   arns: [string, string];
 }
 
-/** Builds the fake. The queues live in memory. With no redrive policy, a message comes back for ever. */
-export function createFakeAws(deadLetters?: DeadLetters): Server {
+// The dispatcher keeps an event that it refuses, so each queue needs an end for it (ADR-0068).
+const STANDALONE: DeadLetters = { queueUrl: '', maxReceiveCount: 20, arns: ['', ''] };
+
+/** Builds the fake. The queues live in memory. */
+export function createFakeAws(deadLetters: DeadLetters = STANDALONE): Server {
   const queue: QueuedMessage[] = [];
   const dead: QueuedMessage[] = [];
   const moves: { Status: string; ApproximateNumberOfMessagesMoved: number }[] = [];
@@ -127,7 +130,6 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
 
   /** Moves each message that used up its receives, as SQS does when it would return the message again. */
   function moveSpent(now: number): void {
-    if (deadLetters === undefined) return;
     for (const message of queue.filter((one) => one.visibleAt <= now && one.receiveCount >= deadLetters.maxReceiveCount)) {
       queue.splice(queue.indexOf(message), 1);
       dead.push({ ...message, receiveCount: 0 });
@@ -153,7 +155,7 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
       awsError(response, JSON_1_0, 400, 'InvalidParameterValue', `MaxNumberOfMessages must be 1 to ${MAX_ITEMS}.`);
       return;
     }
-    const from = deadLetters !== undefined && body['QueueUrl'] === deadLetters.queueUrl ? dead : queue;
+    const from = body['QueueUrl'] === deadLetters.queueUrl ? dead : queue;
     const visibilityMs = body['VisibilityTimeout'] === undefined ? VISIBILITY_MS : Number(body['VisibilityTimeout']) * 1000;
     const deadline = Date.now() + waitSeconds * 1000;
     let taken = takeVisible(from, max, visibilityMs);
@@ -215,7 +217,7 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
         return;
       }
       case `${SQS_PREFIX}StartMessageMoveTask`: {
-        if (body['SourceArn'] !== deadLetters?.arns[0] || body['DestinationArn'] !== deadLetters?.arns[1]) {
+        if (body['SourceArn'] !== deadLetters.arns[0] || body['DestinationArn'] !== deadLetters.arns[1]) {
           awsError(response, contentType, 400, 'ResourceNotFoundException', 'The two queues do not match.');
           return;
         }
@@ -225,7 +227,7 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
         return;
       }
       case `${SQS_PREFIX}ListMessageMoveTasks`:
-        send(response, 200, { Results: body['SourceArn'] === deadLetters?.arns[0] ? moves : [] }, JSON_1_0);
+        send(response, 200, { Results: body['SourceArn'] === deadLetters.arns[0] ? moves : [] }, JSON_1_0);
         return;
       default:
         awsError(response, contentType, 400, 'UnknownOperationException', `The fake does not support ${target}.`);

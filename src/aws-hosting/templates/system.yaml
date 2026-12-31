@@ -1055,9 +1055,7 @@ Resources:
         $.msg = "event outbox closed, event dropped" ||
         $.msg = "event outbox full*" ||
         $.msg = "event outbox closed with events left" ||
-        $.msg = "event outbox file read, damaged lines skipped" ||
-        $.msg = "event rejected*" ||
-        $.msg = "no application for the partner*" }
+        $.msg = "event outbox file read, damaged lines skipped" }
       MetricTransformations:
         - MetricNamespace: !Ref AWS::StackName
           MetricName: LostEvents
