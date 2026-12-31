@@ -173,6 +173,20 @@ describe('req-2401, req-2402, req-2403: a partner controls its endpoint', () => 
     expect((await patch(id, { description: 'Second' })).statusCode).toBe(200);
   });
 
+  it('REQ-2401 AC-2: a call of another partner shares no wait with the change of an endpoint', async () => {
+    const id = await register();
+    const other = await createPartner(app);
+    const release = svix.holdHeaderWrites();
+    const changing = patch(id, { auth: { type: 'bearer', token: NEW_SECRET } });
+    // The first change must hold the lock before the other call starts.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const refused = patch(id, { description: 'Second' }, other.token);
+    const first = await Promise.race([refused, new Promise((resolve) => setTimeout(resolve, 500))]);
+    release();
+    expect(first).toMatchObject({ statusCode: 404 });
+    expect((await changing).statusCode).toBe(200);
+  });
+
   it('REQ-2401 AC-3: a URL that stays the same is not written, so it can not undo another change', async () => {
     const id = await register();
     await patch(id, { url: URL_A, description: 'Second' });

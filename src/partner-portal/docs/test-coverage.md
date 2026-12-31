@@ -39,12 +39,12 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-2303 replay | 14 | 1 API test |
 | REQ-2304 test event | 2 | 1 API test |
 | REQ-2305 portal page | none | 2 browser tests |
-| REQ-2401 change an endpoint | 29, one with another partner on all three routes | 2 API tests |
+| REQ-2401 change an endpoint | 30, one with another partner on all three routes | 2 API tests |
 | REQ-2402 rotate the secret | 3 | 1 API test |
 | REQ-2403 turn on | 6 | 4 API tests |
 | REQ-2404 endpoint control on the page | none | 8 browser tests |
 
-The total is 590 unit tests in 32 files, and 31 system tests in 6 files. Fourteen of the system tests drive Chromium. `tests/unit/fake-dns.ts` gives each name one public address, so no unit test needs a DNS server. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 591 unit tests in 32 files, and 31 system tests in 6 files. Fourteen of the system tests drive Chromium. `tests/unit/fake-dns.ts` gives each name one public address, so no unit test needs a DNS server. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Latency
 
