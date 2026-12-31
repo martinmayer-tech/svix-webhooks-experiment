@@ -101,3 +101,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-2301 (U1-delivery-api): Svix drops the connection on a cursor that is not 27 characters long (2026-12-31T07:19:37Z)
 - GREEN: U4-living-docs (2026-12-31T07:21:38Z)
 - Done: U4-living-docs (docs, inline, none, 2026-12-31T07:21:38Z)
+- The human set the speed to fast in plan/north-star.md. This run keeps standard, and the next run starts fast (2026-12-31T07:26:19Z)
