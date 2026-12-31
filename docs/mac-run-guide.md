@@ -15,6 +15,7 @@
 | EventBridge bus check | Follow the steps in [EventBridge bus check](#eventbridge-bus-check) | CI and the cloud session have no AWS account (ADR-0011) | core-api |
 | Svix dispatch check | Follow the steps in [Svix dispatch check](#svix-dispatch-check) | CI and the cloud session have no AWS account and no Docker daemon (ADR-0013, ADR-0015) | webhook-dispatcher |
 | Partner portal check | Follow the steps in [Partner portal check](#partner-portal-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0018, ADR-0019) | partner-portal |
+| Partner kit check | Follow the steps in [Partner kit check](#partner-kit-check) | The cloud session cannot open a public tunnel (ADR-0066) | partner-portal |
 | Partner receiver and BFF check | Follow the steps in [Partner receiver and BFF check](#partner-receiver-and-bff-check) | CI and the cloud session have no Docker daemon, and CI can't test Docker Desktop networking (ADR-0019, ADR-0020) | partner-receiver, partner-bff |
 | Partner site check | Follow the steps in [Partner site check](#partner-site-check) | CI runs Chromium only, and the cloud session has no Docker daemon or desktop browser (ADR-0019, ADR-0024) | partner-site |
 | AWS deploy | Follow the [AWS deploy guide](aws-guide.md), then the first check of the [operations guide](operations-guide.md) | CI and the cloud session have no AWS account (ADR-0061) | aws-hosting |
@@ -28,6 +29,7 @@ This table maps each north-star item to the specs that prove it in CI and to the
 |-----------------|-------------|-----------|
 | A complex CRUD OpenAPI that partners would use | `src/core-api/tests/system/req-001-products-crud.spec.ts`, `src/core-api/tests/system/req-002-list-pagination.spec.ts`, `src/core-api/tests/system/req-003-validation-errors.spec.ts`, `src/core-api/tests/system/req-004-api-key-auth.spec.ts`, `src/core-api/tests/system/req-005-contract-parity.spec.ts`, `src/core-api/tests/system/req-101-categories-crud.spec.ts`, `src/core-api/tests/system/req-102-product-category-link.spec.ts`, `src/core-api/tests/system/req-103-customers-crud.spec.ts`, `src/core-api/tests/system/req-104-orders-create-and-read.spec.ts`, `src/core-api/tests/system/req-105-order-status-machine.spec.ts`, `src/core-api/tests/system/req-106-referential-integrity.spec.ts`, `src/core-api/tests/system/req-107-contract-bodies.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | none, because the API needs no AWS account or Docker daemon |
 | A portal where partners register endpoints, with auth options for each endpoint | `src/partner-portal/tests/system/req-405-portal-page.spec.ts`, `src/partner-portal/tests/system/req-406-system-portal-flow.spec.ts`, `src/partner-portal/tests/system/req-2301-delivery-log.spec.ts`, `src/end-to-end/tests/system/req-2306-self-repair.spec.ts`, `src/partner-portal/tests/system/req-2401-endpoint-control.spec.ts`, `src/partner-portal/tests/system/req-2404-control-page.spec.ts`, `src/end-to-end/tests/system/req-2405-no-lost-event.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | [Partner portal check](#partner-portal-check) |
+| A partner reaches its first verified webhook from the developer page | `src/partner-portal/tests/system/req-2803-first-webhook.spec.ts` | [Partner kit check](#partner-kit-check) |
 | Each webhook has its own payload shape | `src/core-api/tests/system/req-201-system-event-flow.spec.ts`, `src/webhook-dispatcher/tests/system/req-305-system-dispatch-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts` | [Svix dispatch check](#svix-dispatch-check) |
 | A BFF service, a website, and a receiving API for each partner | `src/partner-receiver/tests/system/req-506-system-receiver-flow.spec.ts`, `src/partner-site/tests/system/req-602-summary-and-list.spec.ts`, `src/partner-site/tests/system/req-603-filter-paging-detail.spec.ts`, `src/partner-site/tests/system/req-604-empty-and-error-states.spec.ts`, `src/partner-site/tests/system/req-605-system-site-flow.spec.ts`, `src/end-to-end/tests/system/req-901-full-flow.spec.ts`, `src/end-to-end/tests/system/req-902-edge-cases.spec.ts` | [Partner receiver and BFF check](#partner-receiver-and-bff-check), [Partner site check](#partner-site-check) |
 | One observability system that works with OpenTelemetry | `src/tracing/tests/system/req-805-system-trace-flow.spec.ts` | [CloudWatch tracing check](#cloudwatch-tracing-check) |
@@ -392,6 +394,24 @@ docker compose -f src/webhook-dispatcher/deploy/compose.yaml logs svix --tail 20
    ```sh
    unset SVIX_AUTH_TOKEN PORTAL_OPERATOR_TOKEN SVIX_WHITELIST_SUBNETS SVIX_JWT_SECRET SVIX_DB_PASSWORD DOCKER_HOST_IP
    ```
+
+## Partner kit check
+
+This check proves the quick start of the developer page over a public tunnel, which the cloud tests replace with a loopback address. It needs Docker with the Compose plugin, Node 22, `cloudflared`, and three terminals at the repo root. It needs no AWS account.
+
+1. In the first terminal, start the containers with step 2 of [the portal set-up](#set-up-2). Leave out `SVIX_WHITELIST_SUBNETS`, because the tunnel has a public address. Then follow step 3 there.
+2. Start the portal without the `PORTAL_ALLOW_` switches, so it takes public HTTPS addresses only.
+
+   ```sh
+   SVIX_SERVER_URL=http://127.0.0.1:8071 npm start --workspace @svix-webhooks-experiment/partner-portal
+   ```
+
+3. In the third terminal, create a partner with step 1 of [the portal run](#run-2). Copy the `token` from the reply.
+4. Open `http://127.0.0.1:3200/developers`, and follow **Get your first webhook** with that token.
+
+The check passes when the sample prints `The signature is right: product.created` and the portal shows `delivered`. If it fails, use the table under **If something fails** on the page.
+
+To clean up, stop the sample, the tunnel, and the portal with Ctrl+C. Then follow [the portal clean-up](#clean-up-2).
 
 ## Partner receiver and BFF check
 

@@ -220,3 +220,15 @@ The portal counts a wrong partner token after Svix answers. Tries in flight at t
 ## TLS is one of six copies
 
 `src/tls.ts` is the same file in all six services, and a `core-api` test compares them (ADR-0047). `HOST=localhost` can bind two addresses, and `SIGHUP` renews the certificate of the first one only. The stop rule misses a silent socket on the second one. With TLS on, closing the terminal does not stop the service, because `SIGHUP` means reload. A socket that never finishes its handshake counts as a silent socket, so a stop closes it.
+
+## The portal builds the developer page once, at start
+
+`src/developers.ts` fills `public/developers.html` from the event schemas (ADR-0066). A missing marker, schema example, or sample folder stops the start. An edit needs a restart.
+
+The page states facts of Svix v1.105.0, so check them at each Svix upgrade:
+
+- An answer has 30 seconds (`worker_request_timeout`).
+- The waits between tries are 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours, and 10 hours (`retry_schedule`).
+- Svix turns an endpoint off after 5 days of failures.
+- Both secrets sign for 24 hours after a rotation.
+- A redirect counts as a failure. A system test checks this one.

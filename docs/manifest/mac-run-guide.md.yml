@@ -24,6 +24,7 @@ sections:
   - "Run"
   - "Check"
   - "Clean up"
+  - "Partner kit check"
   - "Partner receiver and BFF check"
   - "Set up"
   - "Run"

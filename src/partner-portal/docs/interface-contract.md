@@ -4,12 +4,16 @@ The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `
 
 ## Operations
 
-The contract holds 19 operations. The service also serves the page at `GET /` and its script at `GET /app.js`.
+The contract holds 23 operations. The service also serves the page at `GET /` and its script at `GET /app.js`.
 
 | Operation | Method and path | Caller | Result |
 |-----------|-----------------|--------|--------|
 | `getHealth` | `GET /health` | anyone | 200 `{ "status": "ok" }` |
 | `getContract` | `GET /openapi.yaml` | anyone | 200 with this contract |
+| `getDeveloperPage` | `GET /developers` | anyone | 200 with the quick start, the rules, and every event, as HTML |
+| `getDeveloperStyle` | `GET /developers.css` | anyone | 200 with the style of that page |
+| `getEventSchema` | `GET /developers/schemas/{file}` | anyone | 200 with one JSON Schema, such as `order.created.schema.json`. 404 for any other name |
+| `getSampleReceiver` | `GET /developers/samples/{file}` | anyone | 200 with one sample receiver as plain text. 404 for any other name |
 | `createPartner` | `POST /v1/partners` | operator | 201 with `id`, `name`, `createdAt`, and `token` |
 | `listPartners` | `GET /v1/partners` | operator | 200 with `data`. Items hold no token or hash |
 | `reissuePartnerToken` | `POST /v1/partners/{partnerId}/token` | operator | 200 with a token that works and `oldTokenRevoked`. The old token gets 401 when it is true |
@@ -28,7 +32,7 @@ The contract holds 19 operations. The service also serves the page at `GET /` an
 | `replayFailed` | `POST /v1/endpoints/{endpointId}/replay` | partner | 202 with `since` |
 | `sendTestEvent` | `POST /v1/endpoints/{endpointId}/test` | partner | 202 with `messageId` |
 
-The page and the script need no token. Both send `Content-Security-Policy: default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff`.
+The pages and their files need no token. Each one sends `Content-Security-Policy: default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff`.
 
 ## Auth
 

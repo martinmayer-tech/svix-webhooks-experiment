@@ -13,7 +13,7 @@ The system proves Svix for partner webhook callbacks on API events. It holds six
 | core-api | microservice | Serves the partner CRUD API and publishes one event per write | active |
 | api-events | library | Defines the 11 event types as JSON Schemas, types, and a validator | active |
 | webhook-dispatcher | microservice | Reads core-api events from an SQS queue and creates Svix messages | active |
-| partner-portal | microservice | Onboards partners and manages their endpoints in Svix. Shows deliveries. Serves a web page | active |
+| partner-portal | microservice | Onboards partners and manages their endpoints in Svix. Shows deliveries. Serves the portal page and a developer page | active |
 | partner-receiver | microservice | Checks and keeps each Svix delivery for one partner endpoint, and serves the events with a read token | active |
 | partner-bff | microservice | Reads one receiver and serves webhook views and a summary to a site | active |
 | partner-site | microservice | Serves one partner's page, which shows the webhooks it reads from the BFF | active |
@@ -113,14 +113,15 @@ On AWS, an Application Load Balancer calls three kinds of task on AWS Fargate (A
 - ADR-0013: an EventBridge rule feeds an SQS queue with a dead-letter queue, and the dispatcher long-polls it.
 - ADR-0014 and ADR-0053: one Svix application per partner, and an owned event goes to its partner only.
 - ADR-0015: the dispatcher uses the `svix` SDK against the pinned open-source Svix server on PostgreSQL 16.
-- ADR-0017: `partner-portal` issues each partner a token and keeps only its SHA-256 hash in Svix application metadata.
-- ADR-0018: `partner-portal` maps each endpoint auth option to a Svix endpoint header and keeps no secret in metadata.
+- ADR-0017: `partner-portal` keeps only the SHA-256 hash of a partner token, in Svix metadata.
+- ADR-0018: `partner-portal` maps each auth option to a Svix endpoint header.
 - ADR-0055: `partner-portal` reads attempts from Svix.
+- ADR-0066, ADR-0067: `partner-portal` serves a developer page and sample receivers.
 - ADR-0019: CI runs Svix on the host network with a loopback allowlist.
 - ADR-0020: each partner runs one `partner-receiver` and one `partner-bff` process.
 - ADR-0021: `partner-receiver` owns the received events in a capped memory store, and each list reply counts the whole store.
 - ADR-0022: the receiver checks auth and signature first. A repeat gets 204, and a failed check gets one fixed 401.
-- ADR-0024: `partner-site` serves a static page whose script calls `partner-bff` across origins.
+- ADR-0024: the `partner-site` script calls `partner-bff` across origins.
 - ADR-0026: the `tracing` library holds every OpenTelemetry pin and its own Fastify plugin.
 - ADR-0027: traces cross EventBridge and SQS through the X-Ray header, and the receiver joins by `event.id`.
 - ADR-0028: the ADOT collector runs from Docker Hub, and no CI job exports to AWS.
