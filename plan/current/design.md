@@ -42,7 +42,7 @@
 - src/service-images/docs/
 - docs/
 - .github/workflows/ci.yml
-- eslint.config.js
+- eslint.config.mjs
 - product.yml
 - package.json
 - package-lock.json
