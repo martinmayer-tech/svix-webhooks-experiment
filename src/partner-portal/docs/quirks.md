@@ -213,7 +213,7 @@ The 404 for an unknown route goes out before the service reads the body. If that
 
 `src/rate-limit.ts` is the same file in `core-api`, `partner-portal`, `partner-bff`, and `partner-receiver` (ADR-0045). A `core-api` unit test fails when the copies differ, so a change needs the same edit in all four. The store tracks 10,000 callers for each limit. A flood of more callers pushes the oldest one out, blocked or not.
 
-The same file reads `TRUSTED_PROXY_ADDRESSES` (ADR-0060). The service then takes the caller from the right end of `X-Forwarded-For` and skips each trusted address. A trusted range that also holds callers lets them forge an address, so list the balancer subnets only.
+The same file reads `TRUSTED_PROXY_ADDRESSES` (ADR-0060). When a listed proxy sends the request, the service reads `X-Forwarded-For` from the right. The first address outside the list is the caller. A trusted range that also holds callers lets them forge an address, so list the balancer subnets only.
 
 The portal counts a wrong partner token after Svix answers. Tries in flight at that moment can pass the limit of 20. The address limit bounds them at 600.
 

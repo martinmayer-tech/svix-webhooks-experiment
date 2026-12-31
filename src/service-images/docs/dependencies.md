@@ -8,7 +8,7 @@
 | Docker | Builds and runs the images |
 | `gcr.io/distroless/nodejs22-debian12:nonroot`, pinned by digest | The base image, with Node 22 and no shell |
 
-`svix` 2.11.2 is a dev dependency that signs a delivery in a unit test. No tool here runs in a container.
+`svix` 2.11.2 is a dev dependency that signs a delivery in a unit test. `esbuild` runs at build time only, and no image holds it.
 
 ## Components
 

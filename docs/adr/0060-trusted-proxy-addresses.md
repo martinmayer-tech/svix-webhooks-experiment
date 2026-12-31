@@ -24,8 +24,8 @@ Four services count callers by address (ADR-0045). Behind a load balancer, every
 - When a request comes from a listed address, the service reads `X-Forwarded-For` from the right. The first address outside the list is the caller.
 - The balancer adds the real address at the right end, so an entry that a caller sent never counts.
 - Fastify does this through its `trustProxy` option. The option also changes `request.host` and `request.protocol`, and no service reads those. The BFF check and the `core-api` log read the raw `Host` header.
-- The start refuses a value that is no address, and a range wider than /8. An IPv6 range near `::` can hold every IPv4 address, so it needs a prefix of 104 or more.
-- A proxy may add the caller port. The service drops it, so a new connection is no new caller. All text that is no address counts as one caller.
+- The service refuses to start with a value that is not an address, or with a range wider than /8. An IPv6 range near `::` can hold every IPv4 address, so it needs a prefix of 104 or more.
+- A proxy may add the caller port. The service drops it, so a new connection does not count as a new caller. All entries that are not addresses count as one caller.
 - The setting sits in `src/rate-limit.ts`, which is the same file in all four services.
 - This amends ADR-0045.
 

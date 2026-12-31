@@ -35,6 +35,6 @@
 
 The dispatcher finishes its last batch before it stops. If SQS does not answer, that can take up to 50 s, so give it a longer stop time.
 
-`core-api` also needs a folder that user 65532 can write to, for `EVENT_OUTBOX_FILE`.
+With `EVENTS_PUBLISHER=eventbridge`, `core-api` also needs a folder for `EVENT_OUTBOX_FILE`. User 65532 must be able to write to it.
 
-The health check calls `/health` in its own container and reads `HOST`, `PORT`, and `TLS_CERT_FILE`. It does not check the certificate name, because the call never leaves the container.
+The health check calls `/health` in its own container and reads `HOST`, `PORT`, and `TLS_CERT_FILE`. It accepts any certificate, because the call never leaves the container.

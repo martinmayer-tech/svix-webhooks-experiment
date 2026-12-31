@@ -28,7 +28,7 @@ The images take the names `svix-webhooks-experiment/{service}:local`. Set `IMAGE
 
 ## Run an image
 
-An image listens on every address, so it needs a certificate (ADR-0047). User 65532 must be able to read both files.
+A container listens on every address, so it needs a certificate and its key (ADR-0047). User 65532 must be able to read both files.
 
 ```sh
 docker run --rm --read-only --cap-drop ALL --publish 8080:8080 \

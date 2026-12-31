@@ -11,6 +11,6 @@
 
 ## Not responsible for
 
-- The settings, the routes, and the stop of a service. Each service owns its own.
+- The settings, routes, and stop behaviour that each service owns.
 - The Svix server and the ADOT collector. Their makers publish those images.
 - Pushing an image, or starting one on AWS.

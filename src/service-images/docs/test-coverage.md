@@ -6,7 +6,7 @@ The repo has no line coverage tool. This file counts tests per requirement.
 |-------------|---------------------|---------------------------|
 | REQ-2501 production build | 13 | none |
 | REQ-2502 service images | none | 13 in `tests/system/req-2502-service-images.spec.ts` |
-| REQ-2503 trusted proxy | 25 in the four services | 2 in `tests/system/req-2503-behind-a-balancer.spec.ts` |
+| REQ-2503 trusted proxy | 24 in the four services | 2 in `tests/system/req-2503-behind-a-balancer.spec.ts` |
 
 The total is 13 unit tests in 1 file and 15 system tests in 2 files.
 

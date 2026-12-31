@@ -33,7 +33,7 @@ Each service starts from TypeScript through `tsx`, a development tool at the rep
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | `tsc` output with production `node_modules` | No bundler | The workspace packages export TypeScript, so each needs a second set of exports and a build order | More moving parts for a larger image |
-| `tsx` in the image | No build step | Ships a compiler, and about 150 packages that the service never calls | It widens the attack surface |
+| `tsx` in the image | No build step | Ships a compiler, and packages that the service never calls | It widens the attack surface |
 | `node:22-bookworm-slim` as the base | A shell for debugging | About 120 MB larger, with a shell and `npm` | A hosted service needs neither |
 | A build inside the `Dockerfile` | One command from a clean clone | Each image installs every package again | CI already holds the packages |
 
