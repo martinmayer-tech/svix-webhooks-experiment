@@ -41,6 +41,7 @@
 - src/aws-hosting/
 - src/service-images/
 - src/core-api/
+- src/end-to-end/
 - docs/
 - product.yml
 - package.json
