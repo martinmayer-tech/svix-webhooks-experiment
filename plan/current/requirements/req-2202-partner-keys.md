@@ -23,15 +23,15 @@ As a partner, I call the API with my own key, so that only I see my customers an
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Own records
+- [x] AC-1: Own records
   - Given two partners with a customer and an order each
   - When each one lists, reads, and creates with its key
   - Then it sees its own records only, with its own totals, and a create takes its partner id
-- [ ] AC-2: Foreign records
+- [x] AC-2: Foreign records
   - Given the ids of another partner
   - When a partner reads, changes, or deletes them, or orders for that customer
   - Then each reply equals the reply for an unknown id
-- [ ] AC-3: Catalogue
+- [x] AC-3: Catalogue
   - Given a partner key
   - When it reads, creates, changes, or deletes a product or a category
   - Then each read gives 200 and each write gives 403

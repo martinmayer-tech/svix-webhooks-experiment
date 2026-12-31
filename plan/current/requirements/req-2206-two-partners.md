@@ -21,11 +21,11 @@ As an operator, I see two partners run side by side on the whole system with no 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Separate
+- [x] AC-1: Separate
   - Given two partners, each with an endpoint and an API key
   - When each one creates a customer and an order
   - Then each receiver holds its own four events and none of the other partner
-- [ ] AC-2: Shared
+- [x] AC-2: Shared
   - Given the same two partners
   - When an operator creates a product
   - Then both receivers hold that event

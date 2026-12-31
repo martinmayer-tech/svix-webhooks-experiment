@@ -71,12 +71,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T06:39:39Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T06:57:01Z` |
+| Wall clock | `17` |
+| Wall clock (s) | `1042` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -100,3 +100,54 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-2202, REQ-2203, REQ-2204: the unit suites of api-events, core-api, webhook-dispatcher, and partner-receiver (2026-12-31T06:53:46Z)
 - GREEN: U4-living-docs (2026-12-31T06:53:46Z)
 - Done: U4-living-docs (docs, inline, none, 2026-12-31T06:53:46Z)
+- Tests run: full suite: 1,575 passed, 0 failed (2026-12-31T06:57:01Z)
+- Complete: P2 (2026-12-31T06:57:01Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T06:57:01Z` |
+| End | `2026-12-31T06:57:01Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-31T06:57:01Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T06:57:01Z` |
+| End | `2026-12-31T06:57:01Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-31T06:57:01Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `19` |
+| Total wall clock (s) | `1147` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |

@@ -23,15 +23,15 @@ As an operator, I name the partner that each customer belongs to, so that its or
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Create
+- [x] AC-1: Create
   - Given an operator key
   - When it creates a customer with `partnerId`, and an order for that customer
   - Then both replies hold that `partnerId`
-- [ ] AC-2: No owner
+- [x] AC-2: No owner
   - Given an operator key
   - When it creates a customer with no `partnerId`, or sends `partnerId` in an update
   - Then the reply is 400 that names `partnerId`
-- [ ] AC-3: Email
+- [x] AC-3: Email
   - Given two partners
   - When each one gets a customer with the same email
   - Then both creates give 201, and a repeat within one partner gives 409

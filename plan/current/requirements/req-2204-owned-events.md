@@ -22,11 +22,11 @@ As an integrator, I read the owner from each customer and order event, so that n
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Schema
+- [x] AC-1: Schema
   - Given a customer or order event with no `partnerId`, and a product event with one
   - When the validator reads it
   - Then it refuses both
-- [ ] AC-2: Emission
+- [x] AC-2: Emission
   - Given a write of each customer and order type
   - When `core-api` sends the event
   - Then the event names the partner of the record

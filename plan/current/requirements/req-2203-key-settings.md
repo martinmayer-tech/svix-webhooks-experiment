@@ -22,11 +22,11 @@ As an operator, I get a clear refusal to start when a key names no partner or tw
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Bad entry
+- [x] AC-1: Bad entry
   - Given an entry with no key, a bad partner id, or a key that two callers share
   - When `core-api` starts
   - Then it exits with 1, names the variable, and shows no key
-- [ ] AC-2: Two keys
+- [x] AC-2: Two keys
   - Given two keys for one partner
   - When each one calls the API
   - Then both see the same records

@@ -23,15 +23,15 @@ As a partner, I know that my customer and order events reach my endpoints only.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Owned
+- [x] AC-1: Owned
   - Given three partners and an order event of the second
   - When the dispatcher sends it
   - Then the second application gets one message, and the others get none
-- [ ] AC-2: Unknown partner
+- [x] AC-2: Unknown partner
   - Given an order event of a partner that Svix does not hold
   - When the dispatcher reads it
   - Then no application gets it, the queue drops it, and one error line holds its id
-- [ ] AC-3: Catalogue
+- [x] AC-3: Catalogue
   - Given three partners and a product event
   - When the dispatcher sends it
   - Then each application gets one message

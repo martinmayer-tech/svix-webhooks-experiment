@@ -114,12 +114,12 @@ The north star asks for a partner that sees only its own data. Today each partne
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Each customer and order names its partner, and no partner changes it.
-- [ ] AC-2: A partner key reads and writes the customers and orders of its partner only.
-- [ ] AC-3: A bad key setting stops the start and shows no key.
-- [ ] AC-4: Each customer and order event names its partner, or fails its schema.
-- [ ] AC-5: An owned event makes one Svix message, at its partner.
-- [ ] AC-6: With two partners on the whole system, neither gets an event of the other.
+- [x] AC-1: Each customer and order names its partner, and no partner changes it.
+- [x] AC-2: A partner key reads and writes the customers and orders of its partner only.
+- [x] AC-3: A bad key setting stops the start and shows no key.
+- [x] AC-4: Each customer and order event names its partner, or fails its schema.
+- [x] AC-5: An owned event makes one Svix message, at its partner.
+- [x] AC-6: With two partners on the whole system, neither gets an event of the other.
 
 ## Environment
 
