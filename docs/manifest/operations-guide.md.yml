@@ -1,0 +1,31 @@
+doc: docs/operations-guide.md
+type: how-to
+scope: What an operator of the hosted system does before, during, and after an alarm.
+out_of_scope:
+  - "The deploy belongs in docs/aws-guide.md."
+  - "The reasons for these alarms belong in ADR-0065."
+sections:
+  - "Set the values"
+  - "Check the alarms after the first deploy"
+  - "Look around"
+  - "Act on an alarm"
+  - "lost-events"
+  - "outbox-faults"
+  - "dead-letters"
+  - "old-events"
+  - "api-down"
+  - "hub-down"
+  - "partner-down"
+  - "server-errors"
+  - "database-space"
+  - "retry-memory"
+  - "api-memory"
+  - "hub-memory"
+  - "lost-traces"
+  - "Send stuck events back"
+  - "Start a task again"
+limits:
+  words: 2000
+  list_items: 60
+owner: ravintio-implement
+update_when: []
