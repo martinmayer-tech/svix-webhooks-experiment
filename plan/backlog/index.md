@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "7 backlog entries across 2 themes."
+summary: "6 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -17,7 +17,6 @@ summary: "7 backlog entries across 2 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000042 | Harden the partner receiver and BFF before production | medium | open | 2026-12-13 |
-| 0000045 | Harden the tracing package before production | medium | open | 2026-12-19 |
 | 0000054 | Close the round 3 open findings | medium | open | 2026-12-25 |
 | 0000043 | Harden the partner site before production | low | open | 2026-12-15 |
 | 0000046 | Harden the end-to-end suite | low | open | 2026-12-20 |

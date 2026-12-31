@@ -35,3 +35,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Adoption mode: standard-iterative (eleven components in src/ beside the archives) (2026-12-31T13:19:29Z)
+- Version: 0.26.0, a minor bump from 0.25.0 (2026-12-31T13:19:29Z)
+- Backlog: 0000045 pulled in. The other six entries stay. (2026-12-31T13:19:29Z)
+- P0 exchange (signals): Q: metrics SDK or log lines? / A: AWS metrics and log filters, because the services already log each fault [source: agent] (2026-12-31T13:19:29Z)
+- P0 exchange (template): Q: a fourth stack? / A: no, the alarms fit in system.yaml, so nobody can forget them [source: agent] (2026-12-31T13:19:29Z)
+- P0 exchange (redrive): Q: own tool or AWS command? / A: the AWS move command, with a stated destination queue [source: AWS documents] (2026-12-31T13:19:29Z)
+- P0 exchange (trace): Q: which caller may continue a trace? / A: one on the same host, with no proxy between [source: ADR-0061] (2026-12-31T13:19:29Z)
+- P0 exchange (NFR): Q: what targets? / A: an alarm on the first lost event, and no log alarm in a healthy run [source: agent] (2026-12-31T13:19:29Z)
+- Design confirmed: agent (2026-12-31T13:19:29Z)
