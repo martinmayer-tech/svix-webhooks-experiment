@@ -19,7 +19,7 @@
 
 ## AWS services
 
-Amazon ECS with AWS Fargate, ECR, EventBridge, SQS, RDS, ElastiCache, EFS, Route 53, Certificate Manager, Secrets Manager, Systems Manager, CloudWatch Logs, and X-Ray.
+Amazon ECS with AWS Fargate, ECR, EventBridge, SQS, RDS, ElastiCache, EFS, Route 53, Certificate Manager, Secrets Manager, Systems Manager, CloudWatch, SNS, and X-Ray.
 
 ## Components
 

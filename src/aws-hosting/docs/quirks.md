@@ -24,6 +24,18 @@ The local guides use 5. A restart of the hosted database takes minutes, and 20 t
 
 The balancer calls `/health` every 10 s, and Amazon ECS calls it every 30 s. A filter in the collector config drops those traces, because AWS bills each one.
 
+## A log message is a contract
+
+The log filters match fixed messages of `core-api`, the dispatcher, and `tracing`. To change such a message, change its filter in `system.yaml` too. `tests/unit/test-req-2702-alarms.test.ts` fails otherwise.
+
+## The dashboard covers the system stack only
+
+A partner stack adds one alarm and no graph. The balancer graphs count the calls of every partner.
+
+## The system template is close to a limit
+
+CloudFormation takes a template of up to 51,200 bytes without a bucket. `system.yaml` has under 3,000 bytes left, and a unit test checks it.
+
 ## The local run differs from AWS
 
 The system test changes these settings, and `CHANGES` in `tests/system/fargate.ts` lists them:
@@ -37,6 +49,7 @@ The test proves nothing about these parts of AWS:
 
 - Roles, security groups, routes, and DNS.
 - CloudFormation itself, and the order in which it creates things.
+- The metrics that AWS makes, and the email.
 - The health checks of the balancer, and the return to the last version after a bad deploy.
 - Amazon EFS. A Docker volume takes its place.
 - The CPU and memory limits of a task.

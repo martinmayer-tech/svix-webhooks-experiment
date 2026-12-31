@@ -8,6 +8,7 @@
 - One stack for each partner, with its receiver, BFF, and site.
 - The roles, security groups, and references to secrets.
 - A local run of the described containers.
+- The alarms, the log metrics, and the dashboard (ADR-0065).
 - The secret maker.
 
 ## Not responsible for
