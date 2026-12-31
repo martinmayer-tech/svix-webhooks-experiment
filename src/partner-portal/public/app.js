@@ -1,8 +1,14 @@
 // The partner portal page. It keeps the token in memory only and writes text with textContent.
 'use strict';
-/* global document, fetch */
+/* global document, fetch, URLSearchParams */
 
 let partnerToken = '';
+let knownTypes = [];
+/** The endpoint whose log is open, and the cursor of its next page. */
+let opened;
+let nextCursor = null;
+/** Rises with each log load, so a late reply never fills the log of another endpoint. */
+let loads = 0;
 
 const byId = (id) => document.getElementById(id);
 
@@ -58,7 +64,12 @@ function renderEndpoints(endpoints) {
     remove.textContent = 'Delete';
     remove.setAttribute('aria-label', `Delete ${endpoint.url}`);
     remove.addEventListener('click', () => deleteEndpoint(endpoint.id));
-    item.append(text, remove);
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = 'Deliveries';
+    open.setAttribute('aria-label', `Deliveries of ${endpoint.url}`);
+    open.addEventListener('click', () => openDeliveries(endpoint));
+    item.append(text, open, ' ', remove);
     list.append(item);
   }
 }
@@ -70,6 +81,7 @@ async function refresh() {
 
 async function loadEventTypes() {
   const { data } = await call('GET', '/v1/event-types');
+  knownTypes = data;
   const box = byId('event-types');
   box.replaceChildren();
   for (const type of data) {
@@ -87,10 +99,109 @@ async function deleteEndpoint(id) {
   try {
     await call('DELETE', `/v1/endpoints/${encodeURIComponent(id)}`);
     showMessage('Endpoint deleted.');
+    if (opened?.id === id) closeDeliveries();
     await refresh();
   } catch (error) {
     showMessage(error.message);
   }
+}
+
+const openedPath = (rest) => `/v1/endpoints/${encodeURIComponent(opened.id)}/${rest}`;
+
+/** Runs one call and shows its result, or its error. */
+async function report(run, text) {
+  try {
+    await run();
+    if (text !== undefined) showMessage(text);
+  } catch (error) {
+    showMessage(error.message);
+  }
+}
+
+function statusLabel(attempt) {
+  return attempt.statusCode === null ? attempt.status : `${attempt.status} (${attempt.statusCode})`;
+}
+
+function attemptRow(attempt) {
+  const row = document.createElement('tr');
+  row.dataset.attemptId = attempt.id;
+  const time = new Date(attempt.createdAt).toLocaleString();
+  for (const text of [time, attempt.eventType ?? 'unknown', statusLabel(attempt), attempt.response, attempt.trigger]) {
+    const cell = document.createElement('td');
+    cell.textContent = text;
+    row.append(cell);
+  }
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = 'Retry';
+  retry.setAttribute('aria-label', `Retry ${attempt.eventType ?? 'message'} from ${time}`);
+  retry.addEventListener('click', () =>
+    report(
+      () => call('POST', openedPath(`messages/${encodeURIComponent(attempt.messageId)}/retry`)),
+      'Retry sent. Refresh to see the result.',
+    ),
+  );
+  const action = document.createElement('td');
+  action.append(retry);
+  row.append(action);
+  return row;
+}
+
+/** Loads the first page of the open log, or the next one after the rows it shows. */
+async function loadAttempts(older = false) {
+  const load = (loads += 1);
+  const query = new URLSearchParams();
+  if (byId('status-filter').value !== '') query.set('status', byId('status-filter').value);
+  if (older && nextCursor !== null) query.set('cursor', nextCursor);
+  const page = await call('GET', openedPath(`attempts?${query}`));
+  if (load !== loads) return;
+  const rows = page.data.map(attemptRow);
+  if (older) byId('attempts').append(...rows);
+  else byId('attempts').replaceChildren(...rows);
+  nextCursor = page.nextCursor;
+  byId('more-attempts').hidden = nextCursor === null;
+  byId('no-attempts').hidden = byId('attempts').childElementCount > 0;
+}
+
+function closeDeliveries() {
+  loads += 1;
+  opened = undefined;
+  byId('deliveries').hidden = true;
+}
+
+function openDeliveries(endpoint) {
+  opened = endpoint;
+  nextCursor = null;
+  byId('deliveries-title').textContent = `Deliveries of ${endpoint.url}`;
+  byId('status-filter').value = '';
+  byId('attempts').replaceChildren();
+  byId('more-attempts').hidden = true;
+  byId('no-attempts').hidden = true;
+  const types = endpoint.eventTypes.length === 0 ? knownTypes : endpoint.eventTypes;
+  byId('test-type').replaceChildren(
+    ...types.map((type) => {
+      const option = document.createElement('option');
+      option.value = type;
+      option.textContent = type;
+      return option;
+    }),
+  );
+  byId('deliveries').hidden = false;
+  return report(() => loadAttempts());
+}
+
+function sendTest(event) {
+  event.preventDefault();
+  const eventType = byId('test-type').value;
+  return report(() => call('POST', openedPath('test'), { eventType }), 'Test event sent. Refresh to see the result.');
+}
+
+function replay(event) {
+  event.preventDefault();
+  return report(
+    () => call('POST', openedPath('replay'), { since: new Date(byId('since').value).toISOString() }),
+    'Replay started. Refresh to see the results.',
+  );
 }
 
 function showAuthFields() {
@@ -146,5 +257,10 @@ document.addEventListener('DOMContentLoaded', () => {
   byId('token-form').addEventListener('submit', signIn);
   byId('register-form').addEventListener('submit', register);
   byId('auth-type').addEventListener('change', showAuthFields);
+  byId('test-form').addEventListener('submit', sendTest);
+  byId('replay-form').addEventListener('submit', replay);
+  byId('status-filter').addEventListener('change', () => report(() => loadAttempts()));
+  byId('refresh-attempts').addEventListener('click', () => report(() => loadAttempts(), 'Deliveries refreshed.'));
+  byId('more-attempts').addEventListener('click', () => report(() => loadAttempts(true)));
   showAuthFields();
 });

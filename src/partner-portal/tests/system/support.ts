@@ -1,6 +1,6 @@
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { EVENT_TYPES } from '@svix-webhooks-experiment/api-events';
+import { EVENT_TYPES, loadSchema } from '@svix-webhooks-experiment/api-events';
 import { expect, type APIRequestContext } from '@playwright/test';
 
 function required(name: string): string {
@@ -21,14 +21,14 @@ export interface Partner {
   token: string;
 }
 
-/** Registers the 11 event types in Svix, as the dispatcher does at start. A 409 means the type exists. */
+/** Registers the 11 event types with their schemas in Svix, as the dispatcher does at start. */
 export async function ensureEventTypes(request: APIRequestContext): Promise<void> {
   for (const name of EVENT_TYPES) {
-    const response = await request.post(svixUrl('/event-type/'), {
+    const response = await request.put(svixUrl(`/event-type/${name}/`), {
       headers: svixHeaders(),
-      data: { name, description: name },
+      data: { description: name, schemas: { 1: loadSchema(name) } },
     });
-    expect([201, 409]).toContain(response.status());
+    expect([200, 201]).toContain(response.status());
   }
 }
 
@@ -60,19 +60,24 @@ export async function sendSvixMessage(request: APIRequestContext, appId: string,
 export interface Delivery {
   path: string;
   headers: IncomingHttpHeaders;
+  body: string;
 }
 
 /** A local HTTP receiver that records each delivery, standing in for partner endpoints. */
 export class TestReceiver {
   readonly deliveries: Delivery[] = [];
+  /** What each delivery gets from now on. */
+  answer: { status: number; body?: string } = { status: 204 };
   private server: Server | undefined;
 
   async start(): Promise<string> {
     this.server = createServer((request, response) => {
-      request.resume();
+      const chunks: Buffer[] = [];
+      request.on('data', (chunk: Buffer) => chunks.push(chunk));
       request.on('end', () => {
-        this.deliveries.push({ path: request.url ?? '', headers: request.headers });
-        response.writeHead(204).end();
+        const body = Buffer.concat(chunks).toString('utf8');
+        this.deliveries.push({ path: request.url ?? '', headers: request.headers, body });
+        response.writeHead(this.answer.status).end(this.answer.body);
       });
     });
     await new Promise<void>((resolve) => this.server?.listen(0, '127.0.0.1', resolve));

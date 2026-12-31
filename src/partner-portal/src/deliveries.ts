@@ -11,7 +11,8 @@ const MAX_REPLAY_MS = 14 * 24 * 60 * 60 * 1000;
 /** How many message reads one page may hold open at Svix. */
 const MESSAGE_READS = 10;
 
-const CURSOR_PATTERN = /^atmpt_[A-Za-z0-9]{1,64}$/;
+/** Svix 1.105.0 drops the connection on a cursor of any other length, so none may reach it. */
+const CURSOR_PATTERN = /^atmpt_[A-Za-z0-9]{27}$/;
 const MESSAGE_ID_PATTERN = /^msg_[A-Za-z0-9]{1,64}$/;
 const DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
 

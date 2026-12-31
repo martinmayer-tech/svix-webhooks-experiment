@@ -84,7 +84,8 @@ describe('req-2301-delivery-log: a partner reads the attempts of its own endpoin
 
   it.each([
     ['limit', '?limit=0'], ['limit', '?limit=51'], ['limit', '?limit=1e1'], ['limit', '?limit=5&limit=6'],
-    ['status', '?status=broken'], ['status', '?status=toString'], ['cursor', '?cursor=zzz'], ['cursor', '?cursor='], ['state', '?state=failed'],
+    ['status', '?status=broken'], ['status', '?status=toString'], ['cursor', '?cursor=zzz'], ['cursor', '?cursor='],
+    ['cursor', `?cursor=atmpt_${'a'.repeat(26)}`], ['cursor', `?cursor=atmpt_${'a'.repeat(28)}`], ['state', '?state=failed'],
   ])('AC-2: a bad %s in %s gets 400 that names it', async (field, query) => {
     const reply = await list(query);
     expect(reply.statusCode).toBe(400);

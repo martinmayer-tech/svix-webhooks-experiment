@@ -814,7 +814,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
       const endpoint = await requireEnabled(svix, partnerId, endpointId);
       const eventType = valueOf(checkTestEvent(request.body, EVENT_TYPES, endpoint.eventTypes));
       const messageId = await svix.sendExample(partnerId, endpointId, eventType);
-      if (messageId === undefined) throw notFound('The endpoint was not found.');
+      // Svix answers 404 too when the dispatcher has not registered the type yet.
+      if (messageId === undefined) throw notFound('The endpoint or the event type was not found.');
       return reply.code(202).send({ messageId });
     });
 

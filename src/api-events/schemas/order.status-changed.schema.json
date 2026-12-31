@@ -157,5 +157,44 @@
         }
       }
     }
-  }
+  },
+  "examples": [
+    {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "type": "order.status-changed",
+      "partnerId": "app_example",
+      "occurredAt": "2026-01-01T09:00:00.000Z",
+      "data": {
+        "order": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "partnerId": "app_example",
+          "customerId": "00000000-0000-4000-8000-000000000003",
+          "status": "paid",
+          "lines": [
+            {
+              "productId": "00000000-0000-4000-8000-000000000001",
+              "name": "Example product",
+              "quantity": 2,
+              "unitPrice": {
+                "amount": 1250,
+                "currency": "GBP"
+              },
+              "lineTotal": {
+                "amount": 2500,
+                "currency": "GBP"
+              }
+            }
+          ],
+          "total": {
+            "amount": 2500,
+            "currency": "GBP"
+          },
+          "createdAt": "2026-01-01T09:00:00.000Z",
+          "updatedAt": "2026-01-01T09:00:00.000Z"
+        },
+        "previousStatus": "pending",
+        "status": "paid"
+      }
+    }
+  ]
 }

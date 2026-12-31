@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: partner-portal
-  version: 0.13.0
+  version: 0.14.0
   description: Partner onboarding and webhook endpoint registration over Svix.
 servers:
   - url: http://localhost:3200
@@ -10,6 +10,7 @@ security:
 tags:
   - name: partners
   - name: endpoints
+  - name: deliveries
   - name: system
 paths:
   /health:
@@ -259,6 +260,145 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/UpstreamError'
+  /v1/endpoints/{endpointId}/attempts:
+    get:
+      operationId: listAttempts
+      tags: [deliveries]
+      description: The delivery attempts of the endpoint, newest first.
+      parameters:
+        - $ref: '#/components/parameters/EndpointId'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: cursor
+          in: query
+          description: The nextCursor of an earlier page.
+          schema:
+            type: string
+            pattern: '^atmpt_[A-Za-z0-9]{27}$'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [delivered, failed]
+      responses:
+        '200':
+          description: One page of attempts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /v1/endpoints/{endpointId}/messages/{messageId}/retry:
+    post:
+      operationId: retryMessage
+      tags: [deliveries]
+      description: Sends one message to the endpoint again, whether it arrived before or not.
+      parameters:
+        - $ref: '#/components/parameters/EndpointId'
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/MessageId'
+      responses:
+        '202':
+          description: Svix sends the message again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SentMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EndpointDisabled'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /v1/endpoints/{endpointId}/replay:
+    post:
+      operationId: replayFailed
+      tags: [deliveries]
+      description: >-
+        Sends each message again whose last attempt at the endpoint failed since the date. One endpoint
+        takes one replay a minute.
+      parameters:
+        - $ref: '#/components/parameters/EndpointId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Replay'
+      responses:
+        '202':
+          description: Svix starts the replay. The attempts show its progress.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Replay'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EndpointDisabled'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /v1/endpoints/{endpointId}/test:
+    post:
+      operationId: sendTestEvent
+      tags: [deliveries]
+      description: Sends the example of the event schema to this endpoint only.
+      parameters:
+        - $ref: '#/components/parameters/EndpointId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestEvent'
+      responses:
+        '202':
+          description: Svix sends the test event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SentMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EndpointDisabled'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
 components:
   securitySchemes:
     OperatorToken:
@@ -312,6 +452,12 @@ components:
             $ref: '#/components/schemas/Error'
     NotFound:
       description: No such resource for this caller.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    EndpointDisabled:
+      description: The endpoint is disabled, so it gets no webhooks.
       content:
         application/json:
           schema:
@@ -543,6 +689,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Endpoint'
+    MessageId:
+      type: string
+      pattern: '^msg_[A-Za-z0-9]{1,64}$'
+    SentMessage:
+      type: object
+      required: [messageId]
+      additionalProperties: false
+      properties:
+        messageId:
+          $ref: '#/components/schemas/MessageId'
+    Replay:
+      type: object
+      required: [since]
+      additionalProperties: false
+      properties:
+        since:
+          type: string
+          format: date-time
+          description: A past date and time with a time zone, at most 14 days ago.
+    TestEvent:
+      type: object
+      required: [eventType]
+      additionalProperties: false
+      properties:
+        eventType:
+          $ref: '#/components/schemas/EventTypeName'
+    Attempt:
+      type: object
+      required: [id, messageId, eventId, eventType, status, statusCode, response, durationMs, trigger, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        messageId:
+          $ref: '#/components/schemas/MessageId'
+        eventId:
+          type: [string, 'null']
+          description: The id of the event. A test event has none.
+        eventType:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [delivered, pending, failed, sending]
+        statusCode:
+          type: [integer, 'null']
+          description: The HTTP status of the response. Null when no response came.
+        response:
+          type: string
+          maxLength: 1000
+          description: The start of the response text, or the connection fault. Show it as text, never as markup.
+        durationMs:
+          type: integer
+        trigger:
+          type: string
+          enum: [automatic, manual]
+        createdAt:
+          type: string
+          format: date-time
+    AttemptPage:
+      type: object
+      required: [data, nextCursor]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attempt'
+        nextCursor:
+          type: [string, 'null']
+          description: Null on the last page.
     SigningSecret:
       type: object
       required: [key]
