@@ -84,3 +84,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1-hosted-start (2026-12-31T12:24:49Z)
+- GREEN: U1-hosted-start (2026-12-31T12:27:01Z)
+- Tests run: REQ-2601: 244 core-api and 16 service-images unit tests, one system test (2026-12-31T12:27:01Z)
+- Done: U1-hosted-start (code, inline, none) (2026-12-31T12:27:01Z)
+- RED: U2-templates (2026-12-31T12:27:01Z)

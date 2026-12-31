@@ -51,6 +51,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Lint the AWS templates
+        # cfn-lint holds the AWS resource schemas, so it needs no AWS account and reads no AWS value (ADR-0061).
+        run: |
+          pipx install cfn-lint==1.64.0
+          npm run lint:templates
+
       - name: Type check
         run: npm run typecheck
 
