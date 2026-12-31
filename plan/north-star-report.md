@@ -4,20 +4,21 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-27T23:42:52Z. The first goal ended at 2026-12-26T20:20:04Z
+**Achieved:** 2026-12-31T16:41:28Z. The first goal ended at 2026-12-26T20:20:04Z, and the second at 2026-12-27T23:42:52Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-`main` holds a local proof of Svix for partner webhooks, ready for the checks that come before a first real partner.
+`main` holds a system that one real partner can use on a hosted AWS service. The deploy itself waits for an AWS account from the human.
 
-- A partner registers an endpoint in the portal and picks its auth. An API change then reaches the partner site as a signed webhook.
-- The services limit callers, serve TLS, and check the host of each endpoint.
-- The partner site asks for a sign-in token.
-- `core-api` keeps each unsent event through a crash.
-- With 100 partners at 5 events a second, the dispatch delay p95 is 87 ms.
+- A partner sees its own data only. It finds, repairs, and replays a failed delivery in the portal with no help.
+- A developer page and four sample receivers took a fresh agent to a verified webhook in 43 seconds.
+- Three CloudFormation templates describe the system. The same containers pass their tests on a local Docker daemon.
+- Alarms email the operator, and a guide holds the repair for each one.
+- A drill stopped each part under load. Every accepted write reached all 1,000 partners.
+- With the processor share of the template, 1,000 partners take one product or category event every 5 seconds.
 
-The checks against real AWS services have not run. `docs/mac-run-guide.md` lists them.
+No check has run in an AWS account.
 
 ## Shipped features
 
@@ -44,6 +45,20 @@ The checks against real AWS services have not run. `docs/mac-run-guide.md` lists
 | 19 | 0000060-durable-outbox | Durable event outbox | [#22](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/22) | 0.18.0 |
 | 20 | 0000061-dispatch-at-scale | Dispatch delay by partner count | [#23](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/23) | 0.19.0 |
 | 21 | 0000062-portal-endpoint-safety | Portal endpoint safety | [#24](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/24) | 0.20.0 |
+| 22 | 0000063-partner-data-isolation | Partner data isolation | [#26](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/26) | 0.21.0 |
+| 23 | 0000064-delivery-log-and-replay | Delivery log and replay | [#27](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/27) | 0.22.0 |
+| 24 | 0000065-endpoint-control | Full endpoint control | [#28](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/28) | 0.23.0 |
+| 25 | 0000066-hosted-on-aws | Production images | [#29](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/29) | 0.24.0 |
+| 26 | 0000070-aws-infrastructure | AWS infrastructure as code | [#30](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/30) | 0.25.0 |
+| 27 | 0000067-operations | Operations | [#31](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/31) | 0.26.0 |
+| 28 | 0000068-partner-kit | Partner kit | [#32](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/32) | 0.27.0 |
+| 29 | 0000069-failure-drills | Failure drills | [#33](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/33) | 0.28.0 |
+
+## Speed
+
+- All goals, since 2026-12-07: 570.1 hours from goal to merge across 29 runs. The active time was 21.5 hours, and Ship took 13%.
+- The last goal, since 2026-12-31: 10.0 hours from goal to merge across 8 runs. The active time was 6.5 hours, and Ship took 12%.
+- The script ran before the last merge.
 
 ## Decisions
 
@@ -100,6 +115,25 @@ The checks against real AWS services have not run. `docs/mac-run-guide.md` lists
 | ADR-0049 | 32 Svix calls in flight, and a measured partner count | agent |
 | ADR-0050 | The portal looks each host name up, and private hosts have their own switch | agent |
 | ADR-0051 | A token reissue takes two writes | agent |
+| ADR-0052 | Split the hosted partner goal into seven rows | agent |
+| ADR-0053 | Each customer and order has one partner, and its events go there only | agent |
+| ADR-0054 | A partner key reaches the records of one partner | agent |
+| ADR-0055 | Partners read and repeat their deliveries through the portal | agent |
+| ADR-0056 | A test event is the example of its event schema | agent |
+| ADR-0057 | A new endpoint URL needs its auth again, and a turn-on checks the endpoint first | agent |
+| ADR-0058 | Svix makes each new signing secret, and the old one signs for 24 hours more | agent |
+| ADR-0059 | One bundle and one image for each service | agent |
+| ADR-0060 | A service believes X-Forwarded-For only from a listed proxy | agent |
+| ADR-0061 | Three CloudFormation templates run the system on AWS Fargate | agent |
+| ADR-0062 | A task makes its own certificate when it starts | agent |
+| ADR-0063 | Svix keeps its queue in Valkey on AWS | agent |
+| ADR-0064 | A service trusts the trace of a caller on its own host only | agent |
+| ADR-0065 | Alarms read AWS metrics and the log lines of the services | agent |
+| ADR-0066 | The portal serves one public developer page, made from the event schemas | agent |
+| ADR-0067 | The sample receivers use no package | agent |
+| ADR-0068 | A conflict is no proof of delivery | agent |
+| ADR-0069 | The bus keeps an archive of 14 days | agent |
+| ADR-0070 | Svix opens at most 50 database connections | agent |
 
 ## Stops
 
@@ -110,17 +144,17 @@ The checks against real AWS services have not run. `docs/mac-run-guide.md` lists
 
 ## Not verified
 
-- No check has run against a real AWS account: EventBridge, SQS, X-Ray, or CloudWatch. The cloud suite uses local stand-ins for AWS and a real ADOT collector.
+- No check has run in an AWS account. That covers the deploy, EventBridge, SQS, the archive, CloudWatch, the alarms, and the emails. The cloud suite uses local stand-ins for AWS.
+- The capacity numbers come from a cloud machine, not from AWS.
 - No check has run on macOS, in Docker Desktop, or in Safari.
-- The portal's host lookup has not met a public DNS server. Tests use a local one.
-- `docs/mac-run-guide.md` holds the 7 checks for the Mac.
+- No one has run the quick start of the partner kit over a real tunnel.
+- `docs/mac-run-guide.md` holds the checks for the Mac and for AWS.
 
 ## Open items
 
-- 0000030 (high): pack-tests fails in a host repo.
 - 0000042 (medium): Harden the partner receiver and BFF before production.
-- 0000045 (medium): Harden the tracing package before production.
 - 0000054 (medium): Close the round 3 open findings.
+- 0000071 (medium): Write and prove the database restore.
 - 0000038 (low): The P2 start check counts out-of-phase pack update commits.
 - 0000043 (low): Harden the partner site before production.
 - 0000046 (low): Harden the end-to-end suite.

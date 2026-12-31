@@ -44,7 +44,7 @@ Each queue body is an EventBridge event. The dispatcher accepts a body only when
 - `detail-type` equals `detail.type`.
 - `detail` passes `validateEvent` from `api-events`.
 
-A body that fails a check gets an error log line with its message id. The dispatcher then deletes it.
+A body that fails a check gets an error log line with its message id. Its message stays on the queue until SQS moves it to the dead-letter queue (ADR-0068).
 
 ## Outputs: Svix
 
@@ -53,6 +53,10 @@ A body that fails a check gets an error log line with its message id. The dispat
 | `POST /api/v1/event-type/`, then `PUT /api/v1/event-type/{name}/` on 409 | At start, for each of the 11 types |
 | `GET /api/v1/app/` | Once per batch. The dispatcher reads every page, up to 1000 |
 | `POST /api/v1/app/{app_id}/msg/` | One call for an owned event. One call per application for a catalogue event |
+| `GET /api/v1/app/{app_id}/endpoint/` | After a 409 |
+| `GET /api/v1/app/{app_id}/msg/{event_id}/endpoint/` | After a 409, when an endpoint takes the event |
+| `GET /api/v1/app/{app_id}/msg/{event_id}/` | After a 409, when an endpoint has no good try |
+| `POST /api/v1/app/{app_id}/msg/{event_id}/endpoint/{endpoint_id}/resend/` | For each endpoint that Svix forgot |
 
 Each message sets these fields.
 
@@ -61,23 +65,27 @@ Each message sets these fields.
 | `eventType` | `detail.type` |
 | `eventId` | `detail.id` |
 | `payload` | `detail` |
-| Idempotency key | `detail.id` |
 
 ## Delivery rules
 
 - Each Svix call makes one try with a 5 s timeout. The client sets `numRetries` 0 and `requestTimeout` 5000 (ADR-0038, REQ-1402).
 - The application list stops on a repeated iterator or after 1000 pages. Either fault fails the batch, as a Svix fault does (0000050 S-001).
-- A 5xx reply or a timeout fails at once. SQS redelivery replaces the SDK retries, and the idempotency key stays the event id.
-- A 2xx or a 409 from Svix counts as sent.
+- A 5xx reply or a timeout fails at once. SQS redelivery replaces the SDK retries.
+- A 2xx from Svix counts as sent.
+- A 409 means that Svix holds the message, not that it sent it. The dispatcher then checks each endpoint that is on, is older than the message, and takes the type (ADR-0068):
+  - A success, a coming try, or a last failed try needs nothing.
+  - No try after a minute, or a next try over 5 minutes late, leads to a resend. Each endpoint gets one resend of an event in 30 minutes.
+  - No try within the first minute counts as failed, so SQS returns the event later.
+- A resend adds one line with the event id, its type, and the number of endpoints in `resent`.
 - The sender keeps at most `SVIX_MAX_IN_FLIGHT` Svix calls in flight, 32 by default (ADR-0049).
 - A customer or order event goes only to the application whose id equals its `partnerId` (ADR-0053).
 - A product or category event goes to every application.
-- If no application has that `partnerId`, the event counts as skipped. The dispatcher deletes its message and logs `no application for the partner, event not sent` at error level, with the event id and type.
+- If no application has that `partnerId`, the event counts as failed. The dispatcher logs `no application for the partner, message kept for retry` at error level, with the event id and type.
 - An event counts as failed if any application fails. The other applications still get it.
 - If the application list fails, every event in the batch counts as failed.
-- A failed event keeps its queue message. SQS returns it after the visibility timeout.
+- A failed event keeps its queue message. SQS returns it after the visibility timeout, and moves it to the dead-letter queue after its last try.
 - If Svix holds no application, each event counts as skipped. The dispatcher deletes its message.
-- The dispatcher logs one line per batch with the counts received, sent, skipped, failed, and invalid.
+- The dispatcher logs one line per batch with the counts received, sent, skipped, failed, and invalid. An invalid event counts as failed too.
 - If event type registration fails 5 times, the start stops with exit code 1. Each Svix call in a try takes at most 5 s.
 - If a poll throws, the loop logs one error line `poll failed, retrying`, waits 1 s, and polls again. The line holds the message of an `Error`, or the text of any other thrown value, cut to 200 characters. A value that cannot become text gives `unknown error` (REQ-1403).
 - A receive may take `SQS_WAIT_SECONDS` plus 5 s, and a delete may take 5 s. The SDK keeps its 3 tries inside that limit. A receive over it logs the `poll failed` line with `The SQS receive call ran past its time limit.` (ADR-0041, REQ-1502).

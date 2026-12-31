@@ -51,7 +51,7 @@ Dotted edges are test-only calls and the image build. No runtime component calls
 | Amazon EventBridge | Amazon SQS | Rule with source `core-api` | The rule targets the dispatch queue, which has a dead-letter queue |
 | webhook-dispatcher | Amazon SQS | `ReceiveMessage` and `DeleteMessage` over HTTPS | EventBridge events with source `core-api` |
 | webhook-dispatcher | api-events | Import | `EVENT_TYPES`, `loadSchema`, and `validateEvent` |
-| webhook-dispatcher | Svix server | Svix SDK over HTTP on loopback, else HTTPS | Event type upsert, application list, and message create |
+| webhook-dispatcher | Svix server | Svix SDK over HTTP on loopback, else HTTPS | Event type upsert, application list, and message create. After a 409, endpoint, message, and attempt reads, and a resend |
 | Operator or partner | partner-portal | REST and the portal page | `src/partner-portal/openapi.yaml` |
 | partner-portal | api-events | Import | `EVENT_TYPES` |
 | partner-portal | Svix server | Svix SDK over HTTP on loopback, else HTTPS | Application, endpoint, header, and secret calls |

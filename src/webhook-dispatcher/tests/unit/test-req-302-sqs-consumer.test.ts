@@ -134,7 +134,7 @@ describe('req-302-sqs-consumer: the consumer dispatches valid events and deletes
     expect(errors[0]?.obj).toMatchObject({ id: EVENT_IDS[1], type: 'category.created' });
   });
 
-  it('req-302-sqs-consumer: AC-3 a non-JSON body and a customer.created event with a missing field are both deleted, neither is sent, and no log line holds the email or name', async () => {
+  it('req-302-sqs-consumer: AC-3 a non-JSON body and a customer.created event with a missing field both stay on the queue (REQ-2901), neither is sent, and no log line holds the email or name', async () => {
     const invalidCustomer = {
       id: EVENT_IDS[2],
       type: 'customer.created',
@@ -158,7 +158,7 @@ describe('req-302-sqs-consumer: the consumer dispatches valid events and deletes
 
     await consumer.runOnce();
 
-    expect(deleted).toEqual(['rh-bad', 'rh-cust']);
+    expect(deleted).toEqual([]);
     expect(batches.flat()).toEqual([]);
     const errors = entries.filter((entry) => entry.level === 'error');
     expect(errors).toHaveLength(2);
@@ -238,7 +238,7 @@ describe('req-302-sqs-consumer: the consumer dispatches valid events and deletes
     });
   });
 
-  it('req-302-sqs-consumer: a body with source other than core-api is invalid and deleted unsent', async () => {
+  it('req-302-sqs-consumer: a body with source other than core-api is invalid, unsent, and stays on the queue (REQ-2901)', async () => {
     const body = eventBridgeBody(categoryCreated(EVENT_IDS[0]), 'category.created', 'other-service');
     const { queue, deleted } = fakeQueue([[message('msg-1', 'rh-1', body)]]);
     const { sender, batches } = fakeSender();
@@ -247,7 +247,7 @@ describe('req-302-sqs-consumer: the consumer dispatches valid events and deletes
 
     await consumer.runOnce();
 
-    expect(deleted).toEqual(['rh-1']);
+    expect(deleted).toEqual([]);
     expect(batches.flat()).toEqual([]);
     expect(entries.filter((entry) => entry.level === 'error')).toHaveLength(1);
   });

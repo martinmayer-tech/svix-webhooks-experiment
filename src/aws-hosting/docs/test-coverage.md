@@ -11,8 +11,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-2604 deploy guide | 10 | The REQ-2603 spec runs the guide commands |
 | REQ-2702 alarms | 8 | The REQ-2603 spec runs the log filters on the output of the containers |
 | REQ-2703 redrive | 5 | 1 in the REQ-2603 spec, which stops the Svix database |
+| REQ-2901 kept events | 1 in the REQ-2703 file | The redrive test sends a broken event and deletes it by the guide |
+| REQ-2903 archive | 3 | 1 in `tests/system/req-2904-failure-drills.spec.ts`, which empties Valkey |
+| REQ-2904 drill | 2 | 1 in the same spec, with 1,000 partners |
 
-The total is 44 unit tests in 5 files and 4 system tests in 1 file.
+The total is 50 unit tests in 7 files and 6 system tests in 2 files.
 
 - `cfn-lint` runs in CI as its own step.
 - The unit tests load each service's settings with the values of its container. A setting that no service reads fails the test.

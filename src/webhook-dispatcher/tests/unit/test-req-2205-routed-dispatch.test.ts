@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createConsumer, type ConsumerOptions } from '../../src/consumer.js';
 import { createSender, type SvixMessageApi } from '../../src/sender.js';
 import type { EventDetail } from '../../src/types.js';
+import { NO_ENDPOINTS } from './no-repair.js';
 
 // The last two differ from `app_2` by one letter and by case, so a loose match fails.
 const APPS = ['app_1', 'app_2', 'app_3', 'app_22', 'APP_2'];
@@ -17,6 +18,7 @@ const deleted = (type: string, partnerId?: string): EventDetail => ({
 function recordingApi() {
   const sent: [string, string][] = [];
   const api: SvixMessageApi = {
+    ...NO_ENDPOINTS,
     listApplicationIds: async () => APPS,
     createMessage: async (appId, message) => void sent.push([appId, message.eventId]),
   };
@@ -65,20 +67,20 @@ describe('req-2205-routed-dispatch: an owned event makes one Svix message, at it
     expect(results.map((result) => result.outcome)).toEqual(['sent', 'failed', 'sent']);
   });
 
-  it('AC-2: an event of an unknown partner reaches nobody, leaves the queue, and logs its id', async () => {
+  it('AC-2: an event of an unknown partner reaches nobody, stays on the queue (REQ-2901), and logs its id', async () => {
     const event = deleted('customer.deleted', 'app_9');
     const { counts, sent, errors, removed } = await runBatch([event]);
     expect(sent).toEqual([]);
-    expect(counts).toMatchObject({ sent: 0, skipped: 1, failed: 0, invalid: 0 });
-    expect(removed).toEqual(['r0']);
-    expect(errors).toEqual([[{ id: event.id, type: event.type }, 'no application for the partner, event not sent']]);
+    expect(counts).toMatchObject({ sent: 0, skipped: 0, failed: 1, invalid: 0 });
+    expect(removed).toEqual([]);
+    expect(errors).toEqual([[{ id: event.id, type: event.type }, 'no application for the partner, message kept for retry']]);
   });
 
   it('AC-2: an owned event with no partner reaches nobody, also when it skips the schema check', async () => {
     const event = deleted('customer.deleted');
     const { counts, sent } = await runBatch([event]);
     expect(sent).toEqual([]);
-    expect(counts).toMatchObject({ invalid: 1, sent: 0 });
+    expect(counts).toMatchObject({ invalid: 1, failed: 1, sent: 0 });
     const direct = recordingApi();
     expect((await createSender(direct.api).sendBatch([event]))[0]?.outcome).toBe('skipped');
     expect(direct.sent).toEqual([]);

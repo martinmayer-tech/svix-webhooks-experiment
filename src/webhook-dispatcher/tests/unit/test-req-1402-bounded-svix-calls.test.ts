@@ -80,7 +80,7 @@ describe('req-1402-bounded-svix-calls: dispatcher', () => {
       const svix = createSvixApis(listener.url, TOKEN);
 
       const started = Date.now();
-      const outcome = await svix.messages.createMessage('app_1', MESSAGE, EVENT_ID).then(
+      const outcome = await svix.messages.createMessage('app_1', MESSAGE).then(
         () => 'resolved',
         () => 'rejected',
       );
@@ -98,7 +98,7 @@ describe('req-1402-bounded-svix-calls: dispatcher', () => {
     const standIn = await failingSvix();
     const svix = createSvixApis(standIn.url, TOKEN);
 
-    await expect(svix.messages.createMessage('app_1', MESSAGE, EVENT_ID)).rejects.toBeDefined();
+    await expect(svix.messages.createMessage('app_1', MESSAGE)).rejects.toBeDefined();
 
     expect(standIn.requests()).toBe(1);
   });

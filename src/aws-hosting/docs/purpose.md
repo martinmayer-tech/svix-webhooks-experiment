@@ -9,6 +9,8 @@
 - The roles, security groups, and references to secrets.
 - A local run of the described containers.
 - The alarms, the log metrics, and the dashboard (ADR-0065).
+- The event archive (ADR-0069).
+- The drills that stop each part under load.
 - The secret maker.
 
 ## Not responsible for

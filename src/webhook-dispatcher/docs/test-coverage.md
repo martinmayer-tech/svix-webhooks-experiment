@@ -25,9 +25,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-2002 partner count | none | 1 |
 | REQ-2205 routed dispatch | 4 | Covered by the REQ-305 flow |
 | REQ-2502 stop during the start | 1 | none |
+| REQ-2901 kept events | 5 in the REQ-302 and REQ-2205 files | The hosting spec of REQ-2603 |
+| REQ-2902 true delivery | 19 | The hosting spec of REQ-2904 |
 | REQ-2003 clean test server | none | The global set-up of the five suites that use Svix |
 
-The total is 119 unit tests in 18 files and 4 system tests in 2 files. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 138 unit tests in 19 files and 4 system tests in 2 files. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Commands
 

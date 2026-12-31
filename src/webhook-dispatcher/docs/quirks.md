@@ -2,7 +2,17 @@
 
 ## Delivery is at least once
 
-SQS can return a message twice, and a failed send keeps it on the queue. Svix refuses a repeat `eventId` in the same application with 409. The sender counts that 409 as sent, so a repeat never creates a second webhook (ADR-0014).
+SQS can return a message twice, and a failed send keeps it on the queue. Svix refuses a repeat `eventId` in the same application with 409, so a repeat creates no second message (ADR-0014).
+
+## A 409 is no proof of delivery
+
+Svix stores a message, and then puts it on its own queue. A stop between the two leaves a message that Svix never sends. `src/repair.ts` checks each 409 for that case, and asks for a resend (ADR-0068). A few limits follow:
+
+- A resend is one try. If the partner refuses it, Svix does not try again by itself, and ends the tries that were still to come.
+- The dispatcher keeps its list of resends in memory for 30 minutes. A restart forgets it, so one more repeat is possible.
+- The wait of a minute for a first try covers Svix, which takes up its own unfinished work after 45 s. A slower queue can lead to a repeat with the same `svix-id`.
+- An endpoint that was off at the time of the event, and is on at the check, gets the event too.
+- The sender sets no idempotency key. Svix keeps the answer of a key for 12 hours, so a replayed event would get that answer and no check.
 
 ## The SDK has no `eventType.update`
 
@@ -40,10 +50,10 @@ Each event costs one Svix call per partner. A Svix server on one machine of 4 co
 The agent measured these on 2026-12-27 with one dispatcher, Svix v1.105.0, and PostgreSQL on that machine. Each run lasted 5 s, and the table holds the slower of two runs. The applications had no endpoint. With an endpoint each, 200 partners at 5 events a second gave 169 ms.
 
 - Endpoints that refuse cost more, because Svix tries each delivery again. 200 partners at 5 events a second, with 200 more whose endpoints refused, gave 686 to 1,522 ms.
-- Under load, Svix opened all 100 connections that PostgreSQL allows by default. Another client of that database then gets an error.
+- Under load, Svix opened all 100 connections that PostgreSQL allows by default. Another client of that database then gets an error. `SVIX_DB_POOL_MAX_SIZE` limits them (ADR-0070).
 - A burst takes its calls divided by 2,000, in seconds. For 100 partners, 50 events at once passed 2 s.
 - A Svix server on another host adds its network delay to each call. With 20 ms, a burst took 7.5 s at 8 calls in flight, 2.6 s at 32, and 1.9 s at 64. Raise `SVIX_MAX_IN_FLIGHT` there.
-- A full batch is 10 events. Keep the visibility timeout of the queue above the time of 10 calls per partner. The default of 30 s holds for 1,000 partners.
+- A full batch is 10 events. Keep the visibility timeout of the queue above the time of 10 calls per partner. The default of 30 s holds for 1,000 partners with no CPU limit. A longer batch does no harm with one dispatcher, because nothing else reads the queue.
 - To measure another machine, see [README.md](README.md#measure-the-dispatch-delay).
 
 ## The Svix message id is a span event
@@ -108,6 +118,6 @@ The 404 for an unknown route goes out before the service reads the body. If that
 
 `src/tls.ts` is the same file in all six services, and a `core-api` test compares them (ADR-0047). `HOST=localhost` can bind two addresses, and `SIGHUP` renews the certificate of the first one only. The stop rule misses a silent socket on the second one. With TLS on, closing the terminal does not stop the service, because `SIGHUP` means reload. A socket that never finishes its handshake counts as a silent socket, so a stop closes it.
 
-## The dispatcher drops an event for an unknown partner
+## An event for an unknown partner stays on the queue
 
-The dispatcher matches `partnerId` with the application list of the batch. An operator can type a wrong id, or delete a partner while an event waits. No retry can help, so the dispatcher drops the event with one error line. The portal and `core-api` share no partner list.
+The dispatcher matches `partnerId` with the application list of the batch. An operator can type a wrong id, or delete a partner while an event waits. The dispatcher writes one error line for each try, and SQS moves the event to the dead-letter queue. There the operator finds it (ADR-0068). The portal and `core-api` share no partner list.

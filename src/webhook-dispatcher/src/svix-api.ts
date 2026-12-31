@@ -1,5 +1,6 @@
-import { Svix, type MessageIn } from 'svix';
+import { MessageStatus, Svix, type MessageEndpointOut, type MessageIn } from 'svix';
 import type { EventTypeBody, EventTypeApi } from './registry.js';
+import type { Try } from './repair.js';
 import type { SvixMessage, SvixMessageApi } from './sender.js';
 
 // One SDK call makes one HTTP try of at most 5 s, so a hung Svix fails within 6 s (ADR-0038).
@@ -20,21 +21,33 @@ function toMessageIn(message: SvixMessage): MessageIn {
 // Far above any real application count. A Svix that never ends its pages fails the call instead of stalling the poll loop.
 const MAX_PAGES = 1000;
 
-// Svix pages applications with an iterator. Read every page, so no application is missed.
+// Svix pages each list with an iterator. Read every page, so no entry is missed.
 // A repeated iterator or more than MAX_PAGES pages rejects, and the sender counts that as a Svix fault.
-async function listApplicationIds(svix: Svix): Promise<string[]> {
-  const ids: string[] = [];
+async function readAll<T>(list: (iterator: string | null) => Promise<{ data: T[]; done: boolean; iterator: string | null }>): Promise<T[]> {
+  const items: T[] = [];
   const seen = new Set<string>();
   let iterator: string | null = null;
   for (let pages = 1; ; pages += 1) {
-    const page = await svix.application.list({ iterator });
-    for (const app of page.data) ids.push(app.id);
-    if (page.done || page.iterator === null) return ids;
+    const page = await list(iterator);
+    items.push(...page.data);
+    if (page.done || page.iterator === null) return items;
     if (seen.has(page.iterator)) throw new Error('Svix repeated a page iterator');
     if (pages >= MAX_PAGES) throw new Error(`Svix gave more than ${MAX_PAGES} pages`);
     seen.add(page.iterator);
     iterator = page.iterator;
   }
+}
+
+const TRY_STATUS: Record<MessageStatus, Try['status']> = {
+  [MessageStatus.Success]: 'done',
+  [MessageStatus.Canceled]: 'done',
+  [MessageStatus.Fail]: 'failed',
+  [MessageStatus.Pending]: 'open',
+  [MessageStatus.Sending]: 'open',
+};
+
+function toTry({ status, nextAttempt }: MessageEndpointOut): Try {
+  return { status: TRY_STATUS[status], ...(nextAttempt ? { nextTry: nextAttempt } : {}) };
 }
 
 /** Builds the Svix event type and message APIs. Svix's ApiException keeps the HTTP status in `code`. */
@@ -56,10 +69,20 @@ export function createSvixApis(serverUrl: string, token: string): SvixApis {
       },
     },
     messages: {
-      listApplicationIds: () => listApplicationIds(svix),
-      async createMessage(appId, message, idempotencyKey) {
-        const created = await svix.message.create(appId, toMessageIn(message), { idempotencyKey });
-        return created.id;
+      listApplicationIds: async () => (await readAll((iterator) => svix.application.list({ iterator }))).map(({ id }) => id),
+      // No idempotency key of our own. Svix keeps the answer of a key for 12 hours, so a replayed event would
+      // get that answer and no check. The event id refuses a repeat already (ADR-0068).
+      async createMessage(appId, message) {
+        return (await svix.message.create(appId, toMessageIn(message))).id;
+      },
+      listEndpoints: (appId) => readAll((iterator) => svix.endpoint.list(appId, { iterator })),
+      async listTries(appId, eventId) {
+        const tried = await readAll((iterator) => svix.messageAttempt.listAttemptedDestinations(appId, eventId, { iterator }));
+        return new Map(tried.map((destination) => [destination.id, toTry(destination)]));
+      },
+      messageTime: async (appId, eventId) => (await svix.message.get(appId, eventId)).timestamp,
+      async resend(appId, eventId, endpointId) {
+        await svix.messageAttempt.resend(appId, eventId, endpointId);
       },
     },
   };

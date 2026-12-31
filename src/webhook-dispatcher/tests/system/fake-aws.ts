@@ -59,12 +59,26 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export interface DeadLetters {
   queueUrl: string;
   maxReceiveCount: number;
+  /** How long a receive hides a message, when the call names no time. The default is 2 s. */
+  visibilityMs?: number;
   /** The address of the dead-letter queue, then the one of the queue. A move takes no other pair. */
   arns: [string, string];
 }
 
-/** Builds the fake. The queues live in memory. With no redrive policy, a message comes back for ever. */
-export function createFakeAws(deadLetters?: DeadLetters): Server {
+/** The archive of the bus. A replay takes no other addresses. */
+export interface Archive {
+  archiveArn: string;
+  busArn: string;
+  ruleArn: string;
+}
+
+// The dispatcher keeps an event that it refuses, so each queue needs an end for it (ADR-0068).
+const STANDALONE: DeadLetters = { queueUrl: '', maxReceiveCount: 20, arns: ['', ''] };
+
+/** Builds the fake. The queues live in memory. */
+export function createFakeAws(deadLetters: DeadLetters = STANDALONE, archive?: Archive): Server {
+  const archived: { at: number; entry: Record<string, string> }[] = [];
+  const replays: { ReplayName: string; State: string }[] = [];
   const queue: QueuedMessage[] = [];
   const dead: QueuedMessage[] = [];
   const moves: { Status: string; ApproximateNumberOfMessagesMoved: number }[] = [];
@@ -85,10 +99,11 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
 
   // An EventBridge rule with an SQS target sends the whole event, not just its Detail.
   // AWS copies the entry's TraceHeader to the message's AWSTraceHeader attribute (ADR-0027).
-  function ruleTarget(entry: Record<string, string>, account: string, region: string): void {
+  function ruleTarget(entry: Record<string, string>, account: string, region: string, replayName?: string): void {
     if (entry['Source'] !== 'core-api') return;
     enqueue(
       JSON.stringify({
+        ...(replayName === undefined ? {} : { 'replay-name': replayName }),
         version: '0',
         id: randomUUID(),
         'detail-type': entry['DetailType'],
@@ -121,13 +136,33 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
         return;
       }
     }
-    for (const entry of entries as Record<string, string>[]) ruleTarget(entry, '000000000000', 'eu-west-2');
+    for (const entry of entries as Record<string, string>[]) {
+      ruleTarget(entry, '000000000000', 'eu-west-2');
+      if (archive !== undefined) archived.push({ at: Date.now(), entry });
+    }
     send(response, 200, { FailedEntryCount: 0, Entries: entries.map(() => ({ EventId: randomUUID() })) }, JSON_1_1);
+  }
+
+  /** Sends the events of a period to the rule again. AWS adds the name of the replay to each one. */
+  function startReplay(body: Record<string, unknown>, response: ServerResponse): void {
+    const { Arn, FilterArns } = (body['Destination'] ?? {}) as { Arn?: string; FilterArns?: string[] };
+    if (archive === undefined || body['EventSourceArn'] !== archive.archiveArn || Arn !== archive.busArn || FilterArns?.join() !== archive.ruleArn) {
+      awsError(response, JSON_1_1, 400, 'ResourceNotFoundException', 'The archive, the bus, and the rule do not match.');
+      return;
+    }
+    const [from, to] = [Date.parse(String(body['EventStartTime'])), Date.parse(String(body['EventEndTime']))];
+    if (!(from < to)) {
+      awsError(response, JSON_1_1, 400, 'ValidationException', 'The start must come before the end.');
+      return;
+    }
+    const ReplayName = String(body['ReplayName']);
+    for (const { at, entry } of archived) if (at >= from && at < to) ruleTarget(entry, '000000000000', 'eu-west-2', ReplayName);
+    replays.push({ ReplayName, State: 'COMPLETED' });
+    send(response, 200, { State: 'STARTING' }, JSON_1_1);
   }
 
   /** Moves each message that used up its receives, as SQS does when it would return the message again. */
   function moveSpent(now: number): void {
-    if (deadLetters === undefined) return;
     for (const message of queue.filter((one) => one.visibleAt <= now && one.receiveCount >= deadLetters.maxReceiveCount)) {
       queue.splice(queue.indexOf(message), 1);
       dead.push({ ...message, receiveCount: 0 });
@@ -153,8 +188,8 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
       awsError(response, JSON_1_0, 400, 'InvalidParameterValue', `MaxNumberOfMessages must be 1 to ${MAX_ITEMS}.`);
       return;
     }
-    const from = deadLetters !== undefined && body['QueueUrl'] === deadLetters.queueUrl ? dead : queue;
-    const visibilityMs = body['VisibilityTimeout'] === undefined ? VISIBILITY_MS : Number(body['VisibilityTimeout']) * 1000;
+    const from = body['QueueUrl'] === deadLetters.queueUrl ? dead : queue;
+    const visibilityMs = body['VisibilityTimeout'] === undefined ? (deadLetters.visibilityMs ?? VISIBILITY_MS) : Number(body['VisibilityTimeout']) * 1000;
     const deadline = Date.now() + waitSeconds * 1000;
     let taken = takeVisible(from, max, visibilityMs);
     while (taken.length === 0 && Date.now() < deadline) {
@@ -175,18 +210,19 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
   }
 
   function deleteMessage(body: Record<string, unknown>, response: ServerResponse): void {
-    const index = queue.findIndex((message) => message.receiptHandle === body['ReceiptHandle']);
+    const from = body['QueueUrl'] === deadLetters.queueUrl ? dead : queue;
+    const index = from.findIndex((message) => message.receiptHandle === body['ReceiptHandle']);
     if (index === -1) {
       awsError(response, JSON_1_0, 400, 'ReceiptHandleIsInvalid', 'The receipt handle is not valid.');
       return;
     }
-    queue.splice(index, 1);
+    from.splice(index, 1);
     send(response, 200, {}, JSON_1_0);
   }
 
   async function awsCall(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const target = String(request.headers['x-amz-target'] ?? '');
-    const contentType = target === PUT_EVENTS ? JSON_1_1 : JSON_1_0;
+    const contentType = target.startsWith('AWSEvents.') ? JSON_1_1 : JSON_1_0;
     if (!request.headers['content-type']?.startsWith(contentType)) {
       awsError(response, contentType, 400, 'SerializationException', `The content type must be ${contentType}.`);
       return;
@@ -203,6 +239,12 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
       case PUT_EVENTS:
         putEvents(body, response);
         return;
+      case 'AWSEvents.StartReplay':
+        startReplay(body, response);
+        return;
+      case 'AWSEvents.ListReplays':
+        send(response, 200, { Replays: body['EventSourceArn'] === archive?.archiveArn ? replays : [] }, JSON_1_1);
+        return;
       case `${SQS_PREFIX}ReceiveMessage`:
         await receiveMessage(body, response);
         return;
@@ -215,7 +257,7 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
         return;
       }
       case `${SQS_PREFIX}StartMessageMoveTask`: {
-        if (body['SourceArn'] !== deadLetters?.arns[0] || body['DestinationArn'] !== deadLetters?.arns[1]) {
+        if (body['SourceArn'] !== deadLetters.arns[0] || body['DestinationArn'] !== deadLetters.arns[1]) {
           awsError(response, contentType, 400, 'ResourceNotFoundException', 'The two queues do not match.');
           return;
         }
@@ -225,7 +267,7 @@ export function createFakeAws(deadLetters?: DeadLetters): Server {
         return;
       }
       case `${SQS_PREFIX}ListMessageMoveTasks`:
-        send(response, 200, { Results: body['SourceArn'] === deadLetters?.arns[0] ? moves : [] }, JSON_1_0);
+        send(response, 200, { Results: body['SourceArn'] === deadLetters.arns[0] ? moves : [] }, JSON_1_0);
         return;
       default:
         awsError(response, contentType, 400, 'UnknownOperationException', `The fake does not support ${target}.`);

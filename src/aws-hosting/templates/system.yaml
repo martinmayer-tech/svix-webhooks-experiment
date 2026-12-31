@@ -378,6 +378,16 @@ Resources:
           DeadLetterConfig:
             Arn: !GetAtt DeadLetterQueue.Arn
 
+  # An operator replays these events after a fault behind the bus (ADR-0069).
+  EventArchive:
+    Type: AWS::Events::Archive
+    Properties:
+      Description: The core-api events of the last 14 days.
+      SourceArn: !GetAtt EventBus.Arn
+      EventPattern:
+        source: [core-api]
+      RetentionDays: 14
+
   QueuePolicy:
     Type: AWS::SQS::QueuePolicy
     Properties:
@@ -445,6 +455,8 @@ Resources:
       CacheNodeType: cache.t4g.micro
       NumCacheClusters: 1
       AutomaticFailoverEnabled: false
+      # A failed node loses its content, so the operator must hear of it and replay the archive (ADR-0069).
+      NotificationTopicArn: !Ref AlarmTopic
       TransitEncryptionEnabled: true
       AtRestEncryptionEnabled: true
       CacheSubnetGroupName: !Ref QueueStoreSubnets
@@ -621,10 +633,8 @@ Resources:
           EntryPoint: [/nodejs/bin/node]
           Command: [bin/make-certificate.mjs]
           Environment:
-            - Name: TLS_CERT_FILE
-              Value: /run/task/cert.pem
-            - Name: TLS_KEY_FILE
-              Value: /run/task/key.pem
+            - { Name: TLS_CERT_FILE, Value: /run/task/cert.pem }
+            - { Name: TLS_KEY_FILE, Value: /run/task/key.pem }
           MountPoints:
             - SourceVolume: task
               ContainerPath: /run/task
@@ -647,11 +657,9 @@ Resources:
           RestartPolicy:
             Enabled: true
           Environment:
-            - Name: AWS_REGION
-              Value: !Ref AWS::Region
+            - { Name: AWS_REGION, Value: !Ref AWS::Region }
           Secrets:
-            - Name: AOT_CONFIG_CONTENT
-              ValueFrom: !Ref CollectorConfig
+            - { Name: AOT_CONFIG_CONTENT, ValueFrom: !Ref CollectorConfig }
           LogConfiguration:
             LogDriver: awslogs
             Options:
@@ -669,40 +677,27 @@ Resources:
             Capabilities:
               Drop: [ALL]
           DependsOn:
-            - ContainerName: certificate
-              Condition: SUCCESS
+            - { ContainerName: certificate, Condition: SUCCESS }
           PortMappings:
             - ContainerPort: 3000
           Environment:
-            - Name: HOST
-              Value: 0.0.0.0
-            - Name: PORT
-              Value: '3000'
-            - Name: TLS_CERT_FILE
-              Value: /run/task/cert.pem
-            - Name: TLS_KEY_FILE
-              Value: /run/task/key.pem
+            - { Name: HOST, Value: 0.0.0.0 }
+            - { Name: PORT, Value: '3000' }
+            - { Name: TLS_CERT_FILE, Value: /run/task/cert.pem }
+            - { Name: TLS_KEY_FILE, Value: /run/task/key.pem }
             - Name: TRUSTED_PROXY_ADDRESSES
               Value: !Sub ${AlbSubnetA.CidrBlock},${AlbSubnetB.CidrBlock}
-            - Name: OTEL_EXPORTER_OTLP_ENDPOINT
-              Value: http://127.0.0.1:4318
-            - Name: EVENTS_PUBLISHER
-              Value: eventbridge
-            - Name: EVENT_BUS_NAME
-              Value: !Ref EventBus
-            - Name: AWS_REGION
-              Value: !Ref AWS::Region
-            - Name: EVENT_OUTBOX_FILE
-              Value: /outbox/events.jsonl
-            - Name: EVENT_OUTBOX_GUARD_FOLDER
-              Value: /run/task
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: http://127.0.0.1:4318 }
+            - { Name: EVENTS_PUBLISHER, Value: eventbridge }
+            - { Name: EVENT_BUS_NAME, Value: !Ref EventBus }
+            - { Name: AWS_REGION, Value: !Ref AWS::Region }
+            - { Name: EVENT_OUTBOX_FILE, Value: /outbox/events.jsonl }
+            - { Name: EVENT_OUTBOX_GUARD_FOLDER, Value: /run/task }
           Secrets:
-            - Name: CORE_API_KEYS
-              ValueFrom: !Sub '${SecretArn}:CORE_API_KEYS::'
+            - { Name: CORE_API_KEYS, ValueFrom: !Sub '${SecretArn}:CORE_API_KEYS::' }
             - !If
               - HasPartnerKeys
-              - Name: CORE_API_PARTNER_KEYS
-                ValueFrom: !Sub '${SecretArn}:CORE_API_PARTNER_KEYS::'
+              - { Name: CORE_API_PARTNER_KEYS, ValueFrom: !Sub '${SecretArn}:CORE_API_PARTNER_KEYS::' }
               - !Ref AWS::NoValue
           MountPoints:
             - SourceVolume: task
@@ -837,10 +832,8 @@ Resources:
           EntryPoint: [/nodejs/bin/node]
           Command: [bin/make-certificate.mjs]
           Environment:
-            - Name: TLS_CERT_FILE
-              Value: /run/task/cert.pem
-            - Name: TLS_KEY_FILE
-              Value: /run/task/key.pem
+            - { Name: TLS_CERT_FILE, Value: /run/task/cert.pem }
+            - { Name: TLS_KEY_FILE, Value: /run/task/key.pem }
           MountPoints:
             - SourceVolume: task
               ContainerPath: /run/task
@@ -863,11 +856,9 @@ Resources:
           RestartPolicy:
             Enabled: true
           Environment:
-            - Name: AWS_REGION
-              Value: !Ref AWS::Region
+            - { Name: AWS_REGION, Value: !Ref AWS::Region }
           Secrets:
-            - Name: AOT_CONFIG_CONTENT
-              ValueFrom: !Ref CollectorConfig
+            - { Name: AOT_CONFIG_CONTENT, ValueFrom: !Ref CollectorConfig }
           LogConfiguration:
             LogDriver: awslogs
             Options:
@@ -885,23 +876,18 @@ Resources:
             Capabilities:
               Drop: [ALL]
           Environment:
-            - Name: SVIX_LISTEN_ADDRESS
-              Value: 127.0.0.1:8071
+            - { Name: SVIX_LISTEN_ADDRESS, Value: 127.0.0.1:8071 }
             - Name: SVIX_DB_DSN
               Value: !Sub postgresql://svix@${Database.Endpoint.Address}:${Database.Endpoint.Port}/svix?sslmode=require
-            - Name: SVIX_QUEUE_TYPE
-              Value: redis
-            - Name: SVIX_CACHE_TYPE
-              Value: redis
+            - { Name: SVIX_QUEUE_TYPE, Value: redis }
+            - { Name: SVIX_CACHE_TYPE, Value: redis }
+            - { Name: SVIX_DB_POOL_MAX_SIZE, Value: '50' }
             - Name: SVIX_REDIS_DSN
               Value: !Sub rediss://${QueueStore.PrimaryEndPoint.Address}:${QueueStore.PrimaryEndPoint.Port}
-            - Name: WAIT_FOR
-              Value: 'true'
+            - { Name: WAIT_FOR, Value: 'true' }
           Secrets:
-            - Name: PGPASSWORD
-              ValueFrom: !Sub '${DatabaseSecret}:password::'
-            - Name: SVIX_JWT_SECRET
-              ValueFrom: !Sub '${SecretArn}:SVIX_JWT_SECRET::'
+            - { Name: PGPASSWORD, ValueFrom: !Sub '${DatabaseSecret}:password::' }
+            - { Name: SVIX_JWT_SECRET, ValueFrom: !Sub '${SecretArn}:SVIX_JWT_SECRET::' }
           HealthCheck:
             Command: [CMD, svix-server, healthcheck, http://127.0.0.1:8071]
             Interval: 10
@@ -926,24 +912,16 @@ Resources:
             Capabilities:
               Drop: [ALL]
           DependsOn:
-            - ContainerName: svix
-              Condition: HEALTHY
+            - { ContainerName: svix, Condition: HEALTHY }
           Environment:
-            - Name: HOST
-              Value: 127.0.0.1
-            - Name: PORT
-              Value: '3100'
-            - Name: OTEL_EXPORTER_OTLP_ENDPOINT
-              Value: http://127.0.0.1:4318
-            - Name: AWS_REGION
-              Value: !Ref AWS::Region
-            - Name: SQS_QUEUE_URL
-              Value: !Ref EventQueue
-            - Name: SVIX_SERVER_URL
-              Value: http://127.0.0.1:8071
+            - { Name: HOST, Value: 127.0.0.1 }
+            - { Name: PORT, Value: '3100' }
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: http://127.0.0.1:4318 }
+            - { Name: AWS_REGION, Value: !Ref AWS::Region }
+            - { Name: SQS_QUEUE_URL, Value: !Ref EventQueue }
+            - { Name: SVIX_SERVER_URL, Value: http://127.0.0.1:8071 }
           Secrets:
-            - Name: SVIX_AUTH_TOKEN
-              ValueFrom: !Sub '${SecretArn}:SVIX_AUTH_TOKEN::'
+            - { Name: SVIX_AUTH_TOKEN, ValueFrom: !Sub '${SecretArn}:SVIX_AUTH_TOKEN::' }
           HealthCheck:
             Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
             Interval: 30
@@ -968,32 +946,22 @@ Resources:
             Capabilities:
               Drop: [ALL]
           DependsOn:
-            - ContainerName: certificate
-              Condition: SUCCESS
-            - ContainerName: svix
-              Condition: HEALTHY
+            - { ContainerName: certificate, Condition: SUCCESS }
+            - { ContainerName: svix, Condition: HEALTHY }
           PortMappings:
             - ContainerPort: 3200
           Environment:
-            - Name: HOST
-              Value: 0.0.0.0
-            - Name: PORT
-              Value: '3200'
-            - Name: TLS_CERT_FILE
-              Value: /run/task/cert.pem
-            - Name: TLS_KEY_FILE
-              Value: /run/task/key.pem
+            - { Name: HOST, Value: 0.0.0.0 }
+            - { Name: PORT, Value: '3200' }
+            - { Name: TLS_CERT_FILE, Value: /run/task/cert.pem }
+            - { Name: TLS_KEY_FILE, Value: /run/task/key.pem }
             - Name: TRUSTED_PROXY_ADDRESSES
               Value: !Sub ${AlbSubnetA.CidrBlock},${AlbSubnetB.CidrBlock}
-            - Name: OTEL_EXPORTER_OTLP_ENDPOINT
-              Value: http://127.0.0.1:4318
-            - Name: SVIX_SERVER_URL
-              Value: http://127.0.0.1:8071
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: http://127.0.0.1:4318 }
+            - { Name: SVIX_SERVER_URL, Value: http://127.0.0.1:8071 }
           Secrets:
-            - Name: SVIX_AUTH_TOKEN
-              ValueFrom: !Sub '${SecretArn}:SVIX_AUTH_TOKEN::'
-            - Name: PORTAL_OPERATOR_TOKEN
-              ValueFrom: !Sub '${SecretArn}:PORTAL_OPERATOR_TOKEN::'
+            - { Name: SVIX_AUTH_TOKEN, ValueFrom: !Sub '${SecretArn}:SVIX_AUTH_TOKEN::' }
+            - { Name: PORTAL_OPERATOR_TOKEN, ValueFrom: !Sub '${SecretArn}:PORTAL_OPERATOR_TOKEN::' }
           MountPoints:
             - SourceVolume: task
               ContainerPath: /run/task
@@ -1055,14 +1023,9 @@ Resources:
         $.msg = "event outbox closed, event dropped" ||
         $.msg = "event outbox full*" ||
         $.msg = "event outbox closed with events left" ||
-        $.msg = "event outbox file read, damaged lines skipped" ||
-        $.msg = "event rejected*" ||
-        $.msg = "no application for the partner*" }
+        $.msg = "event outbox file read, damaged lines skipped" }
       MetricTransformations:
-        - MetricNamespace: !Ref AWS::StackName
-          MetricName: LostEvents
-          MetricValue: '1'
-          DefaultValue: 0
+        - { MetricNamespace: !Ref AWS::StackName, MetricName: LostEvents, MetricValue: '1', DefaultValue: 0 }
 
   OutboxFaultsFilter:
     Type: AWS::Logs::MetricFilter
@@ -1070,10 +1033,16 @@ Resources:
       LogGroupName: !Ref Logs
       FilterPattern: '{ $.msg = "event bus call failed, events wait" || $.msg = "event outbox file fault*" }'
       MetricTransformations:
-        - MetricNamespace: !Ref AWS::StackName
-          MetricName: OutboxFaults
-          MetricValue: '1'
-          DefaultValue: 0
+        - { MetricNamespace: !Ref AWS::StackName, MetricName: OutboxFaults, MetricValue: '1', DefaultValue: 0 }
+
+  QueueFaultsFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Logs
+      # Svix writes this line.
+      FilterPattern: '?"Error receiving task"'
+      MetricTransformations:
+        - { MetricNamespace: !Ref AWS::StackName, MetricName: QueueFaults, MetricValue: '1', DefaultValue: 0 }
 
   LostTracesFilter:
     Type: AWS::Logs::MetricFilter
@@ -1082,10 +1051,7 @@ Resources:
       # A service writes the first text, and the collector the second.
       FilterPattern: '?"Trace export to" ?"Sender failed"'
       MetricTransformations:
-        - MetricNamespace: !Ref AWS::StackName
-          MetricName: LostTraces
-          MetricValue: '1'
-          DefaultValue: 0
+        - { MetricNamespace: !Ref AWS::StackName, MetricName: LostTraces, MetricValue: '1', DefaultValue: 0 }
 
   EventsSentFilter:
     Type: AWS::Logs::MetricFilter
@@ -1093,10 +1059,7 @@ Resources:
       LogGroupName: !Ref Logs
       FilterPattern: '{ $.msg = "dispatch batch" }'
       MetricTransformations:
-        - MetricNamespace: !Ref AWS::StackName
-          MetricName: EventsSent
-          MetricValue: $.sent
-          DefaultValue: 0
+        - { MetricNamespace: !Ref AWS::StackName, MetricName: EventsSent, MetricValue: $.sent, DefaultValue: 0 }
 
   EventsFailedFilter:
     Type: AWS::Logs::MetricFilter
@@ -1104,10 +1067,7 @@ Resources:
       LogGroupName: !Ref Logs
       FilterPattern: '{ $.msg = "dispatch batch" }'
       MetricTransformations:
-        - MetricNamespace: !Ref AWS::StackName
-          MetricName: EventsFailed
-          MetricValue: $.failed
-          DefaultValue: 0
+        - { MetricNamespace: !Ref AWS::StackName, MetricName: EventsFailed, MetricValue: $.failed, DefaultValue: 0 }
 
   LostEventsAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -1149,8 +1109,7 @@ Resources:
       Namespace: AWS/SQS
       MetricName: ApproximateNumberOfMessagesVisible
       Dimensions:
-        - Name: QueueName
-          Value: !GetAtt DeadLetterQueue.QueueName
+        - { Name: QueueName, Value: !GetAtt DeadLetterQueue.QueueName }
       Statistic: Maximum
       ComparisonOperator: GreaterThanOrEqualToThreshold
       Threshold: 1
@@ -1185,8 +1144,7 @@ Resources:
       Namespace: AWS/SQS
       MetricName: ApproximateAgeOfOldestMessage
       Dimensions:
-        - Name: QueueName
-          Value: !GetAtt EventQueue.QueueName
+        - { Name: QueueName, Value: !GetAtt EventQueue.QueueName }
       Statistic: Maximum
       ComparisonOperator: GreaterThanThreshold
       Threshold: 300
@@ -1206,10 +1164,8 @@ Resources:
       Namespace: AWS/ApplicationELB
       MetricName: HealthyHostCount
       Dimensions:
-        - Name: LoadBalancer
-          Value: !GetAtt Balancer.LoadBalancerFullName
-        - Name: TargetGroup
-          Value: !GetAtt ApiTargets.TargetGroupFullName
+        - { Name: LoadBalancer, Value: !GetAtt Balancer.LoadBalancerFullName }
+        - { Name: TargetGroup, Value: !GetAtt ApiTargets.TargetGroupFullName }
       Statistic: Maximum
       ComparisonOperator: LessThanThreshold
       Threshold: 1
@@ -1228,10 +1184,8 @@ Resources:
       Namespace: AWS/ApplicationELB
       MetricName: HealthyHostCount
       Dimensions:
-        - Name: LoadBalancer
-          Value: !GetAtt Balancer.LoadBalancerFullName
-        - Name: TargetGroup
-          Value: !GetAtt PortalTargets.TargetGroupFullName
+        - { Name: LoadBalancer, Value: !GetAtt Balancer.LoadBalancerFullName }
+        - { Name: TargetGroup, Value: !GetAtt PortalTargets.TargetGroupFullName }
       Statistic: Maximum
       ComparisonOperator: LessThanThreshold
       Threshold: 1
@@ -1249,8 +1203,7 @@ Resources:
       Namespace: AWS/ApplicationELB
       MetricName: HTTPCode_Target_5XX_Count
       Dimensions:
-        - Name: LoadBalancer
-          Value: !GetAtt Balancer.LoadBalancerFullName
+        - { Name: LoadBalancer, Value: !GetAtt Balancer.LoadBalancerFullName }
       Statistic: Sum
       ComparisonOperator: GreaterThanOrEqualToThreshold
       Threshold: 5
@@ -1268,8 +1221,7 @@ Resources:
       Namespace: AWS/ApplicationELB
       MetricName: HTTPCode_ELB_5XX_Count
       Dimensions:
-        - Name: LoadBalancer
-          Value: !GetAtt Balancer.LoadBalancerFullName
+        - { Name: LoadBalancer, Value: !GetAtt Balancer.LoadBalancerFullName }
       Statistic: Sum
       ComparisonOperator: GreaterThanOrEqualToThreshold
       Threshold: 5
@@ -1287,8 +1239,7 @@ Resources:
       Namespace: AWS/RDS
       MetricName: FreeStorageSpace
       Dimensions:
-        - Name: DBInstanceIdentifier
-          Value: !Ref Database
+        - { Name: DBInstanceIdentifier, Value: !Ref Database }
       Statistic: Minimum
       ComparisonOperator: LessThanThreshold
       Threshold: 2000000000
@@ -1325,10 +1276,8 @@ Resources:
       Namespace: AWS/ECS
       MetricName: MemoryUtilization
       Dimensions:
-        - Name: ClusterName
-          Value: !Ref Cluster
-        - Name: ServiceName
-          Value: !GetAtt ApiService.Name
+        - { Name: ClusterName, Value: !Ref Cluster }
+        - { Name: ServiceName, Value: !GetAtt ApiService.Name }
       Statistic: Average
       ComparisonOperator: GreaterThanThreshold
       Threshold: 85
@@ -1346,16 +1295,30 @@ Resources:
       Namespace: AWS/ECS
       MetricName: MemoryUtilization
       Dimensions:
-        - Name: ClusterName
-          Value: !Ref Cluster
-        - Name: ServiceName
-          Value: !GetAtt HubService.Name
+        - { Name: ClusterName, Value: !Ref Cluster }
+        - { Name: ServiceName, Value: !GetAtt HubService.Name }
       Statistic: Average
       ComparisonOperator: GreaterThanThreshold
       Threshold: 85
       Period: 300
       EvaluationPeriods: 3
       TreatMissingData: missing
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  StoppedQueueAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-stopped-queue
+      AlarmDescription: Svix cannot read its queue, so it sends nothing. See docs/operations-guide.md.
+      Namespace: !Ref AWS::StackName
+      MetricName: QueueFaults
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 3
+      TreatMissingData: notBreaching
       AlarmActions: [!Ref AlarmTopic]
       OKActions: [!Ref AlarmTopic]
 
@@ -1381,8 +1344,8 @@ Resources:
       DashboardName: !Ref AWS::StackName
       DashboardBody: !Sub |
         { "widgets": [
-          {"type": "alarm", "x": 0, "y": 0, "width": 24, "height": 3, "properties": {"title": "Alarms", "alarms": ["${LostEventsAlarm.Arn}", "${OutboxFaultsAlarm.Arn}", "${DeadLettersAlarm.Arn}", "${FailedEventsAlarm.Arn}", "${OldEventsAlarm.Arn}", "${ApiDownAlarm.Arn}", "${HubDownAlarm.Arn}", "${ServerErrorsAlarm.Arn}", "${NoAnswerAlarm.Arn}", "${DatabaseSpaceAlarm.Arn}", "${RetryMemoryAlarm.Arn}", "${ApiMemoryAlarm.Arn}", "${HubMemoryAlarm.Arn}", "${LostTracesAlarm.Arn}"]}},
-          {"type": "metric", "x": 0, "y": 3, "width": 12, "height": 6, "properties": {"title": "Events", "region": "${AWS::Region}", "stat": "Sum", "period": 60, "metrics": [["${AWS::StackName}", "EventsSent"], ["${AWS::StackName}", "EventsFailed"], ["${AWS::StackName}", "LostEvents"], ["${AWS::StackName}", "OutboxFaults"], ["${AWS::StackName}", "LostTraces"]]}},
+          {"type": "alarm", "x": 0, "y": 0, "width": 24, "height": 3, "properties": {"title": "Alarms", "alarms": ["${LostEventsAlarm.Arn}", "${OutboxFaultsAlarm.Arn}", "${DeadLettersAlarm.Arn}", "${FailedEventsAlarm.Arn}", "${OldEventsAlarm.Arn}", "${ApiDownAlarm.Arn}", "${HubDownAlarm.Arn}", "${ServerErrorsAlarm.Arn}", "${NoAnswerAlarm.Arn}", "${DatabaseSpaceAlarm.Arn}", "${StoppedQueueAlarm.Arn}", "${RetryMemoryAlarm.Arn}", "${ApiMemoryAlarm.Arn}", "${HubMemoryAlarm.Arn}", "${LostTracesAlarm.Arn}"]}},
+          {"type": "metric", "x": 0, "y": 3, "width": 12, "height": 6, "properties": {"title": "Events", "region": "${AWS::Region}", "stat": "Sum", "period": 60, "metrics": [["${AWS::StackName}", "EventsSent"], ["${AWS::StackName}", "EventsFailed"], ["${AWS::StackName}", "LostEvents"], ["${AWS::StackName}", "OutboxFaults"], ["${AWS::StackName}", "QueueFaults"], ["${AWS::StackName}", "LostTraces"]]}},
           {"type": "metric", "x": 12, "y": 3, "width": 12, "height": 6, "properties": {"title": "Waiting events", "region": "${AWS::Region}", "stat": "Maximum", "period": 60, "metrics": [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${EventQueue.QueueName}", {"label": "Dispatch queue"}], ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${DeadLetterQueue.QueueName}", {"label": "Dead-letter queue"}], ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "${EventQueue.QueueName}", {"label": "Oldest event in seconds", "yAxis": "right"}]]}},
           {"type": "metric", "x": 0, "y": 9, "width": 12, "height": 6, "properties": {"title": "Requests", "region": "${AWS::Region}", "stat": "Sum", "period": 60, "metrics": [["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_Target_4XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"], ["AWS/ApplicationELB", "HTTPCode_ELB_5XX_Count", "LoadBalancer", "${Balancer.LoadBalancerFullName}"]]}},
           {"type": "metric", "x": 12, "y": 9, "width": 12, "height": 6, "properties": {"title": "Response time in seconds, 95th percentile", "region": "${AWS::Region}", "stat": "p95", "period": 60, "metrics": [["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", "${Balancer.LoadBalancerFullName}", "TargetGroup", "${ApiTargets.TargetGroupFullName}", {"label": "core-api"}], ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", "${Balancer.LoadBalancerFullName}", "TargetGroup", "${PortalTargets.TargetGroupFullName}", {"label": "partner-portal"}]]}},
@@ -1404,6 +1367,12 @@ Outputs:
     Value: !GetAtt EventQueue.Arn
   DeadLetterQueueArn:
     Value: !GetAtt DeadLetterQueue.Arn
+  EventArchiveArn:
+    Value: !GetAtt EventArchive.Arn
+  EventBusArn:
+    Value: !GetAtt EventBus.Arn
+  EventRuleArn:
+    Value: !GetAtt EventRule.Arn
   AlarmTopic:
     Value: !Ref AlarmTopic
     Export:

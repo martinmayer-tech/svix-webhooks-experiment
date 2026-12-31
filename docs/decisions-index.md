@@ -73,6 +73,9 @@
 | [ADR-0065](adr/0065-alarms-from-logs-and-aws-metrics.md) | Alarms read AWS metrics and log lines, and the operations guide holds each repair | accepted |
 | [ADR-0066](adr/0066-developer-page-in-the-portal.md) | The portal serves one public developer page, made from the event schemas | accepted |
 | [ADR-0067](adr/0067-sample-receivers-with-no-package.md) | The sample receivers use no package | accepted |
+| [ADR-0068](adr/0068-a-conflict-is-no-proof-of-delivery.md) | The dispatcher checks each 409, and keeps each event that it refuses | accepted |
+| [ADR-0069](adr/0069-event-archive-on-the-bus.md) | The bus keeps an archive of 14 days for a replay | accepted |
+| [ADR-0070](adr/0070-fifty-database-connections.md) | Svix opens at most 50 database connections | accepted |
 
 ## Status key
 

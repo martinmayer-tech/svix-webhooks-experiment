@@ -47,6 +47,17 @@ function fakeLogger(): { logger: Logger; entries: LogEntry[] } {
   return { logger, entries };
 }
 
+const DELETED_PRODUCT = JSON.stringify({
+  source: 'core-api',
+  'detail-type': 'product.deleted',
+  detail: {
+    id: '9c2f4e1a-6b3d-4f7e-8a2c-1d5e9f0b3a77',
+    type: 'product.deleted',
+    occurredAt: '2026-12-12T03:00:00.000Z',
+    data: { id: '7e4a1c2b-9d3f-4b8e-a6c5-3f2e1d0c9b8a' },
+  },
+});
+
 const idleSender: Sender = {
   async sendBatch() {
     return [];
@@ -205,14 +216,15 @@ describe('req-1403-dispatcher-robustness: delete faults', () => {
     const deleted: string[] = [];
     const queue: QueueApi = {
       async receive() {
-        return [1, 2, 3].map((n) => ({ messageId: `m${n}`, receiptHandle: `h${n}`, body: 'not json' }));
+        return [1, 2, 3].map((n) => ({ messageId: `m${n}`, receiptHandle: `h${n}`, body: DELETED_PRODUCT }));
       },
       async delete(receiptHandle) {
         deleted.push(receiptHandle);
         throw undefined;
       },
     };
-    const consumer = createConsumer({ queue, sender: idleSender, logger, waitSeconds: 0 });
+    const sender: Sender = { sendBatch: async (events) => events.map(({ id, type }) => ({ id, type, outcome: 'sent' })) };
+    const consumer = createConsumer({ queue, sender, logger, waitSeconds: 0 });
 
     const counts = await consumer.runOnce();
 
@@ -224,6 +236,6 @@ describe('req-1403-dispatcher-robustness: delete faults', () => {
       { messageId: 'm3', error: 'undefined' },
     ]);
     expect(entries.at(-1)?.msg).toBe('dispatch batch');
-    expect(counts.invalid).toBe(3);
+    expect(counts.sent).toBe(3);
   });
 });

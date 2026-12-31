@@ -1,4 +1,4 @@
-import type { DeadLetters } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
+import type { Archive, DeadLetters } from '../../../webhook-dispatcher/tests/system/fake-aws.js';
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { request } from 'node:https';
@@ -14,8 +14,10 @@ import { DOMAIN, maps, PARTNER_SECRET, SYSTEM_SECRET, tasksOf, type Container, t
 const run = promisify(execFile);
 
 export const TAG = 'aws-hosting';
+/** The queue on AWS hides a message for 30 s. 20 tries must outlast the minute that the dispatcher gives Svix. */
+const VISIBILITY_MS = 4_000;
 /** Addresses in the subnets of `system.yaml`, so `TRUSTED_PROXY_ADDRESSES` needs no change. */
-const ADDRESSES = { balancer: '10.0.0.10', hub: '10.0.10.10', api: '10.0.10.11', partner: '10.0.10.12', database: '10.0.20.10', queue: '10.0.20.11' };
+const ADDRESSES = { balancer: '10.0.0.10', hub: '10.0.10.10', api: '10.0.10.11', partner: '10.0.10.12', database: '10.0.20.10', queue: '10.0.20.11', loadPartners: '10.0.0.20' };
 /** The stand-ins listen here for the test only. */
 const CONTROL = `http://${ADDRESSES.balancer}:8081`;
 const TASK_ADDRESSES: Record<string, string> = {
@@ -30,13 +32,20 @@ const PUBLIC_IMAGES: Record<string, string> = {
   'aws-otel-collector': 'amazon/aws-otel-collector',
 };
 
-/** The values that only AWS makes. The test network answers at each name. */
 /** What the system stack puts out for the redrive. A unit test compares the names with the template. */
 export const QUEUE_ARNS = {
   DeadLetterQueueArn: 'arn:aws:sqs:eu-west-2:000000000000:webhooks-dead-letters',
   DispatchQueueArn: 'arn:aws:sqs:eu-west-2:000000000000:webhooks',
 };
 
+/** What the system stack puts out for a replay. */
+export const REPLAY_ARNS = {
+  EventArchiveArn: 'arn:aws:events:eu-west-2:000000000000:archive/webhooks',
+  EventBusArn: 'arn:aws:events:eu-west-2:000000000000:event-bus/webhooks',
+  EventRuleArn: 'arn:aws:events:eu-west-2:000000000000:rule/webhooks/webhooks-EventRule',
+};
+
+/** The values that only AWS makes. The test network answers at each name. */
 export const MADE = {
   'Database.Endpoint.Address': 'database.example.internal',
   'Database.Endpoint.Port': '5432',
@@ -74,11 +83,11 @@ export async function docker(...args: string[]): Promise<string> {
   }
 }
 
-export async function until(check: () => Promise<boolean>, what: string, limitMs = 60_000): Promise<void> {
+export async function until(check: () => Promise<boolean>, what: string, limitMs = 60_000, stepMs = 250): Promise<void> {
   const end = Date.now() + limitMs;
   while (Date.now() < end) {
     if (await check().catch(() => false)) return;
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, stepMs));
   }
   throw new Error(`Timed out: ${what}`);
 }
@@ -109,6 +118,27 @@ interface Segment {
   metadata?: { default: { 'otel.resource.service.name'?: string; 'http.route'?: string } };
 }
 
+export interface LoadCount {
+  partners: number;
+  refused: number;
+  deliveries: number;
+}
+
+/** The receivers of many partners, in one container. */
+export class LoadPartners {
+  constructor(private readonly address: string) {}
+
+  /** By the id of the changed record: how many partners got its event, how many refused it, and how many deliveries came in all. */
+  async counts(): Promise<Record<string, LoadCount>> {
+    return (await (await fetch(`${this.address}/_counts`)).json()) as Record<string, LoadCount>;
+  }
+
+  /** Makes every receiver refuse, or take webhooks again. */
+  async turn(state: 'off' | 'on'): Promise<void> {
+    await fetch(`${this.address}/_${state}`);
+  }
+}
+
 /** A Docker network that stands in for one AWS account, and runs task definitions as AWS Fargate does. */
 export class Fargate {
   private readonly id = `aws-hosting-${process.pid}`;
@@ -130,8 +160,9 @@ export class Fargate {
       ...['-out', join(this.folder, 'cert.pem'), '-keyout', join(this.folder, 'key.pem')],
     ]);
     await build({
-      entryPoints: [fileURLToPath(new URL('./stand-ins.ts', import.meta.url))],
-      outfile: join(this.folder, 'stand-ins.mjs'),
+      entryPoints: ['stand-ins', 'load-partners'].map((name) => fileURLToPath(new URL(`./${name}.ts`, import.meta.url))),
+      outdir: this.folder,
+      outExtension: { '.js': '.mjs' },
       bundle: true,
       platform: 'node',
       format: 'esm',
@@ -154,9 +185,11 @@ export class Fargate {
       this.run('queue', ADDRESSES.queue, [MADE['QueueStore.PrimaryEndPoint.Address']], [
         ...['valkey/valkey:8-alpine', 'valkey-server', '--port', '0', '--tls-port', '6379', '--tls-auth-clients', 'no'],
         ...['--tls-cert-file', '/stand-ins/cert.pem', '--tls-key-file', '/stand-ins/key.pem', '--tls-ca-cert-file', '/stand-ins/cert.pem'],
+        // The node on AWS keeps no copy on a disk, so a stop loses its content.
+        ...['--save', ''],
       ]),
       this.run('stand-ins', ADDRESSES.balancer, aliases, [
-        ...['--env', `RULES=${JSON.stringify(rules)}`, '--env', `DEAD_LETTERS=${JSON.stringify(this.redriveOf(stacks))}`, '--entrypoint', NODE, imageName('core-api', TAG)],
+        ...['--env', `RULES=${JSON.stringify(rules)}`, '--env', `DEAD_LETTERS=${JSON.stringify(this.redriveOf(stacks))}`, '--env', `ARCHIVE=${JSON.stringify(this.archiveOf(stacks) ?? null)}`, '--entrypoint', NODE, imageName('core-api', TAG)],
         ...['-e', 'import("/stand-ins/stand-ins.mjs")'],
       ]),
     ]);
@@ -166,7 +199,13 @@ export class Fargate {
   /** The redrive policy of the one queue that has it. */
   private redriveOf(stacks: Stack[]): DeadLetters {
     const [policy] = stacks.flatMap((stack) => stack.resources('AWS::SQS::Queue')).flatMap(([, queue]) => (queue['RedrivePolicy'] === undefined ? [] : [queue['RedrivePolicy'] as JsonMap]));
-    return { queueUrl: MADE.DeadLetterQueue, arns: [QUEUE_ARNS.DeadLetterQueueArn, QUEUE_ARNS.DispatchQueueArn], maxReceiveCount: Number(policy?.['maxReceiveCount']) };
+    return { queueUrl: MADE.DeadLetterQueue, arns: [QUEUE_ARNS.DeadLetterQueueArn, QUEUE_ARNS.DispatchQueueArn], maxReceiveCount: Number(policy?.['maxReceiveCount']), visibilityMs: VISIBILITY_MS };
+  }
+
+  /** The archive of the bus, if a stack has one. */
+  private archiveOf(stacks: Stack[]): Archive | undefined {
+    if (stacks.every((stack) => stack.resources('AWS::Events::Archive').length === 0)) return undefined;
+    return { archiveArn: REPLAY_ARNS.EventArchiveArn, busArn: REPLAY_ARNS.EventBusArn, ruleArn: REPLAY_ARNS.EventRuleArn };
   }
 
   /** The balancer rules of a stack: each host name, with the address of the task behind it. */
@@ -306,7 +345,8 @@ export class Fargate {
   }
 
   async logs(task: string, container: string, tail = '40'): Promise<string> {
-    const { stdout, stderr } = await run('docker', ['logs', '--tail', tail, this.nameOf(task, container)], { maxBuffer: 64 * 1024 * 1024 });
+    // Svix writes about 0.6 MB for one event to 1,000 partners.
+    const { stdout, stderr } = await run('docker', ['logs', '--tail', tail, this.nameOf(task, container)], { maxBuffer: 400 * 1024 * 1024 });
     return stdout + stderr;
   }
 
@@ -319,6 +359,48 @@ export class Fargate {
   /** Stops the Svix database and starts it again, as a fault of Amazon RDS would. */
   async database(change: 'stop' | 'start'): Promise<void> {
     await docker(change, `${this.id}-database`);
+  }
+
+  /** Ends a store of Svix with no warning, and starts it again after a while. */
+  async crashStore(name: 'database' | 'queue', awayMs: number): Promise<void> {
+    await docker('kill', `${this.id}-${name}`);
+    await new Promise((resolve) => setTimeout(resolve, awayMs));
+    await docker('start', `${this.id}-${name}`);
+  }
+
+  /**
+   * Makes each coming retry an hour late in the Svix database. On AWS the dispatcher takes a retry as lost
+   * after 5 minutes, and the test does not wait that long.
+   */
+  async ageRetries(): Promise<void> {
+    const sql = "UPDATE messageattempt SET next_attempt = next_attempt - interval '1 hour' WHERE next_attempt IS NOT NULL";
+    await docker('exec', `${this.id}-database`, 'psql', '--username', 'svix', '--command', sql);
+  }
+
+  /** Ends every container of a task with no warning, and starts a fresh task in its place, as Amazon ECS does. */
+  async crashTask(stack: Stack, id: string, stacks: Stack[]): Promise<void> {
+    const running = (await docker('ps', '--format', '{{.Names}}')).split('\n');
+    await docker('kill', ...this.taskOf(stack, id).containers.map(({ name }) => this.nameOf(id, name)).filter((name) => running.includes(name)));
+    await this.stopTask(stack, id);
+    await this.startTask(stack, id, stacks);
+  }
+
+  /** Starts one container that receives the webhooks of many partners. */
+  async startLoadPartners(): Promise<LoadPartners> {
+    await this.run('load-partners', ADDRESSES.loadPartners, [], ['--entrypoint', NODE, imageName('core-api', TAG), '-e', 'import("/stand-ins/load-partners.mjs")']);
+    const partners = new LoadPartners(`http://${ADDRESSES.loadPartners}:8080`);
+    await until(async () => (await partners.counts(), true), 'the load partners answer');
+    return partners;
+  }
+
+  /** Makes `count` Svix applications with one endpoint each, from inside the hub task, where Svix listens. */
+  async makePartners(count: number): Promise<void> {
+    const token = this.secrets[SYSTEM_SECRET]?.['SVIX_AUTH_TOKEN'] ?? '';
+    await docker(
+      ...['run', '--rm', '--network', `container:${this.id}-HubTaskDefinition`, '--volume', `${this.folder}:/stand-ins:ro`],
+      ...['--env', `TOKEN=${token}`, '--env', `COUNT=${count}`, '--env', `RECEIVER=http://${ADDRESSES.loadPartners}:8080`],
+      ...['--entrypoint', NODE, imageName('core-api', TAG), '-e', 'import("/stand-ins/load-partners.mjs")'],
+    );
   }
 
   async queues(): Promise<{ depth: number; dead: number }> {

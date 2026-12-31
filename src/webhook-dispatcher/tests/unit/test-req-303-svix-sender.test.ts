@@ -5,6 +5,7 @@ import {
   type SvixMessageApi,
 } from '../../src/sender.js';
 import type { EventDetail } from '../../src/types.js';
+import { NO_ENDPOINTS } from './no-repair.js';
 
 const EVENT_ID = '9c2f4e1a-6b3d-4f7e-8a2c-1d5e9f0b3a77';
 const SECOND_EVENT_ID = '0a8e3b6c-2d4f-4a1b-9e7c-5f3d2b1a0c99';
@@ -30,7 +31,6 @@ function productCreated(id: string): EventDetail {
 interface CreateCall {
   appId: string;
   message: SvixMessage;
-  idempotencyKey: string;
 }
 
 // A fake Svix message API. `onCreate` runs for each create call and may throw to simulate a Svix response.
@@ -42,13 +42,14 @@ function fakeMessageApi(
   const creates: CreateCall[] = [];
   const counts = { list: 0 };
   const api: SvixMessageApi = {
+    ...NO_ENDPOINTS,
     async listApplicationIds() {
       counts.list += 1;
       if (listError) throw listError;
       return [...apps];
     },
-    async createMessage(appId, message, idempotencyKey) {
-      const call = { appId, message, idempotencyKey };
+    async createMessage(appId, message) {
+      const call = { appId, message };
       creates.push(call);
       await onCreate(call);
     },
@@ -72,17 +73,15 @@ describe('req-303-svix-sender: the sender creates one message per event and appl
     expect(creates[0]).toEqual({
       appId: 'app_a',
       message: { eventType: 'product.created', eventId: EVENT_ID, payload: event },
-      idempotencyKey: EVENT_ID,
     });
     expect(creates[1]).toEqual({
       appId: 'app_b',
       message: { eventType: 'product.created', eventId: EVENT_ID, payload: event },
-      idempotencyKey: EVENT_ID,
     });
     expect(results).toEqual([{ id: EVENT_ID, type: 'product.created', outcome: 'sent' }]);
   });
 
-  it('req-303-svix-sender: AC-2 a 409 for a repeated eventId counts as sent, so both calls report success', async () => {
+  it('req-303-svix-sender: AC-2 a 409 for a repeated eventId counts as sent when no endpoint needs the message', async () => {
     const seen = new Set<string>();
     const { api } = fakeMessageApi(['app_a'], (call) => {
       if (seen.has(call.message.eventId)) throw conflict();
@@ -144,6 +143,7 @@ describe('req-303-svix-sender: the sender creates one message per event and appl
     let peak = 0;
     const created: string[] = [];
     const api: SvixMessageApi = {
+      ...NO_ENDPOINTS,
       async listApplicationIds() {
         return apps;
       },
