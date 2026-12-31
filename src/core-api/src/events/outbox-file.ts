@@ -29,6 +29,8 @@ export interface OutboxFile {
 export interface OutboxFileOptions {
   maxBytes?: number;
   retryMs?: number;
+  /** The folder of the guard socket. The default is the folder of the file. */
+  guardFolder?: string | undefined;
 }
 
 const MAX_BYTES = 64 * 1024 * 1024;
@@ -44,6 +46,8 @@ const SETTLE_MS = 100;
 const CANNOT_WRITE = 'EVENT_OUTBOX_FILE must name a file that core-api can write.';
 const NO_GUARD =
   'EVENT_OUTBOX_FILE must be in a local folder that core-api can write, with a path under 80 bytes.';
+const NO_GUARD_FOLDER =
+  'EVENT_OUTBOX_GUARD_FOLDER must be a local folder that core-api can write, with a path under 80 bytes.';
 const IN_USE = 'EVENT_OUTBOX_FILE names a file that another core-api process uses.';
 
 const eventTypes: ReadonlySet<unknown> = new Set(EVENT_TYPES);
@@ -126,24 +130,27 @@ function identity(path: string): string | undefined {
 }
 
 /**
- * Holds the file for this process through a Unix socket beside it, and returns the way to free it.
+ * Holds the file for this process through a Unix socket, and returns the way to free it. The socket sits
+ * beside the file, or in the guard folder when the file sits on a shared disk (ADR-0062).
  * The system stops a listener when its process dies, so a socket that nobody answers on is free to
  * take. A rename replaces it in one step. Two starts can both do that, so each one looks again after
  * a short wait, and only the last one keeps the file.
  */
-async function takeFile(path: string): Promise<() => Promise<void>> {
+async function takeFile(path: string, guardFolder: string | undefined): Promise<() => Promise<void>> {
+  const folder = guardFolder ?? dirname(path);
+  const noGuard = guardFolder === undefined ? NO_GUARD : NO_GUARD_FOLDER;
   const hash = createHash('sha256').update(path).digest('hex').slice(0, 8);
-  const shared = join(dirname(path), `.outbox-${hash}.sock`);
-  const own = join(dirname(path), `.outbox-${hash}.${randomBytes(2).toString('hex')}`);
+  const shared = join(folder, `.outbox-${hash}.sock`);
+  const own = join(folder, `.outbox-${hash}.${randomBytes(2).toString('hex')}`);
   // Node cuts a longer path short, and then two files share one guard.
-  if (Buffer.byteLength(shared) > MAX_SOCKET_PATH) throw new Error(NO_GUARD);
+  if (Buffer.byteLength(shared) > MAX_SOCKET_PATH) throw new Error(noGuard);
   if (await answers(shared)) throw new Error(IN_USE);
 
   const server = createServer((socket) => socket.destroy());
   try {
     await listen(server, own);
   } catch (error) {
-    throw new Error(NO_GUARD, { cause: error });
+    throw new Error(noGuard, { cause: error });
   }
   server.unref();
   const id = identity(own);
@@ -216,7 +223,7 @@ export async function openOutboxFile(name: string, log: EventLog, options: Outbo
   } catch {
     throw new Error(CANNOT_WRITE);
   }
-  const free = await takeFile(path);
+  const free = await takeFile(path, options.guardFolder);
 
   let fd: number | undefined;
   /** The bytes of the whole lines in the file. */

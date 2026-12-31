@@ -99,9 +99,9 @@ describe('test-req-2501-production-build', () => {
   }, 20_000);
 
   it.each(SERVICES)('AC-2: the folder of %s holds the listed files only', (service) => {
-    const expected = ['bin', 'schemas', ...['openapi.yaml', 'public'].filter((name) => readdirSync(source(service)).includes(name))];
+    const expected = ['bin', 'schemas', 'task', ...['openapi.yaml', 'public'].filter((name) => readdirSync(source(service)).includes(name))];
     expect(readdirSync(join(out, service)).sort()).toEqual(expected.sort());
-    expect(readdirSync(join(out, service, 'bin')).sort()).toEqual(['health-check.mjs', 'server.mjs', 'server.mjs.map']);
+    expect(readdirSync(join(out, service, 'bin')).sort()).toEqual(['health-check.mjs', 'make-certificate.mjs', 'server.mjs', 'server.mjs.map']);
     const map = JSON.parse(readFileSync(join(out, service, 'bin', 'server.mjs.map'), 'utf8')) as { sourcesContent?: unknown; sources: string[] };
     expect(map.sourcesContent).toBeUndefined();
     expect(map.sources.filter((path) => path.includes('/tests/') || path.includes('.env'))).toEqual([]);

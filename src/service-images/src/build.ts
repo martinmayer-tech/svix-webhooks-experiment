@@ -1,4 +1,4 @@
-import { cpSync, existsSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -22,7 +22,11 @@ export async function buildServices(outDir: string = DIST_DIR): Promise<void> {
     SERVICES.map(async (service) => {
       const folder = join(outDir, service);
       await build({
-        entryPoints: { server: source(`${service}/src/server.ts`), 'health-check': source('service-images/src/health-check.ts') },
+        entryPoints: {
+          server: source(`${service}/src/server.ts`),
+          'health-check': source('service-images/src/health-check.ts'),
+          'make-certificate': source('service-images/src/make-certificate-command.ts'),
+        },
         outdir: join(folder, 'bin'),
         outExtension: { '.js': '.mjs' },
         bundle: true,
@@ -35,7 +39,9 @@ export async function buildServices(outDir: string = DIST_DIR): Promise<void> {
         sourcesContent: false,
         logLevel: 'warning',
       });
-      rmSync(join(folder, 'bin', 'health-check.mjs.map'));
+      for (const tool of ['health-check', 'make-certificate']) rmSync(join(folder, 'bin', `${tool}.mjs.map`));
+      // The image takes its task volume folder from here, because its base has no command to make one.
+      mkdirSync(join(folder, 'task'));
       for (const file of ['openapi.yaml', 'public']) {
         const from = source(`${service}/${file}`);
         if (existsSync(from)) cpSync(from, join(folder, file), { recursive: true });
