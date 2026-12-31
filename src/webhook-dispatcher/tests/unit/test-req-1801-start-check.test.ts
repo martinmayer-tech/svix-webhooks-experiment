@@ -60,6 +60,20 @@ function health(port: number, certFile: string): Promise<{ status: number | unde
 }
 
 describe('test-req-1801-start-check', () => {
+  // A container runs the service as process 1, which ignores a signal with no handler (REQ-2502).
+  it('REQ-2502 AC-2: a stop during the event type calls exits 0 at once', async () => {
+    // Takes each call and never answers.
+    const svix = createHttpServer().listen(0, '127.0.0.1');
+    await once(svix, 'listening');
+    svix.unref();
+    const { exit } = start({ PORT: String(await freePort()), SVIX_SERVER_URL: `http://127.0.0.1:${(svix.address() as AddressInfo).port}` });
+    await once(svix, 'request');
+    const from = Date.now();
+    child?.kill('SIGTERM');
+    expect(await exit).toBe(0);
+    expect(Date.now() - from).toBeLessThan(3_000);
+  }, 30_000);
+
   it('REQ-1801 AC-1: a start beyond loopback with no certificate exits 1 and names both settings', async () => {
     const { output, exit } = start({ HOST: '0.0.0.0', PORT: String(await freePort()) });
     expect(await exit).toBe(1);

@@ -39,11 +39,33 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // The handlers come before the first Svix call. A container runs this as process 1, which ignores a
+  // signal that has no handler, and Svix can take a while to answer (REQ-2502).
+  let stopWork = async (): Promise<void> => undefined;
+  let shuttingDown = false;
+  const shutdown = async (): Promise<void> => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    await stopWork();
+    // The consumer has stopped, so every process span has ended before the flush.
+    await tracing.shutdown();
+    process.exit(0);
+  };
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => {
+      shutdown().catch((error: unknown) => {
+        console.error(`Shutdown failed: ${(error as Error).message}`);
+        process.exit(1);
+      });
+    });
+  }
+
   // The token goes only to the Svix client. Nothing here prints it.
   const svix = createSvixApis(settings.svixServerUrl, settings.svixAuthToken);
   try {
     await registerEventTypes(svix.eventTypes);
   } catch (error) {
+    if (shuttingDown) return;
     console.error(`Event type registration failed against ${new URL(settings.svixServerUrl).origin}: ${(error as Error).message}`);
     process.exit(1);
   }
@@ -60,24 +82,10 @@ async function main(): Promise<void> {
     waitSeconds: settings.waitSeconds,
   });
 
-  let shuttingDown = false;
-  const shutdown = async (): Promise<void> => {
-    if (shuttingDown) return;
-    shuttingDown = true;
-    // Both stops start at once, so a slow last batch and a slow last request never add up (ADR-0041).
+  // Both stops start at once, so a slow last batch and a slow last request never add up (ADR-0041).
+  stopWork = async () => {
     await Promise.all([consumer.stop(), app.close()]);
-    // The consumer has stopped, so every process span has ended before the flush.
-    await tracing.shutdown();
-    process.exit(0);
   };
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-    process.once(signal, () => {
-      shutdown().catch((error: unknown) => {
-        console.error(`Shutdown failed: ${(error as Error).message}`);
-        process.exit(1);
-      });
-    });
-  }
 
   announceTls(app, tls);
   await app.listen({ port: settings.port, host: settings.host });

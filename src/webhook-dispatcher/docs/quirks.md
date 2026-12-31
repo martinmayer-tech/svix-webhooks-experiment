@@ -78,6 +78,10 @@ The SDK `requestTimeout` option isn't enough. It bounds each try, not the call, 
 
 An aborted receive can use up one of the 5 receives that SQS allows before the dead-letter queue (0000051 R-006).
 
+## The signal handlers come before the event type calls
+
+A container runs the service as process 1, which ignores a signal that has no handler. The event type calls at the start can take several seconds when Svix does not answer. So `src/server.ts` sets the handlers first, and a stop at that time exits with 0 at once (REQ-2502).
+
 ## A stop can wait for the last batch
 
 A stop aborts an open receive, but it keeps a batch that SQS has returned. Each delete waits 5 s if SQS doesn't answer, and the deletes run one after another. A full batch of 10 then holds the stop for up to 50 s (0000051 R-005). A `SIGKILL` before that loses no event. SQS returns each message, and Svix refuses the repeat with 409 (ADR-0014).
