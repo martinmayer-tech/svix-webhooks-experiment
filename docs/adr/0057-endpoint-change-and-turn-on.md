@@ -1,0 +1,63 @@
+---
+title: "ADR 0057: a new endpoint URL needs its auth again, and a turn-on checks the endpoint first"
+summary: "One call changes an endpoint. A URL change on an endpoint with stored auth headers must send the auth again."
+status: "proposed"
+component: "partner-portal"
+version: "0.23.0"
+---
+# ADR-0057 - A new endpoint URL needs its auth again, and a turn-on checks the endpoint first
+
+**Skill:** [plan](../../.claude/skills/ravintio-plan/SKILL.md)
+**Feature:** 0000065-endpoint-control
+**Component:** partner-portal
+**Decided by:** agent
+**File:** `docs/adr/0057-endpoint-change-and-turn-on.md`
+**Date:** 2026-12-31T11:17:17Z
+
+## Context
+
+A partner cannot change an endpoint today. Svix changes a URL and keeps the stored auth headers, so it would send the stored secret to the new URL. The portal never returns that secret (ADR-0018). A person with a stolen partner token could read it with one URL change.
+
+Svix can also hold a disabled endpoint with no auth headers, after a registration that failed halfway.
+
+## Decision
+
+- `PATCH /v1/endpoints/{endpointId}` changes the URL, description, event types, and auth. A field that the body leaves out stays as it is. `eventTypes: null` means every event type.
+- A new URL passes the host check of ADR-0050.
+- If Svix stores any auth header for the endpoint, a new URL needs `auth` in the same call. The portal reads the header names from Svix, since the metadata can be out of date.
+- The portal writes the new headers before the new URL, so the old secret never goes to the new URL.
+- If the URL write then fails, the old URL gets the new secret until the partner sends the change again. The portal cannot restore a secret that it never held.
+- `POST /v1/endpoints/{endpointId}/enable` turns an endpoint on. It gives 409 if the stored URL no longer passes the host check, or if the auth header is missing.
+- A partner cannot turn its own endpoint off, because Svix never delivers the events of that time.
+
+## Alternatives Considered
+
+| Alternative | Pros | Cons | Why Rejected |
+|-------------|------|------|-------------|
+| Need the auth only when the host changes | Fewer refusals | Many partners share one host at a hosting service | The path alone can lead to another person |
+| Clear the auth headers on a URL change | One call fewer | The new URL refuses each delivery until the partner sets the auth | It loses deliveries |
+| Turn the endpoint off during the change | No URL gets a wrong secret | Svix never delivers the events of that time | It loses events |
+| Write the URL before the headers | The usual order | The new URL can get the old secret | It opens the leak |
+
+## Affected Components
+
+| Component | Impact |
+|-----------|--------|
+| partner-portal | Two routes, two port operations, and one body check |
+
+## Consequences
+
+**Positive:**
+- A partner moves its receiver and keeps the log, the endpoint id, and the signing secret.
+
+**Negative:**
+- A partner with an auth option types its secret again for each URL change.
+
+**Risks:**
+- A stolen partner token can still move an endpoint and read later events. The operator reissues the token (ADR-0051).
+
+## Related ADRs
+
+- ADR-0018 - extends
+- ADR-0050 - extends
+- ADR-0036 - related-to
