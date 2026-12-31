@@ -35,3 +35,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: exit 0 in a clean clone, 1,745 unit and 151 system tests (2026-12-31T15:03:07Z)
+- Adoption mode: standard-iterative (eleven components in src/ beside the archives) (2026-12-31T15:03:07Z)
+- Version: 0.28.0, a minor bump from 0.27.0 (2026-12-31T15:03:07Z)
+- Backlog: all six entries stay (2026-12-31T15:03:07Z)
+- P0 exchange (proof): Q: does a stop lose events today? / A: yes, a trial drill lost 46 of 143 events [source: a trial with the real containers] (2026-12-31T15:03:07Z)
+- P0 exchange (409): Q: does a 409 prove a delivery? / A: no, Svix can store a message and never queue it [source: a probe of Svix v1.105.0] (2026-12-31T15:03:07Z)
+- P0 exchange (refused events): Q: a queue of its own or the dead-letter queue? / A: the dead-letter queue, because its alarm and its redrive steps exist [source: agent] (2026-12-31T15:03:07Z)
+- P0 exchange (queue store): Q: a second node or a replay? / A: an archive on the bus with a replay, because it also covers any later fault behind the bus [source: agent] (2026-12-31T15:03:07Z)
+- P0 exchange (NFR): Q: how to measure no loss? / A: count each accepted write at each of 1,000 partners [source: roadmap row 29] (2026-12-31T15:03:07Z)
+- Design confirmed: agent (2026-12-31T15:03:07Z)
+- Scope Lock (happy path): a service stops and starts, and each partner gets each event [source: agent] (2026-12-31T15:03:07Z)
+- Scope Lock (first run): the deploy creates the archive with the bus [source: agent] (2026-12-31T15:03:07Z)
+- Scope Lock (error path): the queue store loses its content, and the operator replays the archive [source: agent] (2026-12-31T15:03:07Z)
+- Scope Lock (cross-session continuity): the archive and the dead-letter queue keep events for 14 days [source: agent] (2026-12-31T15:03:07Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-31T15:03:07Z)
+- Run speed: fast (2026-12-31T15:03:07Z)
