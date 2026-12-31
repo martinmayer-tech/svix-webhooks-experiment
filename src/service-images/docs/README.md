@@ -30,13 +30,15 @@ The images take the names `svix-webhooks-experiment/{service}:local`. Set `IMAGE
 
 A container listens on every address, so it needs a certificate and its key (ADR-0047). User 65532 must be able to read both files.
 
-Each image can also make a pair of its own on a shared volume (ADR-0062). Run it once with this command, and give both containers the volume:
+Each image can also make a pair of its own on a shared volume (ADR-0062). Run this command once, then give the service container the same volume and the same two paths:
 
 ```sh
 docker run --rm --volume task:/run/task \
   --env TLS_CERT_FILE=/run/task/cert.pem --env TLS_KEY_FILE=/run/task/key.pem \
   --entrypoint /nodejs/bin/node svix-webhooks-experiment/core-api:local bin/make-certificate.mjs
 ```
+
+This command starts `core-api` with a pair from the `tls` folder:
 
 ```sh
 docker run --rm --read-only --cap-drop ALL --publish 8080:8080 \

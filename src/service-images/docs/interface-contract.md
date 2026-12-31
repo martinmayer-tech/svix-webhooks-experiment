@@ -36,7 +36,7 @@
 | Bad or missing setting | Exit code 1, and the log names the setting |
 | Health check | `/nodejs/bin/node bin/health-check.mjs`, with exit code 0 or 1 |
 
-`/nodejs/bin/node bin/make-certificate.mjs` writes a self-signed certificate and its key to `TLS_CERT_FILE` and `TLS_KEY_FILE` (ADR-0062). It names `localhost` and `127.0.0.1`. The exit code is 1 when it can not write them.
+`/nodejs/bin/node bin/make-certificate.mjs` writes a self-signed certificate and its key to `TLS_CERT_FILE` and `TLS_KEY_FILE` (ADR-0062). It names `localhost` and `127.0.0.1`. The exit code is 1 when it cannot write them.
 
 The dispatcher finishes its last batch before it stops. If SQS does not answer, that can take up to 50 s, so give it a longer stop time.
 

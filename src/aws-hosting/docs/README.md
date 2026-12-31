@@ -25,6 +25,6 @@ Each command prints new values as JSON. Send the output to a private file, never
 ## Run the tests
 
 - Unit tests: `npm test -w src/aws-hosting`. They need no Docker.
-- System tests: `npm run test:system -w src/aws-hosting`. They need Docker on Linux, `curl`, `jq`, and `openssl`. On macOS they skip.
+- System tests: `npm run test:system -w src/aws-hosting`. They need Docker on Linux, Chromium, `curl`, `jq`, and `openssl`. On macOS they skip.
 
 The system tests make a Docker network with the range `10.0.0.0/16`. Another network with the same range stops them.

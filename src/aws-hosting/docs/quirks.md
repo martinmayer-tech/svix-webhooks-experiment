@@ -22,7 +22,7 @@ The local guides use 5. A restart of the hosted database takes minutes, and 20 t
 
 ## The collector drops health checks
 
-The balancer and Amazon ECS call `/health` every few seconds. A filter in the collector config drops those traces, because AWS bills each one.
+The balancer calls `/health` every 10 s, and Amazon ECS calls it every 30 s. A filter in the collector config drops those traces, because AWS bills each one.
 
 ## The local run differs from AWS
 

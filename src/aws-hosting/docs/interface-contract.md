@@ -24,7 +24,7 @@
 
 | Parameter | Meaning | Default |
 |-----------|---------|---------|
-| `PartnerName` | 2 to 20 lower-case letters and digits, but not `api` or `portal` | none |
+| `PartnerName` | 2 to 20 lower-case letters and digits. It starts with a letter, and is not `api` or `portal` | none |
 | `Slot` | A number from 1 to 999 that no other partner stack uses | none |
 | `SystemStack`, `RegistryStack` | The names of the other stacks | `webhooks`, `webhooks-registry` |
 | `ImageTag` | The tag of the six service images | none |
@@ -59,4 +59,4 @@ The auth type decides the last key: `RECEIVER_AUTH_TOKEN`, `RECEIVER_API_KEY`, o
 
 ## Secret maker
 
-`npm run -s make-secrets system` prints the first four system keys. `npm run -s make-secrets partner` prints every partner key but `RECEIVER_SIGNING_SECRET`, which the portal makes. Any other word gives exit code 1. The Svix token holds for ten years.
+`npm run -s make-secrets system` prints the first four system keys. `npm run -s make-secrets partner` prints every partner key but `RECEIVER_SIGNING_SECRET`, which the portal makes. Any other word gives exit code 1. The Svix token lasts for ten years.

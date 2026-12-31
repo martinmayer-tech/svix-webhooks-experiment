@@ -1,8 +1,8 @@
 # AWS deploy guide
 
-> This guide takes you from an empty AWS account to a delivered webhook, and back to an empty account. Three CloudFormation stacks hold everything (ADR-0061).
+> This guide takes you from an empty AWS account to a delivered webhook, and back to an empty account. Three CloudFormation stacks hold everything except two secrets (ADR-0061).
 
-Run every command in one terminal at the repo root. The guide holds no account id, key, or secret.
+Run every command in one terminal at the repo root. The guide holds no account ID, key, or secret.
 
 | Stack | Template | Holds |
 |-------|----------|-------|
@@ -17,6 +17,7 @@ AWS bills these from the start, with or without traffic:
 - The load balancer and each public IPv4 address.
 - Three tasks on AWS Fargate.
 - One small PostgreSQL database and one small Valkey node.
+- Each secret in AWS Secrets Manager.
 
 AWS also bills storage, logs, and traces by use. [Delete everything](#delete-everything) stops the bill.
 
@@ -26,7 +27,7 @@ You need these:
 
 - An AWS account, and a profile that may create every resource above. The stacks also create IAM roles.
 - A public hosted zone in Amazon Route 53 for your domain.
-- AWS CLI v2, Docker, Node 22, and `jq`.
+- AWS CLI v2, Docker, Node 22.12 or later, `curl`, `jq`, and `openssl`.
 
 1. Set these values. `{domain}` is the hosted zone domain or a name under it, such as `hooks.example.com`. Each service gets one name under it.
 
@@ -143,7 +144,7 @@ A partner stack comes after the endpoint, because the receiver needs the signing
    aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides PartnerKeys=on
    ```
 
-For the next partner, pick another name, other files, and the next `Slot`. In place of step 4, add an entry to the list. The stack has no change then, so restart `core-api`.
+For the next partner, replace `acme` and `Acme` in steps 1 to 3 with another name, and use the next `Slot`. In place of step 4, add the partner key to the system secret. The stack has no change then, so restart `core-api`.
 
 ```sh
 jq --arg entry $PARTNER_ID:$(openssl rand -hex 32) '.CORE_API_PARTNER_KEYS += "," + $entry' $SECRETS/system-full.json > $SECRETS/system-next.json
@@ -154,7 +155,7 @@ export API_SERVICE=$(aws cloudformation describe-stack-resource --stack-name web
 aws ecs update-service --cluster $CLUSTER --service $API_SERVICE --force-new-deployment > /dev/null
 ```
 
-The folder in `$SECRETS` holds every secret as plain text. After the first event arrives, move its files to a password manager and delete them. AWS Secrets Manager keeps its own copy.
+The folder in `$SECRETS` holds every secret as plain text. After the first event arrives, move its files to a password manager and delete them. AWS Secrets Manager keeps its own copy. Put the files back before you add another partner.
 
 ## Send an event
 
@@ -174,7 +175,7 @@ The folder in `$SECRETS` holds every secret as plain text. After the first event
 
 ## If something fails
 
-The first deploy of a stack keeps what it made, so you can read the logs. A later deploy goes back by itself. It keeps the last version when the next one fails its health check.
+The first deploy of a stack keeps what it made, so you can read the logs. If a later deploy fails its health check, AWS returns to the last version.
 
 1. List the faults of a stack.
 
@@ -182,7 +183,7 @@ The first deploy of a stack keeps what it made, so you can read the logs. A late
    aws cloudformation describe-stack-events --stack-name webhooks --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId, ResourceStatusReason]" --output table
    ```
 
-2. Read the logs of the containers. A service names each bad setting there.
+2. Read the logs of the containers. A service names each bad setting there. For a partner, use `webhooks-acme` as the stack name.
 
    ```sh
    aws logs tail $(aws cloudformation describe-stack-resource --stack-name webhooks --logical-resource-id Logs --query StackResourceDetail.PhysicalResourceId --output text) --since 30m
@@ -192,15 +193,16 @@ A first deploy that failed leaves a stack in `CREATE_FAILED`. Delete it with `aw
 
 ## Move to another version
 
-1. In another terminal, set the values from [Before you start](#before-you-start) again. Set `IMAGE_TAG` to that version, and follow [Push the images](#push-the-images). The registry refuses a second image with the same tag.
-2. Move the system, then each partner. Every other parameter keeps its value.
+1. Check out the code of that version. In another terminal, set the values from [Before you start](#before-you-start) again, with that version as `IMAGE_TAG`. Then run `npm ci`.
+2. Follow [Push the images](#push-the-images). The registry refuses a second image with the same tag. So in step 4, skip each image whose tag the registry already holds.
+3. Move the system, then each partner. Every other parameter keeps its value.
 
    ```sh
    aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM --parameter-overrides ImageTag=$IMAGE_TAG
    aws cloudformation deploy --stack-name webhooks-acme --template-file src/aws-hosting/templates/partner.yaml --capabilities CAPABILITY_IAM --parameter-overrides ImageTag=$IMAGE_TAG
    ```
 
-Each service stops for a short time. The bus, the queue, the outbox, and Svix keep the events for it.
+Each service stops for a short time. The queue, the outbox, and Svix keep the events for it.
 
 ## Delete everything
 
@@ -231,7 +233,7 @@ These commands delete all data. Delete the partner stacks first, because they us
    rm -r $SECRETS
    ```
 
-4. A deleted database leaves a snapshot, which AWS bills. List them, then delete each one whose name starts with `webhooks-snapshot-`.
+4. A deleted database leaves a snapshot, which AWS bills. List the snapshots, then delete each one whose name starts with `webhooks-snapshot-`.
 
    ```sh
    aws rds describe-db-snapshots --snapshot-type manual --query 'DBSnapshots[].DBSnapshotIdentifier' --output text

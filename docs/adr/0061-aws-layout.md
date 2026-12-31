@@ -36,7 +36,7 @@ The north star asks for one partner on a hosted AWS service. The agent has no AW
 |-------------|------|------|-------------|
 | Terraform | Common, with a plan step | Its checks need provider downloads, and its state needs a home | `cfn-lint` holds the AWS schemas, and AWS keeps the state |
 | AWS CDK | TypeScript, as in the services | A large dependency that writes the same templates | Three templates are short enough to read |
-| One task for each service | A deploy of the portal leaves Svix alone | Svix needs a TLS proxy in front of it | A short stop is fine for one partner. The queue and the bus keep the events |
+| One task for each service | A deploy of the portal leaves Svix alone | Svix needs a TLS proxy in front of it | A short stop is fine for one partner. The queue and the outbox keep the events |
 | NAT gateway and private tasks | No public address on a task | A fixed cost each hour, and the first partner is a trial | The security groups close the tasks. A later row can change it |
 
 ## Affected Components

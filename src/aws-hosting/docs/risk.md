@@ -2,9 +2,9 @@
 
 | Risk | Likelihood | Impact | Mitigation |
 |------|------------|--------|-----------|
-| AWS refuses something that `cfn-lint` accepts (0000070 R-001) | medium | medium | CloudFormation goes back on a fault, and the guide creates one stack at a time |
+| AWS refuses something that `cfn-lint` accepts (0000070 R-001) | medium | medium | The guide creates one stack at a time. A failed first deploy keeps its logs, and a later one returns to the last version |
 | The local run differs from AWS Fargate (0000070 R-002) | medium | medium | [quirks.md](quirks.md) lists each difference |
-| A task has a public address (0000070 R-003) | low | high | Each security group takes calls from the balancer only, and a unit test checks it |
+| A task has a public address (0000070 R-003) | low | high | Each task security group takes calls from the balancer only, and a unit test checks it |
 | The balancer does not check a container certificate (0000070 R-004) | low | medium | Only the balancer reaches the containers, inside the network |
 | The Valkey node fails and loses the waiting retries (0000070 R-005) | low | medium | The partner replays them from the portal (ADR-0055) |
 | Two tasks of `core-api` overlap during a deploy while the bus is away, and lose an event (0000070 R-007) | low | medium | The deploy rule allows no overlap, and `core-api` must stop within 15 s. No one has checked it on AWS |

@@ -6,7 +6,7 @@
 
 - The image registry, the network, the load balancer, the event bus, the queue, the Svix stores, and the tasks.
 - One stack for each partner, with its receiver, BFF, and site.
-- The roles, security groups, and places of secrets.
+- The roles, security groups, and references to secrets.
 - A local run of the described containers.
 - The secret maker.
 

@@ -27,4 +27,5 @@ Amazon ECS with AWS Fargate, ECR, EventBridge, SQS, RDS, ElastiCache, EFS, Route
 |-----------|-----------|-----|
 | `service-images` | The tests import it | The image build and the list of services |
 | The six services | The unit tests import their settings | Each container setting has a reader |
+| `tracing` | The unit tests import its settings | The collector config matches `cloudwatch.yaml` |
 | `webhook-dispatcher` | The system test imports a test file | The fake event bus and queue |
