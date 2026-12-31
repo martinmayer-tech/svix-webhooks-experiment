@@ -26,11 +26,40 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T07:02:08Z` |
+| End | `2026-12-31T07:09:34Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `446` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: no entry pulled in. None covers this gap (2026-12-31T07:09:33Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-31T07:09:33Z)
+- P0 exchange (problem): Q: what gap does row 23 close? / A: a partner cannot see or repair a failed delivery [source: roadmap row 23, north star] (2026-12-31T07:09:34Z)
+- P0 exchange (source): Q: who holds the attempts? / A: Svix, so the portal reads them and stores nothing [source: ADR-0015, probe] (2026-12-31T07:09:34Z)
+- P0 exchange (doubt): Q: what does a send to a disabled endpoint do? / A: Svix answers 202 and delivers nothing, so the portal refuses it [source: probe] (2026-12-31T07:09:34Z)
+- P0 exchange (NFR): Q: what targets? / A: no attempt of another partner, and a page of 20 under 500 ms [source: agent] (2026-12-31T07:09:34Z)
+- Scope Lock (happy path): a partner sees a failed attempt and retries it [source: agent] (2026-12-31T07:09:34Z)
+- Scope Lock (first-run path): a partner registers an endpoint and sends a test event [source: agent] (2026-12-31T07:09:34Z)
+- Scope Lock (error path): a retry at a disabled endpoint gets 409 [source: agent] (2026-12-31T07:09:34Z)
+- Scope Lock (cross-session continuity): a partner replays an outage the day after [source: agent] (2026-12-31T07:09:34Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-31T07:09:34Z)
+- Version: 0.22.0, a minor bump from 0.21.0 (2026-12-31T07:09:34Z)
+- Design confirmed: agent (2026-12-31T07:09:34Z)
+- Complete: P0 (2026-12-31T07:09:34Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:09:34Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
