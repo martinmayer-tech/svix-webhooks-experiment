@@ -67,8 +67,6 @@ Before any repair, save the records that you must write again. The line names th
 
 | Message | Cause | Repair |
 |---------|-------|--------|
-| `event rejected: body failed validation` | `core-api` and the dispatcher run different versions | Deploy one version of both |
-| `no application for the partner, event not sent` | A partner key names a partner that the portal does not hold | Correct `CORE_API_PARTNER_KEYS` in the system secret, and start the API task again |
 | `event outbox full, oldest event of the largest owner dropped` | The bus was away for longer than 10,000 events | Repair the bus, as in [outbox-faults](#outbox-faults) |
 | `event dropped, entry over 262144 bytes` | One record is too large for an event | Shorten the record |
 | `event dropped after 5 tries` | The bus refused the event itself | Read the `eventType`, and compare the event with its schema |
@@ -101,11 +99,21 @@ After the repair, write each saved record again through `core-api`. Each write m
 
 ### dead-letters
 
-An event failed 20 times, or EventBridge could not put it in the dispatch queue. It now waits in the dead-letter queue. Find out why before you act, then follow [Send stuck events back](#send-stuck-events-back). Amazon SQS deletes an event 14 days after it first arrived.
+An event failed 20 times, or EventBridge could not put it in the dispatch queue. It now waits in the dead-letter queue, and Amazon SQS deletes it 14 days after it first arrived.
+
+1. Find the cause in the error list. Each try of the dispatcher writes one of these lines.
+
+   | Message | Cause | Repair |
+   |---------|-------|--------|
+   | `event refused: body failed validation, message kept for retry` | `core-api` and the dispatcher run different versions, or another program wrote to the bus | Deploy one version of both |
+   | `no application for the partner, message kept for retry` | A partner key names a partner that the portal does not hold | Correct `CORE_API_PARTNER_KEYS` in the system secret, and start the API task again |
+   | `dispatch failed, message kept for retry` | Svix refused the event, or did not answer | Follow [failed-events](#failed-events) |
+
+2. Then follow [Send stuck events back](#send-stuck-events-back). An event with a wrong partner id has no repair, so delete it there and write its record again.
 
 ### failed-events
 
-Svix refuses events, or does not answer. About 5 minutes stay before the first event moves to the dead-letter queue.
+Svix refuses events, or does not answer. The dispatcher also counts each event that it refuses itself. About 5 minutes stay before the first event moves to the dead-letter queue.
 
 1. Check the Svix database and the Valkey node on the dashboard.
 2. Read the lines of Svix.
@@ -196,19 +204,28 @@ Repair the cause first. An event that comes back too early uses up its tries aga
    export QUEUE_ARN=$(aws cloudformation describe-stacks --stack-name webhooks --query "Stacks[0].Outputs[?OutputKey=='DispatchQueueArn'].OutputValue" --output text)
    ```
 
-2. List up to 10 stuck events. Expected output: one line for each, with its time, id, type, and partner. The command changes nothing and prints no customer data.
+2. List up to 10 stuck events. Expected output: one line for each, with its message id, time, event id, type, and partner. A `-` means that the message lacks the value. The command changes nothing and prints no customer data.
 
    ```sh
-   aws sqs receive-message --queue-url $DEAD_LETTERS --max-number-of-messages 10 --visibility-timeout 0 --output json | jq -r '.Messages[]?.Body | fromjson | [.time, .detail.id, .detail.type, .detail.partnerId // "every partner"] | @tsv'
+   aws sqs receive-message --queue-url $DEAD_LETTERS --max-number-of-messages 10 --visibility-timeout 0 --output json | jq -r '.Messages[]? | .MessageId as $m | ((.Body | fromjson? | objects) // {}) | [$m, (.time? // "-"), (.detail.id? // "-"), (.detail.type? // "-"), (.detail.partnerId? // "every partner")] | @tsv'
    ```
 
-3. Send all stuck events back to the dispatch queue. Expected output: a `TaskHandle`.
+3. If an event has no repair, delete it. Put its message id from step 2 in the first line. Expected output: none.
+
+   ```sh
+   export MESSAGE_ID={message-id}
+   aws sqs delete-message --queue-url $DEAD_LETTERS --receipt-handle "$(aws sqs receive-message --queue-url $DEAD_LETTERS --max-number-of-messages 10 --visibility-timeout 5 --output json | jq -re --arg id $MESSAGE_ID '.Messages[]? | select(.MessageId == $id) | .ReceiptHandle')"
+   ```
+
+   If the command fails, wait 5 seconds and run it again. Amazon SQS returns up to 10 events in any order.
+
+4. Send all stuck events back to the dispatch queue. Expected output: a `TaskHandle`.
 
    ```sh
    aws sqs start-message-move-task --source-arn $DEAD_LETTERS_ARN --destination-arn $QUEUE_ARN
    ```
 
-4. Check the move. Expected output: `COMPLETED`, and the number of events. For `FAILED`, the output holds the reason, and the events stay where they are.
+5. Check the move. Expected output: `COMPLETED`, and the number of events. For `FAILED`, the output holds the reason, and the events stay where they are.
 
    ```sh
    aws sqs list-message-move-tasks --source-arn $DEAD_LETTERS_ARN
