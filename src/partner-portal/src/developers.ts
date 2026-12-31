@@ -86,6 +86,14 @@ function fieldsOf(root: Schema, schema: Schema, prefix = '', parentIsAlways = tr
   });
 }
 
+/** Copies a schema without its ban on other fields. A partner that checks with it then accepts a later version (ADR-0066). */
+function openSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(openSchema);
+  if (typeof value !== 'object' || value === null) return value;
+  const entries = Object.entries(value).filter(([name, child]) => !(name === 'additionalProperties' && child === false));
+  return Object.fromEntries(entries.map(([name, child]) => [name, openSchema(child)]));
+}
+
 function eventSection(type: EventType): string {
   const schema = loadSchema(type) as Schema;
   const [example] = schema.examples ?? [];
@@ -132,7 +140,7 @@ export function buildPartnerKit(): PartnerKit {
     schemas: new Map(
       EVENT_TYPES.map((type) => [
         `${type}.schema.json`,
-        { contentType: 'application/schema+json; charset=utf-8', body: `${JSON.stringify(loadSchema(type), null, 2)}\n` },
+        { contentType: 'application/schema+json; charset=utf-8', body: `${JSON.stringify(openSchema(loadSchema(type)), null, 2)}\n` },
       ]),
     ),
     // Plain text keeps a browser from running a sample.

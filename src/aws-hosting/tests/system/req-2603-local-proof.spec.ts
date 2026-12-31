@@ -155,8 +155,15 @@ test.describe('req-2603-local-proof: the containers that the templates describe 
   });
 
   test('REQ-2803: the invite steps give a token that works, and the address of the developer page', async ({ page }) => {
-    await shell.run(block('Invite a partner with its own receiver', 1));
-    const [token = '', address = ''] = (await shell.run(block('Invite a partner with its own receiver', 2))).trim().split('\n');
+    expect(await shell.run(block('Invite a partner with its own receiver', 1))).toMatch(/^app_\w+\n$/);
+    // Another partner has a key already, so this one takes the commands for a later partner.
+    const before = shell.secret('webhooks/system')['CORE_API_PARTNER_KEYS'] ?? '';
+    await shell.run(block('Add a partner', 5));
+    const key = (await shell.run(block('Invite a partner with its own receiver', 2))).trim();
+    expect(key).toMatch(/^[0-9a-f]{64}$/);
+    expect(shell.secret('webhooks/system')['CORE_API_PARTNER_KEYS']).toBe(`${before},${shell.variable('PARTNER_ID')}:${key}`);
+
+    const [token = '', address = ''] = (await shell.run(block('Invite a partner with its own receiver', 3))).trim().split('\n');
     await page.goto(address);
     await expect(page.getByRole('heading', { name: 'Get your first webhook' })).toBeVisible();
     const reply = await call<{ data: unknown[] }>('portal', '/v1/endpoints', { headers: bearer(token) });

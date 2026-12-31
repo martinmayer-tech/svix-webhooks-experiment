@@ -1,5 +1,7 @@
 // REQ-2802: each sample accepts a right delivery and refuses every wrong one. The Svix library signs them all.
 import { readdirSync } from 'node:fs';
+import { request } from 'node:http';
+import { connect, type Socket } from 'node:net';
 import { Webhook } from 'svix';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { COMMANDS, RunningSample, SAMPLES_DIR } from '../samples.js';
@@ -10,6 +12,13 @@ const OTHER = `whsec_${Buffer.from('another-secret-for-tests!!').toString('base6
 const BODY = '{ "id": "1",  "type": "product.created", "data": { "name": "Café – 10 €" } }';
 const now = () => Math.floor(Date.now() / 1000);
 const sign = (secret: string, id: string, time: number, body = BODY) => new Webhook(secret).sign(id, new Date(time * 1000), body);
+/** Work that fails, put in the place of the line that each sample prints. PHP also gives a warning first. */
+const FAILING: Record<string, [RegExp, string]> = {
+  'receiver.mjs': [/console\.log\(`The signature is right.*/, "throw new Error('database down');"],
+  'receiver.py': [/print\(f"The signature is right.*/, 'raise RuntimeError("database down")'],
+  'receiver.php': [/say\("The signature is right.*/, "ini_set('html_errors', '1'); echo $event['no such key'], str_repeat('x', 9000); throw new RuntimeException('database down');"],
+  'Receiver.java': [/System\.out\.println\("The signature is right.*/, 'throw new IllegalStateException("database down");'],
+};
 let count = 0;
 const nextId = () => `msg_${(count += 1)}`;
 
@@ -91,19 +100,61 @@ describe.each(Object.keys(COMMANDS))('test-req-2802-samples: %s', (file) => {
 
   it('AC-2: refuses a body over 256 KiB and any other path', async () => {
     const id = nextId();
+    const time = now();
     const body = JSON.stringify({ type: 'product.created', data: 'x'.repeat(256 * 1024) });
-    const status = await deliver({ id, time: String(now()), signature: sign(SECRET, id, now(), body), body }).catch(() => 413);
-    expect(status).toBe(413);
+    // A sample may close the connection before the whole body arrives, and then no status comes.
+    const status = await deliver({ id, time: String(time), signature: sign(SECRET, id, time, body), body }).catch(() => 'closed');
+    expect([413, 'closed']).toContain(status);
+    expect(sample.output).not.toContain(id);
+    expect(await deliver(signed())).toBe(204);
     expect(await deliver(signed(), '/../secret')).toBe(404);
     expect((await fetch(sample.url)).status).not.toBe(204);
   });
 
-  it('answers 500 when the body is right but the work fails, so Svix sends it again', async () => {
-    if (file === 'Receiver.java') return;
-    const id = nextId();
-    const delivery = { id, time: String(now()), signature: sign(SECRET, id, now(), 'no json'), body: 'no json' };
-    expect([await deliver(delivery), await deliver(delivery)]).toEqual([500, 500]);
+  it('AC-3: handles repeats that arrive at the same moment once', async () => {
+    for (let round = 0; round < 40; round += 1) {
+      const delivery = signed();
+      expect(await Promise.all(Array.from({ length: 6 }, () => deliver(delivery)))).toEqual(Array(6).fill(204));
+      await expect.poll(() => sample.output.split(`: ${delivery.id}\n`)).toHaveLength(6);
+      expect(sample.output.split(`product.created ${delivery.id}\n`)).toHaveLength(2);
+    }
+  }, 30_000);
+
+  it('takes a body that a proxy sends in chunks', async () => {
+    const { id, time, signature } = signed();
+    const status = await new Promise((resolve, reject) => {
+      const headers = { 'svix-id': id, 'svix-timestamp': time, 'svix-signature': signature };
+      const call = request(sample.url, { method: 'POST', headers }, (reply) => resolve(reply.resume().statusCode));
+      call.on('error', reject);
+      call.write(BODY.slice(0, 20));
+      call.end(BODY.slice(20));
+    });
+    expect(status).toBe(204);
   });
+
+  // The web server inside PHP runs one script at a time, but it reads the requests side by side.
+  it('keeps answering while 20 callers send half a request', async () => {
+    const sockets: Socket[] = Array.from({ length: 20 }, () => connect(Number(new URL(sample.url).port), '127.0.0.1'));
+    try {
+      for (const socket of sockets) socket.on('error', () => undefined).write('POST /webhooks HTTP/1.1\r\nhost: x\r\ncontent-length: 100\r\n\r\n{}');
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(await deliver(signed())).toBe(204);
+    } finally {
+      for (const socket of sockets) socket.destroy();
+    }
+  });
+
+  it('answers 500 when the work fails, so Svix sends it again', async () => {
+    const failing = new RunningSample(file, FAILING[file]);
+    try {
+      await failing.start(SECRET);
+      const { id, time, signature } = signed();
+      const headers = { 'svix-id': id, 'svix-timestamp': time, 'svix-signature': signature };
+      for (const time of [1, 2]) expect((await fetch(failing.url, { method: 'POST', headers, body: BODY })).status, `try ${time}`).toBe(500);
+    } finally {
+      await failing.stop();
+    }
+  }, 30_000);
 
   it('never prints the secret', () => {
     expect(sample.output).not.toContain(SECRET.slice(6));

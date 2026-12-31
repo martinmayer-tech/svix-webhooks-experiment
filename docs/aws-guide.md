@@ -163,17 +163,25 @@ The folder in `$SECRETS` holds every secret as plain text. After the first event
 
 ## Invite a partner with its own receiver
 
-This partner needs no stack. Its developer follows the developer page of the portal, which leads to a verified webhook in about 15 minutes.
+This partner needs no stack. If you moved the secret files away, put them back in `$SECRETS` first. The developer of the partner follows the developer page of the portal, which leads to a verified webhook in about 15 minutes.
 
 1. Create the partner in the portal. Replace `Globex` and `globex` with its name.
 
    ```sh
    (umask 077 && curl -sS -X POST https://portal.$DOMAIN/v1/partners -H "Authorization: Bearer $(jq -r .PORTAL_OPERATOR_TOKEN $SECRETS/system.json)" -H 'content-type: application/json' -d '{"name":"Globex"}' > $SECRETS/globex-portal.json)
    export PARTNER_ID=$(jq -r .id $SECRETS/globex-portal.json)
+   echo $PARTNER_ID
    ```
 
-2. If the partner writes its own customers and orders, give it a key for `core-api`. For the first partner, follow step 4 of [Add a partner](#add-a-partner). For a later one, run the commands after that step. Both start `core-api` again, which deletes its records (ADR-0004).
-3. Print the partner token and the address of the page. Send the token through a channel that you use for passwords.
+   The last command prints an id that starts with `app_`. If it prints `null`, stop and read the error in `$SECRETS/globex-portal.json`. A wrong id in step 2 stops `core-api`.
+
+2. If the partner writes its own customers and orders, give it a key for `core-api`. If no partner has a key yet, follow step 4 of [Add a partner](#add-a-partner). If one has a key, run the commands after that step instead, because step 4 would delete its key. Both start `core-api` again, which deletes its records (ADR-0004). Then print the key for this partner.
+
+   ```sh
+   jq -r .CORE_API_PARTNER_KEYS $SECRETS/system-full.json | tr , '\n' | grep "^$PARTNER_ID:" | cut -d : -f 2
+   ```
+
+3. Print the partner token and the address of the page. Send the token, and the key if there is one, through a channel that you use for passwords.
 
    ```sh
    jq -r .token $SECRETS/globex-portal.json

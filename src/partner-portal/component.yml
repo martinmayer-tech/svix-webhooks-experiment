@@ -150,9 +150,9 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 597
+    unit: 671
     integration: 0
-    e2e: 8
+    e2e: 13
   techDebt: []
   quirks:
     - "Svix ignores headers on endpoint create, so the portal sets them with a second call (docs/quirks.md)"

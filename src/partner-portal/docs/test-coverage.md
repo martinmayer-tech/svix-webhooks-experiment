@@ -44,8 +44,11 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-2402 rotate the secret | 3 | 1 API test |
 | REQ-2403 turn on | 6 | 4 API tests |
 | REQ-2404 endpoint control on the page | none | 8 browser tests |
+| REQ-2801 developer page | 17 | none |
+| REQ-2802 samples | 57, with the same cases for each language | none |
+| REQ-2803 first webhook | none | 5 browser tests and 1 API test |
 
-The total is 597 unit tests in 33 files, and 31 system tests in 6 files. Fourteen of the system tests drive Chromium. `tests/unit/fake-dns.ts` gives each name one public address, so no unit test needs a DNS server. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
+The total is 671 unit tests in 35 files, and 37 system tests in 7 files. Nineteen of the system tests drive Chromium. `tests/unit/fake-dns.ts` gives each name one public address, so no unit test needs a DNS server. Some unit tests run in loops, so a grep for `it(` finds fewer. The component has no integration tests.
 
 ## Latency
 

@@ -34,7 +34,10 @@ function problemWith(headers, body) {
   return isRight ? undefined : 'The signature is wrong. Check WEBHOOK_SECRET.';
 }
 
-/** Put your own work here. Keep it short, or put the event on a queue. Svix waits 30 seconds. */
+/**
+ * Put your own work here. Keep it short, or put the event on a queue. Svix waits 30 seconds.
+ * If your work uses await, make sure that two repeats cannot run at once. A unique key in a database does that.
+ */
 function handle(event, id) {
   console.log(`The signature is right: ${event.type} ${id}`);
 }

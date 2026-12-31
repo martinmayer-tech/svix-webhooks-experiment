@@ -81,7 +81,7 @@ quality:
   testCoverage:
     unit: 44
     integration: 0
-    e2e: 3
+    e2e: 4
   techDebt: []
   quirks:
     - "A deploy stops the old task first (docs/quirks.md)"

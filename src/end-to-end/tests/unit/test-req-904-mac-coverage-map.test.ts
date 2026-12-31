@@ -145,8 +145,8 @@ describe('req-904-mac-coverage-map: AC-1 one row per north-star item', () => {
 });
 
 describe('req-904-mac-coverage-map: AC-2 every Mac check sits in the table', () => {
-  it('finds six Mac checks', () => {
-    expect(macChecks(guide)).toHaveLength(6);
+  it('finds seven Mac checks', () => {
+    expect(macChecks(guide)).toHaveLength(7);
   });
 
   it('links each Mac check, and each link names a heading', () => {

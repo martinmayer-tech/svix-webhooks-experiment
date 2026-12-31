@@ -43,7 +43,7 @@ A partner must check each signature. Most faults come from a parsed body, a miss
 ## Consequences
 
 **Positive:**
-- A partner sees a correct check in under 100 lines.
+- A partner sees a correct check in one file of about 100 lines.
 
 **Negative:**
 - The tests need Python, PHP, and Java beside Node.

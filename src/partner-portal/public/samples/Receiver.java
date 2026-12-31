@@ -9,8 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import javax.crypto.Mac;
@@ -23,7 +23,7 @@ public class Receiver {
     static final Pattern TYPE = Pattern.compile("\"type\"\\s*:\\s*\"([a-z.-]+)\"");
 
     // A restart forgets these ids. Keep them in your database before you go live.
-    static final Set<String> seen = ConcurrentHashMap.newKeySet();
+    static final Set<String> seen = new HashSet<>();
     static byte[] key;
 
     public static void main(String[] args) throws IOException {
@@ -36,6 +36,8 @@ public class Receiver {
             System.exit(1);
         }
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "3000"));
+        // Seconds. A caller that sends nothing must not hold a thread.
+        System.setProperty("sun.net.httpserver.maxReqTime", "10");
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.createContext("/", exchange -> {
             int status;
@@ -49,7 +51,7 @@ public class Receiver {
             exchange.sendResponseHeaders(status, -1);
             exchange.close();
         });
-        server.setExecutor(Executors.newFixedThreadPool(8));
+        server.setExecutor(Executors.newCachedThreadPool());
         server.start();
         System.out.println("Waiting for webhooks on http://127.0.0.1:" + port + PATH);
     }
@@ -64,12 +66,15 @@ public class Receiver {
             return 401;
         }
         String id = exchange.getRequestHeaders().getFirst("svix-id");
-        if (seen.contains(id)) {
-            System.out.println("A repeat, so there is nothing to do: " + id);
-            return 204;
+        // One delivery at a time, so a repeat waits until the first one ends.
+        synchronized (seen) {
+            if (seen.contains(id)) {
+                System.out.println("A repeat, so there is nothing to do: " + id);
+                return 204;
+            }
+            handle(new String(body, StandardCharsets.UTF_8), id);
+            seen.add(id);
         }
-        handle(new String(body, StandardCharsets.UTF_8), id);
-        seen.add(id);
         return 204;
     }
 

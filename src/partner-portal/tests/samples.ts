@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ export const SAMPLES_DIR = fileURLToPath(new URL('../public/samples', import.met
 export const COMMANDS: Record<string, (port: number) => [string, ...string[]]> = {
   'receiver.mjs': () => ['node', 'receiver.mjs'],
   'receiver.py': () => ['python3', 'receiver.py'],
+  // The machine can have a php.ini, and most computers of partners have none. The tests add -n to read none.
   'receiver.php': (port) => ['php', '-S', `127.0.0.1:${port}`, 'receiver.php'],
   'Receiver.java': () => ['java', 'Receiver.java'],
 };
@@ -30,7 +31,11 @@ export class RunningSample {
   private child: ChildProcess | undefined;
   private readonly folder = mkdtempSync(join(tmpdir(), 'sample-'));
 
-  constructor(private readonly file: string) {}
+  /** An edit replaces one line of the sample, as a partner does with its own work. */
+  constructor(
+    private readonly file: string,
+    private readonly edit?: [RegExp, string],
+  ) {}
 
   /** Fixes the address of the sample before it runs, as a tunnel does. */
   async reservePort(): Promise<number> {
@@ -42,9 +47,13 @@ export class RunningSample {
   /** Starts the sample and waits until it answers. A sample that stops first throws its output. */
   async start(secret: string, port?: number): Promise<void> {
     const own = port ?? (await this.reservePort());
-    copyFileSync(join(SAMPLES_DIR, this.file), join(this.folder, this.file));
+    const source = readFileSync(join(SAMPLES_DIR, this.file), 'utf8');
+    const [pattern, text] = this.edit ?? [/(?!)/, ''];
+    if (this.edit !== undefined && !pattern.test(source)) throw new Error(`${this.file} has no line to replace.`);
+    writeFileSync(join(this.folder, this.file), source.replace(pattern, () => text));
     const [command, ...args] = COMMANDS[this.file]?.(own) ?? ['false'];
     const env = { PATH: process.env['PATH'], HOME: process.env['HOME'], PORT: String(own), WEBHOOK_SECRET: secret };
+    if (command === 'php') args.unshift('-n');
     const child = spawn(command, args, { cwd: this.folder, env });
     this.child = child;
     let failure: Error | undefined;

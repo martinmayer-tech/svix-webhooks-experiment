@@ -113,7 +113,8 @@
 
     <h2 id="live">Before you go live</h2>
     <ul>
-      <li>Keep the handled ids in your database. A sample forgets them, or keeps them in a small file.</li>
+      <li>Use the samples for trials only. For example, the web server inside PHP holds a whole body in memory, however long it is.</li>
+      <li>Keep the handled ids in your database, with a unique key. A sample forgets them, or keeps them in a small file.</li>
       <li>Put each event on a queue of your own, answer at once, and do the work after that.</li>
       <li>Keep the signing secret in a secret store.</li>
       <li>Run the receiver behind your own HTTPS address, change the endpoint URL in the portal, and stop the tunnel.</li>

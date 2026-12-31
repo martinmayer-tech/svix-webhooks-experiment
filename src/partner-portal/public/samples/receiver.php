@@ -42,6 +42,9 @@ function handle(array $event, string $id): void
 
 function answer(): int
 {
+    // A warning on the page would send status 200 before the real answer, so hold all output back.
+    ini_set('display_errors', '0');
+    ob_start();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $_SERVER['REQUEST_URI'] !== PATH) {
         return 404;
     }

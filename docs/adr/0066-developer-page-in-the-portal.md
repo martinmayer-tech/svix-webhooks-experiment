@@ -22,7 +22,7 @@ A partner developer gets a token and a form. No page says how to check a signatu
 
 - The portal serves `/developers` with no token. It holds the quick start, the delivery rules, and the event catalogue.
 - The portal builds the page once at start, from a template file and the schemas of `api-events`. No one writes a field table by hand.
-- The portal also serves each schema file and each sample file.
+- The portal also serves each sample file, and each schema without its ban on other fields. The strict schema would refuse a later version that adds a field.
 - The page holds one made-up signing secret with a known signature, so a partner can test its own code.
 - The page tells partners to ignore unknown fields. A strict schema check in a partner's receiver would refuse a later version of an event.
 - The page has no script, so the content security policy stays.

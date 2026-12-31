@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -48,6 +49,8 @@ def handle(event, message_id):
 
 # A restart forgets these ids. Keep them in your database before you go live.
 seen = set()
+# One delivery at a time, so a repeat waits until the first one ends.
+one_at_a_time = threading.Lock()
 
 
 class Receiver(BaseHTTPRequestHandler):
@@ -65,23 +68,37 @@ class Receiver(BaseHTTPRequestHandler):
     def answer(self):
         if self.path != PATH:
             return 404
-        length = self.headers.get("content-length", "")
-        if not re.fullmatch(r"[0-9]{1,9}", length):
-            return 411
-        if int(length) > MAX_BODY_BYTES:
+        body = self.read_body()
+        if body is None:
             return 413
-        body = self.rfile.read(int(length))
         problem = problem_with(self.headers, body)
         if problem:
             print(f"Refused. {problem}", flush=True)
             return 401
         message_id = self.headers["svix-id"]
-        if message_id in seen:
-            print(f"A repeat, so there is nothing to do: {message_id}", flush=True)
-            return 204
-        handle(json.loads(body), message_id)
-        seen.add(message_id)
+        with one_at_a_time:
+            if message_id in seen:
+                print(f"A repeat, so there is nothing to do: {message_id}", flush=True)
+                return 204
+            handle(json.loads(body), message_id)
+            seen.add(message_id)
         return 204
+
+    def read_body(self):
+        """Returns the raw body, or None when it is too long."""
+        if "chunked" not in self.headers.get("transfer-encoding", "").lower():
+            length = int(self.headers.get("content-length", "0"))
+            return self.rfile.read(length) if 0 <= length <= MAX_BODY_BYTES else None
+        # Some proxies send the body in chunks: a length in base 16, a line end, the bytes, and a line end.
+        body = b""
+        while True:
+            length = int(self.rfile.readline(20).split(b";")[0], 16)
+            if not 0 <= length <= MAX_BODY_BYTES - len(body):
+                return None
+            body += self.rfile.read(length)
+            self.rfile.readline(3)
+            if length == 0:
+                return body
 
     def log_message(self, *_):
         """Turns off the line that Python prints for each request."""

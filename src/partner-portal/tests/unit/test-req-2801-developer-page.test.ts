@@ -68,11 +68,13 @@ describe('test-req-2801-developer-page', () => {
     expect((await get('/')).body).toContain('href="/developers"');
   });
 
-  it('AC-2: serves each schema and each sample as it is, and no other file', async () => {
+  it('AC-2: serves each schema without its ban on other fields, each sample as it is, and no other file', async () => {
     for (const type of EVENT_TYPES) {
       const reply = await get(`/developers/schemas/${type}.schema.json`);
       expect(reply.headers['content-type']).toBe('application/schema+json; charset=utf-8');
-      expect(reply.json()).toEqual(loadSchema(type));
+      const strict = JSON.stringify(loadSchema(type));
+      expect(strict).toContain('"additionalProperties":false');
+      expect(JSON.stringify(reply.json())).toBe(strict.replace(/,"additionalProperties":false|"additionalProperties":false,/g, ''));
     }
     for (const file of readdirSync(SAMPLES_DIR)) {
       const reply = await get(`/developers/samples/${file}`);
