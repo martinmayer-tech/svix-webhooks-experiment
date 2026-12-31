@@ -75,12 +75,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T11:51:42Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T12:07:28Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `946` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -106,3 +106,54 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-2501 to REQ-2504: all unit suites, 15 image tests, and the REQ-2504 spec (2026-12-31T12:07:27Z)
 - GREEN: U4-living-docs (2026-12-31T12:07:27Z)
 - Done: U4-living-docs (code, inline, none) (2026-12-31T12:07:27Z)
+- Complete: P2 (2026-12-31T12:07:28Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T12:07:28Z` |
+| End | `2026-12-31T12:11:08Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `220` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `1` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-31T12:11:08Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T12:11:08Z` |
+| End | `2026-12-31T12:11:18Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `10` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3 (2026-12-31T12:11:18Z)
+- Complete: P4 (2026-12-31T12:11:18Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `23` |
+| Total wall clock (s) | `1419` |
+| Total agents spawned | `2` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `2` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |

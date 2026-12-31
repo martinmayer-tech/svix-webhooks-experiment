@@ -9,7 +9,7 @@
 
 ## Summary
 
-- **Overall Risk Assessment:** low after the fixes. The review found two medium and five low issues.
+- **Overall Risk Assessment:** low after the fixes. The review found two medium and four low issues, and the audit found one more low issue.
 - **Components Reviewed:** service-images, core-api, partner-portal, partner-receiver, partner-bff, webhook-dispatcher, end-to-end
 - **Review Scope:** a fresh reviewer read the whole code change and ran probes. No second reviewer checked the fixes.
 
@@ -39,7 +39,7 @@
 
 ## Risk register
 
-- The code closes R-001, R-002, and R-003.
+- The code closes R-002 and R-003. For R-001, the start refuses the widest ranges only, so the operator must still choose the right subnets.
 - R-004 stays open until row 26 sets one container for `core-api` and one for the portal.
 - R-005 stays open. Someone must renew the digest of the base image.
 
