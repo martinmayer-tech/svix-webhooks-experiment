@@ -57,6 +57,7 @@
 | [ADR-0049](adr/0049-dispatch-at-scale.md) | 32 Svix calls in flight, and a measured partner count | accepted |
 | [ADR-0050](adr/0050-portal-host-lookup.md) | The portal looks each host name up, and private hosts have their own switch | accepted |
 | [ADR-0051](adr/0051-two-step-token-reissue.md) | A token reissue takes two writes | accepted |
+| [ADR-0052](adr/0052-hosted-partner-roadmap.md) | Split the hosted partner goal into seven rows | accepted |
 
 ## Status key
 
