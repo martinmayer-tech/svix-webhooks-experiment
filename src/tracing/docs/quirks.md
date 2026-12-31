@@ -37,3 +37,11 @@ The dispatcher lists the Svix applications once per batch, before any process sp
 ## The site's request line carries no trace ids
 
 `partner-site` turns off Fastify's built-in request lines and writes its own `request completed` line through `app.log`. That line carries no `trace_id` or `span_id`. Only lines written through `request.log` carry them.
+
+## A caller from outside gets a link, not a shared trace
+
+A partner that sends its own `traceparent` finds another trace id in the service. The server span links to the trace of the partner (ADR-0064). A proxy on the same host must send `X-Forwarded-For` or `Forwarded`, or its callers look local.
+
+## An unreadable URL has no span
+
+A URL that the router cannot decode gets 400 before any hook runs. It reaches no route, and no span records it.

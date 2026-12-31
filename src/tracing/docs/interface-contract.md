@@ -28,7 +28,7 @@ The library has no HTTP API. Its contract is its exports, its settings, and the 
 | `OTEL_SDK_DISABLED` | `true` turns tracing off even with an endpoint. `false` leaves it on | `false` |
 | `OTEL_BSP_SCHEDULE_DELAY` | The batch delay, 1 to 60000 ms | `500` |
 
-The package reads these three variables and no other. It never reads an `AWS_` variable. A bad value stops the service start with exit code 1, and the error never repeats the endpoint value.
+The package checks these three variables and no other. It samples every request, so no sampler variable has an effect. The OTLP exporter also reads the standard `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_EXPORTER_OTLP_COMPRESSION`, `OTEL_EXPORTER_OTLP_CERTIFICATE`, `OTEL_EXPORTER_OTLP_CLIENT_KEY`, and `OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE`, and their `OTEL_EXPORTER_OTLP_TRACES_` forms. Leave them unset. The package never reads an `AWS_` variable. A bad value stops the service start with exit code 1, and the error never repeats the endpoint value.
 
 ## Spans
 
@@ -43,7 +43,7 @@ A 5xx reply sets the server span status to error. Each span carries the resource
 
 ## Attribute allowlist
 
-The export filter keeps these keys only, on each span, span event, and link. It drops every other key before export.
+The export filter keeps these keys only, on each span, span event, and link. It drops every other key before export. It also drops the status message of a span, which can hold error text.
 
 - `service.name`
 - `http.request.method`
@@ -69,6 +69,9 @@ No header, query string, body, token, or secret has a key here.
 ## Propagation
 
 - HTTP hops carry W3C `traceparent`. The composite propagator also reads and writes the X-Ray header.
+- A request continues the trace of its caller when it comes from a loopback address with no `X-Forwarded-For` and no `Forwarded` header (ADR-0064).
+- Any other request starts a new trace. Its span holds a link to the trace that the caller named.
+- No sampled flag of a caller hides a request.
 - Trace ids come from the X-Ray id generator, so each one starts with its epoch seconds.
 - `core-api` puts the publish span's X-Ray header on the `PutEvents` entry as `TraceHeader`. AWS copies it to the SQS `AWSTraceHeader` attribute (ADR-0027).
 

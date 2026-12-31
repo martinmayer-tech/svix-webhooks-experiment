@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "tracing"
 name: "Tracing"
-feature: "0000024-adot-cloudwatch-tracing"
-version: "0.8.0"
+feature: "0000067-operations"
+version: "0.26.0"
 status: "active"
 type: "library"
 domain: "observability"
@@ -106,7 +106,7 @@ quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   # The Playwright counts are in the acceptance evidence.
   testCoverage:
-    unit: 53
+    unit: 65
     integration: 0
     e2e: 0
   techDebt: []
