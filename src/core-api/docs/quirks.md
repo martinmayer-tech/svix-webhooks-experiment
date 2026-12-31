@@ -131,6 +131,8 @@ The 404 for an unknown route goes out before the service reads the body. If that
 
 The same file reads `TRUSTED_PROXY_ADDRESSES` (ADR-0060). The service then takes the caller from the right end of `X-Forwarded-For` and skips each trusted address. A trusted range that also holds callers lets them forge an address, so list the balancer subnets only.
 
+Fastify logs the host that `X-Forwarded-Host` names when a trusted proxy sends it. `requestLogEntry` in `src/app.ts` logs the `Host` header that arrived.
+
 ## TLS is one of six copies
 
 `src/tls.ts` is the same file in all six services, and a `core-api` test compares them (ADR-0047). `HOST=localhost` can bind two addresses, and `SIGHUP` renews the certificate of the first one only. The stop rule misses a silent socket on the second one. With TLS on, closing the terminal does not stop the service, because `SIGHUP` means reload. A socket that never finishes its handshake counts as a silent socket, so a stop closes it.

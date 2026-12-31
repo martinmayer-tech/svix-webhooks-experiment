@@ -1,5 +1,6 @@
 // REQ-2503: behind a listed proxy, each caller has its own limit (ADR-0060).
 import { spawnSync } from 'node:child_process';
+import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
@@ -51,5 +52,16 @@ describe('test-req-2503-trusted-proxy', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('TRUSTED_PROXY_ADDRESSES must');
     expect(result.stderr).not.toContain('balancer.test');
+  });
+
+  it('AC-2: the log takes the host from the request and not from the proxy header', async () => {
+    const lines: string[] = [];
+    const stream = new Writable({ write: (chunk: Buffer, _encoding, done) => (lines.push(chunk.toString()), done()) });
+    const app = await buildApp({ apiKeys: ['right-key'], logger: { stream }, limits: { trustedProxies: TRUSTED } });
+    apps.push(app);
+    await app.inject({ url: '/health', remoteAddress: BALANCER, headers: { host: 'real.test', 'x-forwarded-host': 'evil.test', 'x-forwarded-for': '203.0.113.1' } });
+    expect(lines.join('')).toContain('"host":"real.test"');
+    expect(lines.join('')).toContain('"remoteAddress":"203.0.113.1"');
+    expect(lines.join('')).not.toContain('evil.test');
   });
 });

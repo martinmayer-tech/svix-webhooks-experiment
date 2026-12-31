@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Duplex } from 'node:stream';
-import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import { tracingPlugin } from '@svix-webhooks-experiment/tracing';
 import { createAuthHook, refuseCatalogueWrite, sendRateLimited } from './auth.js';
 import { createInMemoryCategoryStore, type CategoryStore } from './categories.js';
@@ -45,6 +45,23 @@ export interface AppOptions {
   partnerRecordLimit?: number;
   /** The certificate pair (ADR-0047). Absent, the app serves HTTP. */
   tls?: TlsSettings | undefined;
+}
+
+/** Fastify's own entry, but with the `Host` that arrived. Fastify logs the one that a proxy header names (ADR-0060). */
+function requestLogEntry(request: FastifyRequest): Record<string, unknown> {
+  return {
+    method: request.method,
+    url: request.url,
+    version: request.headers['accept-version'],
+    host: request.headers.host,
+    remoteAddress: request.ip,
+    remotePort: request.socket?.remotePort,
+  };
+}
+
+function loggerOption(logger: AppOptions['logger']): FastifyServerOptions['logger'] {
+  if (logger === undefined || logger === false) return false;
+  return { ...(logger === true ? {} : logger), serializers: { req: requestLogEntry } };
 }
 
 const routesByApp = new WeakMap<FastifyInstance, Operation[]>();
@@ -152,7 +169,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const schemaFor: SchemaFor = (method, path) => routeSchema(contract, method, path);
 
   const app = Fastify({
-    logger: options.logger ?? false,
+    logger: loggerOption(options.logger),
     frameworkErrors: sendRouterError,
     clientErrorHandler: answerClientError,
     ...serverOptions(options.tls),
