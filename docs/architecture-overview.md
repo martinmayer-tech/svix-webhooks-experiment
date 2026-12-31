@@ -4,7 +4,7 @@
 
 ## System Summary
 
-The system proves Svix for partner webhook callbacks on API events. It holds six services, two libraries, and one test-only workspace. `core-api` serves partner CRUD for products, categories, customers, and orders. Each write also becomes an EventBridge event, defined in `api-events`. `webhook-dispatcher` reads those events from an SQS queue and routes them into Svix, with each customer or order event to its partner only. `partner-portal` creates those partner applications and their endpoints, each with an auth option. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver keeps each checked delivery, the BFF serves it, and the site page shows it.
+The system proves Svix for partner webhook callbacks on API events. It holds six services, two libraries, two hosting workspaces, and one test-only workspace. `core-api` serves partner CRUD for products, categories, customers, and orders. Each write also becomes an EventBridge event, defined in `api-events`. `webhook-dispatcher` reads those events from an SQS queue and routes them into Svix, with each customer or order event to its partner only. `partner-portal` creates those partner applications and their endpoints, each with an auth option. Each partner runs one `partner-receiver`, one `partner-bff`, and one `partner-site`. The receiver keeps each checked delivery, the BFF serves it, and the site page shows it.
 
 ## Components
 
@@ -19,6 +19,8 @@ The system proves Svix for partner webhook callbacks on API events. It holds six
 | partner-site | microservice | Serves one partner's page, which shows the webhooks it reads from the BFF | active |
 | tracing | library | Starts tracing in each service and holds the ADOT collector configs | active |
 | end-to-end | test-suite | Proves the whole chain in one Playwright run | active |
+| service-images | library | Builds one image per service | active |
+| aws-hosting | library | Describes the system on AWS in three templates | active |
 
 ## Communication Patterns
 
@@ -44,7 +46,7 @@ flowchart LR
     Br -->|one CORS origin, sign-in token| B
     C & D & W & R & B & Site -->|imports startTracing| T[tracing]
     T -->|OTLP JSON| K[ADOT collector]
-    K -->|awsxray, Mac only| X[AWS X-Ray and CloudWatch]
+    K -->|awsxray, Mac or AWS| X[AWS X-Ray and CloudWatch]
 ```
 
 `core-api` puts each event in an outbox file and replies without waiting for the bus. A drainer sends batches to the bus, at least once. A consumer drops repeats by `Detail.id`. Events can arrive out of order, so each carries its write time (ADR-0035). The default publisher `none` discards each event.
@@ -63,6 +65,8 @@ Every service error uses the `core-api` envelope (ADR-0032). Unreadable raw HTTP
 
 The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts the chain as child processes and drives the pages in Chromium.
 
+On AWS, an Application Load Balancer calls three kinds of task on AWS Fargate (ADR-0061). The hub task holds Svix, the dispatcher, and the portal. The API task holds `core-api`. Each partner has a task with its receiver, BFF, and site. [aws-guide.md](aws-guide.md) holds the deploy.
+
 ## Data Ownership
 
 | Data Store | Owner | Consumers |
@@ -74,6 +78,7 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 | Event outbox, in memory and in a local file | core-api | none |
 | Svix event types and messages, in Svix PostgreSQL | Svix server | webhook-dispatcher, through the Svix API only |
 | Partner applications, endpoints, and endpoint headers, in Svix PostgreSQL | partner-portal | webhook-dispatcher lists application ids only, through the Svix API |
+| Waiting retries, in Valkey on AWS and in memory elsewhere | Svix server | none |
 | SQS dispatch queue | Amazon SQS | webhook-dispatcher |
 | In-memory received events | partner-receiver | partner-bff, through the read API only |
 
@@ -92,7 +97,7 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 | Amazon SQS | AWS service | webhook-dispatcher |
 | Svix server and PostgreSQL | container | webhook-dispatcher, partner-portal, partner-receiver, end-to-end |
 | ADOT Collector, pinned by ADR-0028 | container | tracing, for all six services |
-| AWS X-Ray, shown in CloudWatch | AWS service | tracing, through the collector, Mac only |
+| AWS X-Ray, shown in CloudWatch | AWS service | tracing, through the collector |
 
 ## Key Architectural Decisions
 
@@ -118,5 +123,8 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 - ADR-0024: `partner-site` serves a static page whose script calls `partner-bff` across origins.
 - ADR-0026: the `tracing` library holds every OpenTelemetry pin and its own Fastify plugin.
 - ADR-0027: traces cross EventBridge and SQS through the X-Ray header, and the receiver joins by `event.id`.
-- ADR-0028: the ADOT collector runs from Docker Hub, and only the Mac guide exports to AWS.
+- ADR-0028: the ADOT collector runs from Docker Hub, and no CI job exports to AWS.
 - ADR-0059: `service-images` builds one bundle and image per service.
+- ADR-0061: CloudFormation templates run the system on AWS Fargate.
+- ADR-0062: each task makes its own certificate.
+- ADR-0063: Svix keeps its queue in Valkey on AWS.

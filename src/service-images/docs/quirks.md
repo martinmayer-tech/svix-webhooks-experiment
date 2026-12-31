@@ -27,3 +27,11 @@ The digest pins the base image. Debian and Node security fixes arrive only when 
 ## The system tests use the host network
 
 The containers reach Svix and the stand-ins on loopback. Docker Desktop on a Mac does not share that network, so the tests skip on macOS.
+
+## The certificate maker builds the certificate by hand
+
+`node:crypto` makes keys and signatures but no certificate. `src/make-certificate.ts` writes the few DER bytes itself, so no image holds a certificate library (ADR-0062).
+
+## A container leaves a volume behind
+
+The image declares `/run/task` as a volume, so Docker makes one for each container. Remove a container with `docker rm --volumes`, or its volume stays.

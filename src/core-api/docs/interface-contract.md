@@ -176,6 +176,7 @@ The outbox then drains once more, with its own 2 s limit. So a stop with events 
 | `EVENTS_PUBLISHER` | no | `none` or `eventbridge`. The default is `none`, which discards every event and builds no AWS client. |
 | `EVENT_BUS_NAME` | with `eventbridge` | The EventBridge bus that receives the events. |
 | `EVENT_OUTBOX_FILE` | with `eventbridge` | The file that keeps each event until the bus accepts it. Its folder must exist, be local, and have a path under 80 bytes. |
+| `EVENT_OUTBOX_GUARD_FOLDER` | no | A local folder for the guard socket, with a path under 80 bytes. The folder of the file can then sit on a shared disk. Unset keeps the socket beside the file (ADR-0062). |
 | `AWS_REGION` | with `eventbridge` | The AWS region of the bus. |
 | `EVENTBRIDGE_ENDPOINT` | no | An `http` or `https` URL that replaces the SDK endpoint. The tests point it at the local fake. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | The OTLP/HTTP collector URL, such as `http://127.0.0.1:4318`. Unset means tracing off. |
@@ -187,6 +188,7 @@ A bad publisher setting stops the start with exit code 1 and one line that names
 - An unknown `EVENTS_PUBLISHER`. The message is `EVENTS_PUBLISHER must be none or eventbridge.` and never holds the value (REQ-1504).
 - A missing `EVENT_BUS_NAME`, `AWS_REGION`, or `EVENT_OUTBOX_FILE`.
 - An `EVENT_OUTBOX_FILE` that `core-api` cannot write, or that another `core-api` process uses.
+- An `EVENT_OUTBOX_GUARD_FOLDER` that is missing, that `core-api` cannot write, or whose path is too long.
 - An `EVENT_BUS_NAME` that is not a bus name or an ARN.
 - An `EVENTBRIDGE_ENDPOINT` that isn't an `http` or `https` URL.
 

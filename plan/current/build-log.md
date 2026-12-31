@@ -92,3 +92,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-2602: 20 unit tests pass, and cfn-lint reports nothing (2026-12-31T12:31:50Z)
 - Done: U2-templates (code, inline, none) (2026-12-31T12:31:50Z)
 - RED: U3-local-proof (2026-12-31T12:31:51Z)
+- GREEN: U3-local-proof (2026-12-31T12:49:14Z)
+- Tests run: REQ-2603: 2 system tests pass. A memory queue and a wrong target each made them fail (2026-12-31T12:49:14Z)
+- Done: U3-local-proof (tests, inline, none) (2026-12-31T12:49:14Z)
+- RED: U4-guide-and-docs (2026-12-31T12:49:14Z)

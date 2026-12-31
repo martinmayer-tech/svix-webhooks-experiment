@@ -17,3 +17,4 @@
 | The six services | The build reads their files | `src/server.ts`, `openapi.yaml`, and `public/` |
 | `api-events` | The build reads its files | The event schemas |
 | `end-to-end` | It imports the build | REQ-2504 runs the whole system from the images |
+| `aws-hosting` | It imports the build | REQ-2603 runs the images as the templates describe |

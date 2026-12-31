@@ -24,11 +24,19 @@ You need Docker, with access to `gcr.io` for the first build.
 npm run images
 ```
 
-The images take the names `svix-webhooks-experiment/{service}:local`. Set `IMAGE_TAG` for another tag.
+The images take the names `svix-webhooks-experiment/{service}:local`. Set `IMAGE_TAG` for another tag, and `IMAGE_PLATFORM`, such as `linux/amd64`, for another processor.
 
 ## Run an image
 
 A container listens on every address, so it needs a certificate and its key (ADR-0047). User 65532 must be able to read both files.
+
+Each image can also make a pair of its own on a shared volume (ADR-0062). Run it once with this command, and give both containers the volume:
+
+```sh
+docker run --rm --volume task:/run/task \
+  --env TLS_CERT_FILE=/run/task/cert.pem --env TLS_KEY_FILE=/run/task/key.pem \
+  --entrypoint /nodejs/bin/node svix-webhooks-experiment/core-api:local bin/make-certificate.mjs
+```
 
 ```sh
 docker run --rm --read-only --cap-drop ALL --publish 8080:8080 \
@@ -43,4 +51,4 @@ Each setting is in the `interface-contract.md` of its service. Behind a load bal
 ## Run the tests
 
 - Unit tests: `npm test -w src/service-images`. They need no Docker.
-- System tests: `npm run test:system -w src/service-images`. They need Docker on Linux, and they use ports 3850 to 3861. On macOS they skip.
+- System tests: `npm run test:system -w src/service-images`. They need Docker on Linux, and they use ports 3850 to 3862. On macOS they skip.
