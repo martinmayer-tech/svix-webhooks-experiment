@@ -4,7 +4,8 @@
 
 ## Before you start
 
-1. Install Node 22 and npm 10.
+1. Install Node 22 and npm 10. The tests of the sample receivers also need Python 3.9, PHP 8, and Java 17, or later versions.
+   `brew install php openjdk` adds the last two.
 2. Run `npm ci` at the repo root.
 
 ## Checks
