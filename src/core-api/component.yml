@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000066-hosted-on-aws"
-version: "0.24.0"
+feature: "0000070-aws-infrastructure"
+version: "0.25.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -183,7 +183,7 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 240
+    unit: 244
     integration: 0
     e2e: 43
   techDebt:

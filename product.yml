@@ -1,8 +1,8 @@
 # product.yml: product-level version manifest.
 id: "svix-webhooks-experiment"
 name: "Svix Partner Webhooks Proof"
-version: "0.24.0"
-feature: "0000066-hosted-on-aws"
+version: "0.25.0"
+feature: "0000070-aws-infrastructure"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
 baselineCommand: "npm ci && npm run lint && npm run typecheck && npm test && npm run test:system"
@@ -27,3 +27,5 @@ components:
     path: "src/end-to-end/component.yml"
   - id: "service-images"
     path: "src/service-images/component.yml"
+  - id: "aws-hosting"
+    path: "src/aws-hosting/component.yml"

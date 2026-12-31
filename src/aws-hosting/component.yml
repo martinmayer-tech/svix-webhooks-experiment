@@ -87,7 +87,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/current"
+  domainKnowledgePath: "plan/_archive/0000070-aws-infrastructure-2026-12-31"
 metadata:
   createdAt: "2026-12-31T12:54:22Z"
   updatedAt: "2026-12-31T12:54:22Z"

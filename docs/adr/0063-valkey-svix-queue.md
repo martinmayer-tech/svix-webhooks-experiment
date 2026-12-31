@@ -1,7 +1,7 @@
 ---
 title: "ADR 0063: svix keeps its queue in Valkey on AWS"
 summary: "A restart of Svix then loses no waiting retry. Local set-ups keep the memory queue."
-status: "proposed"
+status: "accepted"
 component: "aws-hosting"
 version: "0.25.0"
 ---

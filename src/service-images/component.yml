@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "service-images"
 name: "Service images"
-feature: "0000066-hosted-on-aws"
-version: "0.24.0"
+feature: "0000070-aws-infrastructure"
+version: "0.25.0"
 status: "active"
 type: "library"
 domain: "delivery"

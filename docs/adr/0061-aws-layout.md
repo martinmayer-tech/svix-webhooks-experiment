@@ -1,7 +1,7 @@
 ---
 title: "ADR 0061: three CloudFormation templates run the system on AWS Fargate"
 summary: "One hub task holds Svix and its two clients. Each partner gets a stack of its own."
-status: "proposed"
+status: "accepted"
 component: "aws-hosting"
 version: "0.25.0"
 ---

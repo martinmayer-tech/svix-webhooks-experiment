@@ -66,6 +66,9 @@
 | [ADR-0058](adr/0058-signing-secret-rotation.md) | Svix makes each new signing secret, and the old one signs for 24 hours more | accepted |
 | [ADR-0059](adr/0059-bundles-and-images.md) | Each service ships as one bundle in a distroless image | accepted |
 | [ADR-0060](adr/0060-trusted-proxy-addresses.md) | Each service takes the caller address from listed proxies only | accepted |
+| [ADR-0061](adr/0061-aws-layout.md) | CloudFormation templates run the system on AWS Fargate, with one stack for each partner | accepted |
+| [ADR-0062](adr/0062-certificate-at-start.md) | Each task makes its own certificate, and the outbox guard can move to a local folder | accepted |
+| [ADR-0063](adr/0063-valkey-svix-queue.md) | Svix keeps its queue in Valkey on AWS | accepted |
 
 ## Status key
 

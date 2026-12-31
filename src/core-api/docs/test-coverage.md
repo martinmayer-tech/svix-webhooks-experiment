@@ -89,7 +89,7 @@ REQ-001 event schemas lives in `src/api-events/docs/test-coverage.md`. REQ-006 i
 
 - A Vitest run gave each unit count. A grep for `test(` at the start of a line in `tests/system/*.spec.ts` gave each system count.
 - `describe` blocks, helper files, and skipped tests add nothing. An `it.each` row runs more than once, so a grep for `it(` finds fewer unit tests.
-- Vitest counts 240 unit tests in 42 files for `core-api`. The system suite holds 43 tests. `api-events` holds 16 more unit tests.
+- Vitest counts 244 unit tests in 43 files for `core-api`. The system suite holds 43 tests. `api-events` holds 16 more unit tests.
 
 ## Feature 0000063: partner data isolation
 

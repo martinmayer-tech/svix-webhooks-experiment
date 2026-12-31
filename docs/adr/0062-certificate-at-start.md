@@ -1,7 +1,7 @@
 ---
 title: "ADR 0062: a task makes its own certificate when it starts"
 summary: "A start container writes a self-signed pair to a volume of the task. The outbox guard also moves there."
-status: "proposed"
+status: "accepted"
 component: "service-images"
 version: "0.25.0"
 ---
