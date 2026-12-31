@@ -100,7 +100,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-2604: 10 unit tests, and the proof runs the guide commands (2026-12-31T12:55:01Z)
 - Done: U4-guide-and-docs (docs, inline, none) (2026-12-31T12:55:01Z)
 - Rework: REQ-2602 and REQ-2604 (U2-templates, U4-guide-and-docs): a review found 7 points. The agent fixed six, and R-007 records the outbox overlap. (2026-12-31T13:05:06Z)
-- GREEN: Rework (2026-12-31T13:05:06Z)
 - Tests run: REQ-2602 to REQ-2604: 31 unit tests, 2 system tests, and cfn-lint (2026-12-31T13:05:06Z)
 - Complete: P2 (2026-12-31T13:05:06Z)
 
@@ -125,12 +124,30 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T13:09:22Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T13:10:09Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `47` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Complete: P4 (2026-12-31T13:10:09Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `52` |
+| Total wall clock (s) | `3157` |
+| Total agents spawned | `2` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `2` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `4` |
+| Phases skipped | `none` |
