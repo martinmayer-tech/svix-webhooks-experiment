@@ -177,12 +177,13 @@ export function createFakeAws(deadLetters: DeadLetters = STANDALONE): Server {
   }
 
   function deleteMessage(body: Record<string, unknown>, response: ServerResponse): void {
-    const index = queue.findIndex((message) => message.receiptHandle === body['ReceiptHandle']);
+    const from = body['QueueUrl'] === deadLetters.queueUrl ? dead : queue;
+    const index = from.findIndex((message) => message.receiptHandle === body['ReceiptHandle']);
     if (index === -1) {
       awsError(response, JSON_1_0, 400, 'ReceiptHandleIsInvalid', 'The receipt handle is not valid.');
       return;
     }
-    queue.splice(index, 1);
+    from.splice(index, 1);
     send(response, 200, {}, JSON_1_0);
   }
 

@@ -133,6 +133,8 @@ export function createConsumer(options: ConsumerOptions): Consumer {
       // The operator can add the partner or correct its key, so the event waits (ADR-0068).
       const unknownPartner = sent === 'skipped' && isOwnedEventType(event.type);
       const outcome = unknownPartner ? 'failed' : sent;
+      const resent = results[index]?.resent;
+      if (resent) logger.info({ id: event.id, type: event.type, resent }, 'Svix had stopped before it sent the event, so it goes out again');
       counts[outcome] += 1;
       spans.get(event)?.end(outcome === 'failed');
       if (outcome === 'failed') {

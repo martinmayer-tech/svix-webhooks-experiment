@@ -32,7 +32,7 @@ describe('test-req-1803-outbound-check', () => {
     await once(svix, 'listening');
     const url = `http://127.0.0.1:${(svix.address() as AddressInfo).port}`;
 
-    await expect(createSvixApis(url, 'svix-token-for-tests').messages.createMessage('app_1', { eventType: 'order.created', eventId: 'e1', payload: { id: 'e1', type: 'order.created', occurredAt: '2026-01-01T00:00:00Z', data: {} } }, 'key-1')).rejects.toThrow();
+    await expect(createSvixApis(url, 'svix-token-for-tests').messages.createMessage('app_1', { eventType: 'order.created', eventId: 'e1', payload: { id: 'e1', type: 'order.created', occurredAt: '2026-01-01T00:00:00Z', data: {} } })).rejects.toThrow();
     expect(calls).toBe(0);
     second.close();
     svix.close();

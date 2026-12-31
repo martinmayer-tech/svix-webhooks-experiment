@@ -1,5 +1,6 @@
 import { isOwnedEventType } from '@svix-webhooks-experiment/api-events';
 import { recordSvixMessageId } from '@svix-webhooks-experiment/tracing';
+import { repairMessage, type RepairApi } from './repair.js';
 import type { EventDetail } from './types.js';
 import { isConflict } from './types.js';
 
@@ -9,10 +10,10 @@ export interface SvixMessage {
   payload: EventDetail;
 }
 
-export interface SvixMessageApi {
+export interface SvixMessageApi extends RepairApi {
   listApplicationIds(): Promise<string[]>;
   /** Resolves with the Svix message id when the API returns one. */
-  createMessage(appId: string, message: SvixMessage, idempotencyKey: string): Promise<string | void>;
+  createMessage(appId: string, message: SvixMessage): Promise<string | void>;
 }
 
 export type SendOutcome = 'sent' | 'skipped' | 'failed';
@@ -21,6 +22,8 @@ export interface SendResult {
   id: string;
   type: string;
   outcome: SendOutcome;
+  /** The number of endpoints that get a forgotten message again. Absent when none does. */
+  resent?: number;
 }
 
 /** Runs one event's Svix calls in that event's context, such as its process span. */
@@ -32,15 +35,24 @@ export interface Sender {
 
 const noScope: EventScope = (_event, work) => work();
 
-/** Sends one event to one application. True when Svix accepted it or already holds the same event id. */
-async function sendToApp(api: SvixMessageApi, appId: string, event: EventDetail): Promise<boolean> {
+/**
+ * Sends one event to one application. Resolves with the number of endpoints that get it again, which is 0
+ * on the normal path. Resolves with undefined when the event must stay on the queue.
+ */
+async function sendToApp(api: SvixMessageApi, appId: string, event: EventDetail, now: () => number): Promise<number | undefined> {
   const message: SvixMessage = { eventType: event.type, eventId: event.id, payload: event };
   try {
-    const messageId = await api.createMessage(appId, message, event.id);
+    const messageId = await api.createMessage(appId, message);
     if (typeof messageId === 'string') recordSvixMessageId(messageId);
-    return true;
+    return 0;
   } catch (error) {
-    return isConflict(error);
+    if (!isConflict(error)) return undefined;
+  }
+  // Svix holds the message already, which does not prove that it sent it (ADR-0068).
+  try {
+    return await repairMessage(api, appId, event, now());
+  } catch {
+    return undefined;
   }
 }
 
@@ -72,7 +84,7 @@ function targetsOf(event: EventDetail, appIds: string[]): string[] {
   return appIds.filter((appId) => appId === event.partnerId);
 }
 
-export function createSender(api: SvixMessageApi, maxInFlight = DEFAULT_MAX_IN_FLIGHT): Sender {
+export function createSender(api: SvixMessageApi, maxInFlight = DEFAULT_MAX_IN_FLIGHT, now: () => number = Date.now): Sender {
   return {
     async sendBatch(events, scope = noScope) {
       let appIds: string[];
@@ -81,16 +93,19 @@ export function createSender(api: SvixMessageApi, maxInFlight = DEFAULT_MAX_IN_F
       } catch {
         return events.map((event) => ({ id: event.id, type: event.type, outcome: 'failed' }));
       }
-      // One call per event and target. A retry after a failure meets 409 at the apps that accepted it.
+      // One call per event and target. A retry after a failure meets 409 at the apps that hold it already.
       const pairs = events.flatMap((event, index) => targetsOf(event, appIds).map((appId) => ({ event, index, appId })));
-      const accepted = await mapWithLimit(pairs, maxInFlight, ({ event, appId }) =>
-        scope(event, () => sendToApp(api, appId, event)),
+      const answers = await mapWithLimit(pairs, maxInFlight, ({ event, appId }) =>
+        scope(event, () => sendToApp(api, appId, event, now)),
       );
-      const outcomes = events.map((): SendOutcome => 'skipped');
+      const results = events.map((event): SendResult => ({ id: event.id, type: event.type, outcome: 'skipped' }));
       for (const [position, { index }] of pairs.entries()) {
-        if (outcomes[index] !== 'failed') outcomes[index] = accepted[position] ? 'sent' : 'failed';
+        const result = results[index] as SendResult;
+        const resent = answers[position];
+        if (result.outcome !== 'failed') result.outcome = resent === undefined ? 'failed' : 'sent';
+        if (resent) result.resent = (result.resent ?? 0) + resent;
       }
-      return events.map((event, index) => ({ id: event.id, type: event.type, outcome: outcomes[index] ?? 'failed' }));
+      return results;
     },
   };
 }

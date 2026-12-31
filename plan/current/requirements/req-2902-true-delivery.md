@@ -24,11 +24,11 @@ As a partner, I get each event even when Svix stops in the middle of it.
 ## Acceptance Criteria
 
 - [ ] AC-1: Forgotten message
-  - Given a stored message with no try after 30 s, or with a next try over a minute late
+  - Given a stored message with no try after a minute, or with a next try over a minute late
   - When the dispatcher gets a 409
   - Then it asks Svix to resend it to each endpoint that needs it
 - [ ] AC-2: Young message
-  - Given a stored message with no try, and under 30 s old
+  - Given a stored message with no try, and under a minute old
   - When the dispatcher gets a 409
   - Then the event stays on the queue
 - [ ] AC-3: Finished message

@@ -85,3 +85,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: REQ-2901 5 cases fail, the dispatcher deletes a refused event (2026-12-31T15:05:07Z)
 - GREEN: REQ-2901 refused events stay on the queue (2026-12-31T15:06:05Z)
+- RED: REQ-2902 the sender takes each 409 as sent (2026-12-31T15:07:44Z)
+- GREEN: REQ-2902 the sender checks each 409 and sends a forgotten message again (2026-12-31T15:08:57Z)

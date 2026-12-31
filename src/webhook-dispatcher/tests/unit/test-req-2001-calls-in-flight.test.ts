@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createSender, type SvixMessageApi } from '../../src/sender.js';
+import { NO_ENDPOINTS } from './no-repair.js';
 import { loadDispatcherSettings } from '../../src/settings.js';
 
 const ENV = {
@@ -16,6 +17,7 @@ async function peakCalls(limit?: number): Promise<number> {
   let open = 0;
   let peak = 0;
   const api: SvixMessageApi = {
+    ...NO_ENDPOINTS,
     listApplicationIds: async () => Array.from({ length: 40 }, (_, n) => `app_${n}`),
     async createMessage() {
       open += 1;

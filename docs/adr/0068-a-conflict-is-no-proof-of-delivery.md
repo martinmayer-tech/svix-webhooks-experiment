@@ -24,8 +24,8 @@ The dispatcher also deleted an event that failed its schema check, and one whose
 
 - On a 409, the dispatcher reads the endpoints of the application and the state of the message at each one.
 - An endpoint needs the message if it is on, is older than the message, and takes that event type.
-- With no try after 30 s, the dispatcher asks Svix to resend the message to that endpoint. The same applies when the next automatic try is over a minute late.
-- Before those 30 s, the event stays on the queue, and Amazon SQS returns it later.
+- With no try after a minute, the dispatcher asks Svix to resend the message to that endpoint. The same applies when the next automatic try is over a minute late.
+- Before that minute ends, the event stays on the queue, and Amazon SQS returns it later.
 - A message with a success, or with no automatic try left, needs nothing. The partner sees a failure in the delivery log.
 - The dispatcher sends no idempotency key of its own. The event id already refuses a repeat, and a stored answer would hide a lost message.
 - A refused event stays on the queue. After 20 tries, Amazon SQS moves it to the dead-letter queue, where the redrive steps find it.
