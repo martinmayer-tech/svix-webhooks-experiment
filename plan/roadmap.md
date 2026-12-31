@@ -40,7 +40,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 26 | 0000070-aws-infrastructure | AWS infrastructure as code | One template set runs every service, Svix, and the ADOT collector on AWS, and checks run on it with no AWS account. The deploy needs an AWS account from the human | shipped | [#30](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/30) |
 | 27 | 0000067-operations | Operations | Alarms, dashboards, and a dead-letter queue with redrive. A caller cannot hide its request from tracing. Moves open medium findings (0000045) | shipped | [#31](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/31) |
 | 28 | 0000068-partner-kit | Partner kit | A developer site, an event catalogue, and signature-check samples, so a partner receives a verified webhook within 15 minutes | shipped | [#32](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/32) |
-| 29 | 0000069-failure-drills | Failure drills | Each service stops under load at 1,000 partners. No event is lost, and the docs state the capacity | active | - |
+| 29 | 0000069-failure-drills | Failure drills | Each service stops under load at 1,000 partners. No event is lost, and the docs state the capacity | shipped | [#33](https://github.com/martinmayer-tech/svix-webhooks-experiment/pull/33) |
 
 ## Change log
 
@@ -112,3 +112,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T14:00:57Z: 0000068-partner-kit set to active (first planned row).
 - 2026-12-31T14:34:33Z: 0000068-partner-kit set to shipped (PR 32 squashed into main).
 - 2026-12-31T14:34:39Z: 0000069-failure-drills set to active (first planned row).
+- 2026-12-31T17:40:54Z: 0000069-failure-drills set to shipped (PR 33 squashed into main).
