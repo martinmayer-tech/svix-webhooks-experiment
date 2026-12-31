@@ -118,8 +118,11 @@ function dockerCommand(container: string, { image, volume }: ImageRun, settings:
 
 /** Every child a spec starts. A worker that exits early still kills them. */
 const liveChildren = new Set<ChildProcess>();
+const liveContainers = new Set<string>();
 process.once('exit', () => {
   for (const child of liveChildren) child.kill('SIGKILL');
+  // A stopped Docker client leaves its container behind.
+  if (liveContainers.size > 0) spawnSync('docker', ['rm', '--force', ...liveContainers]);
 });
 
 /** A process the spec starts. It keeps the output in memory, so a failed start can show it. */
@@ -150,11 +153,13 @@ export class ChildService {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     liveChildren.add(this.child);
+    if (this.container !== undefined) liveContainers.add(this.container);
     this.child.stdout?.on('data', (chunk: Buffer) => this.chunks.push(chunk.toString('utf8')));
     this.child.stderr?.on('data', (chunk: Buffer) => this.chunks.push(chunk.toString('utf8')));
     this.child.on('exit', () => {
       this.exited = true;
       liveChildren.delete(this.child);
+      if (this.container !== undefined) liveContainers.delete(this.container);
     });
   }
 
@@ -191,7 +196,6 @@ export class ChildService {
     this.child.kill('SIGTERM');
     const timer = setTimeout(() => {
       this.child.kill('SIGKILL');
-      // A stopped Docker client leaves its container behind.
       if (this.container !== undefined) spawnSync('docker', ['rm', '--force', this.container]);
     }, 5_000);
     await gone;
@@ -389,13 +393,11 @@ export class EndToEndStack {
   fakeAws: FakeAws | undefined;
   /** The partners in create order. */
   readonly partners: StackPartner[] = [];
-  /** Holds the `core-api` outbox. A container writes to it as another user. */
-  private readonly outboxFolder = mkdtempSync(join(tmpdir(), 'core-api-outbox-'));
+  /** Holds the `core-api` outbox from `startCore` to `stop`. */
+  private outboxFolder = '';
 
   /** With `imageOf`, each service runs from its image instead of its source. */
-  constructor(private readonly imageOf?: (component: string) => string) {
-    chmodSync(this.outboxFolder, 0o777);
-  }
+  constructor(private readonly imageOf?: (component: string) => string) {}
 
   /** The first partner, whose endpoints feed every path in `PATHS`. */
   get partner(): StackPartner | undefined {
@@ -414,6 +416,9 @@ export class EndToEndStack {
 
   /** Starts fake AWS, the dispatcher, and the portal, creates the partners, then starts `core-api` with their keys. */
   async startCore(partnerCount = 1): Promise<StackPartner> {
+    this.outboxFolder = mkdtempSync(join(tmpdir(), 'core-api-outbox-'));
+    // A container writes to the folder as another user.
+    chmodSync(this.outboxFolder, 0o777);
     const svixToken = required('E2E_TEST_SVIX_TOKEN');
     const fakeAws = await startFakeAws(PORTS.fakeAws);
     this.fakeAws = fakeAws;
@@ -562,7 +567,7 @@ export class EndToEndStack {
       if (failure !== undefined) failures.push(failure);
     }
     await this.fakeAws?.close();
-    rmSync(this.outboxFolder, { recursive: true, force: true });
+    if (this.outboxFolder !== '') rmSync(this.outboxFolder, { recursive: true, force: true });
     // A failed delete would leave the run's Svix application behind, so the run reports it.
     if (failures.length > 0) throw new Error(`The Svix application delete failed. ${failures.join('. ')}.`);
   }

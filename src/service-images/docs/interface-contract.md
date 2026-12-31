@@ -33,6 +33,8 @@
 | Bad or missing setting | Exit code 1, and the log names the setting |
 | Health check | `/nodejs/bin/node bin/health-check.mjs`, with exit code 0 or 1 |
 
+The dispatcher finishes its last batch before it stops. If SQS does not answer, that can take up to 50 s, so give it a longer stop time.
+
 `core-api` also needs a folder that user 65532 can write to, for `EVENT_OUTBOX_FILE`.
 
 The health check calls `/health` in its own container and reads `HOST`, `PORT`, and `TLS_CERT_FILE`. It does not check the certificate name, because the call never leaves the container.
