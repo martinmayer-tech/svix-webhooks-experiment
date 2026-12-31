@@ -81,3 +81,12 @@ None.
 None
 
 Agent confirmed against plan/north-star.md: yes // Date and Time confirmed: 31 Dec 2026 @ 03:03 PM UTC
+
+## Deviations
+
+- The dispatcher gives Svix a minute for a first try, not 30 seconds. A late retry gets 5 minutes, because a refused resend ends the automatic tries.
+- The dispatcher remembers each resend for 30 minutes, so a slow Svix does not get the same event many times.
+- A `stopped-queue` alarm joins the template. After Valkey comes back empty, Svix sends nothing until it starts again.
+- The replay steps start the hub task again first, for the same reason.
+- Svix opens at most 50 database connections (ADR-0070).
+- The CI job gets 25 minutes, because the drills add about 6.
