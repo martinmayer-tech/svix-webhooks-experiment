@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T13:16:47Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T13:20:22Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `215` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -44,3 +44,41 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (trace): Q: which caller may continue a trace? / A: one on the same host, with no proxy between [source: ADR-0061] (2026-12-31T13:19:29Z)
 - P0 exchange (NFR): Q: what targets? / A: an alarm on the first lost event, and no log alarm in a healthy run [source: agent] (2026-12-31T13:19:29Z)
 - Design confirmed: agent (2026-12-31T13:19:29Z)
+- Scope Lock (happy path): the database stops, and the operator repairs it and sends the stuck events back [source: agent] (2026-12-31T13:20:22Z)
+- Scope Lock (first-run path): the operator confirms the email address before an alarm can arrive [source: agent] (2026-12-31T13:20:22Z)
+- Scope Lock (error path): a second redrive sends the partner nothing twice [source: agent] (2026-12-31T13:20:22Z)
+- Scope Lock (cross-session continuity): the dead-letter queue keeps an event for 14 days [source: agent] (2026-12-31T13:20:22Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-31T13:20:22Z)
+- Run speed: fast (2026-12-31T13:20:22Z)
+- Complete: P0 (2026-12-31T13:20:22Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T13:20:22Z` |
+| End | `2026-12-31T13:20:27Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `5` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-31T13:20:27Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T13:20:27Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
