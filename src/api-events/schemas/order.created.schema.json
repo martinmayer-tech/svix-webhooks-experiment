@@ -6,6 +6,7 @@
   "required": [
     "id",
     "type",
+    "partnerId",
     "occurredAt",
     "data"
   ],
@@ -17,6 +18,11 @@
     },
     "type": {
       "const": "order.created"
+    },
+    "partnerId": {
+      "type": "string",
+      "pattern": "^app_[A-Za-z0-9]{1,64}$",
+      "description": "The partner that owns the record."
     },
     "occurredAt": {
       "type": "string",
@@ -90,6 +96,7 @@
       "type": "object",
       "required": [
         "id",
+        "partnerId",
         "customerId",
         "status",
         "lines",
@@ -102,6 +109,10 @@
         "id": {
           "type": "string",
           "format": "uuid"
+        },
+        "partnerId": {
+          "type": "string",
+          "pattern": "^app_[A-Za-z0-9]{1,64}$"
         },
         "customerId": {
           "type": "string",

@@ -24,7 +24,7 @@ describe('req-008-order-latency: order create stays fast enough for an interacti
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: 'Ann', email: 'ann@example.com' },
+      payload: { partnerId: 'app_2test', name: 'Ann', email: 'ann@example.com' },
     });
     expect(customer.statusCode).toBe(201);
     const customerId = customer.json().id;

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { CustomerStore } from '../customers.js';
 import { errorEnvelope, type ErrorDetail } from '../errors.js';
-import { newEvent, type EventSink } from '../events/sink.js';
+import { newOwnedEvent, type EventSink } from '../events/sink.js';
 import { canMove, type OrderLine, type OrderStatus, type OrderStore } from '../orders.js';
 import type { Product, ProductStore } from '../store.js';
 import {
@@ -74,7 +74,8 @@ export function registerOrderRoutes(
 
     // Every check runs before the write, and no await sits between them, so a refused order writes nothing.
     const details: ErrorDetail[] = [];
-    if (!customers.get(customerId)) {
+    const customer = customers.get(customerId);
+    if (!customer) {
       details.push({ field: 'customerId', message: 'No customer has this id.' });
     }
     const priced: PricedLine[] = [];
@@ -86,7 +87,7 @@ export function registerOrderRoutes(
         details.push({ field: `lines.${index}.productId`, message: 'No product has this id.' });
       }
     });
-    if (details.length > 0) {
+    if (!customer || details.length > 0) {
       return reply.code(422).send(missingReference(details));
     }
 
@@ -108,11 +109,12 @@ export function registerOrderRoutes(
     }
 
     const order = orders.create({
+      partnerId: customer.partnerId,
       customerId,
       lines: orderLines,
       total: { amount, currency: first.product.price.currency },
     });
-    events.enqueue(newEvent('order.created', order, order.createdAt));
+    events.enqueue(newOwnedEvent('order.created', order.partnerId, order, order.createdAt));
     return reply.code(201).send(order);
   });
 
@@ -146,7 +148,14 @@ export function registerOrderRoutes(
       if (!updated) {
         return reply.code(404).send(notFound('order'));
       }
-      events.enqueue(newEvent('order.status-changed', { order: updated, previousStatus, status }, updated.updatedAt));
+      events.enqueue(
+        newOwnedEvent(
+          'order.status-changed',
+          updated.partnerId,
+          { order: updated, previousStatus, status },
+          updated.updatedAt,
+        ),
+      );
       return updated;
     },
   );

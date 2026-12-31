@@ -13,6 +13,8 @@ export interface OrderLine {
 
 export interface Order {
   id: string;
+  /** The partner of the customer, copied when the order is placed (ADR-0053). */
+  partnerId: string;
   customerId: string;
   status: OrderStatus;
   lines: OrderLine[];

@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { validateEvent } from '@svix-webhooks-experiment/api-events';
+import { isOwnedEventType, validateEvent } from '@svix-webhooks-experiment/api-events';
 import type { Page } from '@playwright/test';
 
 export const SITE_ORIGIN = 'http://127.0.0.1:3500';
@@ -210,10 +210,13 @@ export interface SentEvent {
   body: string;
 }
 
+const PARTNER_ID = 'app_2sitetest';
+
 function orderData(stamp: string, status: string): Record<string, unknown> {
   const money = { amount: 500, currency: 'GBP' };
   return {
     id: randomUUID(),
+    partnerId: PARTNER_ID,
     customerId: randomUUID(),
     status,
     lines: [{ productId: randomUUID(), name: 'Test line', quantity: 1, unitPrice: money, lineTotal: money }],
@@ -241,6 +244,7 @@ export function buildEvent(type: SentType, name?: string): SentEvent {
   } else if (type === 'customer.created') {
     data = {
       id: randomUUID(),
+      partnerId: PARTNER_ID,
       name: name ?? `Customer ${tag}`,
       email: `customer-${tag}@example.test`,
       createdAt: stamp,
@@ -255,7 +259,8 @@ export function buildEvent(type: SentType, name?: string): SentEvent {
     data = { order, previousStatus: 'pending', status: 'paid' };
     subjectId = order['id'] as string;
   }
-  const event = { id: randomUUID(), type, occurredAt: stamp, data };
+  const owner = isOwnedEventType(type) ? { partnerId: PARTNER_ID } : {};
+  const event = { id: randomUUID(), type, ...owner, occurredAt: stamp, data };
   const checked = validateEvent(event);
   if (!checked.valid) throw new Error(`test event breaks its schema: ${checked.errors.join('; ')}`);
   return { svixId: `msg_${randomBytes(12).toString('hex')}`, type, subjectId, data, body: JSON.stringify(event) };

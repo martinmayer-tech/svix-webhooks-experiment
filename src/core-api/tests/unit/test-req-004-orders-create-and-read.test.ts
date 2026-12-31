@@ -32,7 +32,7 @@ describe('req-004-orders-create-and-read: place an order with a price snapshot, 
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: email, email },
+      payload: { partnerId: 'app_2test', name: email, email },
     });
     expect(response.statusCode).toBe(201);
     return response.json().id;

@@ -75,7 +75,7 @@ describe('req-007-contract-and-auth-coverage: every new route is in the contract
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: 'Ann', email: 'ann@example.com' },
+      payload: { partnerId: 'app_2test', name: 'Ann', email: 'ann@example.com' },
     });
     expect(customer.statusCode).toBe(201);
     const customerRead = await app.inject({

@@ -55,12 +55,32 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T06:39:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T06:39:39Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `7` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Complete: P1 (2026-12-31T06:39:39Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T06:39:39Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1-owned-records (2026-12-31T06:39:40Z)
+- GREEN: U1-owned-records (2026-12-31T06:43:14Z)
+- Done: U1-owned-records (code, inline, none, 2026-12-31T06:43:14Z)
+- Tests run: REQ-2201, REQ-2204: the unit suites of six components (2026-12-31T06:43:14Z)

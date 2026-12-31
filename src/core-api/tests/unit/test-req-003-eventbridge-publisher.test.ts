@@ -61,12 +61,9 @@ function recordingLog(): EventLog & { calls: LogCall[] } {
 const deletedTypes = ['product.deleted', 'category.deleted', 'customer.deleted'] as const;
 
 function deletedEvent(index: number): ApiEvent {
-  return {
-    id: randomUUID(),
-    type: deletedTypes[index % deletedTypes.length]!,
-    occurredAt: new Date().toISOString(),
-    data: { id: randomUUID() },
-  };
+  const type = deletedTypes[index % deletedTypes.length]!;
+  const fields = { id: randomUUID(), occurredAt: new Date().toISOString(), data: { id: randomUUID() } };
+  return type === 'customer.deleted' ? { ...fields, type, partnerId: 'app_2test' } : { ...fields, type };
 }
 
 describe('req-003-eventbridge-publisher: the outbox drains to EventBridge in batches of 10 with retry and backoff', () => {
@@ -155,7 +152,8 @@ describe('req-003-eventbridge-publisher: the outbox drains to EventBridge in bat
       id: randomUUID(),
       type: 'customer.created',
       occurredAt: now,
-      data: { id: randomUUID(), name, email, createdAt: now, updatedAt: now },
+      partnerId: 'app_2test',
+      data: { id: randomUUID(), partnerId: 'app_2test', name, email, createdAt: now, updatedAt: now },
     };
     const client = fakeClient((entries) => ({
       FailedEntryCount: entries.length,

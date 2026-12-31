@@ -723,11 +723,18 @@ components:
             $ref: '#/components/schemas/Category'
         pagination:
           $ref: '#/components/schemas/Pagination'
+    PartnerId:
+      type: string
+      pattern: '^app_[A-Za-z0-9]{1,64}$'
+      description: The id that the partner portal gave the partner.
     CustomerCreate:
       type: object
+      description: An operator key must send partnerId.
       required: [name, email]
       additionalProperties: false
       properties:
+        partnerId:
+          $ref: '#/components/schemas/PartnerId'
         name:
           type: string
           minLength: 1
@@ -757,12 +764,14 @@ components:
           pattern: '^\+[1-9][0-9]{6,14}$'
     Customer:
       type: object
-      required: [id, name, email, createdAt, updatedAt]
+      required: [id, partnerId, name, email, createdAt, updatedAt]
       additionalProperties: false
       properties:
         id:
           type: string
           format: uuid
+        partnerId:
+          $ref: '#/components/schemas/PartnerId'
         name:
           type: string
           minLength: 1
@@ -846,12 +855,14 @@ components:
           $ref: '#/components/schemas/OrderStatus'
     Order:
       type: object
-      required: [id, customerId, status, lines, total, createdAt, updatedAt]
+      required: [id, partnerId, customerId, status, lines, total, createdAt, updatedAt]
       additionalProperties: false
       properties:
         id:
           type: string
           format: uuid
+        partnerId:
+          $ref: '#/components/schemas/PartnerId'
         customerId:
           type: string
           format: uuid

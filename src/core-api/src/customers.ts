@@ -3,6 +3,8 @@ import { byCreatedAtThenId, laterThan, type ListOptions, type Page } from './sto
 
 export interface Customer {
   id: string;
+  /** The partner that owns the customer. No update changes it (ADR-0053). */
+  partnerId: string;
   name: string;
   email: string;
   phone?: string;
@@ -11,13 +13,13 @@ export interface Customer {
 }
 
 export type CustomerCreate = Omit<Customer, 'id' | 'createdAt' | 'updatedAt'>;
-export type CustomerUpdate = Partial<CustomerCreate>;
+export type CustomerUpdate = Partial<Omit<CustomerCreate, 'partnerId'>>;
 
 export interface CustomerStore {
   create(input: CustomerCreate): Customer;
   get(id: string): Customer | undefined;
-  /** Finds the customer whose email matches, ignoring case. */
-  byEmail(email: string): Customer | undefined;
+  /** Finds the customer of this partner whose email matches, ignoring case. */
+  byEmail(partnerId: string, email: string): Customer | undefined;
   list(options: ListOptions): Page<Customer>;
   update(id: string, changes: CustomerUpdate): Customer | undefined;
   delete(id: string): boolean;
@@ -34,9 +36,11 @@ export function createInMemoryCustomerStore(): CustomerStore {
       return customer;
     },
     get: (id) => customers.get(id),
-    byEmail(email) {
+    byEmail(partnerId, email) {
       const wanted = email.toLowerCase();
-      return [...customers.values()].find((customer) => customer.email.toLowerCase() === wanted);
+      return [...customers.values()].find(
+        (customer) => customer.partnerId === partnerId && customer.email.toLowerCase() === wanted,
+      );
     },
     list({ limit, offset }) {
       const sorted = [...customers.values()].sort(byCreatedAtThenId);

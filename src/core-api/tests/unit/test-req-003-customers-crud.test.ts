@@ -6,7 +6,7 @@ import { buildApp } from '../../src/app.js';
 describe('req-003-customers-crud: create, read, update, list, and delete customers', () => {
   const apiKey = randomUUID();
   const headers = { 'x-api-key': apiKey };
-  const ann = { name: 'Ann', email: 'ann@example.com', phone: '+447700900123' };
+  const ann = { partnerId: 'app_2test', name: 'Ann', email: 'ann@example.com', phone: '+447700900123' };
   let app: FastifyInstance;
 
   beforeEach(async () => {
@@ -74,7 +74,7 @@ describe('req-003-customers-crud: create, read, update, list, and delete custome
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: 'Ann', email: 'ann@example.com' },
+      payload: { partnerId: 'app_2test', name: 'Ann', email: 'ann@example.com' },
     });
     expect(first.statusCode).toBe(201);
 
@@ -82,7 +82,7 @@ describe('req-003-customers-crud: create, read, update, list, and delete custome
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: 'Ann Again', email: 'ANN@example.com' },
+      payload: { partnerId: 'app_2test', name: 'Ann Again', email: 'ANN@example.com' },
     });
     expect(duplicate.statusCode).toBe(409);
     expect(duplicate.json().error.code).toBe('CONFLICT');
@@ -93,7 +93,7 @@ describe('req-003-customers-crud: create, read, update, list, and delete custome
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: 'Bad Email', email: 'not-an-email' },
+      payload: { partnerId: 'app_2test', name: 'Bad Email', email: 'not-an-email' },
     });
     expect(response.statusCode).toBe(400);
     const error = response.json().error;

@@ -27,7 +27,7 @@ describe('nfr-003-log-privacy: the logs hold no customer data', () => {
       method: 'POST',
       url: '/api/v1/customers',
       headers: { 'x-api-key': apiKey },
-      payload: { name: 'Private Person', email },
+      payload: { partnerId: 'app_2test', name: 'Private Person', email },
     });
 
     expect(created.statusCode).toBe(201);

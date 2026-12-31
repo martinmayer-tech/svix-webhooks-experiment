@@ -16,7 +16,7 @@ describe('req-005-order-status-machine: move an order through its statuses by a 
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: 'Ann', email: 'ann@example.com' },
+      payload: { partnerId: 'app_2test', name: 'Ann', email: 'ann@example.com' },
     });
     customerId = customer.json().id;
     const product = await app.inject({
