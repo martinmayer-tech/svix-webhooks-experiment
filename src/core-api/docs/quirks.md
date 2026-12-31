@@ -74,9 +74,9 @@ The queue keeps write order, and a retry goes back to the head. But a partial fa
 
 ## A socket guards the outbox file
 
-`core-api` listens on a Unix socket named `.outbox-{hash}.sock` beside the file. A second process on the same file finds the socket and stops. The guard works for processes on one host.
+`core-api` listens on a Unix socket named `.outbox-{hash}.sock` beside the file. A second process on the same file finds the socket and stops. The guard works for processes that share the folder of the socket on one host.
 
-- The folder must allow sockets. Some network drives and Docker Desktop folder mounts do not, so use a Docker volume there.
+- The folder must allow sockets. Some network drives and Docker Desktop folder mounts do not, so use a Docker volume there. `EVENT_OUTBOX_GUARD_FOLDER` moves the socket to another folder, for a file on Amazon EFS (ADR-0062).
 - A crash leaves the socket file. The next start replaces it, and waits 100 ms to see that no other start did the same.
 
 ## A damaged outbox file leaves a copy

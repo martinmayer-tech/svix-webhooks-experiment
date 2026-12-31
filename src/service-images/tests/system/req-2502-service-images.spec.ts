@@ -28,7 +28,7 @@ test.describe('req-2502-service-images: each service runs from its image', () =>
     standInUrl = `http://127.0.0.1:${(standIn.address() as AddressInfo).port}`;
   });
   test.afterAll(async () => {
-    if (names.length > 0) await docker('rm', '--force', ...names);
+    if (names.length > 0) await docker('rm', '--force', '--volumes', ...names);
     standIn.closeAllConnections();
     standIn.close();
     tls.remove();

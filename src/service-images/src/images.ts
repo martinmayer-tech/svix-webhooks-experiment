@@ -11,8 +11,11 @@ export const imageName = (service: ServiceId, tag = 'local') => `svix-webhooks-e
 
 /** Builds one image for each service from its built folder. */
 export async function buildImages(tag?: string): Promise<void> {
+  // AWS Fargate runs amd64 here, and a Mac builds arm64 unless told. The build only copies files, so any host can make either.
+  const platform = process.env['IMAGE_PLATFORM'] || undefined;
+  const options = platform === undefined ? [] : ['--platform', platform];
   await Promise.all(
-    SERVICES.map((service) => run('docker', ['build', '--quiet', '--file', DOCKERFILE, '--tag', imageName(service, tag), join(DIST_DIR, service)])),
+    SERVICES.map((service) => run('docker', ['build', '--quiet', ...options, '--file', DOCKERFILE, '--tag', imageName(service, tag), join(DIST_DIR, service)])),
   );
 }
 

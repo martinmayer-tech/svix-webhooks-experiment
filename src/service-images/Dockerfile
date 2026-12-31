@@ -4,6 +4,9 @@ FROM gcr.io/distroless/nodejs22-debian12:nonroot@sha256:13593b7570658e8477de39e2
 WORKDIR /app
 # User 65532 reads the files, whatever modes the builder gave them.
 COPY --chmod=0755 . .
+# The containers of one task share this folder for the certificate (ADR-0062). A volume takes the owner from here.
+COPY --chown=65532:65532 --chmod=0700 task /run/task
+VOLUME /run/task
 # The service listens beyond loopback, so it needs TLS_CERT_FILE and TLS_KEY_FILE to start (ADR-0047).
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
 EXPOSE 8080

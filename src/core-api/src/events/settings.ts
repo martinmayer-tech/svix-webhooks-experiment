@@ -6,7 +6,7 @@ import { refuseClearText } from '../tls.js';
 
 export type PublisherSettings =
   | { publisher: 'none' }
-  | { publisher: 'eventbridge'; busName: string; region: string; outboxFile: string; endpoint?: string };
+  | { publisher: 'eventbridge'; busName: string; region: string; outboxFile: string; outboxGuardFolder?: string; endpoint?: string };
 
 type Env = Record<string, string | undefined>;
 
@@ -38,9 +38,11 @@ export function loadPublisherSettings(env: Env): PublisherSettings {
   }
   const region = required(env, 'AWS_REGION');
   const outboxFile = required(env, 'EVENT_OUTBOX_FILE');
+  const guardFolder = env['EVENT_OUTBOX_GUARD_FOLDER'];
+  const outbox = { outboxFile, ...(guardFolder === undefined || guardFolder === '' ? {} : { outboxGuardFolder: guardFolder }) };
   const endpoint = env['EVENTBRIDGE_ENDPOINT'];
   if (endpoint === undefined || endpoint === '') {
-    return { publisher, busName, region, outboxFile };
+    return { publisher, busName, region, ...outbox };
   }
   let protocol: string | undefined;
   try {
@@ -52,7 +54,7 @@ export function loadPublisherSettings(env: Env): PublisherSettings {
     throw new Error('EVENTBRIDGE_ENDPOINT must be an http or https URL.');
   }
   refuseClearText('EVENTBRIDGE_ENDPOINT', new URL(endpoint));
-  return { publisher, busName, region, outboxFile, endpoint };
+  return { publisher, busName, region, ...outbox, endpoint };
 }
 
 /** Builds the event sink the publisher selects. `none` builds no AWS client and opens no file. */
@@ -65,6 +67,6 @@ export async function createEventSink(
     return createNoopSink();
   }
   const client = clientFactory(settings);
-  const file = await openOutboxFile(settings.outboxFile, log);
+  const file = await openOutboxFile(settings.outboxFile, log, { guardFolder: settings.outboxGuardFolder });
   return createOutbox({ client, busName: settings.busName, log, file });
 }

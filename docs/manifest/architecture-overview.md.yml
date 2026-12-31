@@ -12,7 +12,8 @@ sections:
   - "External Dependencies"
   - "Key Architectural Decisions"
 limits:
-  words: 1200
+  # Raised from 1200 for 0000070: the AWS layout adds a paragraph, two components, and three decisions.
+  words: 1350
   list_items: 30
 owner: ravintio-implement
 update_when:

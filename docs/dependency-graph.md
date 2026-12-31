@@ -34,10 +34,11 @@ flowchart LR
     E2E -.-> D
     E2E -.-> S
     E2E -.-> I[service-images, build only]
+    H[aws-hosting, templates and tests] -.-> I
     I -.-> C & D & W & R & B & Site
 ```
 
-Dotted edges are test-only calls and the image build. No runtime component calls `end-to-end` or `service-images`.
+Dotted edges are test-only calls and the image build. No runtime component calls `end-to-end`, `service-images`, or `aws-hosting`.
 
 ## Edges
 
@@ -62,7 +63,7 @@ Dotted edges are test-only calls and the image build. No runtime component calls
 | Partner browser | partner-bff | REST that the site page sends from the site origin, with the sign-in token | `src/partner-bff/openapi.yaml` |
 | core-api, webhook-dispatcher, partner-portal, partner-receiver, partner-bff, partner-site | tracing | Import | `startTracing`, `tracingPlugin`, and the span helpers in `src/tracing/src/index.ts` |
 | tracing, inside each service | ADOT collector | OTLP JSON over HTTP, when `OTEL_EXPORTER_OTLP_ENDPOINT` holds a URL | `POST {endpoint}/v1/traces` |
-| ADOT collector | AWS X-Ray | `awsxray` exporter, on the Mac only | `src/tracing/collector/cloudwatch.yaml` |
+| ADOT collector | AWS X-Ray | `awsxray` exporter, on the Mac and on AWS | `src/tracing/collector/cloudwatch.yaml`, and an adapted copy in `system.yaml` |
 | core-api | Amazon EventBridge | `TraceHeader` on each `PutEvents` entry, with tracing on | The publish span's X-Ray header (ADR-0027) |
 | end-to-end | core-api | REST, test only | `src/core-api/openapi.yaml` |
 | end-to-end | partner-portal | REST and the portal page in Chromium, test only | `src/partner-portal/openapi.yaml` |
@@ -71,5 +72,6 @@ Dotted edges are test-only calls and the image build. No runtime component calls
 | end-to-end | api-events | Import | `EVENT_TYPES` |
 | end-to-end | webhook-dispatcher | Import of a test file | Fake AWS in `src/webhook-dispatcher/tests/system/fake-aws.ts` |
 | end-to-end | service-images | Import of the image build, test only | `buildServices` and `buildImages` |
+| aws-hosting | service-images, tracing, and the six services | Import, test only | The image build, each `src/settings.ts`, and the fake AWS of `webhook-dispatcher` |
 | service-images | core-api, webhook-dispatcher, partner-portal, partner-receiver, partner-bff, partner-site, api-events | File read at build time | `src/server.ts`, `openapi.yaml`, `public/`, and the event schemas |
 | end-to-end | Svix server | REST, test only | Application delete at the end of each spec file |

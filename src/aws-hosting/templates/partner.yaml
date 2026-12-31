@@ -1,0 +1,528 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: The receiver, the BFF, and the site of one partner. Create it after the partner registers its endpoint.
+
+Parameters:
+  PartnerName:
+    Type: String
+    Description: The short name of the partner. The site gets this name under the domain.
+    AllowedPattern: ^[a-z][a-z0-9]{1,19}$
+  Slot:
+    Type: Number
+    Description: A number that no other partner stack uses. It sets the order of the balancer rules.
+    MinValue: 1
+    MaxValue: 999
+  SystemStack:
+    Type: String
+    Default: webhooks
+    Description: The name of the stack from system.yaml.
+  RegistryStack:
+    Type: String
+    Default: webhooks-registry
+    Description: The name of the stack from registry.yaml.
+  ImageTag:
+    Type: String
+    Description: The tag of the six service images, such as 0.25.0.
+  SecretArn:
+    Type: String
+    Description: The full ARN of the partner secret, with its six random letters at the end.
+    AllowedPattern: ^arn:aws[a-z-]*:secretsmanager:.+-[A-Za-z0-9]{6}$
+  AuthType:
+    Type: String
+    Description: How Svix signs in to the receiver. It must match the endpoint in the portal.
+    AllowedValues: [none, bearer, apiKey, basic]
+    Default: bearer
+  ApiKeyHeader:
+    Type: String
+    Description: The header that carries the key. Only the apiKey type reads it.
+    Default: X-API-Key
+  BasicUsername:
+    Type: String
+    Description: The user name. Only the basic type reads it.
+    Default: webhooks
+
+Rules:
+  NameIsFree:
+    Assertions:
+      - Assert: !Not [{'Fn::Contains': [[api, portal], !Ref PartnerName]}]
+        AssertDescription: The system stack uses the names api and portal.
+
+Conditions:
+  UsesBearer: !Equals [!Ref AuthType, bearer]
+  UsesApiKey: !Equals [!Ref AuthType, apiKey]
+  UsesBasic: !Equals [!Ref AuthType, basic]
+
+Resources:
+  PartnerGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: The partner task takes calls from the balancer.
+      VpcId: !ImportValue
+        Fn::Sub: ${SystemStack}-Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 3300
+          ToPort: 3300
+          SourceSecurityGroupId: !ImportValue
+            Fn::Sub: ${SystemStack}-BalancerGroup
+        - IpProtocol: tcp
+          FromPort: 3400
+          ToPort: 3400
+          SourceSecurityGroupId: !ImportValue
+            Fn::Sub: ${SystemStack}-BalancerGroup
+        - IpProtocol: tcp
+          FromPort: 3500
+          ToPort: 3500
+          SourceSecurityGroupId: !ImportValue
+            Fn::Sub: ${SystemStack}-BalancerGroup
+
+  ReceiverTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !ImportValue
+        Fn::Sub: ${SystemStack}-Vpc
+      TargetType: ip
+      Protocol: HTTPS
+      Port: 3300
+      HealthCheckProtocol: HTTPS
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 10
+      HealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: '10'
+
+  ReceiverRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !ImportValue
+        Fn::Sub: ${SystemStack}-Listener
+      Priority: !Sub '${Slot}1'
+      Conditions:
+        - Field: host-header
+          HostHeaderConfig:
+            Values:
+              - !Sub
+                - ${PartnerName}-receiver.${Domain}
+                - Domain: !ImportValue
+                    Fn::Sub: ${SystemStack}-Domain
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref ReceiverTargets
+
+  BffTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !ImportValue
+        Fn::Sub: ${SystemStack}-Vpc
+      TargetType: ip
+      Protocol: HTTPS
+      Port: 3400
+      HealthCheckProtocol: HTTPS
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 10
+      HealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: '10'
+
+  BffRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !ImportValue
+        Fn::Sub: ${SystemStack}-Listener
+      Priority: !Sub '${Slot}2'
+      Conditions:
+        - Field: host-header
+          HostHeaderConfig:
+            Values:
+              - !Sub
+                - ${PartnerName}-bff.${Domain}
+                - Domain: !ImportValue
+                    Fn::Sub: ${SystemStack}-Domain
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref BffTargets
+
+  SiteTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !ImportValue
+        Fn::Sub: ${SystemStack}-Vpc
+      TargetType: ip
+      Protocol: HTTPS
+      Port: 3500
+      HealthCheckProtocol: HTTPS
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 10
+      HealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: '10'
+
+  SiteRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !ImportValue
+        Fn::Sub: ${SystemStack}-Listener
+      Priority: !Sub '${Slot}3'
+      Conditions:
+        - Field: host-header
+          HostHeaderConfig:
+            Values:
+              - !Sub
+                - ${PartnerName}.${Domain}
+                - Domain: !ImportValue
+                    Fn::Sub: ${SystemStack}-Domain
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref SiteTargets
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 30
+
+  PartnerStartRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: start
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # AWS takes no resource for this one call.
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RegistryStack}/*
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref SecretArn
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Sub
+                  - arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}
+                  - Name: !ImportValue
+                      Fn::Sub: ${SystemStack}-CollectorConfig
+
+  PartnerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: run
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # AWS takes no resource for the X-Ray calls.
+              - Effect: Allow
+                Action: [xray:PutTraceSegments, xray:PutTelemetryRecords]
+                Resource: '*'
+
+  PartnerTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AWS::StackName}-partner
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      RuntimePlatform:
+        CpuArchitecture: X86_64
+        OperatingSystemFamily: LINUX
+      Cpu: '512'
+      Memory: '1024'
+      ExecutionRoleArn: !GetAtt PartnerStartRole.Arn
+      TaskRoleArn: !GetAtt PartnerRole.Arn
+      Volumes:
+        - Name: task
+      ContainerDefinitions:
+        - Name: certificate
+          Image: !Sub
+            - ${Registry}/partner-receiver:${ImageTag}
+            - Registry: !ImportValue
+                Fn::Sub: ${RegistryStack}-Registry
+          Essential: false
+          ReadonlyRootFilesystem: true
+          LinuxParameters:
+            Capabilities:
+              Drop: [ALL]
+          EntryPoint: [/nodejs/bin/node]
+          Command: [bin/make-certificate.mjs]
+          Environment:
+            - Name: TLS_CERT_FILE
+              Value: /run/task/cert.pem
+            - Name: TLS_KEY_FILE
+              Value: /run/task/key.pem
+          MountPoints:
+            - SourceVolume: task
+              ContainerPath: /run/task
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: certificate
+        - Name: collector
+          Image: !Sub
+            - ${Registry}/aws-otel-collector:v0.51.0
+            - Registry: !ImportValue
+                Fn::Sub: ${RegistryStack}-Registry
+          Essential: false
+          ReadonlyRootFilesystem: true
+          LinuxParameters:
+            Capabilities:
+              Drop: [ALL]
+          RestartPolicy:
+            Enabled: true
+          Environment:
+            - Name: AWS_REGION
+              Value: !Ref AWS::Region
+          Secrets:
+            - Name: AOT_CONFIG_CONTENT
+              ValueFrom: !ImportValue
+                Fn::Sub: ${SystemStack}-CollectorConfig
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: collector
+        - Name: partner-receiver
+          Image: !Sub
+            - ${Registry}/partner-receiver:${ImageTag}
+            - Registry: !ImportValue
+                Fn::Sub: ${RegistryStack}-Registry
+          Essential: true
+          ReadonlyRootFilesystem: true
+          LinuxParameters:
+            Capabilities:
+              Drop: [ALL]
+          DependsOn:
+            - ContainerName: certificate
+              Condition: SUCCESS
+          PortMappings:
+            - ContainerPort: 3300
+          Environment:
+            - Name: HOST
+              Value: 0.0.0.0
+            - Name: PORT
+              Value: '3300'
+            - Name: TLS_CERT_FILE
+              Value: /run/task/cert.pem
+            - Name: TLS_KEY_FILE
+              Value: /run/task/key.pem
+            - Name: TRUSTED_PROXY_ADDRESSES
+              Value: !ImportValue
+                Fn::Sub: ${SystemStack}-BalancerAddresses
+            - Name: OTEL_EXPORTER_OTLP_ENDPOINT
+              Value: http://127.0.0.1:4318
+            - Name: RECEIVER_AUTH_TYPE
+              Value: !Ref AuthType
+            - Name: RECEIVER_API_KEY_HEADER
+              Value: !Ref ApiKeyHeader
+            - Name: RECEIVER_BASIC_USERNAME
+              Value: !Ref BasicUsername
+          Secrets:
+            - Name: RECEIVER_SIGNING_SECRET
+              ValueFrom: !Sub '${SecretArn}:RECEIVER_SIGNING_SECRET::'
+            - Name: RECEIVER_READ_TOKEN
+              ValueFrom: !Sub '${SecretArn}:RECEIVER_READ_TOKEN::'
+            - !If
+              - UsesBearer
+              - Name: RECEIVER_AUTH_TOKEN
+                ValueFrom: !Sub '${SecretArn}:RECEIVER_AUTH_TOKEN::'
+              - !Ref AWS::NoValue
+            - !If
+              - UsesApiKey
+              - Name: RECEIVER_API_KEY
+                ValueFrom: !Sub '${SecretArn}:RECEIVER_API_KEY::'
+              - !Ref AWS::NoValue
+            - !If
+              - UsesBasic
+              - Name: RECEIVER_BASIC_PASSWORD
+                ValueFrom: !Sub '${SecretArn}:RECEIVER_BASIC_PASSWORD::'
+              - !Ref AWS::NoValue
+          MountPoints:
+            - SourceVolume: task
+              ContainerPath: /run/task
+          HealthCheck:
+            Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: partner-receiver
+        - Name: partner-bff
+          Image: !Sub
+            - ${Registry}/partner-bff:${ImageTag}
+            - Registry: !ImportValue
+                Fn::Sub: ${RegistryStack}-Registry
+          Essential: true
+          ReadonlyRootFilesystem: true
+          LinuxParameters:
+            Capabilities:
+              Drop: [ALL]
+          DependsOn:
+            - ContainerName: certificate
+              Condition: SUCCESS
+          PortMappings:
+            - ContainerPort: 3400
+          Environment:
+            - Name: HOST
+              Value: 0.0.0.0
+            - Name: PORT
+              Value: '3400'
+            - Name: TLS_CERT_FILE
+              Value: /run/task/cert.pem
+            - Name: TLS_KEY_FILE
+              Value: /run/task/key.pem
+            - Name: TRUSTED_PROXY_ADDRESSES
+              Value: !ImportValue
+                Fn::Sub: ${SystemStack}-BalancerAddresses
+            - Name: OTEL_EXPORTER_OTLP_ENDPOINT
+              Value: http://127.0.0.1:4318
+            - Name: RECEIVER_URL
+              Value: https://127.0.0.1:3300
+            - Name: NODE_EXTRA_CA_CERTS
+              Value: /run/task/cert.pem
+            - Name: BFF_ALLOWED_HOSTS
+              Value: !Sub
+                - ${PartnerName}-bff.${Domain}
+                - Domain: !ImportValue
+                    Fn::Sub: ${SystemStack}-Domain
+            - Name: BFF_ALLOWED_ORIGIN
+              Value: !Sub
+                - https://${PartnerName}.${Domain}
+                - Domain: !ImportValue
+                    Fn::Sub: ${SystemStack}-Domain
+          Secrets:
+            - Name: RECEIVER_READ_TOKEN
+              ValueFrom: !Sub '${SecretArn}:RECEIVER_READ_TOKEN::'
+            - Name: BFF_SIGN_IN_TOKEN
+              ValueFrom: !Sub '${SecretArn}:BFF_SIGN_IN_TOKEN::'
+          MountPoints:
+            - SourceVolume: task
+              ContainerPath: /run/task
+          HealthCheck:
+            Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: partner-bff
+        - Name: partner-site
+          Image: !Sub
+            - ${Registry}/partner-site:${ImageTag}
+            - Registry: !ImportValue
+                Fn::Sub: ${RegistryStack}-Registry
+          Essential: true
+          ReadonlyRootFilesystem: true
+          LinuxParameters:
+            Capabilities:
+              Drop: [ALL]
+          DependsOn:
+            - ContainerName: certificate
+              Condition: SUCCESS
+          PortMappings:
+            - ContainerPort: 3500
+          Environment:
+            - Name: HOST
+              Value: 0.0.0.0
+            - Name: PORT
+              Value: '3500'
+            - Name: TLS_CERT_FILE
+              Value: /run/task/cert.pem
+            - Name: TLS_KEY_FILE
+              Value: /run/task/key.pem
+            - Name: OTEL_EXPORTER_OTLP_ENDPOINT
+              Value: http://127.0.0.1:4318
+            - Name: SITE_BFF_URL
+              Value: !Sub
+                - https://${PartnerName}-bff.${Domain}
+                - Domain: !ImportValue
+                    Fn::Sub: ${SystemStack}-Domain
+          MountPoints:
+            - SourceVolume: task
+              ContainerPath: /run/task
+          HealthCheck:
+            Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: partner-site
+
+  PartnerService:
+    Type: AWS::ECS::Service
+    DependsOn: [ReceiverRule, BffRule, SiteRule]
+    Properties:
+      Cluster: !ImportValue
+        Fn::Sub: ${SystemStack}-Cluster
+      TaskDefinition: !Ref PartnerTaskDefinition
+      LaunchType: FARGATE
+      DesiredCount: 1
+      # The old task stops before the new one starts, because two would each keep a state of their own (ADR-0061).
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      AvailabilityZoneRebalancing: DISABLED
+      HealthCheckGracePeriodSeconds: 120
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets:
+            - !ImportValue
+              Fn::Sub: ${SystemStack}-TaskSubnetA
+            - !ImportValue
+              Fn::Sub: ${SystemStack}-TaskSubnetB
+          SecurityGroups: [!GetAtt PartnerGroup.GroupId]
+      LoadBalancers:
+        - ContainerName: partner-receiver
+          ContainerPort: 3300
+          TargetGroupArn: !Ref ReceiverTargets
+        - ContainerName: partner-bff
+          ContainerPort: 3400
+          TargetGroupArn: !Ref BffTargets
+        - ContainerName: partner-site
+          ContainerPort: 3500
+          TargetGroupArn: !Ref SiteTargets
+
+Outputs:
+  LogGroup:
+    Value: !Ref Logs

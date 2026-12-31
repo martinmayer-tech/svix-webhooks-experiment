@@ -1,0 +1,98 @@
+# RAVINTIO Component Manifest
+id: "aws-hosting"
+name: "AWS hosting"
+feature: "0000070-aws-infrastructure"
+version: "0.25.0"
+status: "active"
+type: "library"
+domain: "delivery"
+summary: "Describes the whole system on AWS in three CloudFormation templates, and proves them with no AWS account."
+systemContext: "A workspace with no service and no data. An operator creates its stacks by the steps in docs/aws-guide.md. Its tests run the containers that the templates describe on local stand-ins (ADR-0061)."
+responsibilities:
+  - "Describe the image registry, the system, and one partner in CloudFormation (REQ-2602)"
+  - "Run the described containers locally as AWS Fargate does, and send an event through them (REQ-2603)"
+  - "Make the secret values that an operator stores before a deploy (REQ-2604)"
+exceptions:
+  - "Must not call AWS, and must not read an AWS credential"
+  - "Must not hold a secret value in a template"
+  - "Must not run two tasks of one service at once"
+purpose:
+  notResponsibleFor:
+    - "The settings, routes, and stop of a service, which each service owns"
+    - "The build of the images, which service-images owns"
+    - "Alarms and dashboards"
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "cloudformation"
+  cloud: "aws"
+  compute: "ecs-fargate"
+  ci: "github-actions"
+contract:
+  apiSpec: "none"
+  inputs:
+    - name: "templates/registry.yaml, templates/system.yaml, templates/partner.yaml"
+      type: "event"
+      description: "CloudFormation templates with the parameters in docs/interface-contract.md"
+    - name: "npm run make-secrets {system or partner}"
+      type: "event"
+      description: "Prints new secret values as JSON"
+  outputs:
+    - name: "Stack exports"
+      type: "event"
+      description: "The values that system.yaml exports and partner.yaml imports"
+  consumedBy: []
+  consumes:
+    - "service-images"
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "none"
+  migrationPath: "none"
+scope:
+  inScope:
+    - "The three templates and their unit tests"
+    - "The local run of the task definitions, and the run of the guide commands"
+    - "The secret maker"
+  outOfScope:
+    - "A deploy to AWS from CI or a cloud session"
+    - "More than one task of core-api or partner-portal"
+  deferred:
+    - "Alarms, dashboards, and a redrive step (roadmap row 27)"
+risk:
+  level: "medium"
+  items:
+    - "0000070 R-001 AWS refuses something that cfn-lint accepts"
+    - "0000070 R-002 the local run differs from AWS Fargate"
+    - "0000070 R-003 tasks have public addresses"
+quality:
+  testCoverage:
+    unit: 31
+    integration: 0
+    e2e: 2
+  techDebt: []
+  quirks:
+    - "A deploy stops the old task first (docs/quirks.md)"
+    - "The local run changes a short list of settings (docs/quirks.md)"
+    - "The system test runs on Linux only (docs/quirks.md)"
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "standard-iterative"
+  domainKnowledgePath: "plan/_archive/0000070-aws-infrastructure-2026-12-31"
+metadata:
+  createdAt: "2026-12-31T12:54:22Z"
+  updatedAt: "2026-12-31T12:54:22Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

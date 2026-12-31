@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "service-images"
 name: "Service images"
-feature: "0000066-hosted-on-aws"
-version: "0.24.0"
+feature: "0000070-aws-infrastructure"
+version: "0.25.0"
 status: "active"
 type: "library"
 domain: "delivery"
@@ -12,6 +12,7 @@ responsibilities:
   - "Bundle each service with its packages into one file, beside its contract, its page, and the event schemas (REQ-2501)"
   - "Build one image for each service on a base with no shell, run by a user that is not root (REQ-2502)"
   - "Check the health of a container from the inside"
+  - "Make a certificate for the containers of one task (REQ-2601)"
 exceptions:
   - "Must not change a service or its settings"
   - "Must not copy a source text, a test file, or an .env file into an image"
@@ -43,7 +44,7 @@ contract:
       description: "Writes dist/{service}/ for each service"
     - name: "npm run images"
       type: "event"
-      description: "Runs the build, then builds six images with the tag in IMAGE_TAG or local"
+      description: "Runs the build, then builds six images with the tag in IMAGE_TAG or local, for the processor in IMAGE_PLATFORM"
   outputs:
     - name: "svix-webhooks-experiment/{service}:{tag}"
       type: "event"
@@ -59,7 +60,7 @@ data:
   migrationPath: "none"
 scope:
   inScope:
-    - "The bundle build, the Dockerfile, the image build, and the health check"
+    - "The bundle build, the Dockerfile, the image build, the health check, and the certificate maker"
     - "Unit tests of the bundles and system tests of the images"
   outOfScope:
     - "An image registry and any AWS resource"
@@ -72,9 +73,9 @@ risk:
     - "0000066 R-004 two containers of core-api or partner-portal run at once and split the state"
 quality:
   testCoverage:
-    unit: 13
+    unit: 16
     integration: 0
-    e2e: 15
+    e2e: 16
   techDebt: []
   quirks:
     - "The bundle sits in bin/, one level below the files that a service reads (docs/quirks.md)"

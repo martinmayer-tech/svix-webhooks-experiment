@@ -2,7 +2,7 @@
 
 ## In scope
 
-- The bundle build, the `Dockerfile`, the image build, and the health check.
+- The bundle build, the `Dockerfile`, the image build, the health check, and the certificate maker.
 - Unit tests of the bundles, and system tests of the images.
 - The test of the trusted proxy setting through a balancer (REQ-2503).
 

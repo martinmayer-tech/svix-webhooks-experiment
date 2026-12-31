@@ -41,7 +41,7 @@ test.describe('req-2503-trusted-proxy: callers behind a load balancer', () => {
     await untilHealthy(name, SERVICE_PORT);
   });
   test.afterAll(async () => {
-    if (name !== '') await docker('rm', '--force', name);
+    if (name !== '') await docker('rm', '--force', '--volumes', name);
     balancer.closeAllConnections();
     balancer.close();
     tls.remove();

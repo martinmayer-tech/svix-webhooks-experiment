@@ -10,8 +10,10 @@
   ],
   "scripts": {
     "lint": "eslint .",
+    "lint:templates": "cfn-lint 'src/aws-hosting/templates/*.yaml'",
     "build": "npm run build -w src/service-images",
     "images": "npm run images -w src/service-images",
+    "make-secrets": "npm run -s make-secrets -w src/aws-hosting --",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
     "test:system": "npm run test:system --workspaces --if-present"
