@@ -40,6 +40,7 @@
 - src/api-events/
 - src/service-images/tests/
 - src/service-images/docs/
+- src/aws-hosting/
 - docs/
 - .github/workflows/ci.yml
 - eslint.config.mjs
@@ -79,3 +80,7 @@ None.
 None
 
 Agent confirmed against plan/north-star.md: yes // Date and Time confirmed: 31 Dec 2026 @ 02:02 PM UTC
+
+## Deviations
+
+- The invite steps are in `docs/aws-guide.md` beside "Add a partner", not in the operations guide. The hosting proof runs them, so `src/aws-hosting/` joined the paths.

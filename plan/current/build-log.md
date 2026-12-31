@@ -83,3 +83,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1-samples (one broken check in each sample fails its cases) (2026-12-31T14:05:18Z)
+- GREEN: U1-samples (2026-12-31T14:05:18Z)
+- Tests run: REQ-2802: 45 unit tests over four samples (2026-12-31T14:05:18Z)
+- Done: U1-samples (code, inline, none) (2026-12-31T14:05:18Z)
+- Baseline: exit 0 in a clean clone, 1,671 unit and 144 system tests (2026-12-31T14:10:38Z)
+- RED: U2-page (the contract version check failed, and the page tests came after the page) (2026-12-31T14:10:38Z)
+- GREEN: U2-page (2026-12-31T14:10:38Z)
+- Tests run: REQ-2801: 17 unit tests (2026-12-31T14:10:38Z)
+- Done: U2-page (code, inline, none) (2026-12-31T14:10:38Z)
+- RED: U3-first-webhook (AC-2 found two buttons for one name, a fault of the test) (2026-12-31T14:10:38Z)
+- GREEN: U3-first-webhook (2026-12-31T14:10:38Z)
+- Tests run: REQ-2803: 6 system tests on real Svix, 1 in the hosting proof (2026-12-31T14:10:38Z)
+- Done: U3-first-webhook (code, inline, none) (2026-12-31T14:10:38Z)

@@ -19,7 +19,7 @@ As a partner developer, I follow one page to my first verified webhook, so that 
 
 - The quick start leads from a token to a verified test event.
 - The page names the cause and the repair of each common fault.
-- The operations guide leads an operator through the invite of a partner with its own receiver.
+- The deploy guide leads an operator through the invite of a partner with its own receiver.
 
 ## Acceptance Criteria
 
