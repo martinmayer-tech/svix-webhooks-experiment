@@ -1,0 +1,313 @@
+import { execFile } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { request } from 'node:https';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { build } from 'esbuild';
+import { imageName } from '../../../service-images/src/images.js';
+import { SERVICES } from '../../../service-images/src/build.js';
+import { DOMAIN, maps, PARTNER_SECRET, SYSTEM_SECRET, tasksOf, type Container, type JsonMap, type Stack, type Task } from '../stack.js';
+
+const run = promisify(execFile);
+
+export const TAG = 'aws-hosting';
+/** Addresses in the subnets of `system.yaml`, so `TRUSTED_PROXY_ADDRESSES` needs no change. */
+const ADDRESSES = { balancer: '10.0.0.10', hub: '10.0.10.10', api: '10.0.10.11', partner: '10.0.10.12', database: '10.0.20.10', queue: '10.0.20.11' };
+const TASK_ADDRESSES: Record<string, string> = {
+  HubTaskDefinition: ADDRESSES.hub,
+  ApiTaskDefinition: ADDRESSES.api,
+  PartnerTaskDefinition: ADDRESSES.partner,
+};
+const POSTGRES = 'postgres:16';
+const NODE = '/nodejs/bin/node';
+const PUBLIC_IMAGES: Record<string, string> = {
+  'svix-server': 'svix/svix-server',
+  'aws-otel-collector': 'amazon/aws-otel-collector',
+};
+
+/** The values that only AWS makes. The test network answers at each name. */
+export const MADE = {
+  'Database.Endpoint.Address': 'database.example.internal',
+  'Database.Endpoint.Port': '5432',
+  'QueueStore.PrimaryEndPoint.Address': 'queue.example.internal',
+  'QueueStore.PrimaryEndPoint.Port': '6379',
+  EventQueue: 'https://sqs.eu-west-2.amazonaws.com/000000000000/webhooks',
+  DatabaseSecret: 'arn:aws:secretsmanager:eu-west-2:000000000000:secret:webhooks/database-AbCdEf',
+};
+
+const AWS_LOGIN = { AWS_ACCESS_KEY_ID: 'made-up', AWS_SECRET_ACCESS_KEY: 'made-up' };
+/**
+ * Every setting that this run changes or adds. All else comes from the templates.
+ * The certificate of the stand-ins is made for the run, so each client gets it as a trusted one. AWS gives a task
+ * its login through the task role. The stand-ins sit on private addresses, which Svix and the portal refuse.
+ */
+const CHANGES: Record<string, Record<string, string>> = {
+  'core-api': { ...AWS_LOGIN, NODE_EXTRA_CA_CERTS: '/stand-ins/cert.pem' },
+  'webhook-dispatcher': { ...AWS_LOGIN, NODE_EXTRA_CA_CERTS: '/stand-ins/cert.pem' },
+  collector: { ...AWS_LOGIN, SSL_CERT_FILE: '/stand-ins/cert.pem' },
+  svix: {
+    SSL_CERT_FILE: '/stand-ins/cert.pem',
+    SVIX_WHITELIST_SUBNETS: '["10.0.0.0/24"]',
+    // The second retry waits 5 minutes on AWS.
+    SVIX_RETRY_SCHEDULE: '[5,15,15,15]',
+  },
+  'partner-portal': { PORTAL_ALLOW_PRIVATE_HOSTS: 'true' },
+};
+
+export async function docker(...args: string[]): Promise<string> {
+  try {
+    return (await run('docker', args, { maxBuffer: 64 * 1024 * 1024 })).stdout.trim();
+  } catch (error) {
+    throw new Error(`docker ${args[0]} failed: ${(error as { stderr: string }).stderr}`, { cause: error });
+  }
+}
+
+export async function until(check: () => Promise<boolean>, what: string, limitMs = 60_000): Promise<void> {
+  const end = Date.now() + limitMs;
+  while (Date.now() < end) {
+    if (await check().catch(() => false)) return;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`Timed out: ${what}`);
+}
+
+/** Calls a public host name through the stand-in for the load balancer. */
+export function call<T>(host: string, path: string, options: { method?: string; headers?: Record<string, string>; body?: unknown } = {}) {
+  return new Promise<{ status: number; body: T }>((resolve, reject) => {
+    const servername = `${host}.${DOMAIN}`;
+    const headers = { host: servername, ...(options.body === undefined ? {} : { 'content-type': 'application/json' }), ...options.headers };
+    const { method = 'GET', body } = options;
+    const sent = request({ host: ADDRESSES.balancer, servername, path, method, headers, rejectUnauthorized: false, agent: false }, (reply) => {
+      const chunks: Buffer[] = [];
+      reply.on('data', (chunk: Buffer) => chunks.push(chunk));
+      reply.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        const isJson = String(reply.headers['content-type']).includes('json');
+        resolve({ status: reply.statusCode ?? 0, body: (isJson ? JSON.parse(text) : text) as T });
+      });
+    });
+    sent.on('error', reject);
+    sent.end(body === undefined ? undefined : JSON.stringify(body));
+  });
+}
+
+/** The part of an X-Ray segment that the test reads. */
+interface Segment {
+  trace_id: string;
+  metadata?: { default: { 'otel.resource.service.name'?: string; 'http.route'?: string } };
+}
+
+/** A Docker network that stands in for one AWS account, and runs task definitions as AWS Fargate does. */
+export class Fargate {
+  private readonly id = `aws-hosting-${process.pid}`;
+  private readonly folder = mkdtempSync(join(tmpdir(), 'aws-hosting-'));
+  private readonly containers = new Set<string>();
+  private readonly volumes = new Set<string>();
+  /** The secret values, by ARN. */
+  readonly secrets: Record<string, Record<string, string>> = {
+    [SYSTEM_SECRET]: {},
+    [PARTNER_SECRET]: {},
+    [MADE.DatabaseSecret]: { username: 'svix', password: 'a-made-up-database-password' },
+  };
+
+  /** Starts the network, the two stores of Svix, and the stand-ins with the balancer rules of the stacks. */
+  async start(stacks: Stack[]): Promise<void> {
+    const names = [`*.${DOMAIN}`, '*.eu-west-2.amazonaws.com', '*.example.internal'].map((name) => `DNS:${name}`).join(',');
+    await run('openssl', [
+      ...['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=stand-ins', '-addext', `subjectAltName=${names}`],
+      ...['-out', join(this.folder, 'cert.pem'), '-keyout', join(this.folder, 'key.pem')],
+    ]);
+    await build({
+      entryPoints: [fileURLToPath(new URL('./stand-ins.ts', import.meta.url))],
+      outfile: join(this.folder, 'stand-ins.mjs'),
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      logLevel: 'error',
+    });
+    await run('chmod', ['-R', 'a+rX', this.folder]);
+    await docker('network', 'create', '--subnet', '10.0.0.0/16', this.id);
+
+    const password = this.secrets[MADE.DatabaseSecret]?.['password'] ?? '';
+    // PostgreSQL takes a key only from a file of its own user.
+    const ownKey = 'cp /stand-ins/*.pem /tmp && chown postgres /tmp/key.pem && chmod 600 /tmp/key.pem';
+    const withTls = '-c ssl=on -c ssl_cert_file=/tmp/cert.pem -c ssl_key_file=/tmp/key.pem';
+    const rules = Object.fromEntries(stacks.flatMap((stack) => this.rulesOf(stack)));
+    const aliases = [...Object.keys(rules), ...['events', 'sqs', 'xray'].map((name) => `${name}.eu-west-2.amazonaws.com`)];
+    await Promise.all([
+      this.run('database', ADDRESSES.database, [MADE['Database.Endpoint.Address']], [
+        ...['--env', 'POSTGRES_USER=svix', '--env', `POSTGRES_PASSWORD=${password}`, '--entrypoint', 'sh', POSTGRES],
+        ...['-c', `${ownKey} && exec docker-entrypoint.sh postgres ${withTls}`],
+      ]),
+      this.run('queue', ADDRESSES.queue, [MADE['QueueStore.PrimaryEndPoint.Address']], [
+        ...['valkey/valkey:8-alpine', 'valkey-server', '--port', '0', '--tls-port', '6379', '--tls-auth-clients', 'no'],
+        ...['--tls-cert-file', '/stand-ins/cert.pem', '--tls-key-file', '/stand-ins/key.pem', '--tls-ca-cert-file', '/stand-ins/cert.pem'],
+      ]),
+      this.run('stand-ins', ADDRESSES.balancer, aliases, [
+        ...['--env', `RULES=${JSON.stringify(rules)}`, '--entrypoint', NODE, imageName('core-api', TAG)],
+        ...['-e', 'import("/stand-ins/stand-ins.mjs")'],
+      ]),
+    ]);
+    await until(async () => (await call('none', '/')).status === 404, 'the stand-ins answer');
+  }
+
+  /** The balancer rules of a stack: each host name, with the address of the task behind it. */
+  private rulesOf(stack: Stack): [string, { host: string; port: number }][] {
+    const ports = Object.fromEntries(stack.resources('AWS::ElasticLoadBalancingV2::TargetGroup').map(([id, group]) => [id, Number(group['Port'])]));
+    const tasks = stack.resources('AWS::ECS::Service').flatMap(([, service]) =>
+      maps(service['LoadBalancers']).map((target): [string, string] => [String(target['TargetGroupArn']), String(service['TaskDefinition'])]),
+    );
+    const taskOf = Object.fromEntries(tasks);
+    return stack.resources('AWS::ElasticLoadBalancingV2::ListenerRule').flatMap(([, rule]) => {
+      const target = String(maps(rule['Actions'])[0]?.['TargetGroupArn']);
+      const hosts = maps(rule['Conditions']).flatMap((condition) => (condition['HostHeaderConfig'] as JsonMap)['Values'] as string[]);
+      return hosts.map((host): [string, { host: string; port: number }] => [host, { host: TASK_ADDRESSES[taskOf[target] ?? ''] ?? '', port: ports[target] ?? 0 }]);
+    });
+  }
+
+  private async run(name: string, address: string, aliases: string[], args: string[]): Promise<void> {
+    const full = `${this.id}-${name}`;
+    this.containers.add(full);
+    const names = aliases.flatMap((alias) => ['--network-alias', alias]);
+    await docker('run', '--detach', '--name', full, '--network', this.id, '--ip', address, ...names, '--volume', `${this.folder}:/stand-ins:ro`, ...args);
+  }
+
+  /** What AWS puts in the place of a secret or a parameter. */
+  private secret(place: string, stacks: Stack[]): string {
+    for (const [arn, values] of Object.entries(this.secrets)) {
+      if (!place.startsWith(`${arn}:`)) continue;
+      const value = values[place.slice(arn.length + 1).replace(/::$/, '')];
+      if (value !== undefined) return value;
+    }
+    const parameter = stacks.flatMap((stack) => stack.resources('AWS::SSM::Parameter')).find(([id]) => id === place);
+    // Amazon ECS stops a task whose secret has no such key.
+    if (parameter === undefined) throw new Error(`No secret or parameter holds ${place}.`);
+    return String(parameter[1]['Value']);
+  }
+
+  /** Starts the one task of a definition, container by container, in the order that it asks for. */
+  async startTask(stack: Stack, id: string, stacks: Stack[]): Promise<void> {
+    const task = this.taskOf(stack, id);
+    // One container holds the network of the task, and the others join it.
+    await this.run(id, TASK_ADDRESSES[id] ?? '', [], ['--entrypoint', NODE, imageName('core-api', TAG), '-e', 'setInterval(() => {}, 1e9)']);
+    for (const volume of maps(task.properties['Volumes'])) await this.makeVolume(id, volume);
+    const started = new Map<string, Promise<void>>();
+    const start = (container: Container): Promise<void> => {
+      const known = started.get(container.name);
+      if (known !== undefined) return known;
+      const needs = container.waits.map(async ({ name, until: condition }) => {
+        const other = task.containers.find((one) => one.name === name);
+        if (other === undefined) throw new Error(`${container.name} waits for ${name}, which the task does not have.`);
+        await start(other);
+        if (condition === 'SUCCESS') {
+          if ((await docker('wait', this.nameOf(id, name))) !== '0') throw new Error(`${name} failed.`);
+        } else await this.untilHealthy(id, other);
+      });
+      const promise = Promise.all(needs).then(() => this.runContainer(id, container, stacks));
+      started.set(container.name, promise);
+      return promise;
+    };
+    await Promise.all(task.containers.map(start));
+    await Promise.all(task.containers.filter(({ properties }) => properties['HealthCheck'] !== undefined).map((container) => this.untilHealthy(id, container)));
+  }
+
+  /** Stops a task as AWS Fargate does, and removes its own volumes. A shared disk stays. */
+  async stopTask(stack: Stack, id: string): Promise<void> {
+    const { containers, properties } = this.taskOf(stack, id);
+    const left = new Set(containers.map(({ name }) => name));
+    while (left.size > 0) {
+      // A container stops only after each one that waits for it.
+      const next = containers.filter(({ name }) => left.has(name) && !containers.some((one) => left.has(one.name) && one.waits.some((wait) => wait.name === name)));
+      await Promise.all(next.map((container) => docker('stop', '--time', String(container.properties['StopTimeout'] ?? 30), this.nameOf(id, container.name))));
+      for (const { name } of next) left.delete(name);
+    }
+    for (const name of [...containers.map((container) => this.nameOf(id, container.name)), `${this.id}-${id}`]) await this.remove(name);
+    for (const volume of maps(properties['Volumes'])) {
+      if (volume['EFSVolumeConfiguration'] === undefined) await docker('volume', 'rm', this.nameOf(id, String(volume['Name'])));
+    }
+  }
+
+  private taskOf(stack: Stack, id: string): Task {
+    const task = tasksOf(stack).find((one) => one.id === id);
+    if (task === undefined) throw new Error(`${stack.name} has no ${id}.`);
+    return task;
+  }
+
+  private readonly nameOf = (task: string, part: string) => `${this.id}-${task}-${part}`;
+
+  private async makeVolume(task: string, volume: JsonMap): Promise<void> {
+    const name = this.nameOf(task, String(volume['Name']));
+    if (volume['EFSVolumeConfiguration'] !== undefined) {
+      if (this.volumes.has(name)) return;
+      // The access point gives its folder to user 65532.
+      await docker('run', '--rm', '--volume', `${name}:/disk`, '--entrypoint', 'sh', POSTGRES, '-c', 'chown 65532:65532 /disk && chmod 700 /disk');
+    } else await docker('volume', 'create', name);
+    this.volumes.add(name);
+  }
+
+  private async runContainer(task: string, container: Container, stacks: Stack[]): Promise<void> {
+    const { name, image, env, secrets, mounts, properties } = container;
+    const full = this.nameOf(task, name);
+    this.containers.add(full);
+    const fromSecrets = Object.fromEntries(Object.entries(secrets).map(([key, place]) => [key, this.secret(place, stacks)]));
+    const settings = Object.entries({ ...env, ...fromSecrets, ...CHANGES[name] });
+    const [entryPoint, ...rest] = (properties['EntryPoint'] ?? []) as string[];
+    const dropped = ((properties['LinuxParameters'] as JsonMap)['Capabilities'] as JsonMap)['Drop'] as string[];
+    await docker(
+      ...['run', '--detach', '--name', full, '--network', `container:${this.id}-${task}`],
+      ...(properties['ReadonlyRootFilesystem'] === true ? ['--read-only'] : []),
+      ...dropped.flatMap((capability) => ['--cap-drop', capability]),
+      ...mounts.flatMap(({ volume, path }) => ['--volume', `${this.nameOf(task, volume)}:${path}`]),
+      ...['--volume', `${this.folder}:/stand-ins:ro`],
+      ...settings.flatMap(([key, value]) => ['--env', `${key}=${value}`]),
+      ...(entryPoint === undefined ? [] : ['--entrypoint', entryPoint]),
+      this.localImage(image),
+      ...rest,
+      ...((properties['Command'] ?? []) as string[]),
+    );
+  }
+
+  /** The local image behind an address in the registry. */
+  private localImage(address: string): string {
+    const [, repository = '', tag = ''] = /\/([\w-]+):([\w.-]+)$/.exec(address) ?? [];
+    const service = SERVICES.find((one) => one === repository);
+    if (service !== undefined) return imageName(service, tag);
+    return `${PUBLIC_IMAGES[repository]}:${tag}`;
+  }
+
+  private async untilHealthy(task: string, container: Container): Promise<void> {
+    const check = container.properties['HealthCheck'] as { Command: string[] } | undefined;
+    if (check === undefined) throw new Error(`${container.name} has no health check.`);
+    const [, ...command] = check.Command;
+    const name = this.nameOf(task, container.name);
+    try {
+      await until(async () => (await docker('exec', name, ...command), true), `${container.name} is healthy`);
+    } catch (error) {
+      throw new Error(`${(error as Error).message}\n${await this.logs(task, container.name)}`, { cause: error });
+    }
+  }
+
+  async logs(task: string, container: string): Promise<string> {
+    const { stdout, stderr } = await run('docker', ['logs', '--tail', '40', this.nameOf(task, container)]);
+    return stdout + stderr;
+  }
+
+  /** Reads the X-Ray segments, or turns the event bus off and on. */
+  async control(path: '/segments' | '/bus/down' | '/bus/up'): Promise<Segment[]> {
+    return (await (await fetch(`http://${ADDRESSES.balancer}:8081${path}`)).json()) as Segment[];
+  }
+
+  private async remove(name: string): Promise<void> {
+    await docker('rm', '--force', '--volumes', name);
+    this.containers.delete(name);
+  }
+
+  async stop(): Promise<void> {
+    await Promise.allSettled([...this.containers].map((name) => this.remove(name)));
+    await Promise.allSettled([...this.volumes].map((name) => docker('volume', 'rm', '--force', name)));
+    await docker('network', 'rm', this.id).catch(() => undefined);
+    rmSync(this.folder, { recursive: true, force: true });
+  }
+}

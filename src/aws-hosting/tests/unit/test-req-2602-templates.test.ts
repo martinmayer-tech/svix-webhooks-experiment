@@ -204,10 +204,12 @@ describe('test-req-2602-templates: settings match', () => {
     for (const service of SERVICES) expect(containers.map(({ name }) => name)).toContain(service);
   });
 
-  it('AC-3: the collector config is cloudwatch.yaml, on loopback', () => {
+  it('AC-3: the collector config is cloudwatch.yaml, on loopback and with no health checks', () => {
     const [config] = system.resources('AWS::SSM::Parameter');
     const file = readFileSync(new URL('../../../tracing/collector/cloudwatch.yaml', import.meta.url), 'utf8');
-    expect(parse(String(config?.[1]['Value']))).toEqual(parse(file.replace('0.0.0.0:4318', '127.0.0.1:4318')));
+    const expected = parse(file.replace('0.0.0.0:4318', '127.0.0.1:4318').replace('[batch]', '[filter, batch]')) as { processors: object };
+    const filter = { error_mode: 'ignore', traces: { span: ['attributes["http.route"] == "/health"'] } };
+    expect(parse(String(config?.[1]['Value']))).toEqual({ ...expected, processors: { ...expected.processors, filter } });
   });
 
   it('AC-3: two partners take different rules, and no partner takes a system rule', () => {

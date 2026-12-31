@@ -88,3 +88,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-2601: 244 core-api and 16 service-images unit tests, one system test (2026-12-31T12:27:01Z)
 - Done: U1-hosted-start (code, inline, none) (2026-12-31T12:27:01Z)
 - RED: U2-templates (2026-12-31T12:27:01Z)
+- GREEN: U2-templates (2026-12-31T12:31:50Z)
+- Tests run: REQ-2602: 20 unit tests pass, and cfn-lint reports nothing (2026-12-31T12:31:50Z)
+- Done: U2-templates (code, inline, none) (2026-12-31T12:31:50Z)
+- RED: U3-local-proof (2026-12-31T12:31:51Z)

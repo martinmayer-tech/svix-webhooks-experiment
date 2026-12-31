@@ -365,7 +365,7 @@ Resources:
               ContainerPath: /run/task
           HealthCheck:
             Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
-            Interval: 10
+            Interval: 30
             Timeout: 5
             Retries: 3
             StartPeriod: 60
@@ -428,7 +428,7 @@ Resources:
               ContainerPath: /run/task
           HealthCheck:
             Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
-            Interval: 10
+            Interval: 30
             Timeout: 5
             Retries: 3
             StartPeriod: 60
@@ -474,7 +474,7 @@ Resources:
               ContainerPath: /run/task
           HealthCheck:
             Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
-            Interval: 10
+            Interval: 30
             Timeout: 5
             Retries: 3
             StartPeriod: 60

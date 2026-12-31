@@ -484,7 +484,7 @@ Resources:
     Type: AWS::SSM::Parameter
     Properties:
       Type: String
-      Description: The config of the ADOT collector in each task. It is cloudwatch.yaml, on loopback.
+      Description: The config of the ADOT collector in each task. It is cloudwatch.yaml, on loopback and with no health checks.
       Value: |
         receivers:
           otlp:
@@ -492,6 +492,11 @@ Resources:
               http:
                 endpoint: 127.0.0.1:4318
         processors:
+          filter:
+            error_mode: ignore
+            traces:
+              span:
+                - attributes["http.route"] == "/health"
           batch:
             timeout: 200ms
         exporters:
@@ -502,7 +507,7 @@ Resources:
           pipelines:
             traces:
               receivers: [otlp]
-              processors: [batch]
+              processors: [filter, batch]
               exporters: [awsxray]
 
   Cluster:
@@ -696,7 +701,7 @@ Resources:
               ContainerPath: /outbox
           HealthCheck:
             Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
-            Interval: 10
+            Interval: 30
             Timeout: 5
             Retries: 3
             StartPeriod: 60
@@ -929,7 +934,7 @@ Resources:
               ValueFrom: !Sub '${SecretArn}:SVIX_AUTH_TOKEN::'
           HealthCheck:
             Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
-            Interval: 10
+            Interval: 30
             Timeout: 5
             Retries: 3
             StartPeriod: 60
@@ -982,7 +987,7 @@ Resources:
               ContainerPath: /run/task
           HealthCheck:
             Command: [CMD, /nodejs/bin/node, bin/health-check.mjs]
-            Interval: 10
+            Interval: 30
             Timeout: 5
             Retries: 3
             StartPeriod: 60
