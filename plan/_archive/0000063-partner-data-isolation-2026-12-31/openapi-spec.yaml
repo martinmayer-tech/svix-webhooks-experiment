@@ -1,0 +1,20 @@
+openapi: 3.1.0
+info:
+  title: Partner data isolation
+  version: 0.21.0
+  description: >-
+    The run adds partnerId to the customer and order schemas of core-api, and a 403 reply to each
+    catalogue write. It adds no path. The full contract is src/core-api/openapi.yaml.
+paths:
+  /api/v1/customers:
+    post:
+      operationId: createCustomer
+      responses:
+        '201':
+          description: The new customer, with its partnerId. An operator key must send partnerId.
+  /api/v1/products:
+    post:
+      operationId: createProduct
+      responses:
+        '403':
+          description: A partner key cannot change the catalogue.

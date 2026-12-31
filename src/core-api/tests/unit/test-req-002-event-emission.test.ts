@@ -33,7 +33,7 @@ describe('req-002-event-emission: each successful core-api write emits one event
     // A customer with an order cannot be deleted. The order therefore goes to a customer
     // seeded in the store, which emits no event, and the customer writes use another one.
     const customers = createInMemoryCustomerStore();
-    const buyer = customers.create({ name: 'Seeded Buyer', email: 'buyer@example.com' });
+    const buyer = customers.create({ partnerId: 'app_2test', name: 'Seeded Buyer', email: 'buyer@example.com' });
     const events = recordingSink();
     app = await buildApp({ apiKeys: [apiKey], customers, events });
     const server = app;
@@ -55,7 +55,7 @@ describe('req-002-event-emission: each successful core-api write emits one event
     });
     await write('PATCH', `/api/v1/products/${product.id}`, 200, { name: 'Steel trowel' });
 
-    const customer = await write('POST', '/api/v1/customers', 201, { name: 'Ann', email: 'ann@example.com' });
+    const customer = await write('POST', '/api/v1/customers', 201, { partnerId: 'app_2test', name: 'Ann', email: 'ann@example.com' });
     await write('PATCH', `/api/v1/customers/${customer.id}`, 200, { name: 'Ann Smith' });
     await write('DELETE', `/api/v1/customers/${customer.id}`, 204);
 
@@ -96,7 +96,7 @@ describe('req-002-event-emission: each successful core-api write emits one event
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: 'Ann', email: 'ann@example.com' },
+      payload: { partnerId: 'app_2test', name: 'Ann', email: 'ann@example.com' },
     });
     const product = await app.inject({
       method: 'POST',
@@ -146,7 +146,7 @@ describe('req-002-event-emission: each successful core-api write emits one event
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: 'Ann', email: 'ann@example.com' },
+      payload: { partnerId: 'app_2test', name: 'Ann', email: 'ann@example.com' },
     });
     const product = await app.inject({
       method: 'POST',

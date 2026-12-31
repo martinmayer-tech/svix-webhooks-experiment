@@ -94,7 +94,7 @@ describe('req-1102-core-api-outbox-size: the outbox splits each batch by count a
         method: 'POST',
         url: '/api/v1/customers',
         headers,
-        payload: { name: 'Ada', email: `ada-${randomUUID()}@example.com` },
+        payload: { partnerId: 'app_2test', name: 'Ada', email: `ada-${randomUUID()}@example.com` },
       });
       expect(customer.statusCode).toBe(201);
       const productIds: string[] = [];

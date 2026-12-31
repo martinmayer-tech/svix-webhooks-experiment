@@ -54,6 +54,7 @@ const category = {
 
 const customer = {
   id: CUSTOMER_ID,
+  partnerId: 'app_2test',
   name: 'Aino Virtanen',
   email: 'aino@example.com',
   phone: '+358401234567',
@@ -63,6 +64,7 @@ const customer = {
 
 const order = {
   id: ORDER_ID,
+  partnerId: 'app_2test',
   customerId: CUSTOMER_ID,
   status: 'paid',
   lines: [
@@ -97,6 +99,7 @@ function sampleEvent(type: string, data: Record<string, unknown>): Record<string
   return {
     id: '0f9e8d7c-6b5a-4c3d-8e2f-1a0b9c8d7e6f',
     type,
+    ...(/^(customer|order)\./.test(type) ? { partnerId: 'app_2test' } : {}),
     occurredAt: UPDATED_AT,
     data,
   };

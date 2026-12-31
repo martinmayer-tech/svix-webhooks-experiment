@@ -27,7 +27,7 @@ describe('req-1101-core-api-request-edges: fit odd input to the contract', () =>
   }
 
   const newCategory = () => post('/api/v1/categories', { name: 'Tools', slug: `tools-${randomUUID()}` });
-  const newCustomer = () => post('/api/v1/customers', { name: 'Ada', email: `ada-${randomUUID()}@example.com` });
+  const newCustomer = () => post('/api/v1/customers', { partnerId: 'app_2test', name: 'Ada', email: `ada-${randomUUID()}@example.com` });
   const newProduct = (extra: Record<string, unknown> = {}) =>
     post('/api/v1/products', { name: `item-${randomUUID()}`, price: { amount: 100, currency: 'GBP' }, ...extra });
 

@@ -53,3 +53,7 @@ The API standard needs auth on every route unless the contract marks it public. 
 ## Related ADRs
 
 - ADR-0003 - related-to
+
+## Revision
+
+2026-12-31: ADR-0054 adds partner keys. A key in `CORE_API_KEYS` is an operator key and reaches every record. A key in `CORE_API_PARTNER_KEYS` reaches the records of one partner.

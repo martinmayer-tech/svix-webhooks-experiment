@@ -61,14 +61,14 @@ No other workspace uses these ports.
 
 ## Stack support
 
-`tests/system/support.ts` exports `EndToEndStack`. Both spec files start their stack through it.
+`tests/system/support.ts` exports `EndToEndStack`. Each spec file starts its stack through it.
 
 | Method | Use |
 |--------|-----|
-| `startCore()` | Starts fake AWS, `core-api`, the dispatcher, and the portal, then creates one partner |
+| `startCore(partnerCount)` | Starts fake AWS, the dispatcher, and the portal. Creates the partners, one by default, then starts `core-api` with a key for each |
 | `signIn(page)` | Signs in to the portal page with the partner token |
 | `listEndpoints()` | Lists the partner's endpoints through the portal API |
 | `readSigningSecrets()` | Reads each endpoint's signing secret, keyed by receiver port |
 | `startPartnerPaths(options)` | Starts four receivers, then four BFFs. `siteBffPort` names the BFF that allows the site origin |
 | `startSite(bffPort)` | Starts the partner site against one BFF |
-| `stop()` | Stops every child, deletes the Svix application, and closes fake AWS. Each step runs after a partial start too |
+| `stop()` | Stops every child, deletes each Svix application, and closes fake AWS. Each step runs after a partial start too |

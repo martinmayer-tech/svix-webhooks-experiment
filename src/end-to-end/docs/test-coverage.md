@@ -7,6 +7,7 @@ The repo has no line coverage tool. This file counts tests per requirement.
 | REQ-901 full flow | none | 4 in `tests/system/req-901-full-flow.spec.ts` |
 | REQ-902 edge cases | none | 3 in `tests/system/req-902-edge-cases.spec.ts` |
 | REQ-903 flow timing | none | 2 in `tests/system/req-901-full-flow.spec.ts` |
+| REQ-2206 two partners | none | 2 in `tests/system/req-2206-two-partners.spec.ts` |
 | REQ-904 Mac coverage map | 10 | none |
 
 The total is 10 unit tests in 1 file and 9 system tests in 2 files. The component has no integration tests.

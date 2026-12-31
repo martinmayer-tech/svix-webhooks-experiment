@@ -21,7 +21,7 @@ describe('req-006-referential-integrity: refuse missing references and deletes t
       method: 'POST',
       url: '/api/v1/customers',
       headers,
-      payload: { name: email, email },
+      payload: { partnerId: 'app_2test', name: email, email },
     });
     expect(response.statusCode).toBe(201);
     return response.json().id;

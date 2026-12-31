@@ -6,7 +6,7 @@
 
 | Component | Manifest | Purpose doc | Interface contract | Owns data |
 |-----------|----------|-------------|--------------------|-----------|
-| core-api | [component.yml](../src/core-api/component.yml) | [purpose.md](../src/core-api/docs/purpose.md) | [interface-contract.md](../src/core-api/docs/interface-contract.md) | yes: products, categories, customers, and orders in memory, and the event outbox in memory and a local file |
+| core-api | [component.yml](../src/core-api/component.yml) | [purpose.md](../src/core-api/docs/purpose.md) | [interface-contract.md](../src/core-api/docs/interface-contract.md) | yes: products, categories, and the customers and orders of each partner in memory, and the event outbox in memory and a local file |
 | api-events | [component.yml](../src/api-events/component.yml) | [purpose.md](../src/api-events/docs/purpose.md) | [interface-contract.md](../src/api-events/docs/interface-contract.md) | no |
 | webhook-dispatcher | [component.yml](../src/webhook-dispatcher/component.yml) | [purpose.md](../src/webhook-dispatcher/docs/purpose.md) | [interface-contract.md](../src/webhook-dispatcher/docs/interface-contract.md) | no. Svix owns the applications, event types, and messages |
 | partner-portal | [component.yml](../src/partner-portal/component.yml) | [purpose.md](../src/partner-portal/docs/purpose.md) | [interface-contract.md](../src/partner-portal/docs/interface-contract.md) | yes: partner applications with their token hashes, endpoints with their auth metadata, the `uid` of each, and endpoint headers, held in Svix |

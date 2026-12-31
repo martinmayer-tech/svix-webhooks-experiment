@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { EVENT_TYPES, validateEvent } from '@svix-webhooks-experiment/api-events';
+import { isOwnedEventType, EVENT_TYPES, validateEvent } from '@svix-webhooks-experiment/api-events';
 import { expect, type APIRequestContext } from '@playwright/test';
 import { Webhook } from 'svix';
 
@@ -190,6 +190,8 @@ export async function getJson<T>(
 
 type SentType = 'product.created' | 'customer.created' | 'order.status-changed';
 
+const PARTNER_ID = 'app_2receivertest';
+
 /** A schema-valid event body with unique values, and the values a log line must never hold. */
 export function eventBody(type: SentType): { body: string; values: string[] } {
   const stamp = new Date().toISOString();
@@ -203,13 +205,14 @@ export function eventBody(type: SentType): { body: string; values: string[] } {
   } else if (type === 'customer.created') {
     const name = `Sentinel Customer ${tag}`;
     const email = `sentinel-${tag}@example.test`;
-    data = { id: randomUUID(), name, email, createdAt: stamp, updatedAt: stamp };
+    data = { id: randomUUID(), partnerId: PARTNER_ID, name, email, createdAt: stamp, updatedAt: stamp };
     values = [name, email];
   } else {
     const lineName = `Sentinel Line ${tag}`;
     const money = { amount: 500, currency: 'GBP' };
     const order = {
       id: randomUUID(),
+      partnerId: PARTNER_ID,
       customerId: randomUUID(),
       status: 'paid',
       lines: [{ productId: randomUUID(), name: lineName, quantity: 1, unitPrice: money, lineTotal: money }],
@@ -220,7 +223,8 @@ export function eventBody(type: SentType): { body: string; values: string[] } {
     data = { order, previousStatus: 'pending', status: 'paid' };
     values = [lineName];
   }
-  const event = { id: randomUUID(), type, occurredAt: stamp, data };
+  const owner = isOwnedEventType(type) ? { partnerId: PARTNER_ID } : {};
+  const event = { id: randomUUID(), type, ...owner, occurredAt: stamp, data };
   const checked = validateEvent(event);
   if (!checked.valid) throw new Error(`test event breaks its schema: ${checked.errors.join('; ')}`);
   return { body: JSON.stringify(event), values };

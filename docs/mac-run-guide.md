@@ -107,15 +107,15 @@ The profile needs these actions.
    idof()  { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).id))'; }
    ```
 
-3. Make one write of each kind. The API refuses to delete a customer that has an order, so the run creates two customers.
+3. Make one write of each kind. The API refuses to delete a customer that has an order, so the run creates two customers. This check has no dispatcher, so any partner id of the right form works.
 
    ```sh
    CAT=$(post categories '{"name":"Check","slug":"check"}' | idof)
    patch categories/$CAT '{"name":"Check two"}'
    PROD=$(post products '{"name":"Check product","price":{"amount":1000,"currency":"GBP"}}' | idof)
    patch products/$PROD '{"name":"Check product two"}'
-   BUYER=$(post customers '{"name":"Check Buyer","email":"buyer@example.com"}' | idof)
-   GONE=$(post customers '{"name":"Check Leaver","email":"leaver@example.com"}' | idof)
+   BUYER=$(post customers '{"partnerId":"app_check","name":"Check Buyer","email":"buyer@example.com"}' | idof)
+   GONE=$(post customers '{"partnerId":"app_check","name":"Check Leaver","email":"leaver@example.com"}' | idof)
    patch customers/$GONE '{"name":"Check Leaver two"}'
    ORDER=$(post orders "{\"customerId\":\"$BUYER\",\"lines\":[{\"productId\":\"$PROD\",\"quantity\":1}]}" | idof)
    patch orders/$ORDER/status '{"status":"paid"}'

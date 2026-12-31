@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "core-api"
 name: "Core API"
-feature: "0000059-tls"
-version: "0.18.0"
+feature: "0000063-partner-data-isolation"
+version: "0.21.0"
 status: "active"
 type: "microservice"
 domain: "catalogue"
@@ -15,7 +15,10 @@ responsibilities:
   - "Validate every request against the contract"
   - "Lowercase each id before a store reads it, and map a framework 413 or 415 to 400 VALIDATION_ERROR (ADR-0030, REQ-1101)"
   - "Refuse a list limit or offset that is not decimal digits with 400 VALIDATION_ERROR, before the schema check (ADR-0034, REQ-1201)"
-  - "Check the x-api-key header on every /api/v1/ route"
+  - "Check the x-api-key header on every /api/v1/ route, and name the caller as an operator or one partner (ADR-0054, REQ-2203)"
+  - "Give each customer, order, and owned event one partnerId (ADR-0053, REQ-2201, REQ-2204)"
+  - "Hold at most PARTNER_RECORD_LIMIT customers and orders for one partner, and drop from the largest owner when the outbox is full (ADR-0054, REQ-2202)"
+  - "Show a partner key only the customers and orders of its partner, and refuse its catalogue writes with 403 (ADR-0054, REQ-2202)"
   - "Refuse a JSON body with a charset other than utf-8 or utf8, or with bytes that are not valid UTF-8, with 400 VALIDATION_ERROR (ADR-0040, REQ-1401)"
   - "Answer 404 NOT_FOUND for an unknown route after the key check and before the body parser (ADR-0040, REQ-1401)"
   - "Read PORT as 1 to 65535 with default 3000, and HOST as an IP or host name with default 127.0.0.1 (ADR-0040, REQ-1401)"
@@ -131,7 +134,7 @@ data:
     - "customers (in-memory map)"
     - "orders (in-memory map)"
     - "outbox (in-memory queue and local file)"
-  schemaVersion: "0.18.0"
+  schemaVersion: "0.21.0"
   migrationPath: "src/core-api/docs/migrations/"
 scope:
   inScope:
@@ -150,6 +153,7 @@ risk:
     - "0000019 R-003 key timing leak"
     - "Order total overflow"
     - "Customer email in logs"
+    - "0000063 a route forgets the partner check and shows a foreign record"
     - "0000060 R-001 a power loss loses the last lines of the outbox file"
     - "0000060 R-004 another user on the host reads names and emails from the outbox file"
     - "0000060 R-006 a missing bus blocks the queue until an operator repairs it"
@@ -178,9 +182,9 @@ risk:
 quality:
   # Test counts, not line coverage. The repo has no coverage tool. See docs/test-coverage.md.
   testCoverage:
-    unit: 169
+    unit: 227
     integration: 0
-    e2e: 42
+    e2e: 43
   techDebt:
     - "No line coverage tool"
   quirks:

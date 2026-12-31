@@ -20,7 +20,7 @@ describe('req-1501-strict-uuid-ids: core-api takes only a plain 36-character UUI
   beforeEach(async () => {
     app = await buildApp({ apiKeys: [apiKey] });
     categoryId = await create('/api/v1/categories', { name: 'Tools', slug: 'tools' });
-    customerId = await create('/api/v1/customers', { name: 'Ada', email: 'ada@example.com' });
+    customerId = await create('/api/v1/customers', { partnerId: 'app_2test', name: 'Ada', email: 'ada@example.com' });
     productId = await create('/api/v1/products', { ...product(), categoryId });
   });
 

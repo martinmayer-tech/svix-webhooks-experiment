@@ -140,7 +140,7 @@ describe('req-1301-core-api-event-outbox', () => {
 
   it.each([
     { path: 'categories', type: 'category', payload: () => ({ name: 'c', slug: `s-${randomUUID()}` }), patch: { name: 'c2' } },
-    { path: 'customers', type: 'customer', payload: () => ({ name: 'c', email: `${randomUUID()}@example.com` }), patch: { name: 'c2' } },
+    { path: 'customers', type: 'customer', payload: () => ({ partnerId: 'app_2test', name: 'c', email: `${randomUUID()}@example.com` }), patch: { name: 'c2' } },
     { path: 'products', type: 'product', payload: () => ({ name: 'p', price: { amount: 1, currency: 'GBP' } }), patch: { name: 'p2' } },
   ])('req-1301-core-api-event-outbox: AC-2 a $type delete time comes after its last write', async ({ path, type, payload, patch }) => {
     const events: ApiEvent[] = [];

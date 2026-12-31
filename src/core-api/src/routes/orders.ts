@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import type { CustomerStore } from '../customers.js';
 import { errorEnvelope, type ErrorDetail } from '../errors.js';
-import { newEvent, type EventSink } from '../events/sink.js';
+import { newOwnedEvent, type EventSink } from '../events/sink.js';
+import { partnerScope, visible } from '../keys.js';
 import { canMove, type OrderLine, type OrderStatus, type OrderStore } from '../orders.js';
 import type { Product, ProductStore } from '../store.js';
 import {
+  atLimit,
   missingReference,
   notFound,
   pageBody,
@@ -42,6 +44,7 @@ export interface OrderRouteDeps {
   customers: CustomerStore;
   products: ProductStore;
   events: EventSink;
+  partnerRecordLimit: number;
   schemaFor: SchemaFor;
 }
 
@@ -62,11 +65,11 @@ function snapshotLines(priced: PricedLine[]): OrderLine[] {
 /** Registers the order routes. An order copies prices, so later product edits leave it unchanged. */
 export function registerOrderRoutes(
   app: FastifyInstance,
-  { orders, customers, products, events, schemaFor }: OrderRouteDeps,
+  { orders, customers, products, events, partnerRecordLimit, schemaFor }: OrderRouteDeps,
 ): void {
   app.get<{ Querystring: OrderQuery }>(ORDERS, { schema: schemaFor('GET', ORDERS) }, (request) => {
     const query = request.query;
-    return pageBody(orders.list(query), query);
+    return pageBody(orders.list({ ...query, partnerId: partnerScope(request) }), query);
   });
 
   app.post<{ Body: OrderCreateBody }>(ORDERS, { schema: schemaFor('POST', ORDERS) }, (request, reply) => {
@@ -74,7 +77,8 @@ export function registerOrderRoutes(
 
     // Every check runs before the write, and no await sits between them, so a refused order writes nothing.
     const details: ErrorDetail[] = [];
-    if (!customers.get(customerId)) {
+    const customer = visible(request, customers.get(customerId));
+    if (!customer) {
       details.push({ field: 'customerId', message: 'No customer has this id.' });
     }
     const priced: PricedLine[] = [];
@@ -86,7 +90,7 @@ export function registerOrderRoutes(
         details.push({ field: `lines.${index}.productId`, message: 'No product has this id.' });
       }
     });
-    if (details.length > 0) {
+    if (!customer || details.length > 0) {
       return reply.code(422).send(missingReference(details));
     }
 
@@ -107,17 +111,21 @@ export function registerOrderRoutes(
       return reply.code(422).send(errorEnvelope('VALIDATION_ERROR', 'The order total is too large.'));
     }
 
+    if (orders.count(customer.partnerId) >= partnerRecordLimit) {
+      return reply.code(409).send(atLimit(partnerRecordLimit, 'orders'));
+    }
     const order = orders.create({
+      partnerId: customer.partnerId,
       customerId,
       lines: orderLines,
       total: { amount, currency: first.product.price.currency },
     });
-    events.enqueue(newEvent('order.created', order, order.createdAt));
+    events.enqueue(newOwnedEvent('order.created', order.partnerId, order, order.createdAt));
     return reply.code(201).send(order);
   });
 
   app.get<{ Params: IdParams }>(toRoute(ORDER), { schema: schemaFor('GET', ORDER) }, (request, reply) => {
-    const order = orders.get(request.params.id);
+    const order = visible(request, orders.get(request.params.id));
     return order ?? reply.code(404).send(notFound('order'));
   });
 
@@ -127,7 +135,7 @@ export function registerOrderRoutes(
     (request, reply) => {
       const { id } = request.params;
       const { status } = request.body;
-      const order = orders.get(id);
+      const order = visible(request, orders.get(id));
       if (!order) {
         return reply.code(404).send(notFound('order'));
       }
@@ -146,7 +154,14 @@ export function registerOrderRoutes(
       if (!updated) {
         return reply.code(404).send(notFound('order'));
       }
-      events.enqueue(newEvent('order.status-changed', { order: updated, previousStatus, status }, updated.updatedAt));
+      events.enqueue(
+        newOwnedEvent(
+          'order.status-changed',
+          updated.partnerId,
+          { order: updated, previousStatus, status },
+          updated.updatedAt,
+        ),
+      );
       return updated;
     },
   );

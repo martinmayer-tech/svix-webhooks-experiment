@@ -84,6 +84,7 @@ export interface Category {
 
 export interface Customer {
   id: string;
+  partnerId: string;
   name: string;
   email: string;
   phone?: string;
@@ -101,6 +102,7 @@ export interface OrderLine {
 
 export interface Order {
   id: string;
+  partnerId: string;
   customerId: string;
   status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
   lines: OrderLine[];
@@ -125,6 +127,7 @@ export function newCategoryBody(label = 'category'): Record<string, unknown> {
 /** A valid customer body whose email no other test uses. */
 export function newCustomerBody(label = 'customer'): Record<string, unknown> {
   return {
+    partnerId: 'app_2systemtest',
     name: `${label} ${randomUUID()}`,
     email: `${label}-${randomUUID()}@example.com`,
   };

@@ -327,8 +327,15 @@ export const AUTH_LABELS: Record<AuthType, string> = {
   basic: `Basic as ${BASIC_USERNAME}`,
 };
 
+/** One partner with its portal token and its `core-api` key. */
+export interface StackPartner {
+  id: string;
+  token: string;
+  apiKey: string;
+}
+
 /**
- * The end-to-end stack: fake AWS, `core-api`, the dispatcher, the portal, one partner, and one
+ * The end-to-end stack: fake AWS, `core-api`, the dispatcher, the portal, its partners, and one
  * receiver and BFF per auth type. Each start step records what it started, so `stop` cleans up
  * after a partial start too.
  */
@@ -338,7 +345,13 @@ export class EndToEndStack {
   readonly bffs = new Map<number, ChildService>();
   readonly signingSecrets = new Map<number, string>();
   fakeAws: FakeAws | undefined;
-  partner: { id: string; token: string } | undefined;
+  /** The partners in create order. */
+  readonly partners: StackPartner[] = [];
+
+  /** The first partner, whose endpoints feed every path in `PATHS`. */
+  get partner(): StackPartner | undefined {
+    return this.partners[0];
+  }
 
   /** Starts one service from `src/server.ts` of its component and waits for its health check. */
   async startService(component: string, port: number, env: Record<string, string>, name = component): Promise<ChildService> {
@@ -348,22 +361,13 @@ export class EndToEndStack {
     return service;
   }
 
-  /** Starts fake AWS, `core-api`, the dispatcher, and the portal, then creates one partner. */
-  async startCore(): Promise<{ id: string; token: string }> {
+  /** Starts fake AWS, the dispatcher, and the portal, creates the partners, then starts `core-api` with their keys. */
+  async startCore(partnerCount = 1): Promise<StackPartner> {
     const svixToken = required('E2E_TEST_SVIX_TOKEN');
     const fakeAws = await startFakeAws(PORTS.fakeAws);
     this.fakeAws = fakeAws;
     const queueName = 'svix-webhooks-experiment-end-to-end';
     await Promise.all([
-      this.startService('core-api', PORTS.coreApi, {
-        CORE_API_KEYS: required('E2E_TEST_CORE_API_KEY'),
-        // The specs send over 600 requests a minute from one address (ADR-0045).
-        RATE_LIMIT_PER_MINUTE: '100000',
-        EVENTS_PUBLISHER: 'eventbridge',
-        EVENT_BUS_NAME: queueName,
-        EVENT_OUTBOX_FILE: join(tmpdir(), `core-api-${randomUUID()}.jsonl`),
-        EVENTBRIDGE_ENDPOINT: fakeAws.url,
-      }),
       this.startService('webhook-dispatcher', PORTS.dispatcher, {
         SQS_QUEUE_URL: `${fakeAws.url}/000000000000/${queueName}`,
         SQS_ENDPOINT: fakeAws.url,
@@ -381,14 +385,29 @@ export class EndToEndStack {
         PORTAL_ALLOW_PRIVATE_HOSTS: 'true',
       }),
     ]);
-    const created = await callJson<{ id: string; token: string }>(portalUrl('/v1/partners'), {
-      method: 'POST',
-      headers: bearerHeader(required('E2E_TEST_OPERATOR_TOKEN')),
-      body: { name: `End-to-end ${randomBytes(6).toString('hex')}` },
+    for (let count = 0; count < partnerCount; count += 1) {
+      const created = await callJson<{ id: string; token: string }>(portalUrl('/v1/partners'), {
+        method: 'POST',
+        headers: bearerHeader(required('E2E_TEST_OPERATOR_TOKEN')),
+        body: { name: `End-to-end ${randomBytes(6).toString('hex')}` },
+      });
+      if (created.status !== 201) throw new Error(`The portal answered ${created.status} to the partner create.`);
+      this.partners.push({ ...created.body, apiKey: randomBytes(32).toString('base64url') });
+    }
+    // `core-api` starts last, because its key table names the partners that the portal made.
+    await this.startService('core-api', PORTS.coreApi, {
+      CORE_API_KEYS: required('E2E_TEST_CORE_API_KEY'),
+      CORE_API_PARTNER_KEYS: this.partners.map(({ id, apiKey }) => `${id}:${apiKey}`).join(','),
+      // The specs send over 600 requests a minute from one address (ADR-0045).
+      RATE_LIMIT_PER_MINUTE: '100000',
+      EVENTS_PUBLISHER: 'eventbridge',
+      EVENT_BUS_NAME: queueName,
+      EVENT_OUTBOX_FILE: join(tmpdir(), `core-api-${randomUUID()}.jsonl`),
+      EVENTBRIDGE_ENDPOINT: fakeAws.url,
     });
-    if (created.status !== 201) throw new Error(`The portal answered ${created.status} to the partner create.`);
-    this.partner = created.body;
-    return created.body;
+    const [first] = this.partners;
+    if (first === undefined) throw new Error('The stack needs at least one partner.');
+    return first;
   }
 
   /** Signs in to the portal page with the partner token. */
@@ -472,21 +491,22 @@ export class EndToEndStack {
     return this.startService('partner-site', PORTS.site, { SITE_BFF_URL: localUrl(bffPort) });
   }
 
-  /** Stops every child, deletes the partner's Svix application, and closes fake AWS. Each step runs. */
+  /** Stops every child, deletes the partners' Svix applications, and closes fake AWS. Each step runs. */
   async stop(): Promise<void> {
-    let cleanup: string | undefined;
+    const failures: string[] = [];
     await Promise.allSettled(this.services.map((service) => service.stop()));
-    if (this.partner !== undefined) {
-      cleanup = await fetch(svixUrl(`/app/${encodeURIComponent(this.partner.id)}/`), {
+    for (const partner of this.partners) {
+      const failure = await fetch(svixUrl(`/app/${encodeURIComponent(partner.id)}/`), {
         method: 'DELETE',
         headers: bearerHeader(required('E2E_TEST_SVIX_TOKEN')),
       }).then(
         (response) => (response.status === 204 || response.status === 404 ? undefined : `Svix answered ${response.status}`),
         (error: unknown) => `Svix did not answer: ${String(error)}`,
       );
+      if (failure !== undefined) failures.push(failure);
     }
     await this.fakeAws?.close();
     // A failed delete would leave the run's Svix application behind, so the run reports it.
-    if (cleanup !== undefined) throw new Error(`The Svix application delete failed. ${cleanup}.`);
+    if (failures.length > 0) throw new Error(`The Svix application delete failed. ${failures.join('. ')}.`);
   }
 }

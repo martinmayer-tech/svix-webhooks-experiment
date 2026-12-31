@@ -135,9 +135,11 @@ function orderCreatedBody(): Record<string, unknown> {
   return {
     id: randomUUID(),
     type: 'order.created',
+    partnerId: 'app_2test',
     occurredAt: STAMP,
     data: {
       id: randomUUID(),
+      partnerId: 'app_2test',
       customerId: randomUUID(),
       status: 'pending',
       lines: [

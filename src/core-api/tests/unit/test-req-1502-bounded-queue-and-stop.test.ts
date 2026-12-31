@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.js';
 
 const STOP_LIMIT_MS = 2000;
-const BODY = JSON.stringify({ name: 'Ada', email: 'ada@example.com' });
+const BODY = JSON.stringify({ partnerId: 'app_2test', name: 'Ada', email: 'ada@example.com' });
 
 describe('req-1502-bounded-queue-and-stop: core-api stops within 2 s and answers the open request', () => {
   const apiKey = randomUUID();
@@ -97,7 +97,7 @@ describe('req-1502-bounded-queue-and-stop: core-api stops within 2 s and answers
     const [head = '', body = ''] = held.received().split('\r\n\r\n');
     expect(head).toMatch(/^HTTP\/1\.1 201 /);
     expect(head.toLowerCase()).toContain('\r\nconnection: close');
-    expect(JSON.parse(body)).toMatchObject({ name: 'Ada', email: 'ada@example.com' });
+    expect(JSON.parse(body)).toMatchObject({ partnerId: 'app_2test', name: 'Ada', email: 'ada@example.com' });
   });
 
   it('answers a new request on a socket the stop has not closed yet, with no 503', async () => {

@@ -17,6 +17,22 @@ export const EVENT_TYPES = [
 
 export type EventType = (typeof EVENT_TYPES)[number];
 
+/** The types whose record belongs to one partner. Only that partner may get the event (ADR-0053). */
+export const OWNED_EVENT_TYPES = [
+  'customer.created',
+  'customer.updated',
+  'customer.deleted',
+  'order.created',
+  'order.status-changed',
+] as const satisfies readonly EventType[];
+
+export type OwnedEventType = (typeof OWNED_EVENT_TYPES)[number];
+
+/** True for a customer or order event. A product or category event goes to every partner. */
+export function isOwnedEventType(type: string): type is OwnedEventType {
+  return (OWNED_EVENT_TYPES as readonly string[]).includes(type);
+}
+
 /** An amount in minor units, such as pence. */
 export interface Money {
   amount: number;
@@ -47,6 +63,7 @@ export interface Category {
 
 export interface Customer {
   id: string;
+  partnerId: string;
   name: string;
   email: string;
   phone?: string;
@@ -64,6 +81,7 @@ export interface OrderLine {
 
 export interface Order {
   id: string;
+  partnerId: string;
   customerId: string;
   status: OrderStatus;
   lines: OrderLine[];
@@ -90,6 +108,12 @@ export interface EventEnvelope {
   type: EventType;
   occurredAt: string;
   data: unknown;
+}
+
+/** The `Detail` fields of an event that belongs to one partner. */
+export interface OwnedEventEnvelope extends EventEnvelope {
+  type: OwnedEventType;
+  partnerId: string;
 }
 
 export interface ProductCreatedEvent extends EventEnvelope {
@@ -122,27 +146,27 @@ export interface CategoryDeletedEvent extends EventEnvelope {
   data: DeletedData;
 }
 
-export interface CustomerCreatedEvent extends EventEnvelope {
+export interface CustomerCreatedEvent extends OwnedEventEnvelope {
   type: 'customer.created';
   data: Customer;
 }
 
-export interface CustomerUpdatedEvent extends EventEnvelope {
+export interface CustomerUpdatedEvent extends OwnedEventEnvelope {
   type: 'customer.updated';
   data: Customer;
 }
 
-export interface CustomerDeletedEvent extends EventEnvelope {
+export interface CustomerDeletedEvent extends OwnedEventEnvelope {
   type: 'customer.deleted';
   data: DeletedData;
 }
 
-export interface OrderCreatedEvent extends EventEnvelope {
+export interface OrderCreatedEvent extends OwnedEventEnvelope {
   type: 'order.created';
   data: Order;
 }
 
-export interface OrderStatusChangedEvent extends EventEnvelope {
+export interface OrderStatusChangedEvent extends OwnedEventEnvelope {
   type: 'order.status-changed';
   data: OrderStatusChangedData;
 }

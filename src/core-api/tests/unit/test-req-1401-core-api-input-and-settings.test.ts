@@ -75,13 +75,13 @@ describe('req-1401-core-api-input-and-settings: refuse unreadable text, route ea
 
   describe('AC-1: unreadable text gets 400', () => {
     it('refuses a foreign charset and bad UTF-8 bytes, and keeps no record or event', async () => {
-      const latin1 = Buffer.from('{"name":"Jos\xe9","email":"latin@example.com"}', 'latin1');
+      const latin1 = Buffer.from('{"partnerId":"app_2test","name":"Jos\xe9","email":"latin@example.com"}', 'latin1');
       const badBytes = Buffer.concat([
         Buffer.from('{"name":"A'),
         Buffer.from([0xff, 0xfe]),
         Buffer.from('","email":"bytes@example.com"}'),
       ]);
-      const utf16 = Buffer.from('{"name":"A","email":"wide@example.com"}', 'utf16le');
+      const utf16 = Buffer.from('{"partnerId":"app_2test","name":"A","email":"wide@example.com"}', 'utf16le');
       const cases: [Buffer, string][] = [
         [latin1, 'application/json; charset=iso-8859-1'],
         [latin1, 'application/json; charset=latin1'],
@@ -108,7 +108,7 @@ describe('req-1401-core-api-input-and-settings: refuse unreadable text, route ea
         'application/json;charset="utf-8"',
       ];
       for (const [index, contentType] of types.entries()) {
-        const body = JSON.stringify({ name: 'José', email: `ok-${index}@example.com` });
+        const body = JSON.stringify({ partnerId: 'app_2test', name: 'José', email: `ok-${index}@example.com` });
         const response = await postCustomer(Buffer.from(body, 'utf8'), contentType);
         expect(response.statusCode, contentType).toBe(201);
         expect((response.json() as { name: string }).name).toBe('José');
