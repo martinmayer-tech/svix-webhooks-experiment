@@ -1,0 +1,10 @@
+# aws-hosting: risk
+
+| Risk | Likelihood | Impact | Mitigation |
+|------|------------|--------|-----------|
+| AWS refuses something that `cfn-lint` accepts (0000070 R-001) | medium | medium | CloudFormation goes back on a fault, and the guide creates one stack at a time |
+| The local run differs from AWS Fargate (0000070 R-002) | medium | medium | [quirks.md](quirks.md) lists each difference |
+| A task has a public address (0000070 R-003) | low | high | Each security group takes calls from the balancer only, and a unit test checks it |
+| The balancer does not check a container certificate (0000070 R-004) | low | medium | Only the balancer reaches the containers, inside the network |
+| The Valkey node fails and loses the waiting retries (0000070 R-005) | low | medium | The partner replays them from the portal (ADR-0055) |
+| A host fault loses the last outbox lines (0000070 R-006) | low | medium | ADR-0048 accepts the same for a power loss |
