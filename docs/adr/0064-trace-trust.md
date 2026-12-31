@@ -23,7 +23,7 @@ The BFF calls its receiver on the same host, and both spans belong in one trace.
 ## Decision
 
 - Each service samples every request, whatever the caller sends.
-- A service continues the trace of a request that came from a loopback address with no `X-Forwarded-For`.
+- A service continues the trace of a request from a loopback address with no `X-Forwarded-For` and no `Forwarded` header.
 - Any other request starts a new trace. Its span links to the trace that the caller named, with the ids only.
 - The dispatcher keeps the trace that EventBridge carries, because only `core-api` writes to the bus.
 - The export filter drops the status message of a span, because a client library puts error text there.

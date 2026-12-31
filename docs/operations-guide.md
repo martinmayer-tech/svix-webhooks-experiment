@@ -37,13 +37,13 @@ An alarm that nobody gets is worth nothing, so check the whole way once.
    aws sqs purge-queue --queue-url $DEAD_LETTERS
    ```
 
-5. Wait 15 minutes, then list the alarms. Expected output: `OK` beside each name. `INSUFFICIENT_DATA` means that AWS has no such metric, so that alarm can not start.
+5. Wait 15 minutes, then list the alarms. Expected output: `OK` beside each name. `INSUFFICIENT_DATA` means that AWS has no such metric, so that alarm cannot start.
 
    ```sh
    aws cloudwatch describe-alarms --alarm-name-prefix webhooks- --query 'MetricAlarms[].[AlarmName, StateValue]' --output table
    ```
 
-6. After the first event, open the dashboard. Expected result: a line in each graph. An empty graph means a wrong metric name, which some alarms can not show.
+6. After the first event, open the dashboard. Expected result: a line in each graph. An empty graph means a wrong metric name. The 4xx and 5xx lines stay empty until a first error.
 
 ## Look around
 
@@ -52,7 +52,7 @@ An alarm that nobody gets is worth nothing, so check the whole way once.
 - **Errors:** this command lists the error lines of the last hour. For a partner, use the log group of its stack.
 
   ```sh
-  aws logs filter-log-events --log-group-name $LOGS --start-time $(($(date +%s) - 3600))000 --filter-pattern '{ $.level >= 50 }' --query 'events[].message' --output text
+  aws logs filter-log-events --log-group-name $LOGS --start-time $(($(date +%s) - 3600))000 --filter-pattern '{ $.level >= 50 }' --query 'events[].[logStreamName, message]' --output text
   ```
 
 ## Act on an alarm
@@ -63,7 +63,7 @@ Each name below follows the name of the stack, as in `webhooks-lost-events`.
 
 A service dropped an event, so no partner gets it. Find the line in the error list.
 
-Before any repair, save the records that you must write again. A start of the API task or a deploy deletes every record in `core-api` (ADR-0004).
+Before any repair, save the records that you must write again. The line names the event, not the record. Find the record in `core-api` by its type, and by a `createdAt` or `updatedAt` near the time of the line. A start or a deploy of the API task deletes every record (ADR-0004).
 
 | Message | Cause | Repair |
 |---------|-------|--------|
@@ -72,7 +72,7 @@ Before any repair, save the records that you must write again. A start of the AP
 | `event outbox full, oldest event of the largest owner dropped` | The bus was away for longer than 10,000 events | Repair the bus, as in [outbox-faults](#outbox-faults) |
 | `event dropped, entry over 262144 bytes` | One record is too large for an event | Shorten the record |
 | `event dropped after 5 tries` | The bus refused the event itself | Read the `eventType`, and compare the event with its schema |
-| `event outbox closed, event dropped` | A write came while `core-api` stopped | None. It happens once in a stop |
+| `event outbox closed, event dropped` | A write came while `core-api` stopped | No fault to repair. Write each of those records again |
 | `event outbox closed with events left` | `core-api` stopped with a broken outbox file | Repair the file, as in [outbox-faults](#outbox-faults) |
 | `event outbox file read, damaged lines skipped` | The host of the task failed during a write | Compare the last records with the partner |
 
@@ -80,7 +80,7 @@ After the repair, write each saved record again through `core-api`. Each write m
 
 ### outbox-faults
 
-`core-api` keeps its events, because it can not send them or save them. It tries again every 30 s at most.
+`core-api` keeps its events, because it cannot send them or save them. It tries again every 30 s at most.
 
 1. Read the `reason` in the line `event bus call failed, events wait`.
 2. For `AccessDeniedException` or `ResourceNotFoundException`, someone edited the role or the bus. Compare the stack with AWS. Then undo each difference by hand, because a deploy of the same template repairs nothing.
@@ -93,11 +93,15 @@ After the repair, write each saved record again through `core-api`. Each write m
    The first command works in the background. Wait a minute before the second one.
 
 3. For any other reason, check the AWS Health Dashboard for Amazon EventBridge.
-4. For the line `event outbox file fault, events wait in memory only`, do not start the task again. The events sit in its memory only. Check Amazon EFS first. The fault has ended when the log shows `event outbox file works again`.
+4. For the line `event outbox file fault, events wait in memory only`, do not start the task again. The events sit in its memory only. Check Amazon EFS first. The fault has ended when this command prints a line that is later than the fault.
+
+   ```sh
+   aws logs filter-log-events --log-group-name $LOGS --start-time $(($(date +%s) - 3600))000 --filter-pattern '"event outbox file works again"' --query 'events[].message' --output text
+   ```
 
 ### dead-letters
 
-An event failed 20 times, so it waits in the dead-letter queue. Find out why before you act, then follow [Send stuck events back](#send-stuck-events-back). Amazon SQS deletes an event 14 days after it first arrived.
+An event failed 20 times, or EventBridge could not put it in the dispatch queue. It now waits in the dead-letter queue. Find out why before you act, then follow [Send stuck events back](#send-stuck-events-back). Amazon SQS deletes an event 14 days after it first arrived.
 
 ### failed-events
 
@@ -121,7 +125,7 @@ The dispatcher does not read the queue. The queue keeps each event for up to 14 
 
 ### api-down
 
-`core-api` does not answer, so nobody can write. It has no events to send either.
+`core-api` does not answer, so nobody can write. Its outbox file keeps the waiting events until it starts.
 
 1. List the last events of the service.
 
@@ -143,7 +147,7 @@ The portal, the dispatcher, and Svix share one task. Partners get no webhook unt
 
 ### partner-down
 
-One partner task does not answer. Svix keeps its events and tries again for about 28 hours. Follow the steps of [api-down](#api-down) with the stack `webhooks-{partner}` and `PartnerService`. The cluster stays the same. If the task was away for longer, the partner replays its failed deliveries in the portal.
+One partner task does not answer. Svix keeps its events and tries again for about 28 hours. Follow the steps of [api-down](#api-down) and keep its `CLUSTER` command. For `SERVICE`, use the stack `webhooks-{partner}` and `PartnerService`. For the log, set `LOGS` with the stack `webhooks-{partner}`, and use the prefixes `partner-receiver`, `partner-bff`, and `partner-site`. Set `LOGS` back afterwards. If the task was away for longer, the partner replays its failed deliveries in the portal.
 
 ### server-errors
 
@@ -155,26 +159,26 @@ The load balancer had no working service for 5 or more calls. A deploy can cause
 
 ### database-space
 
-The Svix database fills up. Raise `AllocatedStorage` in `system.yaml`, and deploy it. AWS grows the disk with no stop.
+The Svix database fills up. Raise `AllocatedStorage` in `system.yaml`, and [deploy it](#deploy-an-edited-template). AWS grows the disk with no stop.
 
 ### retry-memory
 
 Valkey holds one entry for each waiting retry, so a partner that fails for long fills it. At 100% it can drop retries.
 
 1. In the portal, find the endpoint with failed deliveries, and call its owner.
-2. If the retries must stay, raise `CacheNodeType` in `system.yaml`, and deploy it.
+2. If the retries must stay, raise `CacheNodeType` in `system.yaml`, and [deploy it](#deploy-an-edited-template).
 
 ### api-memory
 
-`core-api` keeps its records in memory (ADR-0004). Raise `Memory` of the API task in `system.yaml`, and deploy it. The task then starts with no records.
+`core-api` keeps its records in memory (ADR-0004). Raise `Memory` of the API task in `system.yaml` to `1024` or `2048`, and [deploy it](#deploy-an-edited-template). The task then starts with no records.
 
 ### hub-memory
 
-Raise `Memory` of the hub task in `system.yaml`, and deploy it.
+Raise `Memory` of the hub task in `system.yaml` to `2048`, `3072`, or `4096`, and [deploy it](#deploy-an-edited-template).
 
 ### lost-traces
 
-A service can not reach the collector in its task, or the collector can not reach AWS X-Ray. Events still flow. Read the lines of the collector. For a partner, use the log group of its stack.
+A service cannot reach the collector in its task, or the collector cannot reach AWS X-Ray. Events still flow. Read the lines of the collector. For a partner, use the log group of its stack.
 
 ```sh
 aws logs tail $LOGS --log-stream-name-prefix collector --since 30m
@@ -212,9 +216,17 @@ Repair the cause first. An event that comes back too early uses up its tries aga
 
 The `dead-letters` alarm ends within a few minutes. An event that a partner already got does not reach it again, because Svix refuses a second message with the same event id.
 
+## Deploy an edited template
+
+Check out the version that runs now, and edit `system.yaml` there. Commit the edit, or the next deploy undoes it. Every parameter keeps its value.
+
+```sh
+aws cloudformation deploy --stack-name webhooks --template-file src/aws-hosting/templates/system.yaml --capabilities CAPABILITY_IAM
+```
+
 ## Start a task again
 
-Set `CLUSTER` and `SERVICE` as in [api-down](#api-down), then run this command. The service stops for about a minute. An API task starts with no records (ADR-0004).
+Set `CLUSTER` and `SERVICE` as in [api-down](#api-down). For the hub task, put `HubService` in place of `ApiService`. Check `echo $SERVICE` first, because a start of the API task deletes every record (ADR-0004). Then run this command. The service stops for about a minute.
 
 ```sh
 aws ecs update-service --cluster $CLUSTER --service $SERVICE --force-new-deployment > /dev/null

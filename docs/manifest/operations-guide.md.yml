@@ -25,6 +25,7 @@ sections:
   - "hub-memory"
   - "lost-traces"
   - "Send stuck events back"
+  - "Deploy an edited template"
   - "Start a task again"
 limits:
   words: 2000
