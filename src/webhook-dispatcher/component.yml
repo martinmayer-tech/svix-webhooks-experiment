@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "webhook-dispatcher"
 name: "Webhook Dispatcher"
-feature: "0000066-hosted-on-aws"
-version: "0.24.0"
+feature: "0000067-operations"
+version: "0.26.0"
 status: "active"
 type: "microservice"
 domain: "webhooks"

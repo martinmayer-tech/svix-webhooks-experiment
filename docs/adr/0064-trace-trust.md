@@ -1,7 +1,7 @@
 ---
 title: "ADR 0064: a service trusts the trace of a caller on its own host only"
 summary: "Each service samples every request, and starts a new trace for a caller from outside."
-status: "proposed"
+status: "accepted"
 component: "tracing"
 version: "0.26.0"
 ---

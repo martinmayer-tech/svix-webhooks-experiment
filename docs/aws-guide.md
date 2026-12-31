@@ -18,6 +18,7 @@ AWS bills these from the start, with or without traffic:
 - Three tasks on AWS Fargate.
 - One small PostgreSQL database and one small Valkey node.
 - Each secret in AWS Secrets Manager.
+- Each CloudWatch alarm and each log metric.
 
 AWS also bills storage, logs, and traces by use. [Delete everything](#delete-everything) stops the bill.
 

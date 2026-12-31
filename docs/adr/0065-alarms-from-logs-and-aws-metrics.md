@@ -1,7 +1,7 @@
 ---
 title: "ADR 0065: alarms read AWS metrics and the log lines of the services"
 summary: "The templates hold the alarms, and no service gains a metrics library."
-status: "proposed"
+status: "accepted"
 component: "aws-hosting"
 version: "0.26.0"
 ---

@@ -123,7 +123,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "standard-iterative"
-  domainKnowledgePath: "plan/_archive/0000024-adot-cloudwatch-tracing-2026-12-19"
+  domainKnowledgePath: "plan/_archive/0000067-operations-2026-12-31"
 metadata:
   createdAt: "2026-12-19T12:26:58Z"
   updatedAt: "2026-12-19T13:23:51Z"
