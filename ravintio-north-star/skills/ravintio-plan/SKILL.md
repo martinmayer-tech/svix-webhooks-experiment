@@ -35,7 +35,7 @@ description: Produces the plan-phase artifact set (requirements, ADRs, scope, ri
 
 ## Artifacts
 
-Write each artifact to disk as you complete it. Do not accumulate artifacts in memory. Each artifact follows its template in `ravintio-north-star/templates/` where one exists.
+Write each artifact to disk as you complete it. If `run-start.mjs` printed a `Like run:` line, first run its `p0-draft.mjs` command with `--phase 1`, then fix each `Review:` line. Each artifact follows its template in `ravintio-north-star/templates/` where one exists.
 
 **Minimal default set - always produced, regardless of feature size:**
 
@@ -97,7 +97,7 @@ List every file a unit edits. Run `git fetch origin`, then read each file from t
 
 ## Requirements rules
 
-- Derive requirements directly from user stories in the brief. Do not invent requirements not stated or implied.
+- Derive requirements only from the brief's user stories.
 - One file per story at `plan/current/requirements/{req-id}-{slug}.md`, from `ravintio-north-star/templates/requirement.template.md`. No monolithic list in the execution plan.
 - <!-- rule: piv-plan-ac-format --> Write each acceptance criterion as a checkbox line `- [ ] AC-{n}: {short name}` with indented `Given`, `When`, and `Then` bullets. `And` and `But` continue the step above. The limit of three criteria counts checkbox lines, not steps.
 - Non-functional requirements state specific, measurable targets. No vague qualifiers. If the design defers an NFR, note it in scope and do not fabricate a target.

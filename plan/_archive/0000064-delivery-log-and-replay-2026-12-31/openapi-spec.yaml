@@ -1,0 +1,31 @@
+openapi: 3.1.0
+info:
+  title: Delivery log and replay
+  version: 0.22.0
+  description: >-
+    The run adds four paths to partner-portal. The full contract is src/partner-portal/openapi.yaml.
+paths:
+  /v1/endpoints/{endpointId}/attempts:
+    get:
+      operationId: listAttempts
+      responses:
+        '200':
+          description: A page of attempts, newest first, with nextCursor.
+  /v1/endpoints/{endpointId}/messages/{messageId}/retry:
+    post:
+      operationId: retryMessage
+      responses:
+        '202':
+          description: Svix sends the message to the endpoint again.
+  /v1/endpoints/{endpointId}/replay:
+    post:
+      operationId: replayFailed
+      responses:
+        '202':
+          description: Svix sends each failed message since the date again.
+  /v1/endpoints/{endpointId}/test:
+    post:
+      operationId: sendTestEvent
+      responses:
+        '202':
+          description: Svix sends the example of the event type to the endpoint.

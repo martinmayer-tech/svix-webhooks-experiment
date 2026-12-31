@@ -83,7 +83,7 @@ Per-criterion outcomes:
 - <!-- rule: oa-validate-not-verifiable --> `not-verifiable`: recorded with the reason and listed in the acceptance evidence
 - <!-- rule: piv-p3-unverified-status --> `unverified (docs only)`: the claim rests on documentation alone and no run observed it. It never counts as `verified`.
 
-Write `plan/current/verification-report.md`: what you started and how, then per criterion the method, outcome, and observation evidence.
+Write `plan/current/verification-report.md`: what you started and how, then per criterion the method, outcome, and observation evidence. With a `Like run:` line from `run-start.mjs`, first run its `p0-draft.mjs` command with `--phase 3`. Rewrite each outcome from this run.
 
 ## Docs edit pass
 
@@ -105,7 +105,7 @@ Produce `plan/current/security-report.md`. Every finding names a specific file, 
 - **Dependency risk**: known vulnerabilities, abandoned maintenance, excessive permissions
 - **Data exposure**: over-broad responses, logs leaking sensitive values, open network surface
 
-Structure: a findings table (finding, location, severity Critical/High/Medium/Low, mitigation or "not mitigated"), then an overall risk rating and the top actions before production. If in doubt, rate higher. Cross-reference the risk register: confirm whether the code mitigates each identified risk or leaves it open. Be sure critical and high findings are genuine. If the code leaves any critical or high finding unmitigated, follow `references/validate-security-stop.md`.
+Structure: a findings table (finding, location, severity Critical/High/Medium/Low, mitigation or "not mitigated"), then an overall risk rating and the top actions before production. If in doubt, rate higher. Cross-reference the risk register: confirm whether the code mitigates each identified risk or leaves it open. If the code leaves any critical or high finding unmitigated, follow `references/validate-security-stop.md`.
 
 ## Acceptance
 
@@ -129,6 +129,6 @@ The evidence holds:
 
 ## Commit cadence
 
-Commit fix batches as they land. Do not batch changes until the phase ends.
+Commit fix batches as they land.
 
 <!-- rule: p3-commit-reports --> **Commit each report as it lands.** Commit `verification-report.md`, `security-report.md`, and `acceptance-evidence.md` by explicit path right after you write each one. With no check pending, write all three in one response, one commit per report. After the first report, log the `### P3: Validate and Accept` block, then fill its end time at the close.

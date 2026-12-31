@@ -40,6 +40,9 @@ test("req-002-north-star-review-report: the template holds the downloadable repo
 test("req-002-north-star-review-report: Step 6 writes the report from the template and offers it", () => {
   const t = read("skills/ravintio-north-star/SKILL.md");
   const step6 = t.slice(t.indexOf("### Step 6"), t.indexOf("## Context"));
-  assert.match(step6, /templates\/north-star-review-report\.template\.md/);
-  assert.match(step6, /offer/i);
+  assert.match(step6, /## Downloadable report/);
+  // The steps live in the reference file, because the skill bodies have a size cap (0000105).
+  const steps = read("skills/ravintio-north-star/references/north-star-files.md").split("\n## Downloadable report\n")[1];
+  assert.match(steps, /templates\/north-star-review-report\.template\.md/);
+  assert.match(steps, /offer/i);
 });

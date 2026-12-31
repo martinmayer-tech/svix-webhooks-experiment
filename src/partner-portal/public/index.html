@@ -24,6 +24,45 @@
       <h2>Your endpoints</h2>
       <ul id="endpoints"></ul>
 
+      <section id="deliveries" aria-labelledby="deliveries-title" hidden>
+        <h2 id="deliveries-title"></h2>
+        <p>
+          <label for="status-filter">Show</label>
+          <select id="status-filter">
+            <option value="">All attempts</option>
+            <option value="failed">Failed attempts</option>
+            <option value="delivered">Delivered attempts</option>
+          </select>
+          <button type="button" id="refresh-attempts">Refresh</button>
+        </p>
+        <p>A retry or a replay that fails ends the automatic tries for its events. Fix the receiver and send a test event first.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Event type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Response</th>
+              <th scope="col">Trigger</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="attempts"></tbody>
+        </table>
+        <p id="no-attempts" hidden>No attempts yet.</p>
+        <button type="button" id="more-attempts" hidden>Show older attempts</button>
+        <form id="test-form">
+          <label for="test-type">Test event</label>
+          <select id="test-type" name="eventType"></select>
+          <button type="submit">Send test event</button>
+        </form>
+        <form id="replay-form">
+          <label for="since">Send failed events again since (your local time)</label>
+          <input id="since" name="since" type="datetime-local" step="1" required>
+          <button type="submit">Replay</button>
+        </form>
+      </section>
+
       <h2>Register an endpoint</h2>
       <form id="register-form">
         <p>

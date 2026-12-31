@@ -21,9 +21,9 @@ function git(cwd, date, ...args) {
 
 // A repo with a full log committed at 05:10, then a changelog commit at 05:20. The P4
 // Complete line at 05:05 is then early by check 13, as on main after a squash.
-function repo(t, merged) {
+function repo(t, merged, path = "plan/_archive/0000999-demo/build-log.md") {
   const dir = tempDir(t);
-  const log = join(dir, "plan/_archive/0000999-demo/build-log.md");
+  const log = join(dir, path);
   const phase = (args, clock) => runScript("scripts/build-log-phase.mjs", [...args, "--log", log], { env: { RAVINTIO_MARK_CLOCK: clock } });
   phase(["init", "0000999-demo"], "2026-12-06T05:00:00Z");
   for (let n = 0; n < 5; n++) {
@@ -50,10 +50,45 @@ test("req-001-merged-skip: a merged log skips checks 10 and 13 and says so", (t)
 });
 
 test("req-001-merged-skip: a log with no Merged: line keeps check 13", (t) => {
-  const r = runScript("scripts/build-log-check.mjs", [repo(t, false)]);
+  const r = runScript("scripts/build-log-check.mjs", [repo(t, false, "plan/current/build-log.md")]);
   assert.equal(r.status, 1);
   assert.match(r.stdout, /Early Complete: P4/);
   assert.doesNotMatch(r.stdout, /skipped/);
+});
+
+// An archive that one commit added, as a squash leaves it, holds none of the run's
+// own artefact commits. A later run's commits must not count (ADR-0064).
+test("req-003-archive-commit-range: a squashed archive ignores later runs", (t) => {
+  const r = runScript("scripts/build-log-check.mjs", [repo(t, false)]);
+  assert.equal(r.status, 0, r.stdout);
+  assert.doesNotMatch(r.stdout, /Early Complete/);
+});
+
+// A run with no P1 artefact commit, archived by a rename, then a later run that
+// commits plan/current/risk-register.md. The check reads only the run's own range.
+test("req-003-archive-commit-range: an archived log reads only its own commits", (t) => {
+  const dir = tempDir(t);
+  const current = join(dir, "plan/current/build-log.md");
+  const phase = (args, clock) => runScript("scripts/build-log-phase.mjs", [...args, "--log", current], { env: { RAVINTIO_MARK_CLOCK: clock } });
+  phase(["init", "0000999-demo"], "2026-12-06T05:00:00Z");
+  for (let n = 0; n < 5; n++) {
+    phase(["open", String(n), "--skills", "s"], `2026-12-06T05:0${n}:00Z`);
+    if (n < 4) phase(["close", String(n)], `2026-12-06T05:0${n}:30Z`);
+  }
+  assert.equal(phase(["summary", "--self-corrections", "0"], "2026-12-06T05:05:00Z").status, 0);
+  git(dir, "2026-12-06T05:05:30Z", "init", "-q", "-b", "main");
+  git(dir, "2026-12-06T05:05:30Z", "add", ".");
+  git(dir, "2026-12-06T05:05:30Z", "commit", "-q", "-m", "run");
+  mkdirSync(join(dir, "plan/_archive/0000999-demo"), { recursive: true });
+  git(dir, "2026-12-06T05:06:00Z", "mv", "plan/current/build-log.md", "plan/_archive/0000999-demo/build-log.md");
+  git(dir, "2026-12-06T05:06:00Z", "commit", "-q", "-m", "archive");
+  mkdirSync(join(dir, "plan/current"), { recursive: true });
+  writeFileSync(join(dir, "plan/current/risk-register.md"), "# Risks\n");
+  git(dir, "2026-12-06T06:00:00Z", "add", ".");
+  git(dir, "2026-12-06T06:00:00Z", "commit", "-q", "-m", "next run");
+  const r = runScript("scripts/build-log-check.mjs", [join(dir, "plan/_archive/0000999-demo/build-log.md")]);
+  assert.equal(r.status, 0, r.stdout);
+  assert.doesNotMatch(r.stdout, /Early Complete/);
 });
 
 // The fixture logs always run. Archived logs join them once the repo ships a feature.

@@ -1,0 +1,56 @@
+# Nightly lane for the slow suites (feature 0000105, ADR-0080). Copy it to
+# .github/workflows/nightly.yml and replace each {{placeholder}}. Delete a job you do not
+# need. Follow ravintio-north-star/standards/reference/ci-lanes.md.
+#
+# Each job keeps the score floor, client count, and duration of the PR job it replaces.
+name: RAVINTIO Nightly
+
+# No push or pull_request trigger: these suites never run for a PR.
+on:
+  schedule:
+    # Minute 0 is the busiest minute, so GitHub can delay or drop a run set for it.
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A manual start waits for the running one, so no run stops half way.
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    # Set this to two to three times the usual length of the job.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up the project
+        run: |
+          {{setup-command}}
+
+      - name: Run the mutation tests
+        run: |
+          {{mutation-command}}
+
+  soak:
+    runs-on: ubuntu-latest
+    # Set this to two to three times the usual length of the job.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up the project
+        run: |
+          {{setup-command}}
+
+      - name: Run the soak test
+        run: |
+          {{soak-command}}

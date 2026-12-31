@@ -6,13 +6,14 @@
 
 Conventions for every downstream phase:
 
-- <!-- rule: phase-build-log-first --> **Build log first:** run `node ravintio-north-star/scripts/build-log-phase.mjs open {n} --skills {skills}` before any phase work (Hard Limit 9). It writes the `### P<n>: {Phase Name}` block and refuses while another block is open. Add a log line with `build-log-phase.mjs line {text}`.
+- <!-- rule: phase-build-log-first --> **Build log first:** the `next` command below opens each block before any phase work (Hard Limit 9). `build-log-phase.mjs open {n} --skills {skills}` opens one alone. It writes the `### P<n>: {Phase Name}` block and refuses while another block is open. Add a log line with `build-log-phase.mjs line {text}`.
 - <!-- rule: phase-load-skill --> **Load the phase skill before acting.** Read it in full first. Load it in the same response as the `open` command, because the skill load needs no output from that command.
+- <!-- rule: phase-light-run --> **Light run:** on `Track: light`, follow the `Light run: P1 to P4` section of `orchestrator-light-discovery.md` in place of `ravintio-plan`, `ravintio-implement`, `ravintio-validate-and-accept`, and `ravintio-ship`. If a check fails, a hook blocks, or the run needs a subagent, load that phase's skill and follow it from there (ADR-0072).
 - <!-- rule: phase-commit-artifacts --> **Commit** all new artifacts before the phase ends.
 - <!-- rule: phase-push-cadence --> **Push cadence:** push the feature branch at each phase end. A failed push is an exception stop (see Exception Stops).
 - <!-- rule: phase-skills-inbox --> **Skills inbox:** re-check at each transition.
 - <!-- rule: phase-run-speed --> **Run speed:** read `plan/.run-speed`. At `fast`, dispatch the phase's fast batch.
-- <!-- rule: phase-close-block --> **Close the block:** when a phase completes, run `node ravintio-north-star/scripts/build-log-phase.mjs close {n}`, with `--agents`, `--mcp`, or `--batches` for any count above 0. It reads the clock, fills `End`, `Wall clock`, and `Wall clock (s)`, and adds a `Complete: P<n> ({time})` line. Never type a time.
+- <!-- rule: phase-close-block --> **Close the block:** when a phase completes, run `node ravintio-north-star/scripts/build-log-phase.mjs next {n} --skills {next skills}`. It closes P{n} and opens P{n+1} in one call. Add `--agents`, `--mcp`, or `--batches` for any count above 0. After P4 work, `summary` closes P4 instead. It reads the clock, fills `End`, `Wall clock`, and `Wall clock (s)`, and adds a `Complete: P<n> ({time})` line. Never type a time.
 - <!-- rule: phase-start-time-check --> **Start time:** write the block with the `Start` time you read when the phase begins. `build-log-check.mjs` fails a `Start` later than the first artifact commit of that phase and names the phase.
 
 No phase stops for the human. Each phase checks its own end condition and moves on. Exception stops still apply.

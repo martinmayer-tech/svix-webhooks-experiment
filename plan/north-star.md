@@ -1,7 +1,7 @@
 ---
 title: "North Star"
 status: "active"
-speed: "standard"
+speed: "fast"
 ---
 # North Star
 
@@ -27,6 +27,10 @@ Test everything and explore edge cases for bugs. Loop until it's perfect. (The h
 Make it ready for a first real partner: rate limits, TLS, BFF sign-in, a durable outbox, and dispatch delay by partner count. (The agent proposed this in the final report. The human approved it on 2026-12-27. See ADR-0044.)
 
 One real partner runs on a hosted AWS service, sees only its own data, and can find and fix a failed delivery alone. (The agent proposed this. The human approved it on 2026-12-31. See ADR-0052.)
+
+## Next goals
+
+None.
 
 ## Limits
 

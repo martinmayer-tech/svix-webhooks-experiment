@@ -6,6 +6,8 @@
 
 <!-- rule: stops-only-these --> These are the only stops in RAVINTIO North Star. Settle every other open choice yourself and record it in an ADR. Commit all work and push it before the stop. The credential stop is the exception. It leaves the flagged file uncommitted and pushes nothing.
 
+<!-- rule: stops-record-fault --> A record-keeping fault is not a stop. Examples are late markers, a missing log line, or a wrong count. Never change a logged time to hide one. Add a `Correction:` line to the build log and carry on.
+
 At each stop, follow these steps:
 
 1. <!-- rule: stops-log-blocked --> Append `Blocked: {exception} ({ISO-8601 timestamp})` to the build log under the current phase block, and commit it.

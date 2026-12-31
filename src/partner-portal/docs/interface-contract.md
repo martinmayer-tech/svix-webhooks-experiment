@@ -4,7 +4,7 @@ The contract is [openapi.yaml](../openapi.yaml). The service also serves it at `
 
 ## Operations
 
-The contract holds 12 operations. The service also serves the page at `GET /` and its script at `GET /app.js`.
+The contract holds 16 operations. The service also serves the page at `GET /` and its script at `GET /app.js`.
 
 | Operation | Method and path | Caller | Result |
 |-----------|-----------------|--------|--------|
@@ -20,6 +20,10 @@ The contract holds 12 operations. The service also serves the page at `GET /` an
 | `deleteEndpoint` | `DELETE /v1/endpoints/{endpointId}` | partner | 204 |
 | `replaceEndpointAuth` | `PUT /v1/endpoints/{endpointId}/auth` | partner | 200 with the endpoint view |
 | `getEndpointSecret` | `GET /v1/endpoints/{endpointId}/secret` | partner | 200 with `{ "key": "whsec_..." }` |
+| `listAttempts` | `GET /v1/endpoints/{endpointId}/attempts` | partner | 200 with `data` and `nextCursor` |
+| `retryMessage` | `POST /v1/endpoints/{endpointId}/messages/{messageId}/retry` | partner | 202 with `messageId` |
+| `replayFailed` | `POST /v1/endpoints/{endpointId}/replay` | partner | 202 with `since` |
+| `sendTestEvent` | `POST /v1/endpoints/{endpointId}/test` | partner | 202 with `messageId` |
 
 The page and the script need no token. Both send `Content-Security-Policy: default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff`.
 
@@ -57,6 +61,26 @@ A `PUT .../auth` call replaces the headers. A switch to `none` clears them.
 ## Endpoint view
 
 Each endpoint reply holds `id`, `url`, `description`, `eventTypes`, `auth`, `disabled`, and `createdAt`. An empty `eventTypes` means every type. `auth` holds `type`, plus `headerName` for `apiKey` and `username` for `basic`. No reply holds a token, key, or password.
+
+## Delivery log
+
+`listAttempts` shows each delivery attempt of one endpoint, newest first (ADR-0055).
+
+- `limit` takes 1 to 50 and defaults to 20. `status` takes `failed` or `delivered`. `cursor` takes the `nextCursor` of an earlier page. The last page has `nextCursor: null`.
+- `status` reads `delivered`, `failed`, `pending`, or `sending`. `trigger` reads `automatic` for the Svix schedule and `manual` for a retry or a replay.
+- `response` holds the first 1,000 characters of the response text. A reader must show it as text, because the partner's server wrote it.
+- `statusCode` is null when no response came. `response` then reads `No HTTP response came.` for every fault, so no partner learns which internal names or addresses exist.
+- `eventId` is null for a test event.
+
+## Sending again
+
+Each of these calls answers 202 before Svix delivers, so the log shows the result.
+
+- `retryMessage` sends one message again, whether it arrived before or not. The `svix-id` stays the same, so a receiver can drop a repeat. If the retry fails, Svix makes no more automatic tries for that message.
+- `replayFailed` takes `since`, a past date and time with a time zone, at most 14 days ago. It sends each message whose last attempt failed. One endpoint takes one replay a minute, and one partner takes five. A further one gets 429.
+- A replay gets 409 `CONFLICT` unless the newest attempt at the endpoint arrived. So fix the receiver, send a test event, and then replay.
+- `sendTestEvent` takes `eventType`, a type that the endpoint takes. It sends the example of the event schema to this endpoint only (ADR-0056).
+- A disabled endpoint gets 409 `CONFLICT` on all three, because Svix would accept the call and deliver nothing.
 
 ## Validation
 
@@ -97,7 +121,8 @@ Errors use the `core-api` envelope: `{ "error": { "code", "message", "details" }
 | 400 | `VALIDATION_ERROR` | A body that is not UTF-8 JSON, raw HTTP that Node refuses, or an HTTP/1.1 request with no `Host`. The message is "The request cannot be read." See Request bodies and Raw HTTP errors |
 | 401 | `UNAUTHORIZED` | The token is missing, malformed, unknown, or wrong |
 | 404 | `NOT_FOUND` | The partner or endpoint does not exist for this caller, or the route does not exist. A path part over 100 characters also gets 404. An unknown route gets 404 before the body parser and the token check. If the unread body then holds a bad chunk, a raw 400 can follow on the same socket, which then closes. |
-| 429 | `RATE_LIMITED` | An address sent over 600 requests in a minute, a partner did, or an address sent 20 wrong tokens. See Rate limits |
+| 409 | `CONFLICT` | The endpoint is disabled, or a replay finds that the newest attempt has not arrived |
+| 429 | `RATE_LIMITED` | An endpoint got a second replay in a minute, a partner sent over five replays, an address sent over 600 requests in a minute, a partner did, or an address sent 20 wrong tokens. See Rate limits |
 | 500 | `INTERNAL_ERROR` | An unexpected fault. The message is fixed |
 | 502 | `UPSTREAM_ERROR` | Svix failed or did not answer. The message is fixed and holds no Svix text. The portal logs one error line, `webhook service call failed`, with the operation name and the Svix status code only. `svixStatus` holds an HTTP status only, so a timeout or a lost connection gives none. Each Svix call makes one try with a 5 s timeout, so a hung Svix gives 502 in about 5 s (ADR-0038, REQ-1402). If Svix stops answering between the two calls of a change, the undo waits 5 s as well, and the 502 takes about 10 s (ADR-0042) |
 

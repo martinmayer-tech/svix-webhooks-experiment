@@ -35,7 +35,7 @@ exceptions:
   - "Does not generate application code. That is the implement phase's job in consumer projects."
   - "Supports Claude Code only."
   - "Has no run modes and no human gates. The north star is the only routine human input."
-  - "Runs one feature at a time. It has no parallel feature runs and no background driver."
+  - "Runs one bundle of features at a time, on one branch. It uses no worktrees and no background driver."
   - "Does not clear or compact its own context, and never asks the human to clear it. It commits every artifact at each context bookend."
 
 stack:
@@ -80,12 +80,12 @@ data:
 scope:
   inScope:
     - "Skills: ravintio-north-star, ravintio-orchestrator, ravintio-plan, ravintio-implement, ravintio-validate-and-accept, ravintio-ship, ravintio-test-writer, ravintio-implementer, ravintio-refactor, ravintio-loop-runner, ravintio-workflow-review"
-    - "Enforcement hooks: gate-write, check-design, ratchet-check, em-dash-guard, merge-guard, block-forced-add, auto-trigger-orchestrator, check-orchestrator-presence, check-reply-prefix, check-reply-writing, clock-context, plus the shared design-confirmation and read-stdin modules"
+    - "Enforcement hooks: gate-write, check-design, ratchet-check, em-dash-guard, merge-guard, block-forced-add, auto-trigger-orchestrator, check-orchestrator-presence, check-reply-prefix, check-reply-writing, loop-continue, clock-context, plus the shared design-confirmation and read-stdin modules"
     - "Git hooks: pre-commit, pre-push, commit-msg. CI workflow: hooks/ravintio.yml"
     - "Standards, templates, and schemas, read by full path from ravintio-north-star/"
     - "Templates for the north star, the roadmap, and the final report"
     - "Archetypes: archetypes/ catalogue and protected.json, scripts/archetype.mjs, scripts/resolve-override.mjs, scripts/archetype-gates.mjs"
-    - "Scripts: baseline-command, baseline-failures, branch-reset, build-log-check, build-log-close, build-log-mark, check-attribution, check-pr-into-main, ci-wait, clean-clone-test, consistency-check, docs-check, github-settings, hook-check, install-lifecycle, post-squash, product-version, prose-check, reserve-id, resume-detect, token-meter, version-files, workflow-metrics, writing-style, backlog-index"
+    - "Scripts: baseline-command, baseline-failures, branch-reset, build-log-check, build-log-close, build-log-mark, check-attribution, check-pr-into-main, ci-lanes, ci-wait, clean-clone-test, clone-check, consistency-check, docs-check, github-settings, hook-check, install-lifecycle, north-star-update, post-squash, product-version, progress-watch, prose-check, reserve-id, resume-detect, token-meter, version-files, workflow-metrics, writing-style, backlog-index"
     - "Tests: tests/*.test.mjs on node:test"
     - "setup.sh and setup.ps1 for Claude Code registration"
   outOfScope:

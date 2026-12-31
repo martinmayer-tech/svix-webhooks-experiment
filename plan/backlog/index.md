@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "8 backlog entries across 2 themes."
+summary: "7 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -10,7 +10,6 @@ summary: "8 backlog entries across 2 themes."
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000030 | pack-tests fails in a host repo | high | open | 2026-12-08 |
 | 0000038 | The P2 start check counts out-of-phase pack update commits | low | open | 2026-12-08 |
 
 ## security

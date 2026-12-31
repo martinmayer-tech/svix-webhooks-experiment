@@ -19,6 +19,7 @@ Perform in order, before the self-check begins:
 4. <!-- rule: p0-start-stale-run-mode --> **Stale sentinels** (fresh starts only): `run-start.mjs` does this step. If `plan/.run-speed` exists with no `plan/current/` artifacts, it is stale from an incomplete ship. Delete it and continue. Delete `plan/.run-mode` wherever it exists. North Star has no run modes.
 
 5. <!-- rule: p0-start-sentinel --> **Write the sentinel**: `run-start.mjs` writes `plan/.orchestrator-active`, `plan/.orchestrator-ack`, and `plan/.run-speed`. It also sets the roadmap row to `active` and appends the change-log line. Commit the paths it prints.
+   - If it prints `Commit email: warning`, set the noreply address in the repo with `git config user.email` before the first commit. If you do not know the address, note the warning in the build log and go on.
    - Write the sentinel in a call of its own, before any `plan/` artifact. The `gate-write` hook checks the sentinel before a command runs, so it blocks a command that also writes an artifact.
    - Write `design.md` in a call of its own before any write outside `plan/` and `docs/`. The `gate-write` hook blocks those writes while no design exists.
    - Write each path from the repo root, never a bare name after `cd`. The hook resolves a bare name against the call's folder, so it reads the name as a path outside the design.
@@ -46,7 +47,7 @@ Perform in order, before the self-check begins:
     - Discard deletes the branch locally and on `origin`. Run `node scripts/park.mjs discard {branch} --confirmed`, then delete the parked entry folder with a build-log note, as for any discard.
     - Pickup never merges a pull request, never commits to `main`, and never force-pushes.
 
-12. <!-- rule: p0-start-discovery-md --> **Write `discovery.md`** (Hard Limit 12): copy `ravintio-north-star/templates/discovery.template.md` to `plan/current/discovery.md` and populate it with the findings from steps 2 to 11 plus a `ravintio-north-star/skills-inbox/` scan. Commit it on its own before the self-check begins. A section whose signal could not be read says so plainly: the self-check proceeds on the rest, never a hard block.
+12. <!-- rule: p0-start-discovery-md --> **Write `discovery.md`** (Hard Limit 12): copy `ravintio-north-star/templates/discovery.template.md` to `plan/current/discovery.md` and populate it with the findings from steps 2 to 11 plus a `ravintio-north-star/skills-inbox/` scan. Commit it on its own before the self-check begins. A section whose signal could not be read says so plainly: the self-check proceeds on the rest, never a hard block. If `run-start.mjs` prints a `Like run:` line, run its `Draft:` command first (ADR-0062). Then fix each `Review:` line and each fact that differs from this run.
 
 13. <!-- rule: p0-start-version-bump --> **Set the version bump**. A feature run defaults to a minor bump (x.Y.0). A breaking change is major. **Never downgrade**: the version is never lower than the last known one. Record the version in `design.md` and the build log.
 

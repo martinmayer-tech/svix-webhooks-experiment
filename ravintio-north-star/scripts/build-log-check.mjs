@@ -31,8 +31,8 @@
  *      through a merge never counts, and a merge commit never counts either.
  *      Without git or an artifact, it skips.
  *
- *  11. Three or more units do not share one RED or GREEN time (0000617). The
- *      finding names each unit and its line numbers.
+ *  11. Three or more units that share one RED or GREEN time (0000617) print a note.
+ *      It names each unit and its line numbers, and never fails the log (0000103).
  *
  *  12. A RED line is not timed before the In progress line of its unit (0000617).
  *
@@ -51,6 +51,7 @@ import { dirname, basename, join } from "node:path";
 
 const file = process.argv[2] ?? join(process.cwd(), "plan", "current", "build-log.md");
 const findings = [];
+const notes = [];
 
 let text;
 try {
@@ -203,7 +204,7 @@ function commitTimes(path) {
   }
 }
 
-// Check 11: three or more units must not share one RED or GREEN time (0000617).
+// Check 11: three or more units that share one RED or GREEN time get a note (0000617, 0000103).
 // Lines inside a code fence are examples and never count.
 {
   const byTime = new Map(); // time -> Map(unit -> line numbers)
@@ -222,7 +223,7 @@ function commitTimes(path) {
   for (const [time, units] of byTime) {
     if (units.size < 3) continue;
     const named = [...units].map(([unit, lines]) => `${unit} (line ${lines.join(", ")})`).join(", ");
-    findings.push(`Batched markers: ${units.size} units share the time ${time}: ${named}`);
+    notes.push(`Batched markers: ${units.size} units share the time ${time}: ${named}`);
   }
 }
 
@@ -261,6 +262,15 @@ function commitTimes(path) {
 // A merged log skips checks 10 and 13, because the squash replaced their history (0000040).
 const merged = /^\s*[-*]\s*Merged:\s*PR #\d+ \(/m.test(text);
 
+// Checks 10 and 13 search plan/current/ paths, which every later run reuses. For an
+// archived log, the range ends at the commit that added the log at its own path, so
+// a later run's commits never count. A squash adds the log and its archive in one
+// commit, so that range is empty and both checks skip (0000090 ADR-0064).
+const rangeEnd = (git, dir) => {
+  if (/(^|[\\/])plan[\\/]current[\\/][^\\/]+$/.test(file)) return "HEAD";
+  return git(dir, ["log", "--no-renames", "--diff-filter=A", "--format=%H", "-1", "--", basename(file)]) || "HEAD";
+};
+
 // Check 10: a phase Start is not later than the first commit of its artifacts (0000576).
 // The first artifact commit is the oldest commit after the one that added the log
 // that touches the phase's artifact paths, on the first-parent line without merges.
@@ -284,13 +294,14 @@ const merged = /^\s*[-*]\s*Merged:\s*PR #\d+ \(/m.test(text);
   try {
     const dir = dirname(file);
     const added = merged ? "" : git(dir, ["log", "--follow", "--diff-filter=A", "--format=%H", "-1", "--", basename(file)]);
-    if (added) {
+    const end = added ? rangeEnd(git, dir) : "HEAD";
+    if (added && added !== end) {
       for (const [n, paths] of Object.entries(PHASE_PATHS)) {
         const body = blocks.get(Number(n));
         if (body === undefined || skipped.has(Number(n))) continue;
         const start = field(body, "Start");
         if (blank(start) || !ISO.test(start)) continue;
-        const first = git(dir, ["log", "--first-parent", "--no-merges", "--reverse", "--format=%ct", `${added}..HEAD`, "--", ...paths]).split("\n")[0];
+        const first = git(dir, ["log", "--first-parent", "--no-merges", "--reverse", "--format=%ct", `${added}..${end}`, "--", ...paths]).split("\n")[0];
         if (!first) continue;
         const firstMs = Number(first) * 1000;
         const startMs = Date.parse(start.length === 17 ? start.replace("Z", ":00Z") : start);
@@ -321,7 +332,8 @@ const merged = /^\s*[-*]\s*Merged:\s*PR #\d+ \(/m.test(text);
   try {
     const dir = dirname(file);
     const added = merged ? "" : git(dir, ["log", "--follow", "--diff-filter=A", "--format=%H", "-1", "--", basename(file)]);
-    if (added) {
+    const end = added ? rangeEnd(git, dir) : "HEAD";
+    if (added && added !== end) {
       const first = {};
       let fence = null;
       text.split("\n").forEach((row, i) => {
@@ -332,7 +344,7 @@ const merged = /^\s*[-*]\s*Merged:\s*PR #\d+ \(/m.test(text);
         if (!m) return;
         const n = Number(m[1]);
         if (!(n in first)) {
-          first[n] = git(dir, ["log", "--reverse", "--format=%ct", `${added}..HEAD`, "--", ...COMPLETE_PATHS[n]]).split("\n")[0];
+          first[n] = git(dir, ["log", "--reverse", "--format=%ct", `${added}..${end}`, "--", ...COMPLETE_PATHS[n]]).split("\n")[0];
         }
         if (!first[n]) return;
         const firstMs = Number(first[n]) * 1000;
@@ -353,6 +365,7 @@ if (blank(total) || /^not recorded$/i.test(total)) {
 }
 
 if (merged) console.log("build-log-check: checks 10 and 13 skipped: the log holds a Merged: line");
+for (const n of notes) console.log(`  note: ${n}`);
 if (findings.length === 0) {
   console.log("build-log-check: clean");
   process.exit(0);

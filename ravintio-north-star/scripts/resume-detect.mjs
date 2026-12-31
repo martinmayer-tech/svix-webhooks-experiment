@@ -127,7 +127,12 @@ try {
       const name = (r) => (idOk.test(r.id) ? r.id : "unreadable");
       const active = rows.find((r) => r.status === "active");
       const planned = rows.find((r) => r.status === "planned");
-      if (active) out.push(`roadmap: feature active: ${name(active)}`);
+      // An active row with an archive and no open run is past the archive step (ADR-0080). Its records
+      // wait for the next bundle, or its PR has not merged yet. The skill checks which one with GitHub.
+      const archived = active && !artifacts && idOk.test(active.id) &&
+        list(p("plan", "_archive")).some((n) => n.startsWith(`${active.id}-`) && /^\d{4}-\d{2}-\d{2}(?:-\d+)?$/.test(n.slice(active.id.length + 1)));
+      if (archived) out.push(`roadmap: records pending: ${active.id}`);
+      if (active && !archived) out.push(`roadmap: feature active: ${name(active)}`);
       else if (planned) out.push(`roadmap: next feature: ${name(planned)}`);
       else out.push("roadmap: no planned feature");
     }

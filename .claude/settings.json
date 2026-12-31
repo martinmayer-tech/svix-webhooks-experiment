@@ -146,6 +146,15 @@
             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/enforcement/guard-run.mjs\" advisory check-reply-writing.mjs"
           }
         ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/enforcement/guard-run.mjs\" advisory loop-continue.mjs"
+          }
+        ]
       }
     ],
     "PostToolUse": [

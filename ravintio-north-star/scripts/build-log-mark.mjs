@@ -12,9 +12,10 @@
 // the newest phase block (0000630 ADR-0364). With no divider it goes before the heading.
 // With no heading it goes at the end.
 // A refusal exits 2 with one stderr line and changes no file. A refusal is a bad kind, a GREEN in
-// the same second as the unit's latest RED (0000032), a malformed RAVINTIO_MARK_CLOCK,
+// the same second as the unit's latest RED under the test clock (0000032), a malformed RAVINTIO_MARK_CLOCK,
 // a missing unit, a missing Done flag, a class outside the five unit classes, an inline or docs
 // unit with no earlier RED and GREEN line (0000653), a log that does not exist, or a symlinked log.
+// Under the real clock, that GREEN waits for the next second instead (0000081).
 
 import { readFileSync, writeFileSync, lstatSync } from 'node:fs';
 
@@ -52,7 +53,8 @@ const clock = process.env.RAVINTIO_MARK_CLOCK;
 if (clock !== undefined && clock !== '' && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(clock)) {
   refuse('RAVINTIO_MARK_CLOCK must be an ISO-8601 UTC time');
 }
-const time = clock || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+let time = clock || now();
 let line;
 for (const name of ['class', 'tier', 'effort']) {
   if (flags[name] !== undefined && /[\r\n,()]/.test(flags[name])) refuse(`--${name} holds a character that breaks the line`);
@@ -91,7 +93,14 @@ if (kind === 'GREEN') {
   const escaped = unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const reds = [...text.matchAll(new RegExp(`^\\s*(?:[-*]\\s*)?RED:\\s*${escaped}\\s+\\((?:[^,)]*,\\s*)?([^,)]+)\\)\\s*$`, 'gm'))];
   const last = reds.length ? reds[reds.length - 1][1].trim() : null;
-  if (last === time) refuse(`GREEN falls in the same second as "RED: ${unit}". Run the unit's check, then mark GREEN`);
+  if (last === time && clock) refuse(`GREEN falls in the same second as "RED: ${unit}". Run the unit's check, then mark GREEN`);
+  if (last === time) {
+    // Under the real clock the script waits for the next second instead (0000081, ADR-0067).
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000 - new Date().getMilliseconds() + 5);
+    const next = now();
+    line = line.replace(`${time})`, `${next})`);
+    time = next;
+  }
 }
 
 const lines = text.split('\n');

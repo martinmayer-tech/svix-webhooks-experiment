@@ -50,6 +50,13 @@ function reply(id, timestamp, { input = 0, read = 0, write = 0 } = {}) {
   });
 }
 
+// A zero-token record that the harness writes for a tool call inside a script.
+function syntheticLine(id, timestamp) {
+  const line = JSON.parse(reply(id, timestamp));
+  line.message.model = "<synthetic>";
+  return JSON.stringify(line);
+}
+
 // A user line that carries a usage object. The meter must ignore it because its type is not assistant.
 function userLine(timestamp) {
   return JSON.stringify({
@@ -262,4 +269,40 @@ test("req-001-until-flag: without --until a response at the latest End stays und
   const out = JSON.parse(r.stdout);
   assert.equal(out.phases.find((phase) => phase.phase === "post-merge"), undefined, r.stdout);
   assert.equal(out.phases.find((phase) => phase.phase === "between phases")?.responses, 1, r.stdout);
+});
+
+// 0000084 REQ-001: --until now reads the clock (ADR-0070).
+test("req-001-until-now: --until now counts a response after the latest End under post-merge", (t) => {
+  const p = project(t, { log: UNTIL_LOG, transcripts: UNTIL_TRANSCRIPTS });
+  const r = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--until", "now", "--json"]);
+  assert.equal(r.status, 0, r.stderr);
+  const row = JSON.parse(r.stdout).phases.find((phase) => phase.phase === "post-merge");
+  assert.ok(row, r.stdout);
+  assert.equal(row.responses, 1);
+});
+
+test("req-001-until-now: --until soon exits 2 with one stderr line", (t) => {
+  const p = project(t, { log: UNTIL_LOG, transcripts: UNTIL_TRANSCRIPTS });
+  const r = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--until", "soon"]);
+  assert.equal(r.status, 2);
+  assert.equal(r.stderr.trim().split("\n").length, 1);
+});
+
+test("req-001-meter-synthetic-records: AC-1 a synthetic record adds no response and no tokens", (t) => {
+  const p = project(t, {
+    log: SPLIT_LOG,
+    transcripts: {
+      "s1.jsonl": [
+        reply("msg_p0", "2026-12-06T10:05:00.000Z", { input: 3, read: 100, write: 50 }),
+        syntheticLine("synthetic_1", "2026-12-06T10:05:01.000Z"),
+        syntheticLine("synthetic_2", "2026-12-06T10:15:00.000Z"),
+      ],
+    },
+  });
+  const r = meter(p.dir, [p.log, "--transcripts", p.transcripts, "--json"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout).phases, [
+    { phase: "P0", uncached: 3, cacheRead: 100, cacheWrite: 50, total: 153, responses: 1 },
+    { phase: "P1", uncached: 0, cacheRead: 0, cacheWrite: 0, total: 0, responses: 0 },
+  ]);
 });

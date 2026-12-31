@@ -25,7 +25,8 @@
  *   7. Story map (feature 0000170) — when requirement files exist, plan/current/
  *      story-map.md exists, every requirement Source US-nnn appears in it, and
  *      every Backbone row has a Requirement cell. The cell names a REQ-nnn that
- *      has a req-nnn-*.md file, or reads "gap: {disposition}".
+ *      has a req-nnn-*.md file, or reads "gap: {disposition}". A design with
+ *      "- Track: light" may leave the story map out (0000103).
  *   8. Concurrency plan (feature 0000201, ADR-002) — when execution-plan.md
  *      exists, it holds a "## Concurrency plan" table with the columns Unit,
  *      Depends on, Writes, Batch, and Sequential reason, and at least one unit
@@ -139,8 +140,9 @@ for (const f of reqFiles) {
 // ---- 7: story map (feature 0000170) -----------------------------------------
 if (reqFiles.length > 0) {
   const mapText = read(join(dir, "story-map.md"));
+  const light = /^- Track: light\b/m.test(read(join(dir, "design.md")) ?? "");
   if (mapText === null) {
-    findings.push("story-map.md: missing — requirement files exist but no story map maps them");
+    if (!light) findings.push("story-map.md: missing — requirement files exist but no story map maps them");
   } else {
     for (const f of reqFiles) {
       const us = (read(join(reqDir, f)) ?? "").match(/\*\*Source:\*\*\s*(US-\d+)/)?.[1];

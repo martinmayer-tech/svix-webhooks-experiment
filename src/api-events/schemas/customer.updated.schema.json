@@ -77,5 +77,21 @@
         }
       }
     }
-  }
+  },
+  "examples": [
+    {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "type": "customer.updated",
+      "partnerId": "app_example",
+      "occurredAt": "2026-01-01T09:00:00.000Z",
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "partnerId": "app_example",
+        "name": "Example customer",
+        "email": "example@example.com",
+        "createdAt": "2026-01-01T09:00:00.000Z",
+        "updatedAt": "2026-01-01T09:00:00.000Z"
+      }
+    }
+  ]
 }

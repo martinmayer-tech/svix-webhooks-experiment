@@ -13,7 +13,7 @@ The system proves Svix for partner webhook callbacks on API events. It holds six
 | core-api | microservice | Serves the partner CRUD API and publishes one event per write | active |
 | api-events | library | Defines the 11 event types as JSON Schemas, types, and a validator | active |
 | webhook-dispatcher | microservice | Reads core-api events from an SQS queue and creates Svix messages | active |
-| partner-portal | microservice | Onboards partners and registers their endpoints in Svix. Serves a web page | active |
+| partner-portal | microservice | Onboards partners and registers their endpoints in Svix. Shows deliveries. Serves a web page | active |
 | partner-receiver | microservice | Checks and keeps each Svix delivery for one partner endpoint, and serves the events with a read token | active |
 | partner-bff | microservice | Reads one receiver and serves webhook views and a summary to a site | active |
 | partner-site | microservice | Serves one partner's page, which shows the webhooks it reads from the BFF | active |
@@ -47,7 +47,7 @@ flowchart LR
     K -->|awsxray, Mac only| X[AWS X-Ray and CloudWatch]
 ```
 
-`core-api` puts each event in an outbox file and replies without waiting for the bus. A drainer sends batches to the bus and retries a failure. Delivery is at least once. A consumer drops repeats by `Detail.id`. Events can arrive out of order, so each event carries its write time (ADR-0035). The default publisher `none` discards each event.
+`core-api` puts each event in an outbox file and replies without waiting for the bus. A drainer sends batches to the bus, at least once. A consumer drops repeats by `Detail.id`. Events can arrive out of order, so each carries its write time (ADR-0035). The default publisher `none` discards each event.
 
 An EventBridge rule sends each `core-api` event to an SQS queue. The dispatcher long-polls up to 10 messages and checks each one with `validateEvent`. At most 32 Svix calls are in flight (ADR-0049). It deletes an invalid body at once. It keeps a valid message until every send returns 2xx or 409. After 5 failed receives, a redrive policy moves a message to a dead-letter queue. At start, the dispatcher creates or updates the 11 event types in Svix. Each dispatcher and portal Svix call makes one try of at most 5 s (ADR-0038). Each SQS call has a limit too (ADR-0041).
 
@@ -110,6 +110,7 @@ The test-only `end-to-end` suite calls only public APIs (ADR-0029). It starts th
 - ADR-0015: the dispatcher uses the `svix` SDK against the pinned open-source Svix server on PostgreSQL 16.
 - ADR-0017: `partner-portal` issues each partner a token and keeps only its SHA-256 hash in Svix application metadata.
 - ADR-0018: `partner-portal` maps each endpoint auth option to a Svix endpoint header and keeps no secret in metadata.
+- ADR-0055: `partner-portal` reads attempts from Svix.
 - ADR-0019: CI runs Svix on the host network with a loopback allowlist.
 - ADR-0020: each partner runs one `partner-receiver` and one `partner-bff` process.
 - ADR-0021: `partner-receiver` owns the received events in a capped memory store, and each list reply counts the whole store.

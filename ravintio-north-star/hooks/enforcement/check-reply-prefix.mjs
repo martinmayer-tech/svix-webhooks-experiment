@@ -52,7 +52,14 @@
  * characters of the reply>" to plan/.prefix-misses.log under payload.cwd
  * (else process.cwd()).
  *
- * Skips silently when plan/.orchestrator-active is absent.
+ * A valid prefix with no time is a miss with a "time:" line in the log. The
+ * hook also reads each message the agent sent mid-turn from the transcript. A
+ * message needs a time within the margin of its own timestamp. The misses of a
+ * turn draw one warning with the count and one "mid-turn:" line (feature
+ * 0000100, ADR-0076). Markdown marks around the time and prefix do not count.
+ *
+ * When plan/.orchestrator-active is absent, the hook checks the times only. It
+ * skips silently when plan/north-star.md is absent too.
  *
  * Always exits 0. The hook warns and never blocks a turn (ADR-002).
  */
@@ -94,9 +101,8 @@ function marginMinutes() {
 }
 
 // Returns the clock as hh:mm when the reply time is over the margin, else null.
-function offClock(timeMatch) {
+function offClock(timeMatch, clock = clockMinutes()) {
   const replied = Number(timeMatch[1]) * 60 + Number(timeMatch[2]);
-  const clock = clockMinutes();
   const gap = Math.abs(replied - clock);
   const shorter = Math.min(gap, DAY_MIN - gap);
   if (shorter <= marginMinutes()) return null;
@@ -154,6 +160,72 @@ function finalReplyText(transcript) {
   return null;
 }
 
+// Returns the first non-empty line without backticks, asterisks, and underscores.
+function firstLineOf(text) {
+  const line = text.split("\n").find((l) => l.trim() !== "") ?? "";
+  return line.replace(/[`*_]/g, "").trimStart();
+}
+
+// True when a user entry starts the turn: a prompt, or the feedback of a Stop
+// hook. A tool result and other harness text do not.
+function startsTurn(entry) {
+  const content = entry.message?.content;
+  if (entry.type !== "user" || isToolResultOnly(content)) return false;
+  return entry.isMeta !== true || textOf(content).startsWith("Stop hook feedback");
+}
+
+// Returns the text of each mid-turn message with no time or a wrong time. Only
+// the first text block of a message counts, and the final reply does not.
+function midTurnMisses(transcriptPath, finalReply) {
+  if (typeof transcriptPath !== "string" || !existsSync(transcriptPath)) return [];
+  let texts = [];
+  let seen = new Set();
+  for (const line of readFileSync(transcriptPath, "utf-8").split("\n")) {
+    const entry = parseLine(line);
+    if (!entry) continue;
+    if (startsTurn(entry)) {
+      texts = [];
+      seen = new Set();
+      continue;
+    }
+    if (entry.type !== "assistant" || entry.message?.model === "<synthetic>") continue;
+    const text = textOf(entry.message?.content);
+    const id = entry.message?.id;
+    if (!text.trim() || seen.has(id)) continue;
+    if (id !== undefined) seen.add(id);
+    texts.push({ text, sent: new Date(entry.timestamp ?? NaN) });
+  }
+  if (texts.at(-1)?.text.trim() === finalReply.trim()) texts.pop();
+  return texts
+    .filter(({ text, sent }) => {
+      const time = TIME_RE.exec(firstLineOf(text));
+      if (!time) return true;
+      if (Number.isNaN(sent.getTime())) return false;
+      return offClock(time, sent.getHours() * 60 + sent.getMinutes()) !== null;
+    })
+    .map(({ text }) => text);
+}
+
+const snippetOf = (text) => text.trim().replace(/\s+/g, " ").slice(0, LOG_SNIPPET_LENGTH);
+// eslint-disable-next-line no-control-regex
+const quoteOf = (text) => snippetOf(text).replace(/[\x00-\x1f\x7f]/g, " ").slice(0, QUOTE_LENGTH);
+
+// Appends one line to the miss log and keeps the log out of git.
+function logMiss(cwd, kind, text) {
+  try {
+    const excludePath = join(cwd, ".git", "info", "exclude");
+    if (existsSync(join(cwd, ".git", "info"))) {
+      const held = existsSync(excludePath) ? readFileSync(excludePath, "utf-8") : "";
+      if (!held.split("\n").includes("plan/.prefix-misses.log")) {
+        appendFileSync(excludePath, (held === "" || held.endsWith("\n") ? "" : "\n") + "plan/.prefix-misses.log\n");
+      }
+    }
+    appendFileSync(join(cwd, "plan", ".prefix-misses.log"), `${new Date().toISOString()} ${kind}${snippetOf(text)}\n`);
+  } catch {
+    // A log failure must not stop the warning.
+  }
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function findFinalReply(transcriptPath) {
@@ -184,12 +256,42 @@ function isFalseQuestion(lead) {
   return status.startsWith("Question:") && !lead.includes("?");
 }
 
+// Returns { kind, text } for a miss in the final reply, or null.
+function finalMiss(reply, active, who) {
+  const line = firstLineOf(reply);
+  const time = TIME_RE.exec(line);
+  const lead = line.replace(TIME_RE, "");
+  const start = `the last reply in ${who} starts "${quoteOf(reply)}" `;
+  const calm = "This does not mean a run stopped. ";
+  if (active && !VALID_PREFIXES.some((p) => lead.startsWith(p))) {
+    return { kind: "", text: `Reply prefix check: ${start}and has no valid prefix. ${calm}` +
+      "Start every reply in an active run with hh:mm and one of: " + VALID_PREFIXES.join(" ") };
+  }
+  if (!time) {
+    return { kind: "time: ", text: `Reply time check: ${start}and has no time. ${calm}Start every message with the local time as hh:mm.` };
+  }
+  const clock = offClock(time);
+  if (clock !== null) {
+    return { kind: "", text: `Reply time check: the last reply in ${who} starts with ${time[1]}:${time[2]} but the clock reads ${clock}. ${calm}` +
+      "Take the time from the latest clock hook value or from date +%H:%M." };
+  }
+  if (!active) return null;
+  if (isFalseQuestion(lead)) {
+    return { kind: "question: ", text: `Question check: ${start}and its Question: line holds no question mark. ${calm}` +
+      "Use Question: only to ask the human for the north star, and keep working while you wait on your own work." };
+  }
+  if (isUnknownStatus(lead)) {
+    return { kind: "status: ", text: `Status check: ${start}and its status is not one of: ${VALID_STATUSES.join(", ")}. ${calm.trim()}` };
+  }
+  return null;
+}
+
 try {
-  const raw = await readStdin();
-  const input = JSON.parse(raw);
+  const input = JSON.parse(await readStdin());
   const cwd = input?.cwd ?? process.cwd();
 
-  if (!existsSync(join(cwd, "plan", ".orchestrator-active"))) process.exit(0);
+  const active = existsSync(join(cwd, "plan", ".orchestrator-active"));
+  if (!active && !existsSync(join(cwd, "plan", "north-star.md"))) process.exit(0);
 
   const isStep = process.env.RAVINTIO_INITIATIVE_STEP === "1";
   if (!isStep && existsSync(join(cwd, "plan", ".initiative-runner.lock"))) process.exit(0);
@@ -199,56 +301,21 @@ try {
     typeof given === "string" && given.trim() ? given : await findFinalReply(input?.transcript_path);
   if (reply === null) process.exit(0);
 
-  const firstLine = reply.split("\n").find((l) => l.trim() !== "") ?? "";
-  const trimmed = firstLine.trimStart();
-  const timeMatch = TIME_RE.exec(trimmed);
-  const lead = trimmed.replace(TIME_RE, "");
-  const prefixOk = VALID_PREFIXES.some((p) => lead.startsWith(p));
-  const clock = prefixOk && timeMatch ? offClock(timeMatch) : null;
-  const falseQuestion = prefixOk && clock === null && isFalseQuestion(lead);
-  const badStatus = prefixOk && clock === null && !falseQuestion && isUnknownStatus(lead);
-  if (prefixOk && clock === null && !falseQuestion && !badStatus) process.exit(0);
-
-  const snippet = reply.trim().replace(/\s+/g, " ").slice(0, LOG_SNIPPET_LENGTH);
-  try {
-    // Keep the log out of git. Add it to .git/info/exclude once.
-    const excludePath = join(cwd, ".git", "info", "exclude");
-    if (existsSync(join(cwd, ".git", "info"))) {
-      const held = existsSync(excludePath) ? readFileSync(excludePath, "utf-8") : "";
-      if (!held.split("\n").includes("plan/.prefix-misses.log")) {
-        appendFileSync(excludePath, (held === "" || held.endsWith("\n") ? "" : "\n") + "plan/.prefix-misses.log\n");
-      }
-    }
-    appendFileSync(
-      join(cwd, "plan", ".prefix-misses.log"),
-      `${new Date().toISOString()} ${falseQuestion ? "question: " : ""}${badStatus ? "status: " : ""}${snippet}\n`,
-    );
-  } catch {
-    // A log failure must not stop the warning.
-  }
-
-  // eslint-disable-next-line no-control-regex
-  const quote = snippet.replace(/[\x00-\x1f\x7f]/g, " ").slice(0, QUOTE_LENGTH);
   const who = isStep ? "step session" : "this session";
-  const systemMessage = badStatus
-    ? `[RAVINTIO] Status check: the last reply in ${who} starts "${quote}" ` +
-      "and its status is not one of: " + VALID_STATUSES.join(", ") + ". This does not mean a run stopped. " +
-      "The miss is logged to plan/.prefix-misses.log."
-    : falseQuestion
-    ? `[RAVINTIO] Question check: the last reply in ${who} starts "${quote}" ` +
-      "and its Question: line holds no question mark. This does not mean a run stopped. " +
-      "Use Question: only to ask the human for the north star, and keep working while you wait on your own work. " +
-      "The miss is logged to plan/.prefix-misses.log."
-    : clock !== null
-    ? `[RAVINTIO] Reply time check: the last reply in ${who} starts with ${timeMatch[1]}:${timeMatch[2]} ` +
-      `but the clock reads ${clock}. This does not mean a run stopped. ` +
-      "Run date +%H:%M before each reply and start the reply with that time. " +
-      "The miss is logged to plan/.prefix-misses.log."
-    :
-    `[RAVINTIO] Reply prefix check: the last reply in ${who} starts "${quote}" ` +
-    "and has no valid prefix. This does not mean a run stopped. " +
-    "Start every reply in an active run with hh:mm and one of: " + VALID_PREFIXES.join(" ") +
-    " The miss is logged to plan/.prefix-misses.log.";
+  const warnings = [];
+  const miss = finalMiss(reply, active, who);
+  if (miss) {
+    logMiss(cwd, miss.kind, reply);
+    warnings.push(miss.text);
+  }
+  const mid = midTurnMisses(input?.transcript_path, reply);
+  if (mid.length > 0) {
+    logMiss(cwd, "mid-turn: ", mid[0]);
+    const count = mid.length === 1 ? "1 mid-turn message has" : `${mid.length} mid-turn messages have`;
+    warnings.push(`Message time check: ${count} no time or a wrong time. The first starts "${quoteOf(mid[0])}". Start every message with the local time as hh:mm.`);
+  }
+  if (warnings.length === 0) process.exit(0);
+  const systemMessage = warnings.map((w) => `[RAVINTIO] ${w}`).join("\n") + " The miss is logged to plan/.prefix-misses.log.";
   process.stdout.write(JSON.stringify({ systemMessage }));
   process.exit(0);
 } catch {

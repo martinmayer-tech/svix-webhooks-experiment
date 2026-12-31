@@ -1,7 +1,7 @@
 ---
 title: "North Star"
 status: "active"
-speed: "standard"
+speed: "fast"
 ---
 # North Star
 
@@ -10,6 +10,10 @@ speed: "standard"
 ## Goal
 
 {{What the product should do at the end, in a few sentences.}}
+
+## Next goals
+
+{{One bullet per goal, in order. The loop starts each one when the goal before it ends. Write "None." if there are none.}}
 
 ## Limits
 

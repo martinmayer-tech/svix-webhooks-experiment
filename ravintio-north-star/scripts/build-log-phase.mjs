@@ -15,6 +15,8 @@
 //        Adds "- {text} ({time})" inside the newest block.
 //   summary --self-corrections N [--skipped list]
 //        Closes P4 and appends the Summary, with each total worked out from the blocks.
+//   confirm [--design F]: the design stamp and the confirmed line (0000081)
+//   next <n> --skills S: closes P<n> and opens P<n+1>, with the close and open flags (0000083)
 //        Refuses an existing Summary or a P4 block that is not open.
 //
 // The script reads the clock and writes each time itself, so no session types one.
@@ -27,12 +29,18 @@ import { dirname } from 'node:path';
 import { checkText } from '../hooks/enforcement/prose-rules.mjs';
 
 const NAMES = ['Discovery', 'Plan', 'Implement', 'Validate and Accept', 'Ship'];
+// The argument form of each command, printed on an unknown command (0000077 REQ-003).
+const USAGE = 'Use init <feature-id> [--speed S] | open <n> --skills S [--tier T] [--notes N] | ' +
+  'close <n> [--agents N] [--mcp N] [--batches N] | line <text> | summary --self-corrections N [--skipped list] | ' +
+  'confirm [--design F] | next <n> --skills S [close and open flags]';
 const COMMANDS = {
   init: ['speed', 'tool', 'primary-model', 'cheaper-model'],
   open: ['skills', 'tier', 'notes'],
   close: ['agents', 'mcp', 'batches'],
   line: [],
   summary: ['self-corrections', 'skipped'],
+  confirm: ['design'],
+  next: ['skills', 'tier', 'notes', 'agents', 'mcp', 'batches'],
 };
 
 function refuse(message) {
@@ -42,7 +50,7 @@ function refuse(message) {
 
 const args = process.argv.slice(2);
 const command = args.shift();
-if (!command || !COMMANDS[command]) refuse(`unknown command ${command ?? '(none)'}. Use init, open, close, line, or summary`);
+if (!command || !COMMANDS[command]) refuse(`unknown command ${command ?? '(none)'}. ${USAGE}`);
 
 const positional = [];
 const flags = {};
@@ -166,13 +174,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 ## Phase Log
 `);
   process.stdout.write(`build-log-phase: wrote the header of ${log}\n`);
-} else if (command === 'open') {
-  const n = Number(positional[0]);
-  if (!/^[0-4]$/.test(positional[0] ?? '')) refuse('open needs a phase number from 0 to 4');
-  if (!flags.skills) refuse('open needs --skills');
+} else if (command === 'open' || command === 'next') {
+  // next closes P{n} and opens P{n+1} with one clock read (0000083, ADR-0069).
+  // Both steps are checked before the one write, so a refusal changes nothing.
+  const range = command === 'next' ? /^[0-3]$/ : /^[0-4]$/;
+  if (!range.test(positional[0] ?? '')) refuse(`${command} needs a phase number from 0 to ${command === 'next' ? 3 : 4}`);
+  const n = Number(positional[0]) + (command === 'next' ? 1 : 0);
+  if (!flags.skills) refuse(`${command} needs --skills`);
   const tier = flags.tier ?? 'primary';
   if (!['primary', 'cheaper'].includes(tier)) refuse('--tier must be primary or cheaper');
-  const text = read();
+  let text = read();
+  let done = '';
+  if (command === 'next') {
+    const counts = { agents: whole('agents'), mcp: whole('mcp'), batches: whole('batches') };
+    const b = blocks(text).find((x) => x.n === n - 1);
+    if (!b) refuse(`P${n - 1} has no block`);
+    if (!isOpen(b)) refuse(`P${n - 1} is already closed`);
+    done = `- Complete: P${n - 1} (${time})`;
+    text = append(closeBlock(text, b, counts), [done]);
+  }
   const all = blocks(text);
   if (all.some((b) => b.n === n)) refuse(`P${n} already has a block`);
   const open = all.find(isOpen);
@@ -196,7 +216,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
     `| Notes | \`${flags.notes ?? 'none'}\` |`,
   ];
   write(append(text, block));
-  process.stdout.write(`### P${n}: ${NAMES[n]} (Start ${time})\n`);
+  process.stdout.write(`${done ? `${done}\n` : ''}### P${n}: ${NAMES[n]} (Start ${time})\n`);
 } else if (command === 'close') {
   if (!/^[0-4]$/.test(positional[0] ?? '')) refuse('close needs a phase number from 0 to 4');
   const n = Number(positional[0]);
@@ -219,6 +239,28 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
   if (!blocks(text).length) refuse('the log has no phase block');
   write(append(text, [logLine]));
   process.stdout.write(`${logLine}\n`);
+} else if (command === 'confirm') {
+  // Writes the design stamp with a time built in code, so no locale can change
+  // its AM or PM (0000081, ADR-0067).
+  const designFile = flags.design ?? 'plan/current/design.md';
+  let design;
+  try {
+    design = readFileSync(designFile, 'utf8');
+  } catch {
+    refuse(`no design at ${designFile}`);
+  }
+  if (/^Agent confirmed against/m.test(design)) refuse(`${designFile} already holds a confirmation line`);
+  const text = read();
+  if (!blocks(text).length) refuse('the log has no phase block');
+  const d = new Date(time);
+  const pad = (n) => String(n).padStart(2, '0');
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()];
+  const hour = d.getUTCHours() % 12 || 12;
+  const stamp = `${pad(d.getUTCDate())} ${month} ${d.getUTCFullYear()} @ ${pad(hour)}:${pad(d.getUTCMinutes())} ${d.getUTCHours() < 12 ? 'AM' : 'PM'} UTC`;
+  const line = `Agent confirmed against plan/north-star.md: yes // Date and Time confirmed: ${stamp}`;
+  writeFileSync(designFile, `${design.replace(/\n*$/, '\n')}\n${line}\n`);
+  write(append(text, [`- Design confirmed: agent (${time})`]));
+  process.stdout.write(`${line}\n- Design confirmed: agent (${time})\n`);
 } else if (command === 'summary') {
   const corrections = whole('self-corrections');
   if (corrections === undefined) refuse('summary needs --self-corrections');
