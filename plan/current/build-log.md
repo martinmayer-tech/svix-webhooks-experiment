@@ -26,11 +26,40 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T06:37:54Z` |
+| End | `2026-12-31T06:39:32Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `98` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: no entry pulled in. None covers this gap (2026-12-31T06:39:31Z)
+- Adoption mode: standard-iterative. Signal: nine components in src/ beside the archives (2026-12-31T06:39:31Z)
+- P0 exchange (problem): Q: what gap does row 22 close? / A: every partner gets every customer and order event, and every key reads every record [source: roadmap row 22, ADR-0014, ADR-0005] (2026-12-31T06:39:31Z)
+- P0 exchange (owner): Q: which records have an owner? / A: customers and orders. The catalogue stays shared [source: north star, agent] (2026-12-31T06:39:31Z)
+- P0 exchange (doubt): Q: what happens to an event with no known owner? / A: nobody gets it, and the log says so [source: agent, good practice] (2026-12-31T06:39:31Z)
+- P0 exchange (NFR): Q: what targets? / A: zero foreign events, and one Svix message for each owned event [source: agent] (2026-12-31T06:39:31Z)
+- Scope Lock (happy path): a partner creates an order with its key and its endpoint gets the event [source: agent] (2026-12-31T06:39:31Z)
+- Scope Lock (first-run path): an operator onboards a partner, adds its key, and starts core-api [source: agent] (2026-12-31T06:39:31Z)
+- Scope Lock (error path): a partner reads a foreign order and gets 404 [source: agent] (2026-12-31T06:39:31Z)
+- Scope Lock (cross-session continuity): an unsent event names its partner after a restart [source: agent] (2026-12-31T06:39:32Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-31T06:39:32Z)
+- Version: 0.21.0, a minor bump from 0.20.0 (2026-12-31T06:39:32Z)
+- Design confirmed: agent (2026-12-31T06:39:32Z)
+- Complete: P0 (2026-12-31T06:39:32Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T06:39:32Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
