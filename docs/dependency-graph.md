@@ -26,6 +26,7 @@ flowchart LR
     C & D & W & R & B & Site --> T[tracing]
     T --> K[ADOT collector]
     K --> X[AWS X-Ray, shown in CloudWatch]
+    H -.->|alarms by email| N[Amazon SNS]
     E2E[end-to-end, test only] -.-> C
     E2E -.-> W
     E2E -.-> B
