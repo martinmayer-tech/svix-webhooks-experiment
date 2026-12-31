@@ -10,6 +10,8 @@
   ],
   "scripts": {
     "lint": "eslint .",
+    "build": "npm run build -w src/service-images",
+    "images": "npm run images -w src/service-images",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
     "test:system": "npm run test:system --workspaces --if-present"

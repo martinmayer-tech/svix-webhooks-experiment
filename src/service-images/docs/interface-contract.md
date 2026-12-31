@@ -1,0 +1,38 @@
+# service-images: interface contract
+
+## Commands
+
+| Command | Result |
+|---------|--------|
+| `npm run build` | One folder for each service in `src/service-images/dist/` |
+| `npm run images` | The build, then six images named `svix-webhooks-experiment/{service}:{tag}` |
+
+`IMAGE_TAG` sets the tag. The default is `local`.
+
+## The folder of a service
+
+| Path | Content |
+|------|---------|
+| `bin/server.mjs` | The service and all its packages |
+| `bin/server.mjs.map` | Source file names and lines, with no source text |
+| `bin/health-check.mjs` | The health check |
+| `openapi.yaml` | The contract, for a service that has one |
+| `public/` | The page, for `partner-portal` and `partner-site` |
+| `schemas/` | The event schemas |
+
+## The image
+
+| Property | Value |
+|----------|-------|
+| User | 65532 |
+| Entry point | `/nodejs/bin/node` |
+| Working folder | `/app` |
+| `HOST` | `0.0.0.0`, so the start needs `TLS_CERT_FILE` and `TLS_KEY_FILE` (ADR-0047) |
+| `PORT` | `8080` |
+| Stop | `SIGTERM`, then exit code 0 within 10 s |
+| Bad or missing setting | Exit code 1, and the log names the setting |
+| Health check | `/nodejs/bin/node bin/health-check.mjs`, with exit code 0 or 1 |
+
+`core-api` also needs a folder that user 65532 can write to, for `EVENT_OUTBOX_FILE`.
+
+The health check calls `/health` in its own container and reads `HOST`, `PORT`, and `TLS_CERT_FILE`. It does not check the certificate name, because the call never leaves the container.

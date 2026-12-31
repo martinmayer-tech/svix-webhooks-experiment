@@ -25,3 +25,5 @@ components:
     path: "src/tracing/component.yml"
   - id: "end-to-end"
     path: "src/end-to-end/component.yml"
+  - id: "service-images"
+    path: "src/service-images/component.yml"
