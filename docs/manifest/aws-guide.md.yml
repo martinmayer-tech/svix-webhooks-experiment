@@ -1,0 +1,21 @@
+doc: docs/aws-guide.md
+type: how-to
+scope: The deploy of the whole system to one AWS account, from the first command to the last delete.
+out_of_scope:
+  - "Why the system has this layout belongs in ADR-0061 to ADR-0063."
+  - "What each template holds belongs in src/aws-hosting/docs/."
+sections:
+  - "Cost"
+  - "Before you start"
+  - "Push the images"
+  - "Create the system"
+  - "Add a partner"
+  - "Send an event"
+  - "If something fails"
+  - "Move to another version"
+  - "Delete everything"
+limits:
+  words: 2000
+  list_items: 40
+owner: ravintio-implement
+update_when: []
